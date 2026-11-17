@@ -16,7 +16,7 @@ Agent runtime: Claude Agent SDK on the Mac under launchd, on the Claude subscrip
 Each runs as the named `developer-<role>` agent type; its brief is the task's
 `developer render task <task>` entry plus the product's plan.md and latest review file.
 
-- Confirm r6 (developer-reviewer, scoped) and framing r3 (developer-maintainer, scoped): weather-signal foundation round 6. Build on both clean.
+- Build: weather-signal foundation (developer-engineer-python, build_change) in worktree ~/Developer/databricks/weather-signal-foundation, branch `foundation` of the new repo ~/Developer/databricks/weather-signal. Dev deploy with schedules paused; going live is the owner's act.
 - Build: crewkit-usage-hook per plan round 8 (developer-engineer-python, build_change): 0.14.2 on `usage-report` (~/Developer/crews/crewkit-usage-report), 0.15.0 on `usage-hook` (~/Developer/crews/crewkit-usage-hook); crews uncommitted in their usage-hook worktrees. Local commits only.
 - Design r6: weather-signal agent + crewkit-agent-sdk-auth, owner-scoped (r5 must-fix 1-2 reproduced; fallback only before the prompt; CREW_LLM_ROUTE; second principal; framing r2); then confirming review + framing, then build.
 
@@ -26,7 +26,7 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 |---|---|---|
 | Plan | `targets/weather-signal/PLAN.md`; decisions through 2026-11-17 | Fold in agent and foundation designs |
 | Stage 1: workspace and access | Done: Free Edition, CLI, Databricks Connect measured | — |
-| weather-signal foundation | Round 6 written: second principal works on Free Edition, both hosts reach from serverless (measured); confirming review + framing r3 running | Build |
+| weather-signal foundation | Design done (r6 review clean, framing r3 sound); build running | Gates, then you take it live |
 | weather-signal agent + crewkit-agent-sdk-auth | r5: 2 of 2 reproduced; owner set fallback, route setting, principal; round 6 being written | Confirming review + framing, then build |
 | Unity Gateway | Works on Free Edition: Haiku via `workspace.default.claude_subscription`, logged relayed in `system.ai_gateway.usage` (measured). Owner: gateway first, direct fallback | In agent round 5 |
 | crewkit-usage-hook | Framing r5: sound; build running (0.14.2, then 0.15.0) | Owner tags 0.14.2, then 0.15.0 |
