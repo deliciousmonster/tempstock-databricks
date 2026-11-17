@@ -1,0 +1,220 @@
+"""The declarative pipeline: wiring only; every transform is plain PySpark in `weather_signal.transform`."""
+
+from importlib import resources
+
+import dlt
+import pandas as pd
+from pyspark.sql import functions as F
+from pyspark.sql import types as T
+
+from weather_signal import transform
+from weather_signal.ingest import price_bars
+
+conf = spark.conf  # the pipeline runtime provides `spark`
+CATALOG = conf.get("weather_signal.catalog")
+PREFIX = conf.get("weather_signal.schema_prefix", "")
+P_HOURS = int(conf.get("weather_signal.p_hours"))
+RAW = conf.get("weather_signal.raw")
+
+
+def fq(schema: str, name: str) -> str:
+    return f"{CATALOG}.{PREFIX}{schema}.{name}"
+
+
+def _seed(name: str) -> pd.DataFrame:
+    with resources.files("weather_signal").joinpath(f"seed/{name}").open() as f:
+        return pd.read_csv(f, dtype={"cbsa_code": str})
+
+
+# bronze ---------------------------------------------------------------------------------------
+
+
+@dlt.table(name=fq("bronze", "raw_envelopes"), comment="Envelopes as landed, hash-checked")
+@dlt.expect_all_or_drop({"sha_ok": "sha_ok", "http_200": "http_status = 200"})
+def raw_envelopes():
+    df = (
+        spark.readStream.format("cloudFiles")
+        .option("cloudFiles.format", "json")
+        .schema(transform.ENVELOPE_SCHEMA)
+        .load(RAW)
+    )
+    return transform.bronze(df, F.col("_metadata.file_path"))
+
+
+def _envelopes(stream: bool, source: str):
+    t = fq("bronze", "raw_envelopes")
+    df = spark.readStream.table(t) if stream else spark.read.table(t)
+    return df.where(F.col("source") == source)
+
+
+# reference ------------------------------------------------------------------------------------
+
+
+@dlt.table(name=fq("silver", "metros"))
+@dlt.expect_all_or_fail(
+    {"fifty": "n = 50", "weights": "abs(w - 1) < 1e-4", "continental": "lat_ok AND lon_ok"}
+)
+def metros_check():
+    m = spark.createDataFrame(_seed("metros.csv"))
+    return (
+        m.crossJoin(m.agg(F.count("*").alias("n"), F.sum("weight").alias("w")))
+        .withColumn("lat_ok", F.col("latitude").between(24, 50))
+        .withColumn("lon_ok", F.col("longitude").between(-125, -66))
+    )
+
+
+def metros():
+    return spark.read.table(fq("silver", "metros")).select("rank", "cbsa_code", "weight")
+
+
+@dlt.table(name=fq("silver", "sessions"))
+def sessions():
+    s = _seed("sessions.csv")
+    df = spark.createDataFrame(s)
+    return df.select(
+        F.to_date("session_date").alias("session_date"),
+        F.to_timestamp("open_utc").alias("open_utc"),
+        F.to_timestamp("close_utc").alias("close_utc"),
+        F.to_date("end_date").alias("end_date"),
+    )
+
+
+# forecast -------------------------------------------------------------------------------------
+
+
+@dlt.view(name="forecast_landed")
+def forecast_landed():
+    pts = transform.forecast_points(_envelopes(True, "open-meteo-previous-runs"), metros())
+    return transform.landed_forecast(pts, P_HOURS).withColumn(
+        "seq", transform.first_sighting_sequence()
+    )
+
+
+dlt.create_streaming_table(
+    name=fq("silver", "forecast_hourly"),
+    expect_all_or_drop={"temp_bounds": "temp_c BETWEEN -60 AND 60"},
+)
+dlt.create_auto_cdc_flow(
+    target=fq("silver", "forecast_hourly"),
+    source="forecast_landed",
+    keys=transform.FORECAST_KEY,
+    sequence_by=F.col("seq"),
+    stored_as_scd_type=1,
+)
+
+
+@dlt.view(name="v_forecast_fill_runs")
+def v_forecast_fill_runs():
+    pts = transform.forecast_points(_envelopes(False, "open-meteo-previous-runs"), metros())
+    return transform.fill_runs(transform.landed_forecast(pts, P_HOURS))
+
+
+@dlt.table(name=fq("silver", "forecast_fill_check"))
+@dlt.expect_or_fail("lead_not_filled", "max_run < 6")
+def forecast_fill_check():
+    return spark.read.table("v_forecast_fill_runs")
+
+
+@dlt.table(name=fq("silver", "forecast_daily"))
+def forecast_daily():
+    return transform.forecast_daily(spark.read.table(fq("silver", "forecast_hourly")))
+
+
+# ERA5 -----------------------------------------------------------------------------------------
+
+
+@dlt.table(name=fq("silver", "era5_first_seen"))
+def era5_first_seen():
+    days = transform.era5_days(_envelopes(False, "open-meteo-era5"), metros())
+    return transform.era5_first_seen(days)
+
+
+@dlt.view(name="era5_landed")
+def era5_landed():
+    return transform.era5_days(_envelopes(True, "open-meteo-era5"), metros()).where(
+        "t_mean IS NOT NULL"
+    )
+
+
+dlt.create_streaming_table(
+    name=fq("silver", "weather_observed_daily"),
+    expect_all_or_drop={
+        "bounds": "t_mean BETWEEN -60 AND 60",
+        "order": "t_min IS NULL OR t_max IS NULL OR t_min <= t_max",
+    },
+)
+dlt.create_auto_cdc_flow(
+    target=fq("silver", "weather_observed_daily"),
+    source="era5_landed",
+    keys=["cbsa_code", "date"],
+    sequence_by=F.col("fetched_at"),
+    stored_as_scd_type=1,
+)
+
+
+# prices ---------------------------------------------------------------------------------------
+
+BAR = T.ArrayType(
+    T.StructType(
+        [
+            T.StructField("ticker", T.StringType()),
+            T.StructField("trade_date", T.DateType()),
+            T.StructField("close", T.DoubleType()),
+            T.StructField("high", T.DoubleType()),
+            T.StructField("low", T.DoubleType()),
+        ]
+    )
+)
+
+
+@F.udf(BAR)
+def _bars(source, endpoint, params, body_text):
+    bars = price_bars.from_envelope(source, endpoint, dict(params or {}), body_text)
+    return [(b.ticker, b.trade_date, b.close, b.high, b.low) for b in bars]
+
+
+@dlt.table(name=fq("silver", "prices_raw"))
+@dlt.expect_all_or_drop({"close_positive": "close > 0", "order": "low <= close AND close <= high"})
+def prices_raw():
+    env = spark.readStream.table(fq("bronze", "raw_envelopes")).where(
+        F.col("source").isin("alphavantage", "yahoo")
+    )
+    b = env.select(
+        "source",
+        "fetched_at",
+        F.explode(_bars("source", "request.endpoint", "request.params", "body_text")).alias("b"),
+    )
+    return b.select("source", "b.*", "fetched_at")
+
+
+@dlt.table(name=fq("silver", "prices_daily"))
+@dlt.expect("no_revision", "revisions = 0")
+@dlt.expect("sources_agree", "disagreements = 0")
+@dlt.expect_or_fail("split_guard", "ret IS NULL OR abs(ret) < 0.4")
+@dlt.expect_or_fail(
+    "known_at_bound", "known_at IS NULL OR known_at >= close_utc + INTERVAL 15 MINUTES"
+)
+@dlt.expect_or_fail("in_calendar", "close_utc IS NOT NULL")
+def prices_daily():
+    raw = spark.read.table(fq("silver", "prices_raw"))
+    return transform.prices_daily(raw, spark.read.table(fq("silver", "sessions")))
+
+
+# gold -----------------------------------------------------------------------------------------
+
+
+@dlt.table(name=fq("gold", "temp_index_daily"))
+def temp_index_daily():
+    obs = spark.read.table(fq("silver", "weather_observed_daily"))
+    return transform.temp_index_daily(obs, metros())
+
+
+@dlt.table(name=fq("gold", "normals"))
+def normals():
+    return transform.normals(spark.read.table(fq("gold", "temp_index_daily")))
+
+
+@dlt.table(name=fq("gold", "forecast_index"))
+def forecast_index():
+    daily = spark.read.table(fq("silver", "forecast_daily"))
+    return transform.forecast_index(daily, metros(), spark.read.table(fq("gold", "normals")))

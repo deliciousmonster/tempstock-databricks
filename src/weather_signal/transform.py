@@ -1,0 +1,294 @@
+"""Plain PySpark for the declarative pipeline; `pipelines/weather_signal.py` only wires these together."""
+
+from __future__ import annotations
+
+from pyspark.sql import Column, DataFrame, Window
+from pyspark.sql import functions as F
+from pyspark.sql import types as T
+
+from weather_signal.index import N_METROS, NORMALS_YEARS
+
+ENVELOPE_SCHEMA = T.StructType(
+    [
+        T.StructField("source", T.StringType()),
+        T.StructField(
+            "request",
+            T.StructType(
+                [
+                    T.StructField("endpoint", T.StringType()),
+                    T.StructField("params", T.MapType(T.StringType(), T.StringType())),
+                ]
+            ),
+        ),
+        T.StructField("slot", T.StringType()),
+        T.StructField("host", T.StringType()),
+        T.StructField("fetched_at", T.TimestampType()),
+        T.StructField("http_status", T.IntegerType()),
+        T.StructField("ratelimit_cost", T.DoubleType()),
+        T.StructField("body_sha256", T.StringType()),
+        T.StructField("body_text", T.StringType()),
+    ]
+)
+LEADS = range(1, 8)
+HOURLY = T.StructType(
+    [
+        T.StructField("time", T.ArrayType(T.StringType())),
+        T.StructField("temperature_2m", T.ArrayType(T.DoubleType())),
+    ]
+    + [T.StructField(f"temperature_2m_previous_day{n}", T.ArrayType(T.DoubleType())) for n in LEADS]
+)
+DAILY = T.StructType(
+    [
+        T.StructField(c, T.ArrayType(T.StringType() if c == "time" else T.DoubleType()))
+        for c in ("time", "temperature_2m_mean", "temperature_2m_max", "temperature_2m_min")
+    ]
+)
+AGREE_WITHIN = 0.005
+SPLIT_GUARD = 0.4
+
+
+def bronze(df: DataFrame, path: Column) -> DataFrame:
+    """The envelope as landed, its hash checked, its body parsed once to VARIANT."""
+    return df.select(
+        "*",
+        path.alias("path"),
+        (F.sha2(F.col("body_text"), 256) == F.col("body_sha256")).alias("sha_ok"),
+        F.parse_json("body_text").alias("body"),
+    )
+
+
+def _locations(schema: T.StructType, field: str) -> Column:
+    arr = T.ArrayType(T.StructType([T.StructField(field, schema)]))
+    text = F.when(F.col("body_text").startswith("["), F.col("body_text")).otherwise(
+        F.concat(F.lit("["), F.col("body_text"), F.lit("]"))
+    )
+    return F.from_json(text, arr)
+
+
+def forecast_points(env: DataFrame, metros: DataFrame) -> DataFrame:
+    """Every (envelope, metro, hour, lead) value with that envelope's lead 0, before any filter."""
+    locs = env.select(
+        "path", "fetched_at", F.posexplode(_locations(HOURLY, "hourly")).alias("pos", "loc")
+    )
+    h = F.col("loc.hourly")
+    hours = locs.select(
+        "path",
+        "fetched_at",
+        (F.col("pos") + 1).alias("rank"),
+        F.posexplode(h["time"]).alias("i", "t"),
+        h.alias("h"),
+    )
+    leads = F.array(
+        *[
+            F.struct(
+                F.lit(n).alias("lead_days"),
+                F.col("h")[f"temperature_2m_previous_day{n}"][F.col("i")].alias("temp_c"),
+            )
+            for n in LEADS
+        ]
+    )
+    out = (
+        hours.select(
+            "path",
+            "fetched_at",
+            "rank",
+            F.to_timestamp("t").alias("valid_time"),
+            F.col("h")["temperature_2m"][F.col("i")].alias("lead0_c"),
+            F.explode(leads).alias("l"),
+        )
+        .select("*", "l.lead_days", "l.temp_c")
+        .drop("l")
+    )
+    return out.join(metros.select("rank", "cbsa_code"), "rank").where(F.col("temp_c").isNotNull())
+
+
+def forecast_known_at(p_hours: int) -> Column:
+    return (
+        F.col("valid_time")
+        - F.make_interval(hours=F.col("lead_days") * 24)
+        + F.make_interval(hours=F.lit(p_hours))
+    )
+
+
+def landed_forecast(points: DataFrame, p_hours: int) -> DataFrame:
+    """A lead-N value lands only when its known_at is at or before the fetch."""
+    return points.withColumn("known_at", forecast_known_at(p_hours)).where(
+        F.col("known_at") <= F.col("fetched_at")
+    )
+
+
+def keep_by_sequence(df: DataFrame, keys: list[str], sequence: Column) -> DataFrame:
+    """What AUTO CDC SCD1 keeps: per key, the row with the largest sequence."""
+    w = Window.partitionBy(*keys).orderBy(sequence.desc())
+    return df.withColumn("_rn", F.row_number().over(w)).where("_rn = 1").drop("_rn")
+
+
+FORECAST_KEY = ["cbsa_code", "valid_time", "lead_days"]
+
+
+def first_sighting_sequence() -> Column:
+    """AUTO CDC keeps the largest sequence; negated fetch time makes that the first sighting."""
+    return -F.unix_timestamp("fetched_at")
+
+
+def first_sightings(landed: DataFrame) -> DataFrame:
+    return keep_by_sequence(landed, FORECAST_KEY, first_sighting_sequence())
+
+
+def fill_runs(landed: DataFrame) -> DataFrame:
+    """Longest run of consecutive landed hours equal to the envelope's lead 0, per envelope, metro, lead."""
+    key = ["path", "cbsa_code", "lead_days"]
+    hour = F.unix_timestamp("valid_time") / 3600
+    df = landed.select(*key, "valid_time", (F.col("temp_c") == F.col("lead0_c")).alias("eq"))
+    df = df.withColumn(
+        "grp", hour - F.row_number().over(Window.partitionBy(*key, "eq").orderBy("valid_time"))
+    )
+    runs = df.where("eq").groupBy(*key, "grp").agg(F.count("*").alias("run"))
+    base = landed.select(*key).distinct()
+    best = runs.groupBy(*key).agg(F.max("run").alias("max_run"))
+    return base.join(best, key, "left").fillna({"max_run": 0})
+
+
+def forecast_daily(hourly: DataFrame) -> DataFrame:
+    g = hourly.groupBy("cbsa_code", F.to_date("valid_time").alias("target_date"), "lead_days").agg(
+        F.avg("temp_c").alias("temp_c"),
+        F.count("*").alias("hours"),
+        F.max("known_at").alias("known_at"),
+    )
+    return g.where("hours = 24").drop("hours")
+
+
+def era5_days(env: DataFrame, metros: DataFrame) -> DataFrame:
+    locs = env.select(
+        "path", "fetched_at", F.posexplode(_locations(DAILY, "daily")).alias("pos", "loc")
+    )
+    d = F.col("loc.daily")
+    days = locs.select(
+        "path",
+        "fetched_at",
+        (F.col("pos") + 1).alias("rank"),
+        F.posexplode(d["time"]).alias("i", "day"),
+        d.alias("d"),
+    )
+    out = days.select(
+        "path",
+        "fetched_at",
+        "rank",
+        F.to_date("day").alias("date"),
+        *[
+            F.col("d")[c][F.col("i")].alias(c.replace("temperature_2m_", "t_"))
+            for c in ("temperature_2m_mean", "temperature_2m_max", "temperature_2m_min")
+        ],
+    )
+    return out.join(metros.select("rank", "cbsa_code"), "rank")
+
+
+def era5_first_seen(days: DataFrame) -> DataFrame:
+    """Per date, the first fetch at which all three variables are present for every metro."""
+    complete = days.where("t_mean IS NOT NULL AND t_max IS NOT NULL AND t_min IS NOT NULL")
+    per_env = complete.groupBy("path", "fetched_at", "date").agg(
+        F.countDistinct("cbsa_code").alias("n")
+    )
+    return (
+        per_env.where(F.col("n") == N_METROS)
+        .groupBy("date")
+        .agg(F.min("fetched_at").alias("known_at"))
+    )
+
+
+def price_first_seen(prices_raw: DataFrame) -> DataFrame:
+    return prices_raw.groupBy("source", "ticker", "trade_date").agg(
+        F.min("fetched_at").alias("first_seen")
+    )
+
+
+def era5_bound_ok(date_col: str = "date") -> Column:
+    return F.col("known_at") >= F.col(date_col).cast("timestamp") + F.expr("INTERVAL 5 DAYS")
+
+
+def price_bound_ok() -> Column:
+    return F.col("known_at") >= F.col("close_utc") + F.expr("INTERVAL 15 MINUTES")
+
+
+def _per_source(prices_raw: DataFrame, sessions: DataFrame) -> DataFrame:
+    """Each source's first-seen close per bar, and the time that source lends it."""
+    first = prices_raw.groupBy("source", "ticker", "trade_date").agg(
+        F.min_by("close", "fetched_at").alias("close"),
+        F.min("fetched_at").alias("first_seen"),
+        F.countDistinct("close").alias("closes"),
+    )
+    s = sessions.select(F.col("session_date").alias("trade_date"), "close_utc")
+    return first.join(s, "trade_date", "left").withColumn(
+        "src_known_at",
+        F.when(
+            F.col("source") == "yahoo", F.col("close_utc") + F.expr("INTERVAL 24 HOURS")
+        ).otherwise(F.col("first_seen")),
+    )
+
+
+def _primary(first: DataFrame) -> DataFrame:
+    prim = first.withColumn("pri", F.when(F.col("source") == "alphavantage", 0).otherwise(1))
+    pw = Window.partitionBy("ticker", "trade_date").orderBy("pri")
+    return (
+        prim.withColumn("_rn", F.row_number().over(pw))
+        .where("_rn = 1")
+        .select(
+            "ticker",
+            "trade_date",
+            F.col("close").alias("p_close"),
+            F.col("closes").alias("p_closes"),
+        )
+    )
+
+
+def prices_daily(prices_raw: DataFrame, sessions: DataFrame) -> DataFrame:
+    """One row per bar: the primary source's first-seen close and the earliest agreeing source's time."""
+    first = _per_source(prices_raw, sessions)
+    j = first.join(_primary(first), ["ticker", "trade_date"])
+    agree = F.abs(F.col("close") / F.col("p_close") - 1) <= AGREE_WITHIN
+    out = j.groupBy("ticker", "trade_date").agg(
+        F.first("p_close").alias("close"),
+        F.min(F.when(agree, F.col("src_known_at"))).alias("known_at"),
+        F.sum(F.when(~agree, 1).otherwise(0)).alias("disagreements"),
+        (F.max("p_closes") - 1).alias("revisions"),
+        F.first("close_utc").alias("close_utc"),
+    )
+    rw = Window.partitionBy("ticker").orderBy("trade_date")
+    return out.withColumn("ret", F.col("close") / F.lag("close").over(rw) - 1)
+
+
+def split_ok() -> Column:
+    return F.col("ret").isNull() | (F.abs(F.col("ret")) < SPLIT_GUARD)
+
+
+def weighted(df: DataFrame, metros: DataFrame, by: list[str], value: str) -> DataFrame:
+    j = df.join(metros.select("cbsa_code", "weight"), "cbsa_code")
+    g = j.groupBy(*by).agg(
+        (F.sum(F.col(value) * F.col("weight")) / F.sum("weight")).alias("index_c"),
+        F.countDistinct("cbsa_code").alias("n_metros"),
+        *([F.max("known_at").alias("known_at")] if "known_at" in df.columns else []),
+    )
+    return g.where(F.col("n_metros") == N_METROS)
+
+
+def temp_index_daily(observed: DataFrame, metros: DataFrame) -> DataFrame:
+    return weighted(observed, metros, ["date"], "t_mean")
+
+
+def normals(index_daily: DataFrame) -> DataFrame:
+    lo, hi = NORMALS_YEARS
+    return (
+        index_daily.where(F.year("date").between(lo, hi))
+        .groupBy(F.dayofyear("date").alias("day_of_year"))
+        .agg(F.avg("index_c").alias("normal_c"))
+    )
+
+
+def forecast_index(daily: DataFrame, metros: DataFrame, norms: DataFrame) -> DataFrame:
+    idx = weighted(daily, metros, ["target_date", "lead_days"], "temp_c")
+    idx = idx.withColumn("day_of_year", F.dayofyear("target_date"))
+    return (
+        idx.join(norms, "day_of_year", "left")
+        .withColumn("anomaly_c", F.col("index_c") - F.col("normal_c"))
+        .drop("day_of_year")
+    )
