@@ -34,8 +34,12 @@ append-only. The design, and what it does not cover, is in [docs/design.md](docs
 
 `backfill --send` is resumable: rerun it and it skips every chunk already in the volume, holds each
 send under the minute, hour and day ceilings read from `~/.local/state/weather-signal/om-ledger.jsonl`,
-and writes each call there before sending it. `history` keeps its backoff in
-`~/.local/state/weather-signal/history.json`; run it at :20 until all three tickers have landed.
+and writes each call there before sending it. Each call is one attempt; a chunk that failed or came
+back invalid is recorded there and tried again after the fresh ones. The last chunk of each source
+ends on a whole week, so its key changes weekly; the steady jobs cover the days after it. `history`
+keeps its backoff per target in `~/.local/state/weather-signal/history.json`; run it at :20 until it
+exits 0, which it does once every ticker has landed. Both commands take a lock beside their file and
+exit 75 with one line while another run holds it.
 
 On a fresh target, run the pipeline once before `setup`: the SQL functions `setup` creates read the
 pipeline's tables.

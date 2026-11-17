@@ -45,15 +45,21 @@ each job-owned table's id, state and history before and after every score.
 - **`setup` order:** on a fresh target the pipeline must run once before `setup`, since the
   functions read its tables.
 
-- **Backfill chunks have their own validators.** ERA5 chunks use the steady shape at the chunk's
-  span; a Previous Runs chunk lands with `flag = interior_null` when it holds nulls, since a hole in
-  history does not fill on refetch and silver drops null points. Measured: the 2021-03-24 chunk has
-  no lead 2 at 00:00, runs before the archive start.
-- **The backfill ledger is the local file.** Every Mac call is written there before it is sent;
-  landed envelopes are not re-read, and `X-RateLimit-Remaining` is not consulted. Measured: the
-  header cost equals the formula on both chunk shapes (391.07 and 50).
+- **Backfill chunks have their own validators.** A chunk body must be dated from the chunk's first
+  to its last day, with every column as long as `time` and no lead column null at every location; a
+  body that makes a check raise is invalid. ERA5 chunks then use the steady null rule; a Previous Runs
+  chunk lands with `flag = interior_null` when it holds nulls, since a hole in history does not fill
+  on refetch and silver drops null points. Measured: the 2021-03-24 chunk has no lead 2 at 00:00, runs
+  before the archive start.
+- **The backfill ledger is the local file.** Every Mac call is written there before it is sent, one
+  attempt per call, so a retry waits for a later pass and its pacing; each chunk's outcome follows as
+  a line of cost 0, and a chunk last `invalid` or `failed` goes after the fresh ones. One sender at a
+  time holds a `flock` on `om-ledger.jsonl.lock`. Landed envelopes are not re-read, and
+  `X-RateLimit-Remaining` is not consulted. Measured: the header cost equals the formula on both chunk
+  shapes (391.07 and 50). The steady jobs still retry inside one envelope, which counts once.
 - **Backfilled ERA5 days are known at date + 8 d.** `silver.era5_first_seen` takes, per day, the
-  earliest of a steady envelope's fetch and a backfill chunk's (slot `a..b`) date + 8 d. Previous
+  earliest of a steady envelope's fetch and a backfill chunk's (slot `a..b`) date + 8 d, the
+  midnight built in UTC whatever the session zone. Previous
   Runs history needs no rule of its own: its `known_at` comes from valid time and lead.
 
 ## Discrepancies with the plan, measured

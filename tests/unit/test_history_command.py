@@ -79,7 +79,7 @@ def test_command_persists_state_skips_landed_and_writes_the_summary(cal, tmp_pat
     h.run_command(store, N, srv, cal, state, NOW, ("SPY", "XLK"))
     h.run_command(store, N, srv, cal, state, NOW, ("SPY", "XLK"))
     assert srv.calls == ["SPY", "XLK"]
-    saved = h.load(state)
+    saved = h.load(state, N.raw)
     assert saved["SPY"].status == "landed" and saved["XLK"].throttled == 1
     summary = json.loads(store.files[f"{N.ledger}/yahoo/2026-11-18/04.json"])
     assert summary["XLK"] == {

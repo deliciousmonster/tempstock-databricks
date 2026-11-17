@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 from typing import Any
 
 from weather_signal import asof
@@ -76,15 +77,58 @@ def previous_runs(
     return OK
 
 
-def previous_runs_backfill(body: bytes, *, hours: int, n: int = N_LOCATIONS) -> Verdict:
+def _span(
+    body: bytes, key: str, cols: tuple[str, ...], first: datetime, last: datetime, n: int
+) -> tuple[list[Any], Verdict]:
+    """Every location holds `key` with `time` from `first` to `last` and each column as long."""
+    locs = _locations(parse_json(body))
+    if len(locs) != n:
+        return locs, Verdict(False, f"{len(locs)} locations, expected {n}")
+    for loc in locs:
+        block = loc[key]
+        times = block["time"]
+        if (datetime.fromisoformat(times[0]), datetime.fromisoformat(times[-1])) != (first, last):
+            return locs, Verdict(False, f"time {times[0]}..{times[-1]}, expected {first}..{last}")
+        for col in ("time", *cols):
+            if not isinstance(block[col], list) or len(block[col]) != len(times):
+                return locs, Verdict(False, f"{col} not as long as time")
+    return locs, OK
+
+
+PREVIOUS_RUNS_COLS = ("temperature_2m", *(f"temperature_2m_previous_day{n}" for n in asof.LEADS))
+
+
+def previous_runs_backfill(body: bytes, *, start: date, end: date, n: int = N_LOCATIONS) -> Verdict:
     """A history chunk: a hole will not fill on refetch, so nulls land flagged; silver drops them."""
-    locs, v = _hourly(body, hours, n)
+    last = datetime.combine(end, time(23))
+    locs, v = _span(body, "hourly", PREVIOUS_RUNS_COLS, datetime.combine(start, time(0)), last, n)
+    hours = (end - start).days * 24 + 24
+    if v.ok and len(locs[0]["hourly"]["time"]) != hours:
+        v = Verdict(False, f"{len(locs[0]['hourly']['time'])} hours, expected {hours}")
     if not v.ok:
         return v
     if any(all(x is None for x in loc["hourly"]["temperature_2m"]) for loc in locs):
         return Verdict(False, "a location with no temperature_2m at all")
-    cols = [c for loc in locs for k, c in loc["hourly"].items() if k != "time"]
+    for col in PREVIOUS_RUNS_COLS[1:]:
+        if all(x is None for loc in locs for x in loc["hourly"][col]):
+            return Verdict(False, f"{col} null at every location")
+    cols = [loc["hourly"][c] for loc in locs for c in PREVIOUS_RUNS_COLS]
     return Verdict(True, flag="interior_null") if any(None in c for c in cols) else OK
+
+
+def era5_chunk(body: bytes, *, start: date, end: date, n: int = N_LOCATIONS) -> Verdict:
+    """A history chunk: dated `start`..`end`, each variable as long, then the steady null rule."""
+    first, last = datetime.combine(start, time(0)), datetime.combine(end, time(0))
+    _, v = _span(body, "daily", ERA5_VARS, first, last, n)
+    return v if not v.ok else era5_steady(body, days=(end - start).days + 1, n=n)
+
+
+def guarded(check: Callable[[], Verdict]) -> Verdict:
+    """Any JSON gets a verdict: a body that makes a check raise is invalid, not a crash."""
+    try:
+        return check()
+    except (KeyError, IndexError, TypeError, ValueError, AttributeError) as err:
+        return Verdict(False, f"malformed body: {type(err).__name__}")
 
 
 def _null_suffix(values: list[Any]) -> tuple[int, bool]:

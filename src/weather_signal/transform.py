@@ -188,7 +188,8 @@ def era5_days(env: DataFrame, metros: DataFrame) -> DataFrame:
 
 def era5_known(slot: Column, day: Column, fetched_at: Column) -> Column:
     """A backfill chunk (slot `a..b`) is known at date + 8 d; a steady envelope at its fetch."""
-    backfill = day.cast("timestamp") + F.expr(f"INTERVAL {ERA5_BACKFILL_DELAY.days} DAYS")
+    # midnight UTC from days since the epoch: a date cast to timestamp takes the session zone
+    backfill = F.timestamp_seconds((F.unix_date(day) + ERA5_BACKFILL_DELAY.days) * 86400)
     return F.when(slot.contains(".."), backfill).otherwise(fetched_at)
 
 

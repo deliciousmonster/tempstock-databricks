@@ -110,7 +110,7 @@ def test_an_invalid_chunk_lands_nothing_spends_its_cost_and_is_sent_next_run(tmp
     rep = _send(store, Server(clock, _bodies(ERA5_YEAR, **short)), clock, [ERA5_YEAR], ledger)
     assert rep.invalid == 1 and store.files == {}
     rows = [json.loads(x) for x in ledger.read_text().splitlines()]
-    assert [r["cost"] for r in rows] == [pytest.approx(ERA5_YEAR.cost)]
+    assert [r["cost"] for r in rows if "outcome" not in r] == [pytest.approx(ERA5_YEAR.cost)]
     rep = _send(store, Server(clock, _bodies(ERA5_YEAR)), clock, [ERA5_YEAR], ledger)
     assert rep.landed == 1
 
@@ -247,3 +247,9 @@ def test_the_tail_chunks_keep_their_keys_for_a_week():
         assert len({t.slot for t in tails}) <= 3
         for d, t in zip(days, tails, strict=True):
             assert d - timedelta(days=lag + 6) <= t.end <= d - timedelta(days=lag)
+
+
+def test_a_busy_sender_exits_temporary_failure_with_a_line_not_a_traceback(capsys):
+    with pytest.raises(SystemExit) as got, cli._refuse_when_busy():
+        raise bf.Busy("another sender holds l.jsonl.lock")
+    assert got.value.code == 75 and "not sent: another sender" in capsys.readouterr().out

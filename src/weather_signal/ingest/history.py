@@ -9,13 +9,15 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from weather_signal import config
 from weather_signal.calendar import Calendar
 from weather_signal.http import FetchFailed, Transport
 from weather_signal.ingest import job, sources, validate
 from weather_signal.ingest.files import Outcome, Store
+from weather_signal.ingest.lock import Busy as Busy
+from weather_signal.ingest.lock import sender_lock
 
 log = logging.getLogger(__name__)
 
@@ -40,17 +42,24 @@ class TickerState:
     last_reason: str = ""
 
 
-def load(path: Path) -> dict[str, TickerState]:
+def _targets(path: Path) -> dict[str, dict[str, dict[str, Any]]]:
+    """State per target (volume root); a file from before targets is kept under `untargeted`."""
     if not path.exists():
         return {}
     raw = json.loads(path.read_text(encoding="utf-8"))
-    return {k: TickerState(**v) for k, v in raw.items()}
+    return raw["targets"] if "targets" in raw else {"untargeted": raw}
 
 
-def save(path: Path, state: dict[str, TickerState]) -> None:
+def load(path: Path, target: str = "") -> dict[str, TickerState]:
+    return {k: TickerState(**v) for k, v in _targets(path).get(target, {}).items()}
+
+
+def save(path: Path, state: dict[str, TickerState], target: str = "") -> None:
+    every = _targets(path)
+    every[target] = {k: asdict(v) for k, v in state.items()}
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps({k: asdict(v) for k, v in state.items()}, indent=1), encoding="utf-8")
+    tmp.write_text(json.dumps({"targets": every}, indent=1), encoding="utf-8")
     tmp.replace(path)
 
 
@@ -98,13 +107,20 @@ def run(
     now: datetime,
     attempt: Callable[[str], tuple[Fetched, str]],
     rng: random.Random | None = None,
+    target: str = "",
 ) -> dict[str, TickerState]:
-    state = load(path)
+    """Saved after each ticker, so a later ticker's exception loses no earlier landing."""
+    state = load(path, target)
     rng = rng or random.Random()
     for t in tickers:
         state[t] = step(state.get(t, TickerState()), t, now, attempt, rng)
-    save(path, state)
+        save(path, state, target)
     return state
+
+
+def exit_code(state: dict[str, TickerState], tickers: tuple[str, ...]) -> int:
+    """Red until every ticker has landed, so a scheduler shows the load as unfinished."""
+    return 0 if all(t in state and state[t].status == "landed" for t in tickers) else 1
 
 
 def summary(state: dict[str, TickerState], now: datetime) -> dict[str, dict[str, object]]:
@@ -159,9 +175,10 @@ def run_command(
     now: datetime,
     tickers: tuple[str, ...] = config.TICKERS,
 ) -> dict[str, TickerState]:
-    """One pass over the due tickers, then the summary to `bronze.ledger/yahoo/{date}/{HH}.json`."""
-    state = run(path, tickers, now, attempt_for(files, n, transport, cal, now))
-    write_summary(files, n, state, now)
+    """One pass over the due tickers, then the summary; raises Busy while another pass runs."""
+    with sender_lock(path):
+        state = run(path, tickers, now, attempt_for(files, n, transport, cal, now), target=n.raw)
+        write_summary(files, n, state, now)
     return state
 
 

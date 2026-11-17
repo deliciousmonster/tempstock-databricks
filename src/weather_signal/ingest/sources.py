@@ -8,7 +8,7 @@ from datetime import UTC, date, datetime, time
 from importlib import resources
 from pathlib import Path
 
-from weather_signal.http import ONE_SHOT, OPEN_METEO, RawResponse, Transport, fetch
+from weather_signal.http import ONE_SHOT, OPEN_METEO, RawResponse, RetryPolicy, Transport, fetch
 
 PREVIOUS_RUNS = "https://previous-runs-api.open-meteo.com/v1/forecast"
 ARCHIVE = "https://archive-api.open-meteo.com/v1/archive"
@@ -81,8 +81,10 @@ def era5_params(ms: list[Metro], start: date, end: date) -> dict[str, str]:
     }
 
 
-def open_meteo(url: str, params: dict[str, str], transport: Transport) -> RawResponse:
-    return fetch("open-meteo", url, params, policy=OPEN_METEO, transport=transport)
+def open_meteo(
+    url: str, params: dict[str, str], transport: Transport, policy: RetryPolicy = OPEN_METEO
+) -> RawResponse:
+    return fetch("open-meteo", url, params, policy=policy, transport=transport)
 
 
 @dataclass

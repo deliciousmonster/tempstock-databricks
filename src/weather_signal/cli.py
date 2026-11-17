@@ -7,7 +7,8 @@ import json
 import logging
 import sys
 import time
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from weather_signal import config, setup
 from weather_signal.guard import repair
 from weather_signal.guard.catalog import Catalog
 from weather_signal.ingest import backfill, history
+from weather_signal.ingest.lock import Busy
 from weather_signal.setup_ddl import TableSpec, specs
 
 
@@ -41,6 +43,16 @@ def _spec(a: argparse.Namespace) -> TableSpec:
     return by_short[a.table]
 
 
+@contextmanager
+def _refuse_when_busy() -> Iterator[None]:
+    """Another sender holds the lock: say so and exit 75 (EX_TEMPFAIL), sending nothing."""
+    try:
+        yield
+    except Busy as err:
+        say(f"not sent: {err}")
+        raise SystemExit(75) from None
+
+
 def cmd_backfill(a: argparse.Namespace) -> int:
     today = date.fromisoformat(a.today) if a.today else datetime.now(UTC).date()
     work = backfill.select(backfill.plan(today), a.source)
@@ -53,16 +65,17 @@ def cmd_backfill(a: argparse.Namespace) -> int:
     from weather_signal.ingest.files import Files
 
     logging.basicConfig(level=logging.INFO)
-    rep = backfill.send(
-        Files.from_sdk(a.profile),
-        _names(a).raw,
-        RequestsTransport(),
-        work,
-        lambda: datetime.now(UTC),
-        time.sleep,
-        a.ledger,
-        limit=a.limit,
-    )
+    with _refuse_when_busy():
+        rep = backfill.send(
+            Files.from_sdk(a.profile),
+            _names(a).raw,
+            RequestsTransport(),
+            work,
+            lambda: datetime.now(UTC),
+            time.sleep,
+            a.ledger,
+            limit=a.limit,
+        )
     say(json.dumps(rep.__dict__))
     return 0 if rep.failed + rep.invalid + rep.unknown == 0 else 1
 
@@ -75,17 +88,18 @@ def cmd_history(a: argparse.Namespace) -> int:
     logging.basicConfig(level=logging.INFO)
     now = datetime.now(UTC)
     tickers = tuple(a.tickers.split(",")) if a.tickers else config.TICKERS
-    state = history.run_command(
-        Files.from_sdk(a.profile),
-        _names(a),
-        RequestsTransport(),
-        load_calendar(),
-        a.state,
-        now,
-        tickers,
-    )
+    with _refuse_when_busy():
+        state = history.run_command(
+            Files.from_sdk(a.profile),
+            _names(a),
+            RequestsTransport(),
+            load_calendar(),
+            a.state,
+            now,
+            tickers,
+        )
     say(json.dumps(history.summary(state, now), indent=1))
-    return 0
+    return history.exit_code(state, tickers)
 
 
 def cmd_setup(a: argparse.Namespace) -> int:
