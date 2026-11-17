@@ -7,9 +7,15 @@ import logging
 import random
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from typing import Literal
+
+from weather_signal import config
+from weather_signal.calendar import Calendar
+from weather_signal.http import FetchFailed, Transport
+from weather_signal.ingest import job, sources, validate
+from weather_signal.ingest.files import Outcome, Store
 
 log = logging.getLogger(__name__)
 
@@ -17,6 +23,7 @@ FIRST_STEP = timedelta(minutes=10)
 MAX_STEP = timedelta(hours=6)
 INVALID_RETRY_AT = time(4, 20)
 STATE_PATH = Path.home() / ".local/state/weather-signal/history.json"
+HISTORY_START = date(2013, 6, 27)
 
 Fetched = Literal["valid", "invalid", "throttled"]
 
@@ -113,3 +120,54 @@ def summary(state: dict[str, TickerState], now: datetime) -> dict[str, dict[str,
             "invalid": s.invalid,
         }
     return out
+
+
+def attempt_for(
+    files: Store, n: config.Names, transport: Transport, cal: Calendar, now: datetime
+) -> Callable[[str], tuple[Fetched, str]]:
+    """One Yahoo call: 2xx and a full history lands; a fetch failure or unknown landing is throttled."""
+    src = sources.YahooChartDaily(transport)
+    end = now.astimezone(UTC).date()
+    slot = f"{HISTORY_START.isoformat()}..{end.isoformat()}"
+    slot_time = datetime.combine(HISTORY_START, time(0), tzinfo=UTC)
+
+    def attempt(ticker: str) -> tuple[Fetched, str]:
+        try:
+            resp = src.fetch(ticker, HISTORY_START, end)
+        except FetchFailed as err:
+            return "throttled", err.reason
+        v = validate.history(resp.body, resp.fetched_at, cal, HISTORY_START)
+        if not v.ok:
+            return "invalid", v.reason
+        url = sources.YAHOO.format(ticker=ticker)
+        put = job.land(
+            files, n.raw, "yahoo", url, src.params(HISTORY_START, end), slot, slot_time, resp
+        )
+        if put == "unknown":
+            return "throttled", "landing unknown"
+        return "valid", put
+
+    return attempt
+
+
+def run_command(
+    files: Store,
+    n: config.Names,
+    transport: Transport,
+    cal: Calendar,
+    path: Path,
+    now: datetime,
+    tickers: tuple[str, ...] = config.TICKERS,
+) -> dict[str, TickerState]:
+    """One pass over the due tickers, then the summary to `bronze.ledger/yahoo/{date}/{HH}.json`."""
+    state = run(path, tickers, now, attempt_for(files, n, transport, cal, now))
+    write_summary(files, n, state, now)
+    return state
+
+
+def write_summary(
+    files: Store, n: config.Names, state: dict[str, TickerState], now: datetime
+) -> Outcome:
+    t = now.astimezone(UTC)
+    body = json.dumps(summary(state, now), sort_keys=True).encode()
+    return files.put_if_absent(f"{n.ledger}/yahoo/{t:%Y-%m-%d}/{t:%H}.json", body)

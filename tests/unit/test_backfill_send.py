@@ -26,12 +26,15 @@ def era5_body(c: bf.Chunk, days: int | None = None) -> bytes:
     return json.dumps([loc] * 50).encode()
 
 
-def prev_body(c: bf.Chunk) -> bytes:
+def prev_body(c: bf.Chunk, edge: bool = False, lead0: float | None = 1.0) -> bytes:
     n = c.days * 24
     t0 = datetime.combine(c.start, datetime.min.time())
     times = [(t0 + timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M") for i in range(n)]
-    loc = {"hourly": {"time": times, **{v: [1.0] * n for v in HOURLY_VARS}}}
-    return json.dumps([loc] * 50).encode()
+    hourly = {"time": times, **{v: [1.0] * n for v in HOURLY_VARS}, "temperature_2m": [lead0] * n}
+    if edge:
+        for lead in range(1, 8):
+            hourly[f"temperature_2m_previous_day{lead}"][: lead * 24] = [None] * (lead * 24)
+    return json.dumps([{"hourly": hourly}] * 50).encode()
 
 
 class Server:
@@ -55,7 +58,7 @@ def _bodies(*chunks, **override):
 
 
 def _send(store, server, clock, work, ledger, limit=None):
-    return bf.send(store, ROOT, server, work, clock.now, clock.sleep, ledger, 30, limit=limit)
+    return bf.send(store, ROOT, server, work, clock.now, clock.sleep, ledger, limit=limit)
 
 
 def test_lands_a_year_of_era5_and_two_weeks_of_previous_runs(tmp_path):
@@ -69,6 +72,18 @@ def test_lands_a_year_of_era5_and_two_weeks_of_previous_runs(tmp_path):
         env = envelope.decode(store.files[path])
         assert env["slot"] == c.slot and env["source"] == c.source
         assert "start_date" in env["request"]["params"]
+
+
+def test_the_archive_edge_lands_flagged_and_an_empty_body_does_not(tmp_path):
+    clock, store = FakeClock(utc(2026, 11, 18, 1)), FakeStore()
+    edge = {"2021-03-24": prev_body(PREV_14, edge=True)}
+    rep = _send(store, Server(clock, _bodies(PREV_14, **edge)), clock, [PREV_14], tmp_path / "l")
+    env = envelope.decode(store.files[bf.landing(ROOT, PREV_14)])
+    assert rep.landed == 1 and env["flag"] == "interior_null"
+    empty = {"2021-03-24": prev_body(PREV_14, lead0=None)}
+    store = FakeStore()
+    rep = _send(store, Server(clock, _bodies(PREV_14, **empty)), clock, [PREV_14], tmp_path / "m")
+    assert rep.invalid == 1 and store.files == {}
 
 
 def test_resume_sends_only_chunks_not_landed(tmp_path):

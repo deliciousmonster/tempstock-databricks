@@ -17,6 +17,13 @@ Presence = Literal["present", "absent", "unknown"]
 TIMEOUT = (30.0, 60.0)
 
 
+class Store(Protocol):
+    """What landing needs from a volume: create-if-absent and a presence check."""
+
+    def put_if_absent(self, path: str, data: bytes) -> Outcome: ...
+    def exists(self, path: str) -> Presence: ...
+
+
 class HttpClient(Protocol):
     def put(
         self, url: str, data: bytes, headers: Mapping[str, str], timeout: tuple[float, float]

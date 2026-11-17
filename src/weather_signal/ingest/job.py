@@ -15,7 +15,7 @@ from weather_signal.calendar import load as load_calendar
 from weather_signal.http import FetchFailed, RawResponse, RequestsTransport, Transport
 from weather_signal.ingest import av_ledger as av
 from weather_signal.ingest import envelope, sources, validate
-from weather_signal.ingest.files import Files, Outcome
+from weather_signal.ingest.files import Files, Outcome, Store
 
 log = logging.getLogger(__name__)
 ERA5_HOUR = 3
@@ -23,7 +23,7 @@ ERA5_DAYS = 14
 
 
 def land(
-    files: Files,
+    files: Store,
     root: str,
     source: str,
     endpoint: str,

@@ -40,29 +40,51 @@ def _locations(doc: Any) -> list[dict[str, Any]]:
     return doc if isinstance(doc, list) else []
 
 
-def previous_runs(
-    body: bytes, fetched_at: datetime, p_hours: int, *, hours: int = 216, n: int = N_LOCATIONS
-) -> Verdict:
+def _hourly(body: bytes, hours: int, n: int) -> tuple[list[dict[str, Any]], Verdict]:
+    """The locations of a Previous Runs body of the expected shape, every lead column present."""
     locs = _locations(parse_json(body))
     if not locs or any("hourly" not in x for x in locs):
-        return Verdict(False, "not a Previous Runs body")
+        return [], Verdict(False, "not a Previous Runs body")
     if len(locs) != n:
-        return Verdict(False, f"{len(locs)} locations, expected {n}")
+        return [], Verdict(False, f"{len(locs)} locations, expected {n}")
     for loc in locs:
         h = loc["hourly"]
         if len(h["time"]) != hours:
-            return Verdict(False, f"{len(h['time'])} hours, expected {hours}")
+            return [], Verdict(False, f"{len(h['time'])} hours, expected {hours}")
+        for lead in asof.LEADS:
+            if h.get(f"temperature_2m_previous_day{lead}") is None:
+                return [], Verdict(False, f"lead {lead} missing")
+    return locs, OK
+
+
+def previous_runs(
+    body: bytes, fetched_at: datetime, p_hours: int, *, hours: int = 216, n: int = N_LOCATIONS
+) -> Verdict:
+    locs, v = _hourly(body, hours, n)
+    if not v.ok:
+        return v
+    for loc in locs:
+        h = loc["hourly"]
         if any(v is None for v in h["temperature_2m"]):
             return Verdict(False, "null in temperature_2m")
         for lead in asof.LEADS:
-            vals = h.get(f"temperature_2m_previous_day{lead}")
-            if vals is None:
-                return Verdict(False, f"lead {lead} missing")
+            vals = h[f"temperature_2m_previous_day{lead}"]
             for t, v in zip(h["time"], vals, strict=True):
                 vt = datetime.fromisoformat(t).replace(tzinfo=UTC)
                 if v is None and asof.known_at_forecast(vt, lead, p_hours) <= fetched_at:
                     return Verdict(False, f"null at lead {lead} {t} although known")
     return OK
+
+
+def previous_runs_backfill(body: bytes, *, hours: int, n: int = N_LOCATIONS) -> Verdict:
+    """A history chunk: a hole will not fill on refetch, so nulls land flagged; silver drops them."""
+    locs, v = _hourly(body, hours, n)
+    if not v.ok:
+        return v
+    if any(all(x is None for x in loc["hourly"]["temperature_2m"]) for loc in locs):
+        return Verdict(False, "a location with no temperature_2m at all")
+    cols = [c for loc in locs for k, c in loc["hourly"].items() if k != "time"]
+    return Verdict(True, flag="interior_null") if any(None in c for c in cols) else OK
 
 
 def _null_suffix(values: list[Any]) -> tuple[int, bool]:
