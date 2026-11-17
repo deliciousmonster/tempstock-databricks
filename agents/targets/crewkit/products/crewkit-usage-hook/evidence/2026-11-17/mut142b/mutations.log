@@ -1,0 +1,2 @@
+meta-raises: exit 1; red: test_an_empty_meta_and_a_missing_agent_file_leave_the_rest_counted
+missing-file-raises: exit 1; red: test_an_empty_meta_and_a_missing_agent_file_leave_the_rest_counted

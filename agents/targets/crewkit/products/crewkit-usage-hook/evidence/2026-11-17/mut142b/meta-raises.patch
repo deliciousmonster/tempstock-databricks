@@ -1,0 +1,13 @@
+diff --git a/src/crewkit/usage.py b/src/crewkit/usage.py
+index 9ac873f..c1638b1 100644
+--- a/src/crewkit/usage.py
++++ b/src/crewkit/usage.py
+@@ -141,7 +141,7 @@ def meta(path: Path) -> dict | None:
+     """An agent's .meta.json, or None while it is absent, empty or not an object."""
+     try:
+         m = json.loads(path.read_text(encoding="utf-8"))
+-    except (OSError, ValueError):
++    except OSError:
+         return None
+     return m if isinstance(m, dict) else None
+ 

@@ -1,0 +1,13 @@
+diff --git a/src/crewkit/usage.py b/src/crewkit/usage.py
+index 9ac873f..179e26f 100644
+--- a/src/crewkit/usage.py
++++ b/src/crewkit/usage.py
+@@ -266,7 +266,7 @@ def report(session: Path, turn: str = "last", top: int = 5, command: str | None
+         agents = []
+         for aid in selected(metas, tool_ids, spawned):
+             info, f = metas[aid], subdir / f"agent-{aid}.jsonl"
+-            pairs = rows_at(f) if f.is_file() else []
++            pairs = rows_at(f)
+             w = walk([r for _, r in pairs], top, seen=seen, where=f.name, at=[o for o, _ in pairs])
+             budget = budgets.get(info.get("agentType", ""))
+             agents.append({"agent": info.get("description", aid), "type": info.get("agentType"), **w,

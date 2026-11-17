@@ -650,7 +650,10 @@ cd ~/Developer/crews/crewkit-usage-report
 uv run python -m unittest discover -s tests
 uv run --project ~/Developer/crews/developercrew developer gates all --profile python --dir . --base 50bc13b
 uv run --project ~/Developer/crews/developercrew developer gates fails-on-base --repo . --base 50bc13b \
-  --head usage-report --test-cmd "uv run python -m unittest {file}"
+  --head usage-report --test-cmd "env PYTHONPATH=tests uv run python -m unittest {file}"
+# test-layers for 0.14.2 reads its own list (unit: tests/test_usage.py); the front matter's covers 0.15.0.
+uv run --project ~/Developer/crews/developercrew developer gates test-layers --repo . --base 50bc13b \
+  --plan ~/Developer/databricks/agents/targets/crewkit/products/crewkit-usage-hook/layers-0.14.2.md
 # Control: the wheel in a scratch venv; revert usage.py's closure, key, newline split, shared seen,
 # nanos and by_key in site-packages; R1 to R6 each fail. Then parity review -> parity-0.14.2.md.
 uv build && uv venv <lane scratch>/v142 && <lane scratch>/v142/bin/pip install dist/crewkit-0.14.2-*.whl
@@ -662,7 +665,7 @@ uv run python -m unittest discover -s tests      # U*, P*, D*, and everything ab
 CREWKIT_LIVE=1 uv run python -m unittest tests.test_stopline_live    # L1, two invocations
 uv run --project ~/Developer/crews/developercrew developer gates all --profile python --dir . --base v0.14.2
 uv run --project ~/Developer/crews/developercrew developer gates fails-on-base --repo . --base v0.14.2 \
-  --head usage-hook --test-cmd "uv run python -m unittest {file}"
+  --head usage-hook --test-cmd "env PYTHONPATH=tests uv run python -m unittest {file}"
 uv run --project ~/Developer/crews/developercrew developer gates test-layers --repo . --base v0.14.2 \
   --plan ~/Developer/databricks/agents/targets/crewkit/products/crewkit-usage-hook/plan.md
 # Control: the wheel in a scratch venv; delete stopline.py and the doctor row in site-packages;

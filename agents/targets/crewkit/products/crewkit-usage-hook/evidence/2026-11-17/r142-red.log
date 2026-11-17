@@ -1,116 +1,13 @@
-base 50bc13b
-test_r5_all_counts_a_replayed_turn_one_call_once (test_usage.Contract.test_r5_all_counts_a_replayed_turn_one_call_once) ... FAIL
-test_r5_keys_stay_and_nanos_is_added (test_usage.Contract.test_r5_keys_stay_and_nanos_is_added) ... FAIL
-test_r6_by_key_agrees_with_the_cycle_line (test_usage.Contract.test_r6_by_key_agrees_with_the_cycle_line) ... ERROR
-test_r2b_thirty_agents_of_idless_calls_all_count (test_usage.IdLess.test_r2b_thirty_agents_of_idless_calls_all_count) ... ok
-test_r1_depth_two_agent_counts (test_usage.Nested.test_r1_depth_two_agent_counts) ... ERROR
-test_r2_fork_replays_from_inside_the_cycle_count_once (test_usage.Nested.test_r2_fork_replays_from_inside_the_cycle_count_once) ... FAIL
-test_r4_a_row_holding_u2028_stays_whole (test_usage.Nested.test_r4_a_row_holding_u2028_stays_whole) ... FAIL
-test_u1c_line_and_nanos_are_the_hand_worked_figures (test_usage.Nested.test_u1c_line_and_nanos_are_the_hand_worked_figures) ... ERROR
-test_each_component_at_its_rate (test_usage.Price.test_each_component_at_its_rate) ... ok
-test_family_by_longest_prefix_and_unknown (test_usage.Price.test_family_by_longest_prefix_and_unknown) ... ok
-test_haiku_long_prompt_rate (test_usage.Price.test_haiku_long_prompt_rate) ... ok
-test_unsplit_writes_count_at_five_minutes (test_usage.Price.test_unsplit_writes_count_at_five_minutes) ... ok
-test_by_key_totals_agents_per_ticket (test_usage.Report.test_by_key_totals_agents_per_ticket) ... FAIL
-test_cycle_from_the_command_with_its_agents (test_usage.Report.test_cycle_from_the_command_with_its_agents) ... ok
-test_r3_finds_the_one_transcript_and_refuses_paths (test_usage.SessionPath.test_r3_finds_the_one_transcript_and_refuses_paths) ... ERROR
-test_a_call_written_as_several_rows_counts_once (test_usage.Walk.test_a_call_written_as_several_rows_counts_once) ... ok
-test_rows_without_ids_are_separate_calls (test_usage.Walk.test_rows_without_ids_are_separate_calls) ... ok
-test_unpriced_skips_synthetic (test_usage.Walk.test_unpriced_skips_synthetic) ... ok
-
-======================================================================
+# 0.14.2's test_usage.py at 8b6837f against 50bc13b's source
 ERROR: test_r6_by_key_agrees_with_the_cycle_line (test_usage.Contract.test_r6_by_key_agrees_with_the_cycle_line)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/Users/jrepp/Developer/crews/crewkit-usage-report/tests/test_usage.py", line 205, in test_r6_by_key_agrees_with_the_cycle_line
-    self.assertEqual(row["nanos"], uc.PRICED_NANOS)
-                     ~~~^^^^^^^^^
-KeyError: 'nanos'
-
-======================================================================
+ERROR: test_an_empty_meta_and_a_missing_agent_file_leave_the_rest_counted (test_usage.Missing.test_an_empty_meta_and_a_missing_agent_file_leave_the_rest_counted)
 ERROR: test_r1_depth_two_agent_counts (test_usage.Nested.test_r1_depth_two_agent_counts)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/Users/jrepp/Developer/crews/crewkit-usage-report/tests/test_usage.py", line 114, in test_r1_depth_two_agent_counts
-    self.assertEqual(self.agent("Build: ABC-1 child")["tokens"], uc.AGENT_TOKENS["B"])
-                     ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/jrepp/Developer/crews/crewkit-usage-report/tests/test_usage.py", line 111, in agent
-    return next(a for a in self.rep["turns"][0]["agents"] if a["agent"] == desc)
-StopIteration
-
-======================================================================
 ERROR: test_u1c_line_and_nanos_are_the_hand_worked_figures (test_usage.Nested.test_u1c_line_and_nanos_are_the_hand_worked_figures)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/Users/jrepp/Developer/crews/crewkit-usage-report/tests/test_usage.py", line 128, in test_u1c_line_and_nanos_are_the_hand_worked_figures
-    self.assertEqual(self.rep["total"]["nanos"], uc.NANOS)
-                     ~~~~~~~~~~~~~~~~~^^^^^^^^^
-KeyError: 'nanos'
-
-======================================================================
 ERROR: test_r3_finds_the_one_transcript_and_refuses_paths (test_usage.SessionPath.test_r3_finds_the_one_transcript_and_refuses_paths)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/Users/jrepp/Developer/crews/crewkit-usage-report/tests/test_usage.py", line 155, in test_r3_finds_the_one_transcript_and_refuses_paths
-    self.assertEqual(usage.session_path("abc-1"), proj / "abc-1.jsonl")
-                     ^^^^^^^^^^^^^^^^^^
-AttributeError: module 'crewkit.usage' has no attribute 'session_path'
-
-======================================================================
 FAIL: test_r5_all_counts_a_replayed_turn_one_call_once (test_usage.Contract.test_r5_all_counts_a_replayed_turn_one_call_once)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/Users/jrepp/Developer/crews/crewkit-usage-report/tests/test_usage.py", line 176, in test_r5_all_counts_a_replayed_turn_one_call_once
-    self.assertEqual(every["turns"][1]["agents"][0]["tokens"], 50)
-    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: 150 != 50
-
-======================================================================
 FAIL: test_r5_keys_stay_and_nanos_is_added (test_usage.Contract.test_r5_keys_stay_and_nanos_is_added)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/Users/jrepp/Developer/crews/crewkit-usage-report/tests/test_usage.py", line 184, in test_r5_keys_stay_and_nanos_is_added
-    self.assertEqual(set(rep["turns"][1]["agents"][0]) - {"agent", "type", "budget", "over"}, walk)
-    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: Items in the second set but not the first:
-'nanos'
-
-======================================================================
 FAIL: test_r2_fork_replays_from_inside_the_cycle_count_once (test_usage.Nested.test_r2_fork_replays_from_inside_the_cycle_count_once)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/Users/jrepp/Developer/crews/crewkit-usage-report/tests/test_usage.py", line 118, in test_r2_fork_replays_from_inside_the_cycle_count_once
-    self.assertEqual(self.agent("fork")["tokens"], uc.AGENT_TOKENS["F"])
-    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: 881 != 771
-
-======================================================================
 FAIL: test_r4_a_row_holding_u2028_stays_whole (test_usage.Nested.test_r4_a_row_holding_u2028_stays_whole)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/Users/jrepp/Developer/crews/crewkit-usage-report/tests/test_usage.py", line 124, in test_r4_a_row_holding_u2028_stays_whole
-    self.assertIn(f"a{uc.SEP}b", texts)
-    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: 'a\u2028b' not found in ['t', 't', None, 't', None, None, None, None, 'done']
-
-======================================================================
 FAIL: test_by_key_totals_agents_per_ticket (test_usage.Report.test_by_key_totals_agents_per_ticket)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/Users/jrepp/Developer/crews/crewkit-usage-report/tests/test_usage.py", line 91, in test_by_key_totals_agents_per_ticket
-    self.assertEqual(usage.by_key([rep]), {"YTC-2976": {"tokens": 51_000, "usd": 0.0055, "nanos": 5_500_000,
-    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-                                                        "agents": 1, "unpriced": 0}})
-                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: {'YTC[24 chars], 'usd': 0.0055, 'agents': 1, 'unpriced': 0}} != {'YTC[24 chars], 'usd': 0.0055, 'nanos': 5500000, 'agents': 1, 'unpriced': 0}}
-- {'YTC-2976': {'agents': 1, 'tokens': 51000, 'unpriced': 0, 'usd': 0.0055}}
-+ {'YTC-2976': {'agents': 1,
-+               'nanos': 5500000,
-+               'tokens': 51000,
-+               'unpriced': 0,
-+               'usd': 0.0055}}
-
-----------------------------------------------------------------------
-Ran 18 tests in 2.964s
-
-FAILED (failures=5, errors=4)
+Ran 19 tests in 0.105s
+FAILED (failures=5, errors=5)

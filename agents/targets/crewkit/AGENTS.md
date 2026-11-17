@@ -12,6 +12,9 @@ own `scripts/push.sh`. Product track, local.
   `uv run --extra run --python 3.13 python -m unittest discover -s tests` runs all. No CI workflow
   exists in the repository; every leg is local darwin.
 - Products: `products/<slug>/`.
+- Author: `deliciousmonster <2762604+deliciousmonster@users.noreply.github.com>`, crewkit's practice
+  (its history through 0.13.0), set per command, for every crewkit commit from 2026-11-17
+  (coordinator, after `products/crewkit-usage-hook/parity-0.14.2.md` change 1).
 
 ## State
 

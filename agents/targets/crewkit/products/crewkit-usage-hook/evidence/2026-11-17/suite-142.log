@@ -1,0 +1,17 @@
+............sssssssssss..ssssssssss..................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 197 tests in 23.628s
+
+OK (skipped=21)
+[ok  ] uv
+[ok  ] git
+[ok  ] python 3.14
+[warn] /private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/home-9lptw0mm/home/.local/bin on PATH - add it to PATH, or run `uv run --project /private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/home-9lptw0mm/clone/democrew <command>`
+[ok  ] poppler (pdftotext/pdfinfo)
+[note] Claude in Chrome - install the extension by hand
+[FAIL] uv - install from https://docs.astral.sh/uv/
+[FAIL] git - install git
+[ok  ] python 3.14
+[warn] /private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/home-9lptw0mm/home/.local/bin on PATH - add it to PATH, or run `uv run --project /private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/home-9lptw0mm/clone/democrew <command>`
+[warn] poppler (pdftotext/pdfinfo) - brew install poppler
+[note] Claude in Chrome - install the extension by hand
