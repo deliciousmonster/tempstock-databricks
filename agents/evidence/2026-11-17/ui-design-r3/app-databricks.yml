@@ -1,0 +1,35 @@
+# The App's own bundle: Apps run as their own service principal, so this bundle sets no run_as.
+bundle:
+  name: review-ui-r3-app
+variables:
+  catalog: {default: workspace}
+  schema_prefix: {default: ""}
+  app_prefix:
+    description: Prefix of the App's name; App names take no underscore and run 2 to 30 characters.
+    default: ""
+  warehouse_id: {default: 5614ef5d495acf76}
+resources:
+  apps:
+    ui_app:
+      name: ${var.app_prefix}weather-signal-ui
+      source_code_path: .
+      resources:
+        - name: sql-warehouse
+          sql_warehouse: {id: "${var.warehouse_id}", permission: CAN_USE}
+        - name: ui-volume
+          uc_securable: {securable_full_name: "${var.catalog}.${var.schema_prefix}gold.ui", securable_type: VOLUME, permission: READ_VOLUME}
+        - name: v-ui-calls
+          uc_securable: {securable_full_name: "${var.catalog}.${var.schema_prefix}gold.v_ui_calls", securable_type: TABLE, permission: SELECT}
+targets:
+  dev:
+    default: true
+    workspace: {profile: weather-signal}
+    variables: {schema_prefix: "dev_", app_prefix: "dev-"}
+  prod:
+    mode: production
+    workspace:
+      profile: weather-signal
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/prod
+    permissions:
+      - user_name: ${workspace.current_user.userName}
+        level: CAN_MANAGE

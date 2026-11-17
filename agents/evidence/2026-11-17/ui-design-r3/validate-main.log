@@ -1,0 +1,20 @@
+== main -t dev
+Name: review-ui-r3-main
+Target: dev
+Workspace:
+  User: <owner>
+  Path: /Workspace/Users/<owner>/.bundle/review-ui-r3-main/dev
+
+Validation OK!
+== main -t prod
+Name: review-ui-r3-main
+Target: prod
+Workspace:
+  User: <owner>
+  Path: /Workspace/Users/<owner>/.bundle/review-ui-r3-main/prod
+
+Validation OK!
+== main -t dev (app/databricks.yml present)
+Validation OK!
+== main -t prod (app/databricks.yml present)
+Validation OK!
