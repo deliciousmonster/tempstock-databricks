@@ -27,8 +27,15 @@ append-only. The design, and what it does not cover, is in [docs/design.md](docs
     UV_PROJECT_ENVIRONMENT=.venv-connect uv sync --no-default-groups --group dev --group connect
     UV_PROJECT_ENVIRONMENT=.venv-connect uv run --no-sync pytest -q tests/integration
     uv run weather-signal backfill --plan        # prints chunks and weighted cost, sends nothing
+    uv run weather-signal --schema-prefix dev_ backfill --send [--source S] [--limit N]
+    uv run weather-signal --schema-prefix dev_ history   # one pass of the Yahoo histories
     uv run weather-signal --schema-prefix dev_ setup --runner <app-id> --agent <app-id>
     uv run weather-signal guard status
+
+`backfill --send` is resumable: rerun it and it skips every chunk already in the volume, holds each
+send under the minute, hour and day ceilings read from `~/.local/state/weather-signal/om-ledger.jsonl`,
+and writes each call there before sending it. `history` keeps its backoff in
+`~/.local/state/weather-signal/history.json`; run it at :20 until all three tickers have landed.
 
 On a fresh target, run the pipeline once before `setup`: the SQL functions `setup` creates read the
 pipeline's tables.

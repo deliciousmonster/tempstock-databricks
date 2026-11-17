@@ -45,6 +45,17 @@ each job-owned table's id, state and history before and after every score.
 - **`setup` order:** on a fresh target the pipeline must run once before `setup`, since the
   functions read its tables.
 
+- **Backfill chunks have their own validators.** ERA5 chunks use the steady shape at the chunk's
+  span; a Previous Runs chunk lands with `flag = interior_null` when it holds nulls, since a hole in
+  history does not fill on refetch and silver drops null points. Measured: the 2021-03-24 chunk has
+  no lead 2 at 00:00, runs before the archive start.
+- **The backfill ledger is the local file.** Every Mac call is written there before it is sent;
+  landed envelopes are not re-read, and `X-RateLimit-Remaining` is not consulted. Measured: the
+  header cost equals the formula on both chunk shapes (391.07 and 50).
+- **Not yet wired:** ERA5 backfill days take `known_at` from their first fetch, not `date + 8 d`;
+  `asof.known_at_era5_backfill` has no caller in `transform`, so backfilled years stay invisible to
+  the backtest until it does.
+
 ## Discrepancies with the plan, measured
 
 - After the 2025-07-03 half day at a 7.5 h lag, CDW lands at 03:05, not 02:05 like SPY's 02:05 and
