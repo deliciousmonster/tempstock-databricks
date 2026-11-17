@@ -122,11 +122,11 @@ Census metro populations (static seed)               ─┘          │
   buy, sell or hold with a confidence and a rationale, and may downgrade to hold when inputs are
   stale or out of range, never flip a sell to a buy. That split is what a client's risk team will
   ask for, and it keeps the recommendation reproducible.
-- **Cadence.** Every hour the job writes one row for now and one for each of the next ten forecast
+- **Cadence.** Every hour the job writes one row for now and one for each of the next seven forecast
   days, keyed by `as_of` and `target_date`, so the UI can show how a day's call changed as its
   forecast firmed. Prices refresh hourly in market hours; weather forecasts hourly.
 - **API and UI.** A Databricks App holds a FastAPI service and a small React front end: price with
-  calls overlaid, the temperature index and its forecast, the ten-day outlook, each call's trace
+  calls overlaid, the temperature index and its forecast, the seven-day outlook, each call's trace
   link and rationale, and the backtest against buy and hold.
 - **Delivery.** A Databricks Asset Bundle defines the catalog objects, jobs, pipeline, model serving
   and app; GitHub Actions runs tests and validates the bundle; `dev` and `prod` targets differ only
@@ -284,3 +284,6 @@ The owner answered on 2026-11-17; `agents/state/decisions.md` keeps the wording.
 The trial was opened with a personal address, so Databricks' trial limits apply until a payment
 method is added: outbound network access is restricted, and stage 1 tests whether Open-Meteo and
 Yahoo are reachable from a job.
+7. Outlook: seven days, since Open-Meteo's Previous Runs archive supports a backtest only to day 6
+   (foundation design, 2026-11-17). Catalog: try `CREATE CATALOG weather_signal` once, else schemas
+   under `workspace`. Licence: a personal, non-commercial demo; the README credits Open-Meteo.

@@ -26,3 +26,4 @@ words where they gave them.
 - crewkit: "can we extend crewkit to accommodate CrewAI OR Lang* framwworks?" Planned as slug crewkit-plan-langchain; agent stays on LangGraph.
 - Workspace plan: "I've chosen the free forever databricks.com plan, so there should be no cost beyond my local claude subscription." Databricks Free Edition, same host and profile.
 - Hourly agent shape: "Tools". crewkit change: "One release".
+- Outlook: "7 days". Catalog: "Try once, fall back" (CREATE CATALOG weather_signal once in stage 3, else schemas under workspace). Licence: "Yes, personal demo" (README credits Open-Meteo CC-BY, labels the demo personal and non-commercial).
