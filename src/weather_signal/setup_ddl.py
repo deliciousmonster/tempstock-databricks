@@ -1,0 +1,159 @@
+"""The job-owned tables, their constraints and properties, and the reconcile `setup` runs as a guard act."""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass, field
+
+from weather_signal.config import Names
+
+RETENTION = "interval 30 days"
+REQUIRED_PROPERTIES = {
+    "delta.appendOnly": "true",
+    "delta.enableChangeDataFeed": "true",
+    "delta.deletedFileRetentionDuration": RETENTION,
+    "delta.logRetentionDuration": RETENTION,
+}
+RETENTION_KEYS = ("delta.deletedFileRetentionDuration", "delta.logRetentionDuration")
+MIN_RETENTION_DAYS = 30
+
+
+@dataclass(frozen=True)
+class TableSpec:
+    name: str
+    columns: str
+    key: tuple[str, ...]
+    constraints: dict[str, str] = field(default_factory=dict)
+    cluster_by: tuple[str, ...] = ()
+    guarded: bool = True
+
+    def create_sql(self) -> str:
+        props = ", ".join(f"'{k}' = '{v}'" for k, v in REQUIRED_PROPERTIES.items())
+        cluster = f" CLUSTER BY ({', '.join(self.cluster_by)})" if self.cluster_by else ""
+        return f"CREATE TABLE IF NOT EXISTS {self.name} ({self.columns}){cluster} TBLPROPERTIES ({props})"
+
+
+SIGNAL_COLUMNS = (
+    "as_of TIMESTAMP NOT NULL, target_date DATE NOT NULL, horizon_days INT NOT NULL, "
+    "action STRING NOT NULL, score DOUBLE, confidence DOUBLE NOT NULL, reasons ARRAY<STRING>, "
+    "model_name STRING, model_version STRING, features STRING, inputs_max_known_at TIMESTAMP, "
+    "scored_at TIMESTAMP NOT NULL"
+)
+RECOMMENDATION_COLUMNS = (
+    "as_of TIMESTAMP NOT NULL, target_date DATE NOT NULL, horizon_days INT, signal_action STRING, "
+    "action STRING, confidence DOUBLE, rationale STRING, downgrade_reason STRING, "
+    "llm_model_id STRING, signal_model_uri STRING, trace_id STRING, agent_version STRING, "
+    "written_at TIMESTAMP"
+)
+AGENT_RUNS_COLUMNS = (
+    "run_id STRING NOT NULL, as_of TIMESTAMP, started_at TIMESTAMP, finished_at TIMESTAMP, "
+    "route STRING, outcome STRING, detail STRING"
+)
+
+
+def specs(n: Names) -> dict[str, TableSpec]:
+    signal = n.table("gold", "signal")
+    recs = n.table("gold", "recommendations")
+    return {
+        signal: TableSpec(
+            signal,
+            SIGNAL_COLUMNS,
+            ("as_of", "target_date"),
+            {
+                "action_valid": "action IN ('buy', 'sell', 'hold')",
+                "confidence_range": "confidence BETWEEN 0 AND 1",
+            },
+            ("as_of",),
+        ),
+        recs: TableSpec(
+            recs,
+            RECOMMENDATION_COLUMNS,
+            ("as_of", "target_date"),
+            {
+                "never_flip": "action IN (signal_action, 'hold')",
+                "action_not_null": "action IS NOT NULL",
+                "confidence_not_null": "confidence IS NOT NULL",
+            },
+            ("as_of",),
+        ),
+    }
+
+
+def agent_runs(n: Names) -> TableSpec:
+    """The agent's run log; created here by the owner so the agent principal needs no CREATE TABLE."""
+    return TableSpec(n.table("gold", "agent_runs"), AGENT_RUNS_COLUMNS, ("run_id",), guarded=False)
+
+
+def norm(expr: str) -> str:
+    return re.sub(r"\s+", "", expr).lower()
+
+
+def retention_days(value: str | None) -> float:
+    m = re.fullmatch(r"\s*interval\s+(\d+)\s+(day|days|hour|hours)\s*", value or "", re.I)
+    if not m:
+        return 0.0
+    n = float(m.group(1))
+    return n if m.group(2).lower().startswith("day") else n / 24
+
+
+@dataclass(frozen=True)
+class Planned:
+    operation: str
+    parameters: dict[str, str]
+    sql: str
+
+
+def reconcile_plan(spec: TableSpec, props: dict[str, str]) -> list[Planned]:
+    """The commits that bring `props` (from SHOW TBLPROPERTIES) to the spec, in order."""
+    plan: list[Planned] = []
+    for name, expr in spec.constraints.items():
+        have = props.get(f"delta.constraints.{name}")
+        if have is not None and norm(have) == norm(expr):
+            continue
+        if have is not None:
+            plan.append(
+                Planned(
+                    "DROP CONSTRAINT",
+                    {"constraint": name},
+                    f"ALTER TABLE {spec.name} DROP CONSTRAINT {name}",
+                )
+            )
+        plan.append(
+            Planned(
+                "ADD CONSTRAINT",
+                {"name": name, "expr": expr},
+                f"ALTER TABLE {spec.name} ADD CONSTRAINT {name} CHECK ({expr})",
+            )
+        )
+    missing = {k: v for k, v in REQUIRED_PROPERTIES.items() if not _prop_ok(k, props.get(k))}
+    if missing:
+        body = ", ".join(f"'{k}' = '{v}'" for k, v in missing.items())
+        plan.append(
+            Planned(
+                "SET TBLPROPERTIES",
+                {"properties": json.dumps(missing, separators=(",", ":"))},
+                f"ALTER TABLE {spec.name} SET TBLPROPERTIES ({body})",
+            )
+        )
+    return plan
+
+
+def _prop_ok(key: str, have: str | None) -> bool:
+    if key in RETENTION_KEYS:
+        return retention_days(have) >= MIN_RETENTION_DAYS
+    return have == REQUIRED_PROPERTIES[key]
+
+
+def state_problems(spec: TableSpec, props: dict[str, str], filters_or_masks: int) -> list[str]:
+    """Step 2 of the guard: what in the table's current state differs from the spec."""
+    out = [f"{k} is {props.get(k)!r}" for k in REQUIRED_PROPERTIES if not _prop_ok(k, props.get(k))]
+    for name, expr in spec.constraints.items():
+        have = props.get(f"delta.constraints.{name}")
+        if have is None:
+            out.append(f"constraint {name} missing")
+        elif norm(have) != norm(expr):
+            out.append(f"constraint {name} is {have!r}")
+    if filters_or_masks:
+        out.append(f"{filters_or_masks} row filters or column masks")
+    return out

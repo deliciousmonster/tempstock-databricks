@@ -1,0 +1,179 @@
+"""The `weather-signal-score` job's tasks: `guard`, `score` and `check`, each a wheel entry point."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import os
+from collections.abc import Callable, Sequence
+from datetime import UTC, date, datetime, timedelta
+from typing import Any
+
+from weather_signal import asof, check_report, config, score
+from weather_signal.calendar import load as load_calendar
+from weather_signal.features import Tables
+from weather_signal.guard import check
+from weather_signal.guard.catalog import Catalog
+from weather_signal.guard.spark_catalog import SparkCatalog
+from weather_signal.model import AlwaysHold, BaseSignalModel, from_params
+from weather_signal.setup_ddl import specs
+
+log = logging.getLogger(__name__)
+PRICE_DAYS = 40
+
+
+class TaskFailed(RuntimeError):
+    """The task's one failure reason: `guard_incident` or `no_signal_rows`."""
+
+
+def spark_session(profile: str | None = None) -> Any:
+    """The job's own session on serverless; Databricks Connect serverless from the Mac."""
+    if "DATABRICKS_RUNTIME_VERSION" in os.environ and profile is None:
+        from pyspark.sql import SparkSession
+
+        return SparkSession.builder.getOrCreate()
+    from databricks.connect import DatabricksSession
+
+    b = DatabricksSession.builder.serverless()
+    return (b.profile(profile) if profile else b).getOrCreate()
+
+
+def _args(prog: str, argv: Sequence[str] | None) -> argparse.Namespace:
+    ap = argparse.ArgumentParser(prog=prog)
+    ap.add_argument("--catalog", default="workspace")
+    ap.add_argument("--schema-prefix", default="")
+    ap.add_argument("--p-hours", type=int, default=config.P_PROVISIONAL_H)
+    ap.add_argument(
+        "--as-of", help="ISO time, snapped to its hour's :30; the job passes its trigger time"
+    )
+    ap.add_argument("--profile", help="Databricks Connect profile, from the Mac")
+    return ap.parse_args(argv)
+
+
+def _as_of(a: argparse.Namespace, now: datetime) -> datetime:
+    # Every task of one run scores the same as_of, however long `refresh` takes.
+    return asof.live_as_of(datetime.fromisoformat(a.as_of) if a.as_of else now)
+
+
+def _notify(msg: str) -> None:
+    # The job's failure notification carries the raised reason; this is the log line behind it.
+    log.warning("%s", msg)
+
+
+def guard_phase(
+    cat: Catalog,
+    n: config.Names,
+    as_of: datetime,
+    phase: check.Phase,
+    now: datetime,
+    notify: Callable[[str], None] = _notify,
+) -> list[check.Outcome]:
+    out = check.run(cat, specs(n).values(), as_of, phase, now, notify)
+    reason = check.failure_reason(out, None)
+    if reason:
+        raise TaskFailed(
+            f"{reason}: "
+            + "; ".join(
+                f"{o.table} {o.kind} {o.detail}" for o in out if o.kind in ("incident", "unknown")
+            )
+        )
+    return out
+
+
+def champion(n: config.Names) -> BaseSignalModel:
+    """`@champion` of `gold.cdw_signal` once per run; none registered means AlwaysHold, said in the log."""
+    name = f"{n.schema('gold')}.cdw_signal"
+    try:
+        import mlflow
+
+        mlflow.set_registry_uri("databricks-uc")
+        mv = mlflow.MlflowClient().get_model_version_by_alias(name, "champion")
+        return from_params(json.loads(mv.tags.get("params", "{}")), name, str(mv.version))
+    except Exception as err:  # noqa: BLE001 - any registry failure scores AlwaysHold, logged
+        log.warning("no champion for %s (%s); scoring AlwaysHold", name, type(err).__name__)
+        return AlwaysHold()
+
+
+def load_tables(spark: Any, n: config.Names, as_of: datetime) -> Tables:
+    gold, silver = n.schema("gold"), n.schema("silver")
+    since = (as_of - timedelta(days=PRICE_DAYS)).date().isoformat()
+    fc = spark.sql(
+        f"SELECT target_date, lead_days, anomaly_c, known_at FROM {gold}.forecast_index "
+        f"WHERE target_date >= DATE'{as_of.date().isoformat()}'"
+    ).toPandas()
+    px = spark.sql(
+        f"SELECT ticker, trade_date, close, known_at FROM {silver}.prices_daily "
+        f"WHERE trade_date >= DATE'{since}'"
+    ).toPandas()
+    return Tables(fc, px)
+
+
+def write_signal(spark: Any, n: config.Names, rows: list[dict[str, Any]]) -> None:
+    from pyspark.sql import Row
+
+    score.assert_unique(rows)
+    table = n.table("gold", "signal")
+    df = spark.createDataFrame([Row(**r) for r in rows], schema=spark.table(table).schema)
+    view = f"signal_frame_{rows[0]['as_of']:%Y%m%d%H%M}"
+    df.createOrReplaceTempView(view)
+    spark.sql(score.merge_sql(table, view))
+
+
+def score_task(
+    spark: Any, cat: Catalog, n: config.Names, as_of: datetime, p_hours: int, now: datetime
+) -> int:
+    if not check.may_write(cat.guard_rows(), as_of, "pre"):
+        raise TaskFailed("guard_incident: ops.guard_state is open or not verified for this as_of")
+    rows = score.frame(
+        as_of, p_hours, load_tables(spark, n, as_of), load_calendar(), champion(n), now
+    )
+    if not rows:
+        raise TaskFailed("no_signal_rows: the frame is empty")
+    write_signal(spark, n, rows)
+    return len(rows)
+
+
+def metrics(spark: Any, n: config.Names, today: date) -> list[check_report.Finding]:
+    silver = n.schema("silver")
+    cal = load_calendar()
+    out = check_report.calendar_end(today, cal.end)
+    d = spark.sql(
+        f"SELECT coalesce(sum(disagreements), 0) AS n FROM (SELECT disagreements FROM "
+        f"{silver}.prices_daily WHERE ticker = 'CDW' ORDER BY trade_date DESC LIMIT 30)"
+    )
+    out += check_report.disagreements(int(d.first()["n"]))
+    return out
+
+
+def _main(task: str, argv: Sequence[str] | None) -> int:
+    a = _args(f"weather-signal-{task}", argv)
+    logging.basicConfig(level=logging.INFO)
+    n, now = config.Names(a.catalog, a.schema_prefix), datetime.now(UTC)
+    as_of = _as_of(a, now)
+    spark = spark_session(a.profile)
+    cat = SparkCatalog(spark, n)
+    if task == "guard":
+        guard_phase(cat, n, as_of, "pre", now)
+    elif task == "score":
+        log.info("scored %d rows for %s", score_task(spark, cat, n, as_of, a.p_hours, now), as_of)
+    else:
+        guard_phase(cat, n, as_of, "post", now)
+        findings = metrics(spark, n, now.date())
+        for f in findings:
+            log.info("check %s %s: %s", f.level, f.name, f.detail)
+        if check_report.verdict(findings) == "fail":
+            raise TaskFailed("check: " + "; ".join(f.name for f in findings if f.level == "fail"))
+    return 0
+
+
+def guard_main(argv: Sequence[str] | None = None) -> int:
+    return _main("guard", argv)
+
+
+def score_main(argv: Sequence[str] | None = None) -> int:
+    return _main("score", argv)
+
+
+def check_main(argv: Sequence[str] | None = None) -> int:
+    return _main("check", argv)
