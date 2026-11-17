@@ -1,0 +1,155 @@
+# Brief
+
+The record of what the owner asked for and decided while the developer crew planned the
+weather-signal demo on 2026-11-17, kept to show how much of the work the owner did and how much the
+crew did inside crewkit. Each decision is also in `state/decisions.md`, in the owner's words, and the
+plan is `targets/weather-signal/PLAN.md`.
+
+## The request
+
+The owner started the crew with a bare `/developer` in an empty folder, answered four setup
+questions, then gave the goal in one message, quoted here as written:
+
+> this is a job for which I have applied: https://job-boards.greenhouse.io/lovelytics/jobs/4362198009.
+> The work required of the position indicates a consultative role where we connect multiple data
+> sources, normalize it via ingestion to databricks, then set up the AI application to deliver a
+> specific outcome. I would like to generate an enterprise-grade demo showing how I use databricks
+> to create a demo that shows that I can do this. For the demo, I would like to generate an AI
+> agentic application that makes investment decisions based on the weather. Specifically, I propose
+> that the stock price of CDW (who just bought Lovelytics) rises and falls with the temperature
+> around the united states. The nature of the relationship is currently unknown, but we can dial in
+> the investment thesis once we analyze historical data. I would like to use this source for
+> historical and forecast weather data: https://open-meteo.com/en/docs, and this for historical stock
+> price: https://finance.yahoo.com/quote/CDW/history/. The deliverable is a comprehensive repo of
+> agent harness/configuration/skills/roles/presentation that pulls in relevant historical data,
+> stores it in databricks, runs a cron to regularly fetch new data, assembles and stores
+> buy/sell/hold recommendations every hour, and generates the APIs and UI that displays the
+> historical and future recommendations (based on the 10 day forecast). the recommendations do not
+> need to be investment-grade, but the project should be. evaluate crew-kit as the agent
+> harness/framework for this project, and return to me a plan to execute it (stored in the cwd's
+> agents/ subfolder).
+
+## The questions and the answers
+
+Every question the crew put to the owner, in order, with the answer picked. "(Recommended)" marks
+the option the crew put first; the owner picked it 21 times out of 27. Where the owner typed their
+own answer, it's quoted.
+
+| Time | Question | Answer |
+|---|---|---|
+| 16:31 | The folder is empty with no agent records. How should the workspace start? | Start fresh (Recommended) |
+| 16:31 | Act as GitHub login and git author deliciousmonster? | Yes (Recommended) |
+| 16:31 | The folder isn't under version control. How should the crew keep its changes? | git init, commit locally |
+| 16:31 | With no repository named, what should the crew work on? | A goal in plain words |
+| 17:05 | Which Databricks workspace should stage 1 target? | Paid trial on a cloud (Recommended); replaced at 17:13 |
+| 17:05 | Yahoo's chart endpoint works but is undocumented and its terms restrict automation. Which price source? | Yahoo, behind an adapter (Recommended); replaced later, below |
+| 17:05 | crewkit is private, so a reviewer cloning the demo couldn't install it. How should the harness ship? | Make crewkit public (waits on the owner naming the act) |
+| 17:05 | Open-Meteo counts promotion as commercial; the posting names LangGraph. Which apply? | Free Open-Meteo tier, credited (Recommended); write the agent on LangGraph |
+| 17:13 | A name for the new AWS CLI profile? | "no aws- use databricks cloud directly" |
+| 17:13 | Which Claude model runs the hourly agent? | Haiku 5.5 hourly, Sonnet on demand (Recommended) |
+| 17:17 | The workspace serves no Claude endpoint. How should the agent get Claude? | Open-weight model for now; replaced at 17:50 |
+| 17:26 | Extend crewkit so LangChain/LangGraph run on the subscription; what starts now? | Both, in parallel (Recommended) |
+| 17:34 | Should the hourly agent call tools, or run a fixed sequence? | Tools (Recommended) |
+| 17:34 | One crewkit release or two? | One release (Recommended) |
+| 17:40 | Past forecasts are archived only 0 to 6 days ahead. How long should the outlook be? | 7 days (Recommended) |
+| 17:40 | May stage 3 try CREATE CATALOG once on Free Edition? | Try once, fall back (Recommended) |
+| 17:40 | Free Edition and Open-Meteo's free tier bar commercial use. Is a job-application demo acceptable? | Yes, personal demo (Recommended) |
+| 17:50 | `claude -p` was measured at 2.8 to 5.7 s a call. How should the agent reach Claude on the subscription? | Claude Agent SDK (Recommended) |
+| 17:59 | Anthropic's SDK page says third parties may not offer claude.ai login. How should the agent authenticate? | Both, subscription here (Recommended) |
+| 18:04 | How should the 24 free Alpha Vantage calls a day be spent? | CDW every hour; replaced at 18:56 |
+| 18:04 | Which 30-year temperature normal? | 1991-2020 (Recommended) |
+| 18:04 | Who should the production job run as? | Try a service principal (Recommended) |
+| 18:34 | What should public crewkit ship of the subscription mode? | Ship it, opt-in, with the note (Recommended) |
+| 18:48 | Yahoo refused 7 of 7 tries. Where should SPY and XLK come from? | Stooq daily CSV, Yahoo fallback (Recommended); replaced at 18:56 |
+| 18:56 | Stooq served a proof-of-work page. Where should the market and sector prices come from? | Alpha Vantage, 22 CDW + 2 (Recommended) |
+| 18:59 | Probe Databricks Unity Gateway for Claude on Free Edition? | Probe it, then decide (Recommended) |
+| 19:21 | The gateway works and logs the call. How should the hourly agent reach Claude? | Gateway first, direct fallback (Recommended) |
+
+## What the owner typed beyond the surveys
+
+These are the owner's other messages, apart from the request itself, two progress questions and
+this brief. Several changed the design, and the record says so plainly:
+
+- Pasted an AWS Agent Toolkit prompt and asked for the cost in the plan. The crew priced it at
+  about $150 a month; the owner then moved to Databricks Free Edition: "I've chosen the free forever
+  databricks.com plan, so there should be no cost beyond my local claude subscription."
+- "can we run databricks connect, and use claude locally while using databricks remotely?" and
+  "crew-kit is desinged to let you use the local claude subscription instead of the claude API. and
+  this laptop doesn't ever shut down or sleep." This set the runtime: the agent runs on the Mac and
+  reaches Databricks remotely.
+- "can we extend crewkit to accommodate CrewAI OR Lang* framwworks?" The crew designed it, two
+  reviews ran, and it was shelved when the Agent SDK won.
+- "I thought claude -p was much slower, and we worked around that... look at the yeti and resume
+  crews". The crew measured the latency and moved the agent to the Agent SDK.
+- "alphavantage api key is here: /Users/jrepp/.config/alphavantage/API_KEY" and "alphavantage
+  should call every hour- that's why they allow 25 calls/day".
+- "crewkit should manage the key or subscription choice/config". This became the
+  crewkit-agent-sdk-auth product.
+- "Why isn't the token count/cost changing?" and "Make that part of the crewkit harness". The
+  owner caught the crew pasting a stale usage line. That became the crewkit-usage-hook product.
+- "This is not commercial software; is it really subject to Anthropic's limitations as to what it
+  "offers" in terms of plan login?"
+- "are you using Unity Gateway?" with the Databricks doc link. The crew probed it, and it's now the
+  agent's first route to Claude.
+
+## What the crew did with it
+
+The owner's side came to one request, about fifteen other typed messages and 27 survey answers over
+about three hours. On the crew's side, the record shows:
+
+- 37 subagent transcripts, each a crewkit role: Engineer, Reviewer, Maintainer, DevOps and the Lead's own
+  probes.
+- Five product plans: the foundation, the agent, crewkit-agent-sdk-auth, crewkit-usage-hook, and
+  the shelved crewkit-plan-langchain.
+- 13 design reviews, 11 reproduction rounds and 5 framing reviews.
+- 69 local commits.
+- About 147M tokens, $79 at API list price. The money spent was $0, since it ran on the Claude
+  subscription.
+
+Most of what changed the plan came from measurements, not opinions:
+
+- Yahoo refused 7 of 7 tries.
+- Stooq served a proof-of-work page.
+- The free Alpha Vantage key gives 100 daily bars and the prior close only.
+- Open-Meteo's past-forecast archive stops at day 6.
+- `claude -p` takes 2.8 to 5.7 s a call.
+- Unity Gateway relays a Haiku call on the subscription and logs it in `system.ai_gateway.usage`.
+
+No must-fix bound until a second Reviewer reproduced it. In the foundation's first round, 9 of 10
+reproduced and the tenth was dropped.
+
+### What crewkit carried
+
+The owner didn't brief any role, choose any review step or track any spend:
+
+- **Roles and briefs.** Each role's brief came from `developer render task <task>`, so no brief
+  pasted the crew's rules.
+- **The product track.** It set the order of design, design review, framing review, must-fix
+  reproduction and revision, and the rule that a fifth round without convergence goes to the owner.
+- **Owner questions.** The surveys, with the crew's choice first, and the decisions record.
+- **Spend.** `developer usage` gave the token and price line, once the owner's correction made it
+  fresh every reply.
+- **The subscription backend.** Its `CREW_LLM_BACKEND` choice let the whole run, and the demo's
+  agent, use the Claude subscription instead of an API key.
+
+### Where the owner's knowledge changed the course
+
+Being plain about it:
+- **Runtime.** The crew's first design put Claude on Databricks; the owner pointed it at crewkit's
+  subscription backend and a Mac that never sleeps.
+- **`claude -p`.** The crew didn't know the yeti and employment crews had already worked around its
+  latency until the owner said so.
+- **Alpha Vantage.** The hourly cadence was the owner's reading of the free key's 25 calls a day.
+- **Unity Gateway.** The crew didn't raise it; the owner did, and it's now the agent's first route
+  to Claude.
+- **Usage line.** The crew pasted a stale figure for five replies before the owner noticed.
+
+## Where it stands
+
+Nothing is built yet:
+- **Foundation:** in its fifth design round.
+- **Agent and crewkit's authentication:** in their fifth, and last, round before the owner decides.
+- **Usage hook:** in its fourth round.
+
+The next stages are the build in worktrees, the analysis, the API and UI, the soak and the
+presentation.
