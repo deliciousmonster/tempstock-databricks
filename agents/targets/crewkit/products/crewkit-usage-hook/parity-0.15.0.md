@@ -2,14 +2,44 @@
 slug: crewkit-usage-hook
 task: parity_review
 release: 0.15.0
-branch: usage-hook at 9196bcd (`~/Developer/crews/crewkit-usage-hook`)
+branch: usage-hook at 423704f (`~/Developer/crews/crewkit-usage-hook`); round 1 read 9196bcd
 base: v0.14.2 (annotated tag 0976d32 on 8b6837f, main)
-parityPatchId: f00134d160f62c67ba9fa4123611dd37a72d2875
-reviewed: 2026-11-17, round 1
+parityPatchId: 678641fb92d7373bbf0cf4a9ad5f928eda17f9b0
+reviewed: 2026-11-17, round 2
 reviewer: maintainer proxy, Claude (Opus family). The branch's author is presumably the same family. No second opinion ran; the brief allowed nothing outbound.
 ---
 
 # Parity review, 0.15.0: crewkit-usage-hook
+
+## Round 2: 423704f
+
+Round 2 reads 423704f, amended from 9196bcd, against v0.14.2 on a fresh detached clone
+(`<scratchpad>/parity-0150/c150b`); the worktree is clean. `parityPatchId` above is
+`git diff v0.14.2...HEAD | git patch-id --stable` at 423704f; round 1's
+`f00134d160f62c67ba9fa4123611dd37a72d2875` (9196bcd) is stale. Between the two tips only `README.md`
+and `tests/test_spec.py` change; `src/`, `pyproject.toml` and `uv.lock` are byte-identical, so the
+wheel control (`control.log`) and L1 at 9196bcd still cover the code.
+
+| Run, measured on darwin | Result |
+|---|---|
+| `unittest discover -s tests` | 239 OK, 22 skipped |
+| `PYTHONPATH=tests python tests/test_spec.py` | 13 tests ran (10 in round 1) |
+| `uv lock --check` | agrees |
+| `gates all`, `fails-on-base` (4 files), `test-layers` (3 layers), all `--base v0.14.2` | pass |
+
+The record's `v150-tag/*-amend.log` agree: suite OK (22 skipped), the three gates pass at 423704f.
+
+| Change | State on 423704f |
+|---|---|
+| 1 Commit body | done: what the hook prints and when it is silent, a bullet per file, the pin rule, `others` only between crews on 0.15.0 or later, the per-session cost (30 to 40 ms), the state folder `uninstall` leaves with nothing to prune it, and the four test files that fail on v0.14.2 (fails-on-base confirms) |
+| 2 README | done: (a) `uninstall` leaves the folder, only the hook prunes it, remove it by hand, `$XDG_CACHE_HOME` named; (b) the doctor row in a double-backtick span; (c) the launcher's sync named, `[warn]` mainly from `crewkit doctor --root <clone>` |
+| 3 `test_spec.py` | done: `StoplineRow` above the `__main__` block. It leaves three blank lines before the class, where the file uses two; the gates pass and nothing asks for it |
+
+Author and committer `deliciousmonster <2762604+deliciousmonster@users.noreply.github.com>`,
+`2026-11-17T21:13:25Z`; no trailer. Parity items 7 and 8 move to met. The crews' commit B relock
+waits on the real v0.15.0 tag by design and is not counted against this release.
+
+## Round 1: 9196bcd
 
 Round 1 reads 9196bcd against v0.14.2 on a fresh detached clone
 (`<scratchpad>/parity-0150/c150`, `git clone --no-hardlinks`, tags fetched from the worktree). The
@@ -160,4 +190,4 @@ in that form and no `hooks` in the SKILL.md front matter.
 - Tests that call `stopline.main` in process leave `sys.stderr` pointing at an unclosed
   `/dev/null`, which `suite.log` shows as a `ResourceWarning`. Harmless in the hook's own process.
 
-Verdict: changes
+Verdict: ready
