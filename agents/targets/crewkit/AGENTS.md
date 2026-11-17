@@ -1,0 +1,20 @@
+# crewkit
+
+The shared runtime under the account's crews (developercrew, employmentcrew): model tiers, a choice
+between an Anthropic API key and the Claude plan Claude Code is signed in to, knowledge inlined into
+each role, a config-driven CrewAI crew builder, and the installer that links a crew's skills into
+Claude Code. A private repository of the account, `deliciousmonster/crewkit`, pushed only through its
+own `scripts/push.sh`. Product track, local.
+
+- Clone: `~/Developer/crews/crewkit`, read only to the crew unless a brief names a worktree.
+- Base: tag `v0.14.1` at `50bc13b` (`main`), read 2026-11-17.
+- Tests: `uv run python -m unittest discover -s tests` runs the core and skips CrewAI's;
+  `uv run --extra run --python 3.13 python -m unittest discover -s tests` runs all. No CI workflow
+  exists in the repository; every leg is local darwin.
+- Products: `products/<slug>/`.
+
+## State
+
+`crewkit-plan-langchain`: design written 2026-11-17 to `products/crewkit-plan-langchain/plan.md`,
+for the weather-signal demo's hourly LangGraph agent on the Claude plan. No code. Context brief and
+framing review not yet run.
