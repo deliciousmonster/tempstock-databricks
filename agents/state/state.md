@@ -11,23 +11,22 @@ Recommendation recorded there: crewkit for the delivery harness (rendered `.clau
 repo runs without the private crewkit), a Databricks-native MLflow agent on Claude with UC function
 tools and managed MCP for the hourly runtime.
 
+## Now
+
+- Reproduce r1: weather-signal agent must-fix (developer-reviewer, task reproduce_must_fix).
+- Design review r2: weather-signal foundation (developer-reviewer, task design_review).
+- Framing review: weather-signal agent (developer-maintainer, task framing_review).
+
 ## Status
 
 | Item | State | Next |
 |---|---|---|
-| Workspace setup | Done | — |
-| Intake: posting, Open-Meteo, Yahoo, Databricks access | Done, probed | — |
-| crewkit evaluation | Done, in PLAN.md | — |
-| Plan | Accepted with owner decisions | Framing review once code is near |
-| Owner decisions | Recorded 2026-11-17: paid trial, Yahoo adapter, crewkit public, free Open-Meteo credited, LangGraph | — |
-| Stage 1: workspace and access | CLI connected; egress to Open-Meteo, Yahoo, Anthropic measured open; no Claude endpoint on the trial; owner chose open-weight for now | Stage 2: design, running |
-| Cost | $0 beyond the Claude plan: Free Edition (owner, 2026-11-17); limits in PLAN.md | Watch the fair-usage quota |
-| Agent runtime | Mac + Claude plan via crewkit + Databricks Connect (measured working) | — |
-| crewkit-plan-langchain | Design running (Engineer, python) → targets/crewkit/products/crewkit-plan-langchain/plan.md | Design review, framing review |
-| weather-signal foundation (stages 3-4 design) | Design running (Engineer, python) → targets/weather-signal/products/foundation/plan.md | Design review, framing review |
+| Plan | `targets/weather-signal/PLAN.md`; decisions through 2026-11-17 in state/decisions.md | Fold in agent and foundation designs |
+| Stage 1: workspace and access | Done: Free Edition, CLI, Databricks Connect measured | — |
+| weather-signal foundation | Design r2 written (9 must-fix reproduced r1); review r2 running | Reproduce, revise or build |
+| weather-signal agent | Claude Agent SDK on the Mac; design + spike measured; review: not ready; reproduction and framing running | One revision |
+| crewkit auth for Agent SDK | Owner: crewkit owns subscription-or-key choice | Design after agent reviews |
+| crewkit-plan-langchain | Shelved after review r2 (owner chose the Agent SDK) | — |
+| Prices | Alpha Vantage CDW hourly (free key: prior close only); Yahoo once for history and SPY/XLK daily | — |
+| Cost | $0 beyond the Claude plan (Free Edition, free Open-Meteo, free Alpha Vantage) | — |
 | crewkit visibility | Public on owner's word | Owner names the act |
-
-## Now
-
-- Design: crewkit-plan-langchain (developer-engineer-python, task design; brief in this session).
-- Design: weather-signal foundation (developer-engineer-python, task design).
