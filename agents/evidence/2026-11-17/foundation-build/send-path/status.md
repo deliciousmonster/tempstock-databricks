@@ -19,9 +19,7 @@ Yahoo 0, Alpha Vantage 0. No pipeline update, no table written.
 
 ## Not fixed by this change
 
-- The pipeline gives ERA5 backfill days `known_at = first fetch` (today), not `date + 8 d`
-  (`asof.known_at_era5_backfill` has no caller in `transform`), so landed 1991 days are invisible to a backtest
-  until that is wired. Previous Runs history is unaffected: its `known_at` comes from valid time and lead.
+- (Fixed in 8265e9e: ERA5 backfill days are known at date + 8 d; `backfill-known-at/`.)
 - The ledger is the local file alone; envelopes the Mac landed are not re-read, and `X-RateLimit-Remaining` is
   not consulted for the minute window.
 - `history` is one pass per invocation; the :20 launchd cadence that repeats it is not installed.
