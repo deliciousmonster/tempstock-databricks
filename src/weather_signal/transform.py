@@ -6,6 +6,7 @@ from pyspark.sql import Column, DataFrame, Window
 from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
+from weather_signal.asof import ERA5_BACKFILL_DELAY
 from weather_signal.index import N_METROS, NORMALS_YEARS
 
 ENVELOPE_SCHEMA = T.StructType(
@@ -160,12 +161,13 @@ def forecast_daily(hourly: DataFrame) -> DataFrame:
 
 def era5_days(env: DataFrame, metros: DataFrame) -> DataFrame:
     locs = env.select(
-        "path", "fetched_at", F.posexplode(_locations(DAILY, "daily")).alias("pos", "loc")
+        "path", "fetched_at", "slot", F.posexplode(_locations(DAILY, "daily")).alias("pos", "loc")
     )
     d = F.col("loc.daily")
     days = locs.select(
         "path",
         "fetched_at",
+        "slot",
         (F.col("pos") + 1).alias("rank"),
         F.posexplode(d["time"]).alias("i", "day"),
         d.alias("d"),
@@ -173,6 +175,7 @@ def era5_days(env: DataFrame, metros: DataFrame) -> DataFrame:
     out = days.select(
         "path",
         "fetched_at",
+        "slot",
         "rank",
         F.to_date("day").alias("date"),
         *[
@@ -183,17 +186,20 @@ def era5_days(env: DataFrame, metros: DataFrame) -> DataFrame:
     return out.join(metros.select("rank", "cbsa_code"), "rank")
 
 
+def era5_known(slot: Column, day: Column, fetched_at: Column) -> Column:
+    """A backfill chunk (slot `a..b`) is known at date + 8 d; a steady envelope at its fetch."""
+    backfill = day.cast("timestamp") + F.expr(f"INTERVAL {ERA5_BACKFILL_DELAY.days} DAYS")
+    return F.when(slot.contains(".."), backfill).otherwise(fetched_at)
+
+
 def era5_first_seen(days: DataFrame) -> DataFrame:
-    """Per date, the first fetch at which all three variables are present for every metro."""
+    """Per date, the earliest envelope with all three variables for every metro, by `era5_known`."""
     complete = days.where("t_mean IS NOT NULL AND t_max IS NOT NULL AND t_min IS NOT NULL")
-    per_env = complete.groupBy("path", "fetched_at", "date").agg(
+    per_env = complete.groupBy("path", "fetched_at", "slot", "date").agg(
         F.countDistinct("cbsa_code").alias("n")
     )
-    return (
-        per_env.where(F.col("n") == N_METROS)
-        .groupBy("date")
-        .agg(F.min("fetched_at").alias("known_at"))
-    )
+    known = era5_known(F.col("slot"), F.col("date"), F.col("fetched_at"))
+    return per_env.where(F.col("n") == N_METROS).groupBy("date").agg(F.min(known).alias("known_at"))
 
 
 def price_first_seen(prices_raw: DataFrame) -> DataFrame:

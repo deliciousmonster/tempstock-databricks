@@ -52,18 +52,9 @@ each job-owned table's id, state and history before and after every score.
 - **The backfill ledger is the local file.** Every Mac call is written there before it is sent;
   landed envelopes are not re-read, and `X-RateLimit-Remaining` is not consulted. Measured: the
   header cost equals the formula on both chunk shapes (391.07 and 50).
-- **Not yet wired:** ERA5 backfill days take `known_at` from their first fetch, not `date + 8 d`;
-  `asof.known_at_era5_backfill` has no caller in `transform`, so backfilled years stay invisible to
-  the backtest until it does.
-
-- **A dropped table is never re-baselined (build review M2).** `setup` on a guarded name that is
-  empty or holds another id records a `replaced` incident and refuses. `guard repair` puts the
-  original back by rename or `UNDROP` and checks the id first; a rename-away refuses and prints the
-  rename back. `guard adopt-id` is the deliberate path for a recreated table.
-- **`@champion` absent versus unreadable (M3).** Only `RESOURCE_DOES_NOT_EXIST` scores
-  `AlwaysHold` (measured on dev for a missing alias and a missing model); any other answer fails
-  the run as `no_champion` and writes nothing. `mlflow-skinny` is a dependency for that read; the
-  serverless install with it is not yet measured.
+- **Backfilled ERA5 days are known at date + 8 d.** `silver.era5_first_seen` takes, per day, the
+  earliest of a steady envelope's fetch and a backfill chunk's (slot `a..b`) date + 8 d. Previous
+  Runs history needs no rule of its own: its `known_at` comes from valid time and lead.
 
 ## Discrepancies with the plan, measured
 

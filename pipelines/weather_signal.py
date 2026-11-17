@@ -131,9 +131,8 @@ def era5_first_seen():
 
 @dlt.view(name="era5_landed")
 def era5_landed():
-    return transform.era5_days(_envelopes(True, "open-meteo-era5"), metros()).where(
-        "t_mean IS NOT NULL"
-    )
+    days = transform.era5_days(_envelopes(True, "open-meteo-era5"), metros())
+    return days.where("t_mean IS NOT NULL").drop("slot")
 
 
 dlt.create_streaming_table(
