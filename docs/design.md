@@ -56,6 +56,15 @@ each job-owned table's id, state and history before and after every score.
   `asof.known_at_era5_backfill` has no caller in `transform`, so backfilled years stay invisible to
   the backtest until it does.
 
+- **A dropped table is never re-baselined (build review M2).** `setup` on a guarded name that is
+  empty or holds another id records a `replaced` incident and refuses. `guard repair` puts the
+  original back by rename or `UNDROP` and checks the id first; a rename-away refuses and prints the
+  rename back. `guard adopt-id` is the deliberate path for a recreated table.
+- **`@champion` absent versus unreadable (M3).** Only `RESOURCE_DOES_NOT_EXIST` scores
+  `AlwaysHold` (measured on dev for a missing alias and a missing model); any other answer fails
+  the run as `no_champion` and writes nothing. `mlflow-skinny` is a dependency for that read; the
+  serverless install with it is not yet measured.
+
 ## Discrepancies with the plan, measured
 
 - After the 2025-07-03 half day at a 7.5 h lag, CDW lands at 03:05, not 02:05 like SPY's 02:05 and
