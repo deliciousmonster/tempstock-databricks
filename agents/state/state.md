@@ -17,7 +17,7 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 `developer render task <task>` entry plus the product's plan.md and latest review file.
 
 - Review r5: weather-signal foundation (developer-reviewer, design_review; Connect serverless only, never the warehouse).
-- Build: crewkit-usage-hook (developer-engineer-python, build_change; worktree ~/Developer/crews/crewkit-usage-hook, branch usage-hook, plus usage-hook branches of developercrew and employmentcrew; local commits only).
+- Framing r2: crewkit-usage-hook on plan round 5 (developer-maintainer, framing_review). Build waits on `Verdict: sound`; every product's framing is still round 1 `revise`, so foundation and agent need framing r2 after their r5 reviews.
 - Design r5: weather-signal agent + crewkit-agent-sdk-auth, gateway first with direct fallback, simplified supervisor, launchd single-instance measured (developer-engineer-python, design). Last round before the owner decides.
 
 ## Status
@@ -29,7 +29,7 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 | weather-signal foundation | Round 5 written (slots 22/23, table id, guard repair, no warehouse); review r5 running | Build if clean, else owner |
 | weather-signal agent + crewkit-agent-sdk-auth | r4: 3 of 3 reproduced; round 5 being written (gateway backend) | Review round 5 |
 | Unity Gateway | Works on Free Edition: Haiku via `workspace.default.claude_subscription`, logged relayed in `system.ai_gateway.usage` (measured). Owner: gateway first, direct fallback | In agent round 5 |
-| crewkit-usage-hook | Design converged (review r4: no must-fix); build running | Gates, then owner names the release |
+| crewkit-usage-hook | Design converged; build refused at the framing gate (framing r1 = revise); framing r2 running | Build on sound |
 | crewkit-plan-langchain | Shelved (owner chose the Agent SDK) | — |
 | Cost | $0 beyond the Claude plan (Free Edition, free Open-Meteo, free Alpha Vantage) | — |
 | crewkit visibility | Public on owner's word | Owner names the act |
