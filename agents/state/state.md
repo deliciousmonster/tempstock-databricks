@@ -17,8 +17,8 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 `developer render task <task>` entry plus the product's plan.md and latest review file.
 
 - Reproduce r5 and framing r2 in parallel: weather-signal foundation (review r5: 2 ledger must-fix). Round 5 did not converge, so after reproduction it goes to the owner.
-- Revise r6: crewkit-usage-hook for framing r2 R1-R5 (developer-engineer-python, design; `framing-r2.md`), then framing r3. Foundation and agent need framing r2 after their r5 reviews.
-- Review r5 and framing r2 in parallel: weather-signal agent + crewkit-agent-sdk-auth round 5 (developer-reviewer design_review; developer-maintainer framing_review).
+- Build: crewkit-usage-hook per plan round 8 (developer-engineer-python, build_change): 0.14.2 on `usage-report` (~/Developer/crews/crewkit-usage-report), 0.15.0 on `usage-hook` (~/Developer/crews/crewkit-usage-hook); crews uncommitted in their usage-hook worktrees. Local commits only.
+- Review r5 running: weather-signal agent + crewkit-agent-sdk-auth. Framing r2 says revise for both (identity as service principal, agent-only provider service, gateway as a route not a backend). Then to the owner (round 5 rule).
 
 ## Status
 
@@ -27,9 +27,9 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 | Plan | `targets/weather-signal/PLAN.md`; decisions through 2026-11-17 | Fold in agent and foundation designs |
 | Stage 1: workspace and access | Done: Free Edition, CLI, Databricks Connect measured | — |
 | weather-signal foundation | Review r5: 2 must-fix (ledger spacing, owed rule); guard held; reproduction and framing r2 running | Owner decides (round 5 rule) |
-| weather-signal agent + crewkit-agent-sdk-auth | Round 5: launchd one-instance (measured), faulthandler deadline, gateway backend with fallback; review r5 and framing r2 running | Build if clean, else owner |
+| weather-signal agent + crewkit-agent-sdk-auth | Round 5; framing r2: revise (both); review r5 running | Owner decides (round 5 rule) |
 | Unity Gateway | Works on Free Edition: Haiku via `workspace.default.claude_subscription`, logged relayed in `system.ai_gateway.usage` (measured). Owner: gateway first, direct fallback | In agent round 5 |
-| crewkit-usage-hook | Framing r2: revise, 5 required changes (11 of 11 r1 closed); Engineer revising | Framing r3, then build |
+| crewkit-usage-hook | Framing r5: sound; build running (0.14.2, then 0.15.0) | Owner tags 0.14.2, then 0.15.0 |
 | crewkit-plan-langchain | Shelved (owner chose the Agent SDK) | — |
 | Cost | $0 beyond the Claude plan (Free Edition, free Open-Meteo, free Alpha Vantage) | — |
 | crewkit visibility | Public on owner's word | Owner names the act |
