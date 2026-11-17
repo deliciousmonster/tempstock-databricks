@@ -5,3 +5,4 @@
 - TIME_SERIES_INTRADAY 60min, outputsize=full or month=2015-01: premium only.
 - Free tier asks for at most 1 request per second; a second call within a second was refused.
 Free daily allowance (published, not measured here): 25 requests a day.
+- GLOBAL_QUOTE at 18:00 UTC Tue 2026-11-17 (US market open): latest trading day 2026-11-16, price 165.82. The free key's quote is the prior close, not intraday (one sample).
