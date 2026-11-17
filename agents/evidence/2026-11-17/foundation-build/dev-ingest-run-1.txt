@@ -1,0 +1,10 @@
+Tue Nov 17 21:07:24 UTC 2026
+Run URL: https://dbc-7e43cec9-2c0f.cloud.databricks.com/jobs/516317494327516/runs/1078823253096075?o=7474649871717555
+
+2026-11-17 14:07:26 "dev_weather-signal-ingest" RUNNING
+2026-11-17 14:11:37 "dev_weather-signal-ingest" TERMINATED SUCCESS
+INFO:weather_signal.ingest.job:ingest {"previous_runs": "created", "alphavantage": {"ticker": "SPY", "carried": true, "outcome": "landed"}}
+timeout 1200 databricks bundle run -t dev ingest 2>&1  0.19s user 0.10s system 0% cpu 4:13.21 total
+tail -15  0.00s user 0.00s system 0% cpu 4:13.21 total
+
+[exited with code 0]

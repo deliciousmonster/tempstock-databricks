@@ -694,8 +694,12 @@ preflight, `success` in 1.57 s (API 2715 ms). Neither parent process held the ga
 That the gateway call reached the gateway is expected, not shown: its `system.ai_gateway.usage` row was
 not read, since rows arrive up to an hour later and the SQL warehouse was off limits.
 
-Left for the owner: the usage row for the gateway call (session `332a4138`); the tag and push of 0.15.0
-and then 0.16.0, with this branch rebased onto the tagged 0.15.0 and its checks rerun if 0.15.0 moves;
+On `258ef9b` against `--base v0.15.0` (`evidence/2026-11-17/crewkit-agent-sdk-auth/v0.15.0/`):
+`uv lock --check` rc 0; `gates all` pass; test-layers pass; fails-on-base pass, all 5 files exit 2 on
+`423704f` and 0 at the head; the core suite on 3.14t ran 266 tests, OK, 24 skipped; the full suite on 3.13
+with all extras ran 266, OK, 3 skipped.
+
+Left for the owner: the usage row for the gateway call (session `332a4138`); the tag and push of 0.16.0;
 the weather-signal agent's pin to 0.16.0. Nothing was installed under `~/.claude` or at user scope.
 
 ## Design note for the product

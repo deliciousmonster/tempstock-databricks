@@ -1,0 +1,128 @@
+"""Control against the built wheel: tests import the installed wheel, never `src/`.
+
+Run: python3 control.py <worktree> <venv> <outdir>
+Step 0 runs unit, contract and spark against the wheel built from the worktree (green).
+Step 1 runs them with no wheel installed (the base has none: every test must fail).
+Then each mutation is applied to a copy of the source, built, installed and its named test run.
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+WT, VENV, OUT = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+PY = VENV / "bin" / "python"
+LAYERS = ["tests/unit", "tests/contract", "tests/spark"]
+
+MUTATIONS = [
+    ("visible-lt-gt", "src/weather_signal/asof.py",
+     'df["known_at"], utc=True) <= pd.Timestamp', 'df["known_at"], utc=True) >= pd.Timestamp',
+     "tests/unit/test_no_lookahead.py"),
+    ("no-freshness-rule", "src/weather_signal/model.py",
+     "    reasons = freshness(x)\n", "    reasons = ()\n", "tests/unit/test_signal_model.py"),
+    ("landing-key-keeps-credentials", "src/weather_signal/ingest/envelope.py",
+     '"params": strip_credentials(params)', '"params": dict(params)',
+     "tests/unit/test_landing_key.py"),
+    ("put-overwrites", "src/weather_signal/ingest/files.py",
+     '"?overwrite=false"', '"?overwrite=true"', "tests/unit/test_files_put.py"),
+    ("409-is-unknown", "src/weather_signal/ingest/files.py",
+     'return "exists" if status == 409 else "unknown"', 'return "unknown"',
+     "tests/unit/test_files_put.py"),
+    ("no-retry-429", "src/weather_signal/http.py",
+     "return status == 429 or status >= 500", "return status >= 500",
+     "tests/unit/test_http_retry.py"),
+    ("index-keeps-partial-days", "src/weather_signal/index.py",
+     "N_METROS = 50", "N_METROS = 49", "tests/unit/test_index.py"),
+    ("skip-pending-act-match", "src/weather_signal/guard/check.py",
+     "            _match_pending(cat, name, tid, row.checked_version)\n", "            pass\n",
+     "tests/unit/test_guard_repair.py"),
+    ("restore-unmatched-closes", "src/weather_signal/guard/repair.py",
+     'if act.status != "complete":', "if False:", "tests/unit/test_guard_repair.py"),
+    ("drop-liquid-tagging", "src/weather_signal/guard/rules.py",
+     '"OPTIMIZE", "LIQUID TAGGING", ', '"OPTIMIZE", ', "tests/unit/test_table_guard.py"),
+    ("drop-append-only", "src/weather_signal/setup_ddl.py",
+     '    "delta.appendOnly": "true",\n', "", "tests/unit/test_setup_ddl.py"),
+    ("sequence-by-plus-fetched", "src/weather_signal/transform.py",
+     'return -F.unix_timestamp("fetched_at")', 'return F.unix_timestamp("fetched_at")',
+     "tests/spark/test_forecast_first_sighting.py"),
+    ("price-bound-15-to-0", "src/weather_signal/transform.py",
+     '"INTERVAL 15 MINUTES"', '"INTERVAL 0 MINUTES"', "tests/spark/test_silver_known_at_bounds.py"),
+    ("split-guard-50pct", "src/weather_signal/transform.py",
+     "SPLIT_GUARD = 0.4", "SPLIT_GUARD = 0.5", "tests/spark/test_silver_transforms.py"),
+    ("yahoo-reads-adjclose", "src/weather_signal/ingest/price_bars.py",
+     'q["close"]', 'doc["chart"]["result"][0]["indicators"]["adjclose"][0]["adjclose"]',
+     "tests/contract/test_price_payloads.py"),
+]
+
+
+ENV = {**os.environ, "PYSPARK_PYTHON": str(PY), "PYSPARK_DRIVER_PYTHON": str(PY)}
+
+
+def run(cmd, cwd, log):
+    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, check=False, env=ENV)
+    log.write(f"$ {' '.join(map(str, cmd))}\n{r.stdout[-3000:]}{r.stderr[-1500:]}\n")
+    return r
+
+
+def stage(tmp: Path, src: Path) -> Path:
+    """A test tree with no `src/`, so imports resolve to the installed wheel."""
+    t = tmp / "t"
+    shutil.copytree(WT / "tests", t / "tests", ignore=shutil.ignore_patterns("__pycache__"))
+    for d in ("seed", "resources", "schemas", "pipelines"):
+        shutil.copytree(WT / d, t / d)
+    shutil.copy(WT / "databricks.yml", t / "databricks.yml")
+    (t / "pytest.ini").write_text("[pytest]\naddopts = -p no:cacheprovider -q\n"
+                                  "markers = integration: dev workspace\n")
+    return t
+
+
+def install(src: Path, tmp: Path, log) -> None:
+    out = tmp / "dist"
+    shutil.rmtree(out, ignore_errors=True)
+    assert run(["uv", "build", "--wheel", "-o", str(out)], src, log).returncode == 0
+    whl = next(out.glob("*.whl"))
+    assert run(["uv", "pip", "install", "-q", "--python", str(PY), "--no-deps", "--reinstall",
+                str(whl)], src, log).returncode == 0
+
+
+def pytest(t: Path, targets, log):
+    return run([str(PY), "-m", "pytest", "-W", "ignore::FutureWarning", *targets], t, log)
+
+
+def main() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    summary = []
+    with tempfile.TemporaryDirectory() as d, open(OUT / "control.log", "w") as log:
+        tmp = Path(d)
+        t = stage(tmp, WT)
+        build = tmp / "build"
+        shutil.copytree(WT, build, ignore=shutil.ignore_patterns(
+            ".venv*", "dist", "__pycache__", ".git", "tests", ".databricks", "spark-warehouse"))
+        install(build, tmp, log)
+        r = pytest(t, LAYERS, log)
+        summary.append(f"wheel, all layers: {r.stdout.strip().splitlines()[-1]}")
+        run(["uv", "pip", "uninstall", "-q", "--python", str(PY), "weather-signal"], t, log)
+        r = pytest(t, LAYERS, log)
+        summary.append(f"no wheel (base): {r.stdout.strip().splitlines()[-1]}")
+        for name, rel, old, new, test in MUTATIONS:
+            f = build / rel
+            text = f.read_text()
+            assert text.count(old) >= 1, (name, "anchor not found")
+            f.write_text(text.replace(old, new))
+            try:
+                install(build, tmp, log)
+                r = pytest(t, [test], log)
+                last = r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr[-200:]
+                verdict = "RED" if r.returncode != 0 else "green (missing test)"
+                summary.append(f"{name}: {verdict} - {test}: {last}")
+            finally:
+                f.write_text(text)
+    (OUT / "control-summary.txt").write_text("\n".join(summary) + "\n")
+    print("\n".join(summary))
+
+
+if __name__ == "__main__":
+    main()

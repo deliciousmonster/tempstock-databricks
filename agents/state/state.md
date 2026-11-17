@@ -17,8 +17,8 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 `developer render task <task>` entry plus the product's plan.md and latest review file.
 
 - Build: weather-signal foundation (developer-engineer-python, build_change) in worktree ~/Developer/databricks/weather-signal-foundation, branch `foundation` of the new repo ~/Developer/databricks/weather-signal. Dev deploy with schedules paused; going live is the owner's act.
-- crewkit-usage-hook: v0.15.0 released (main 423704f, pushed). Engineer relocks the crews onto it (commit B), then V-int and C. employmentcrew commits stay local for the owner.
-- crewkit-agent-sdk-auth (0.16.0): Engineer rebases `agent-sdk` onto v0.15.0 and reruns gates; then parity 0.16.0.
+- crewkit-usage-hook: both crews on v0.15.0 and pushed (developercrew 6fdaabc, employmentcrew f76fd69); Stop hook installed for developercrew. V-int: the owner restarts Claude Code and checks the line; then commit C in each crew.
+- Parity: crewkit 0.16.0 (developer-maintainer) on `agent-sdk` 258ef9b vs v0.15.0.
 - Held: weather-signal agent build, until the foundation build lands its tables and functions.
 
 ## Status
@@ -30,7 +30,7 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 | weather-signal foundation | Design done (r6 review clean, framing r3 sound); build running | Gates, then you take it live |
 | weather-signal agent + crewkit-agent-sdk-auth | Design done; crewkit 0.16.0 built locally (9746392, 266 OK); agent build waits on foundation | Parity 0.16.0; build agent |
 | Unity Gateway | Works on Free Edition: Haiku via `workspace.default.claude_subscription`, logged relayed in `system.ai_gateway.usage` (measured). Owner: gateway first, direct fallback | In agent round 5 |
-| crewkit-usage-hook | v0.14.2 and v0.15.0 released and pushed; crews moving to v0.15.0 | developercrew push; employmentcrew on your word |
+| crewkit-usage-hook | v0.14.2, v0.15.0 released; both crews on v0.15.0, pushed; hook installed | V-int (you restart), then commit C |
 | crewkit-plan-langchain | Shelved (owner chose the Agent SDK) | — |
 | Cost | $0 beyond the Claude plan (Free Edition, free Open-Meteo, free Alpha Vantage) | — |
 | crewkit visibility | Public on owner's word | Owner names the act |

@@ -1,0 +1,17 @@
+wheel, all layers: 224 passed in 24.58s
+no wheel (base): 37 errors in 0.65s
+visible-lt-gt: RED - tests/unit/test_no_lookahead.py: 2 failed, 1 passed in 0.25s
+no-freshness-rule: RED - tests/unit/test_signal_model.py: 5 failed, 3 passed in 0.03s
+landing-key-keeps-credentials: RED - tests/unit/test_landing_key.py: 1 failed, 2 passed in 0.07s
+put-overwrites: RED - tests/unit/test_files_put.py: 5 failed in 0.08s
+409-is-unknown: RED - tests/unit/test_files_put.py: 2 failed, 3 passed in 0.06s
+no-retry-429: RED - tests/unit/test_http_retry.py: 2 failed, 8 passed in 0.07s
+index-keeps-partial-days: RED - tests/unit/test_index.py: 2 failed, 1 passed in 0.23s
+skip-pending-act-match: RED - tests/unit/test_guard_repair.py: 1 failed, 6 passed in 0.04s
+restore-unmatched-closes: RED - tests/unit/test_guard_repair.py: 1 failed, 6 passed in 0.04s
+drop-liquid-tagging: RED - tests/unit/test_table_guard.py: 1 failed, 21 passed in 0.05s
+drop-append-only: RED - tests/unit/test_setup_ddl.py: 1 failed, 7 passed in 0.04s
+sequence-by-plus-fetched: RED - tests/spark/test_forecast_first_sighting.py: 1 failed in 8.83s
+price-bound-15-to-0: RED - tests/spark/test_silver_known_at_bounds.py: 1 failed, 4 passed in 12.06s
+split-guard-50pct: RED - tests/spark/test_silver_transforms.py: 1 failed, 1 passed in 10.34s
+yahoo-reads-adjclose: RED - tests/contract/test_price_payloads.py: 1 failed, 3 passed in 0.02s

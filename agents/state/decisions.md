@@ -44,3 +44,5 @@ words where they gave them.
 - Agent identity: "Try a second principal, fall back to one" (2026-11-17). weather-signal-agent reads gold and modifies only recommendations and agent_runs; if Free Edition refuses, one principal and the README names the gap.
 - crewkit 0.14.2: "Land, tag and push 0.14.2" (2026-11-17). Done by the Lead: main fast-forwarded 50bc13b..8b6837f, annotated tag v0.14.2, pushed through scripts/push.sh as deliciousmonster. crewkit commits use the noreply author 2762604+deliciousmonster@users.noreply.github.com.
 - crewkit 0.15.0: "Land, tag and push 0.15.0" (2026-11-17). Done by the Lead: main fast-forwarded 8b6837f..423704f, annotated tag v0.15.0, pushed through scripts/push.sh.
+- Stop hook: "Install it, I'll check the line" (2026-11-17). Lead ran `developer install`: one Stop entry added to ~/.claude/settings.json (backup settings.json.bak-20261117-144132-129723); the owner restarts Claude Code and checks the line for V-int.
+- employmentcrew: "Land and push both" (2026-11-17). Lead fast-forwarded main dbddcd4..f76fd69 (A + B, pin v0.15.0), 343 OK, pushed through scripts/push.sh.
