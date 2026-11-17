@@ -1,0 +1,3 @@
+start 2026-11-17T22:15:20Z
+INFO:databricks.sdk:loading weather-signal profile from ~/.databrickscfg: host, account_id, workspace_id, auth_type
+INFO:databricks.sdk:Using Databricks CLI authentication

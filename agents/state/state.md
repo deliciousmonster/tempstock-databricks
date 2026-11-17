@@ -24,6 +24,10 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 - History load (developer-devops): send path built (8b5e2cd); Open-Meteo backfill sending under 7,000/day, Yahoo history retried hourly at :20. Pipeline/score wait for the known_at fix.
 - UI design r1 written (targets/weather-signal/products/ui/plan.md); design review r1 (developer-reviewer) and framing (developer-maintainer) running.
 
+## Standing loops
+
+- Backfill chain PID 11049 (scratchpad hl-backfill.sh, Open-Meteo, today to ~6,948 weighted) and Yahoo loop PID 11050 (hl-yahoo.sh, `history` at :20 hourly until CDW/SPY/XLK land), both started by the history-load DevOps 22:15Z. Resume Open-Meteo daily from 2026-11-18 00:00 UTC: `cd ~/Developer/databricks/weather-signal-foundation && .venv-connect/bin/weather-signal --schema-prefix dev_ backfill --send` (about 3 more days).
+
 ## Status
 
 | Item | State | Next |
