@@ -47,7 +47,7 @@ it stores no credential and forwards each caller's Anthropic OAuth token (`gatew
 step 1). An App on Databricks holds no Claude token. Its options are an Anthropic API key (none has
 been entered, and the probe recorded "no key may be entered"), the owner's OAuth token copied into
 the App's secrets, an open-weight model (not Claude), or a request row the Mac's worker answers,
-which makes the App write and ends U1. Each is the owner's call, and none belongs in this slug. The
+which makes the App write and ends U1. Each is the owner's call, and none of them belongs in this slug; they're outside what a UI plan can settle. The
 deferral is right; the reason is wrong.
 
 Decision 6 ("Haiku 5.5 hourly, Sonnet on demand") does need a home before the presentation, though.
@@ -64,7 +64,7 @@ the head of Anthropic forward deployment. Claude shows up as stored text and a t
    CORS policy". With `--allow-file-access-from-files` the module ran, so CORS is the cause. Fix it by writing
    `app.js` as one classic script with no `import`, vendor uPlot's IIFE build, and keep `load(route)`
    as the seam. Say in the plan that the export is the panel's surface, not only the fallback, since
-   "What this doesn't do" already makes it so.
+   "What this does not do" already makes it so.
 
 2. **No test reaches the browser, where U2 is enforced.** U2 says the App renders three states and
    unknown never renders as verified. Every test in the table stops at the JSON. Change `app.js`
@@ -94,7 +94,7 @@ the head of Anthropic forward deployment. Claude shows up as stored text and a t
    surface; and hold one walkthrough beat for it, taken from Genie's time. Of the paths, the one that needs no new
    credential and keeps U1 is the MCP slug stage 7 already names: Claude Code on Sonnet, on the Mac,
    on the owner's subscription, reading the same views through Unity Catalog functions or the managed
-   MCP server, asked "why did the agent hold Thursday?" on screen. That's Sonnet on demand in the
+   MCP server, asked "why did the agent hold Thursday?" on screen. That'd be Sonnet on demand in the
    setting the posting names (Claude Code, MCP, governed data). An in-App "Explain" button is the
    other path and waits on the owner's credential answer. It's the Lead's to put that choice to the
    owner as a survey now, since it decides whether stage 7's exit's reachable.
@@ -113,14 +113,14 @@ the head of Anthropic forward deployment. Claude shows up as stored text and a t
    `copies > 1`, so a duplicated key where one copy is a `flip` shows only "duplicate". The
    foundation's audit view emits a problem per copy (`weather-signal-foundation` 8b5e2cd,
    `src/weather_signal/setup.py`, the `v_recommendation_audit` statement: `copies`, then `no_signal`,
-   then `flip`). U2 says flagged calls are named. Keep both: `concat_ws(',', collect_set(problem))`
+   then `flip`). U2 says flagged calls are named. Don't pick one; keep both: `concat_ws(',', collect_set(problem))`
    with `duplicate` added when `copies > 1`. Fixture: two copies, one `flip`; the row carries both.
 
 7. **Every card may be grey on the day.** On `dev` every call renders `unknown` because
    `post_verified_as_of` is null (measured). It's the rule working, as the plan says, but a
    demo whose seven cards all read "unknown" has to explain it instead of showing it. Add to the T-10
    check: `v_ui_status` reports `verified` for the latest `as_of`. If it doesn't, the 1:00 beat
-   names the reason from the banner. Runbook text, no code.
+   names the reason from the banner. It's runbook text, not code.
 
 ## Checked and left as they are
 
