@@ -1,6 +1,6 @@
 == create
 rc=0 wall=.718447000
-{"dashboard_id":"01f1e2d151511ddba97bd6570ae8938c","display_name":"review_ui_dash_probe","path":"/Users/jaxonrepp@gmail.com/review_ui_dash_probe.lvdash.json","lifecycle_state":"ACTIVE","warehouse_id":"5614ef5d495acf76"}
+{"dashboard_id":"01f1e2d151511ddba97bd6570ae8938c","display_name":"review_ui_dash_probe","path":"/Users/<owner>/review_ui_dash_probe.lvdash.json","lifecycle_state":"ACTIVE","warehouse_id":"5614ef5d495acf76"}
 == publish (embed_credentials true)
 {"display_name":"review_ui_dash_probe","embed_credentials":true,"revision_create_time":"2026-11-17T21:53:27.406Z","warehouse_id":"5614ef5d495acf76"}
 rc=0 wall=.723771000
@@ -9,5 +9,5 @@ rc=0 wall=.723771000
 == trash
 rc=0
 {"lifecycle_state":"TRASHED"}
-Error: Path (/Users/jaxonrepp@gmail.com/.Trash/review_ui_dash_probe.lvdash.json) doesn't exist.
+Error: Path (/Users/<owner>/.Trash/review_ui_dash_probe.lvdash.json) doesn't exist.
 [{"create_time":"2026-11-17T21:53:26.593Z","dashboard_id":"01f1e2d151511ddba97bd6570ae8938c","display_name":"review_ui_dash_probe","lifecycle_state":"ACTIVE","warehouse_id":"5614ef5d495acf76"}]

@@ -1,0 +1,315 @@
+........FFFFFF..F.......FFFFF......................FF.                   [100%]
+=================================== FAILURES ===================================
+_______ test_rerun_after_a_drop_records_an_incident_and_creates_nothing ________
+
+    def test_rerun_after_a_drop_records_an_incident_and_creates_nothing():
+        """Review M2: a dropped guarded table is a replacement, never a fresh baseline."""
+        cat = world()
+        original = cat.table_id(RECS)
+        cat.drop(RECS)
+>       with pytest.raises(RepairRefused, match="replaced"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE RepairRefused
+
+tests/unit/test_setup_ddl.py:121: Failed
+_____________ test_rerun_after_drop_and_recreate_keeps_the_old_id ______________
+
+    def test_rerun_after_drop_and_recreate_keeps_the_old_id():
+        cat = world()
+        original = cat.table_id(RECS)
+        cat.drop(RECS)
+        cat.create(RECS, {})
+>       with pytest.raises(RepairRefused):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE RepairRefused
+
+tests/unit/test_setup_ddl.py:134: Failed
+____________________ test_missing_alias_scores_always_hold _____________________
+
+    def test_missing_alias_scores_always_hold():
+        # Measured on dev: both a missing alias and a missing model answer RESOURCE_DOES_NOT_EXIST.
+>       m = jobs.champion(N, Client(RegistryError("RESOURCE_DOES_NOT_EXIST")))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: champion() takes 1 positional argument but 2 were given
+
+tests/unit/test_champion.py:27: TypeError
+_______________ test_an_unreadable_registry_fails_the_run[err0] ________________
+
+err = ConnectionError('reset')
+
+    @pytest.mark.parametrize(
+        "err", [ConnectionError("reset"), RegistryError("TEMPORARILY_UNAVAILABLE")]
+    )
+    def test_an_unreadable_registry_fails_the_run(err):
+        with pytest.raises(jobs.TaskFailed, match="no_champion"):
+>           jobs.champion(N, Client(err))
+E           TypeError: champion() takes 1 positional argument but 2 were given
+
+tests/unit/test_champion.py:36: TypeError
+_______________ test_an_unreadable_registry_fails_the_run[err1] ________________
+
+err = RegistryError('TEMPORARILY_UNAVAILABLE')
+
+    @pytest.mark.parametrize(
+        "err", [ConnectionError("reset"), RegistryError("TEMPORARILY_UNAVAILABLE")]
+    )
+    def test_an_unreadable_registry_fails_the_run(err):
+        with pytest.raises(jobs.TaskFailed, match="no_champion"):
+>           jobs.champion(N, Client(err))
+E           TypeError: champion() takes 1 positional argument but 2 were given
+
+tests/unit/test_champion.py:36: TypeError
+________ test_score_task_writes_nothing_when_the_registry_is_unreadable ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x107ab6660>
+
+    def test_score_task_writes_nothing_when_the_registry_is_unreadable(monkeypatch):
+        wrote = []
+        monkeypatch.setattr(jobs.check, "may_write", lambda *a: True)
+        monkeypatch.setattr(jobs, "load_tables", lambda *a: None)
+        monkeypatch.setattr(jobs, "load_calendar", lambda: None)
+        monkeypatch.setattr(jobs, "write_signal", lambda *a: wrote.append(a))
+    
+        real = jobs.champion
+    
+        def unreadable(n):
+            return real(n, Client(ConnectionError("reset")))
+    
+        monkeypatch.setattr(jobs, "champion", unreadable)
+    
+        class Cat:
+            def guard_rows(self):
+                return []
+    
+        with pytest.raises(jobs.TaskFailed):
+>           jobs.score_task(None, Cat(), N, None, 30, None)
+
+tests/unit/test_champion.py:58: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/weather_signal/jobs.py:129: in score_task
+    as_of, p_hours, load_tables(spark, n, as_of), load_calendar(), champion(n), now
+                                                                   ^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+n = Names(catalog='workspace', prefix='dev_')
+
+    def unreadable(n):
+>       return real(n, Client(ConnectionError("reset")))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: champion() takes 1 positional argument but 2 were given
+
+tests/unit/test_champion.py:49: TypeError
+______________ test_landed_only_after_the_put[unknown-not_landed] ______________
+
+cal = <weather_signal.calendar.Calendar object at 0x109bc0560>, put = 'unknown'
+outcome = 'not_landed'
+
+    @pytest.mark.parametrize(
+        ("put", "outcome"), [("created", "landed"), ("exists", "landed"), ("unknown", "not_landed")]
+    )
+    def test_landed_only_after_the_put(cal, put, outcome):
+        res = job.av_call(RawPut(put), N, cal, Src(), SLOT)("CDW")
+>       assert res.outcome == outcome
+E       AssertionError: assert 'landed' == 'not_landed'
+E         
+E         - not_landed
+E         ? ----
+E         + landed
+
+tests/unit/test_av_landing.py:44: AssertionError
+______ test_rename_away_refuses_with_the_rename_back_and_changes_nothing _______
+
+    def test_rename_away_refuses_with_the_rename_back_and_changes_nothing():
+        """Review M5: no traceback; the operator is told to rename the original back."""
+        cat, original = _replaced_by(lambda c: c.rename(RECS, f"{RECS}_moved"))
+        with pytest.raises(repair.RepairRefused, match="RENAME TO"):
+>           repair.repair(cat, SPEC, NOW)
+
+tests/unit/test_guard_repair.py:147: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/weather_signal/guard/repair.py:87: in repair
+    return _repair_replaced(cat, spec, row, inc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/weather_signal/guard/repair.py:122: in _repair_replaced
+    cat.rename(spec.name, moved)
+tests/unit/fake_catalog.py:186: in rename
+    self.tables[new_name] = self._t(table)
+                            ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <tests.unit.fake_catalog.FakeCatalog object at 0x10a415d90>
+name = 'workspace.dev_gold.recommendations'
+
+    def _t(self, name: str) -> Table:
+        if name in self.unreadable:
+            raise Unreadable(name)
+        if name not in self.tables:
+>           raise NotFound(name)
+E           weather_signal.guard.catalog.NotFound: workspace.dev_gold.recommendations
+
+tests/unit/fake_catalog.py:101: NotFound
+_______ test_the_original_renamed_back_closes_without_moving_the_cursor ________
+
+    def test_the_original_renamed_back_closes_without_moving_the_cursor():
+        cat, original = _replaced_by(lambda c: c.rename(RECS, f"{RECS}_moved"))
+        cursor = cat.guard[RECS].checked_version
+        cat.rename(f"{RECS}_moved", RECS)
+>       assert repair.repair(cat, SPEC, NOW) == "repaired"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/test_guard_repair.py:156: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/weather_signal/guard/repair.py:87: in repair
+    return _repair_replaced(cat, spec, row, inc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/weather_signal/guard/repair.py:123: in _repair_replaced
+    cat.undrop(spec.name)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <tests.unit.fake_catalog.FakeCatalog object at 0x10a84a570>
+table = 'workspace.dev_gold.recommendations'
+
+    def undrop(self, table: str) -> None:
+        """Like UNDROP: the most recent drop under the name, or an error that is not NotFound."""
+        if table not in self.dropped:
+>           raise Unreadable(f"UNDROP_TABLE_NOT_FOUND {table}")
+E           weather_signal.guard.catalog.Unreadable: UNDROP_TABLE_NOT_FOUND workspace.dev_gold.recommendations
+
+tests/unit/fake_catalog.py:193: Unreadable
+________________________ test_a_drop_alone_is_undropped ________________________
+
+    def test_a_drop_alone_is_undropped():
+        cat, original = _replaced_by(lambda c: c.drop(RECS))
+>       assert repair.repair(cat, SPEC, NOW) == "repaired"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/test_guard_repair.py:163: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/weather_signal/guard/repair.py:87: in repair
+    return _repair_replaced(cat, spec, row, inc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/weather_signal/guard/repair.py:122: in _repair_replaced
+    cat.rename(spec.name, moved)
+tests/unit/fake_catalog.py:186: in rename
+    self.tables[new_name] = self._t(table)
+                            ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <tests.unit.fake_catalog.FakeCatalog object at 0x10a84abd0>
+name = 'workspace.dev_gold.recommendations'
+
+    def _t(self, name: str) -> Table:
+        if name in self.unreadable:
+            raise Unreadable(name)
+        if name not in self.tables:
+>           raise NotFound(name)
+E           weather_signal.guard.catalog.NotFound: workspace.dev_gold.recommendations
+
+tests/unit/fake_catalog.py:101: NotFound
+_________________ test_failed_undrop_puts_the_replacement_back _________________
+
+    def test_failed_undrop_puts_the_replacement_back():
+        """Review S2: the live name is never left empty."""
+        cat, original = _replaced_by(_swap)
+        replacement = cat.table_id(RECS)
+        with pytest.raises(repair.RepairRefused, match="UNDROP"):
+>           repair.repair(cat, SPEC, NOW)
+
+tests/unit/test_guard_repair.py:177: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/weather_signal/guard/repair.py:87: in repair
+    return _repair_replaced(cat, spec, row, inc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/weather_signal/guard/repair.py:123: in _repair_replaced
+    cat.undrop(spec.name)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <tests.unit.fake_catalog.FakeCatalog object at 0x10a5210d0>
+table = 'workspace.dev_gold.recommendations'
+
+    def undrop(self, table: str) -> None:
+        """Like UNDROP: the most recent drop under the name, or an error that is not NotFound."""
+        if table not in self.dropped:
+>           raise Unreadable(f"UNDROP_TABLE_NOT_FOUND {table}")
+E           weather_signal.guard.catalog.Unreadable: UNDROP_TABLE_NOT_FOUND workspace.dev_gold.recommendations
+
+tests/unit/fake_catalog.py:193: Unreadable
+__________________ test_an_undropped_stranger_is_not_adopted ___________________
+
+    def test_an_undropped_stranger_is_not_adopted():
+        """Review S2 (s2b): UNDROP restores the newest drop by name, which may be another table."""
+        cat, original = _replaced_by(_swap)
+        replacement = cat.table_id(RECS)
+        cat.create("stale", {})
+        stranger = cat.table_id("stale")
+        cat.drop("stale")
+        cat.dropped[RECS] = cat.dropped.pop("stale")
+>       with pytest.raises(repair.RepairRefused, match="not the guarded table"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE RepairRefused
+
+tests/unit/test_guard_repair.py:189: Failed
+____________ test_a_missing_guard_state_is_unknown_not_a_traceback _____________
+
+    def test_a_missing_guard_state_is_unknown_not_a_traceback():
+        """Review S3: a missing ops table is the guard's unknown, and writers hold."""
+        cat = world()
+        cat.missing.add("ops.guard_state")
+>       out = check.run(cat, SPECS.values(), NOW, "pre", NOW, lambda m: None)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/test_table_guard.py:288: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/weather_signal/guard/check.py:149: in run
+    rows = {r.table_name: r for r in cat.guard_rows()}
+                                     ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <tests.unit.fake_catalog.FakeCatalog object at 0x10a522e40>
+
+    def guard_rows(self) -> list[GuardRow]:
+        if "ops.guard_state" in self.unreadable:
+            raise Unreadable("ops.guard_state")
+        if "ops.guard_state" in self.missing:
+>           raise NotFound("ops.guard_state")
+E           weather_signal.guard.catalog.NotFound: ops.guard_state
+
+tests/unit/fake_catalog.py:205: NotFound
+_________________ test_a_fresh_row_without_verification_holds __________________
+
+spark = <pyspark.sql.session.SparkSession object at 0x10a895a30>
+
+    def test_a_fresh_row_without_verification_holds(spark):
+        t = datetime(2026, 12, 2, 12, 30)
+        got = _hold(spark, [("signal", False, t), ("recommendations", False, None)])
+>       assert got["open_incident"] is False and got["post_verified_as_of"] is None
+E       assert (False is False and datetime.datetime(2026, 12, 2, 12, 30) is None)
+
+tests/spark/test_guard_hold_view.py:22: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+WARNING: Using incubator modules: jdk.incubator.vector
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+26/11/17 22:09:19 WARN Utils: Your hostname, Jaxons-Super-Cool-MacBook.local, resolves to a loopback address: 127.0.0.1; using 192.168.1.50 instead (on interface en0)
+26/11/17 22:09:19 WARN Utils: Set SPARK_LOCAL_IP if you need to bind to another address
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+26/11/17 22:09:20 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+----------------------------- Captured stderr call -----------------------------
+[Stage 0:>                                                          (0 + 2) / 2]                                                                                
+=========================== short test summary info ============================
+FAILED tests/unit/test_setup_ddl.py::test_rerun_after_a_drop_records_an_incident_and_creates_nothing
+FAILED tests/unit/test_setup_ddl.py::test_rerun_after_drop_and_recreate_keeps_the_old_id
+FAILED tests/unit/test_champion.py::test_missing_alias_scores_always_hold - T...
+FAILED tests/unit/test_champion.py::test_an_unreadable_registry_fails_the_run[err0]
+FAILED tests/unit/test_champion.py::test_an_unreadable_registry_fails_the_run[err1]
+FAILED tests/unit/test_champion.py::test_score_task_writes_nothing_when_the_registry_is_unreadable
+FAILED tests/unit/test_av_landing.py::test_landed_only_after_the_put[unknown-not_landed]
+FAILED tests/unit/test_guard_repair.py::test_rename_away_refuses_with_the_rename_back_and_changes_nothing
+FAILED tests/unit/test_guard_repair.py::test_the_original_renamed_back_closes_without_moving_the_cursor
+FAILED tests/unit/test_guard_repair.py::test_a_drop_alone_is_undropped - weat...
+FAILED tests/unit/test_guard_repair.py::test_failed_undrop_puts_the_replacement_back
+FAILED tests/unit/test_guard_repair.py::test_an_undropped_stranger_is_not_adopted
+FAILED tests/unit/test_table_guard.py::test_a_missing_guard_state_is_unknown_not_a_traceback
+FAILED tests/spark/test_guard_hold_view.py::test_a_fresh_row_without_verification_holds
+14 failed, 40 passed in 6.76s
