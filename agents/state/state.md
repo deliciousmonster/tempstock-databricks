@@ -16,10 +16,10 @@ Agent runtime: Claude Agent SDK on the Mac under launchd, on the Claude subscrip
 Each runs as the named `developer-<role>` agent type; its brief is the task's
 `developer render task <task>` entry plus the product's plan.md and latest review file.
 
-- Build: weather-signal foundation (developer-engineer-python, build_change) in worktree ~/Developer/databricks/weather-signal-foundation, branch `foundation` of the new repo ~/Developer/databricks/weather-signal. Dev deploy with schedules paused; going live is the owner's act.
+- Break: weather-signal foundation (developer-reviewer, break_change) on `foundation` 6ff283f (8 commits, local). Built: 224 tests (Lead rerun), gates pass, dev deploy with jobs PAUSED (Lead checked).
 - crewkit-usage-hook: both crews on v0.15.0 and pushed (developercrew 6fdaabc, employmentcrew f76fd69); Stop hook installed for developercrew. V-int: the owner restarts Claude Code and checks the line; then commit C in each crew.
 - Parity: crewkit 0.16.0 (developer-maintainer) on `agent-sdk` 258ef9b vs v0.15.0.
-- Held: weather-signal agent build, until the foundation build lands its tables and functions.
+- Build: weather-signal agent (developer-engineer-python, build_change) in worktree ~/Developer/databricks/weather-signal-agent, branch `agent` off `foundation`; crewkit 0.16.0 by local path until tagged; no OAuth secret for the agent principal without the owner.
 
 ## Status
 
@@ -27,8 +27,8 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 |---|---|---|
 | Plan | `targets/weather-signal/PLAN.md`; decisions through 2026-11-17 | Fold in agent and foundation designs |
 | Stage 1: workspace and access | Done: Free Edition, CLI, Databricks Connect measured | — |
-| weather-signal foundation | Design done (r6 review clean, framing r3 sound); build running | Gates, then you take it live |
-| weather-signal agent + crewkit-agent-sdk-auth | Design done; crewkit 0.16.0 built locally (9746392, 266 OK); agent build waits on foundation | Parity 0.16.0; build agent |
+| weather-signal foundation | Built (8 local commits, 224 tests, gates pass); dev deployed, jobs paused; break review running | Fix must-fixes, then you take it live |
+| weather-signal agent + crewkit-agent-sdk-auth | Agent build running; crewkit 0.16.0 at 258ef9b, parity running | You tag 0.16.0 |
 | Unity Gateway | Works on Free Edition: Haiku via `workspace.default.claude_subscription`, logged relayed in `system.ai_gateway.usage` (measured). Owner: gateway first, direct fallback | In agent round 5 |
 | crewkit-usage-hook | v0.14.2, v0.15.0 released; both crews on v0.15.0, pushed; hook installed | V-int (you restart), then commit C |
 | crewkit-plan-langchain | Shelved (owner chose the Agent SDK) | — |
