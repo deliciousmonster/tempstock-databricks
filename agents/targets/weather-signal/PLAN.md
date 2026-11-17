@@ -202,6 +202,42 @@ Each stage closes with its evidence in `agents/evidence/<date>/` and a status ta
 
 Stages 3 and 4 depend on 1; 5 on 4; 6 and 7 on 5; 8 can run beside 3 to 7; 9 follows 7.
 
+## Cost
+
+Expect about **$200 a month** to run the demo once it's built, and **$300 to $550** for the first
+month, which carries the build. The 14-day trial credits come off the first month; Databricks
+doesn't state the credit amount on its trial page, so I haven't counted them. These are list prices
+read from databricks.com on 2026-11-17 for AWS Premium in US East (N. Virginia); the page didn't
+offer Ohio (`us-east-2`), which I expect to match but haven't confirmed. DBUs consumed per run are
+my estimates, not measurements; stage 6's soak replaces them with the billing table's numbers.
+
+| Item | Rate (list) | Assumed use per month | Estimate |
+|---|---|---|---|
+| Hourly job: ingest, transform, score | serverless jobs and pipelines $0.35/DBU | 720 runs at 0.15 to 0.35 DBU | $40 to $90 |
+| Claude for the agent | Sonnet 5.5 at 28.6 / 142.9 DBU per M tokens in/out, $0.07/DBU, so $2 / $10 per M | 720 runs, about 25k in and 2k out each | about $50 |
+| Databricks App (Medium, 0.5 DBU/h) | $0.75/DBU, so $0.375/h | started for demos, about 60 h | about $25 |
+| SQL warehouse (2X-Small serverless, 4 DBU/h) | $0.70/DBU, so $2.80/h | woken by the app and ad hoc queries, about 15 h | about $40 |
+| Agent serving endpoint, scale to zero | $0.07/DBU | demos and evaluation runs | $10 to $20 |
+| AWS itself | S3 and data transfer only, on a serverless workspace | small | under $5 |
+| **Steady state** | | | **about $165 to $230** |
+| Build (stages 1 to 9), once | notebooks, backfills, evaluation sweeps, the warehouse during development | | $150 to $300 |
+
+What moves the number:
+
+- Leaving the app up all month adds about $250; it stops between demos, and the bundle's `dev`
+  target keeps it stopped.
+- Running the hourly agent on Haiku 5.5 ($0.10 / $0.50 per M tokens) cuts the Claude line to about
+  $3, with Sonnet reserved for the explanation a viewer asks for. That's a reasonable default.
+- A classic workspace in this AWS account, instead of serverless, adds a NAT gateway (about $33 a
+  month before data) and EC2 for every cluster. The plan uses serverless.
+- Billing through the AWS Marketplace puts the charges on the AWS bill; signing up directly puts
+  them on a card with Databricks. The total is the same.
+
+Trials started with a personal email restrict outbound network access, cap serverless at 50 DBU an
+hour, and allow one SQL warehouse (Databricks' trial page, read 2026-11-17). Signing up with a
+business address avoids the restrictions, and so does adding a payment method. Outbound access
+matters here, since the hourly job calls Open-Meteo and Yahoo.
+
 ## Risks
 
 - Workspace tier limits on outbound access, Apps, serving and the Claude endpoint are the largest
@@ -209,8 +245,9 @@ Stages 3 and 4 depend on 1; 5 on 4; 6 and 7 on 5; 8 can run beside 3 to 7; 9 fol
 - Yahoo can change or block the endpoint without notice. Ingestion keeps the raw pulls so the demo
   survives an outage, and the source sits behind one adapter so a licensed feed can replace it.
 - I suspect the thesis fails its test. This plan treats that as a result, not a setback.
-- Cost: serverless jobs every hour and an always-on app accrue charges on a paid workspace; the
-  bundle's `dev` target pauses the schedule and the app has a documented stop.
+- Cost runs over the estimate above if the app or the warehouse is left running. The bundle's
+  `dev` target pauses the schedule, the app has a documented stop, and stage 1 sets a budget alert
+  in the Databricks account.
 
 ## Decisions for the owner
 
