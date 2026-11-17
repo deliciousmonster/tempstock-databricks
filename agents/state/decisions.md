@@ -25,3 +25,4 @@ words where they gave them.
 - Agent runtime: on the owner's Mac (never sleeps), Claude through the Claude plan via crewkit's plan backend, data through Databricks Connect. Owner: "crew-kit is desinged to let you use the local claude subscription instead of the claude API. and this laptop doesn't ever shut down or sleep."
 - crewkit: "can we extend crewkit to accommodate CrewAI OR Lang* framwworks?" Planned as slug crewkit-plan-langchain; agent stays on LangGraph.
 - Workspace plan: "I've chosen the free forever databricks.com plan, so there should be no cost beyond my local claude subscription." Databricks Free Edition, same host and profile.
+- Hourly agent shape: "Tools". crewkit change: "One release".
