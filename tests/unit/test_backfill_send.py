@@ -127,7 +127,8 @@ def test_the_ledger_file_holds_the_next_run_under_the_day_ceiling(tmp_path):
 def test_cli_send_mode_and_history_command_parse():
     ap = cli.parser()
     a = ap.parse_args(["backfill", "--send", "--source", "open-meteo-era5", "--limit", "1"])
-    assert a.send and a.limit == 1 and a.source == "open-meteo-era5"
+    assert a.send and a.limit == 1 and a.source == "open-meteo-era5" and not a.retry_held
+    assert ap.parse_args(["backfill", "--send", "--retry-held"]).retry_held
     assert ap.parse_args(["backfill", "--plan"]).plan
     for bad in (["backfill"], ["backfill", "--plan", "--send"]):
         with pytest.raises(SystemExit):

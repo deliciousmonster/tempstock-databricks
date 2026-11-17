@@ -93,7 +93,7 @@ def forecast_points(env: DataFrame, metros: DataFrame) -> DataFrame:
             "path",
             "fetched_at",
             "rank",
-            F.to_timestamp("t").alias("valid_time"),
+            utc_wall(F.col("t")).alias("valid_time"),
             F.col("h")["temperature_2m"][F.col("i")].alias("lead0_c"),
             F.explode(leads).alias("l"),
         )
@@ -186,10 +186,30 @@ def era5_days(env: DataFrame, metros: DataFrame) -> DataFrame:
     return out.join(metros.select("rank", "cbsa_code"), "rank")
 
 
+def utc_wall(text: Column, pattern: str = "yyyy-MM-dd'T'HH:mm") -> Column:
+    """A zone-less wall time read as UTC; `to_timestamp` alone would read it in the session zone."""
+    return F.to_timestamp(F.concat(text, F.lit("Z")), pattern + "X")
+
+
+def sessions(seed: DataFrame) -> DataFrame:
+    """The session calendar seed, its open and close read as the UTC instants they name."""
+    secs = "yyyy-MM-dd'T'HH:mm:ss"
+    return seed.select(
+        F.to_date("session_date").alias("session_date"),
+        utc_wall(F.col("open_utc"), secs).alias("open_utc"),
+        utc_wall(F.col("close_utc"), secs).alias("close_utc"),
+        F.to_date("end_date").alias("end_date"),
+    )
+
+
+def utc_midnight(day: Column, plus_days: int = 0) -> Column:
+    """Midnight UTC `plus_days` after `day`; a date cast to timestamp would take the session zone."""
+    return F.timestamp_seconds((F.unix_date(day) + plus_days) * 86400)
+
+
 def era5_known(slot: Column, day: Column, fetched_at: Column) -> Column:
     """A backfill chunk (slot `a..b`) is known at date + 8 d; a steady envelope at its fetch."""
-    # midnight UTC from days since the epoch: a date cast to timestamp takes the session zone
-    backfill = F.timestamp_seconds((F.unix_date(day) + ERA5_BACKFILL_DELAY.days) * 86400)
+    backfill = utc_midnight(day, ERA5_BACKFILL_DELAY.days)
     return F.when(slot.contains(".."), backfill).otherwise(fetched_at)
 
 
@@ -210,7 +230,7 @@ def price_first_seen(prices_raw: DataFrame) -> DataFrame:
 
 
 def era5_bound_ok(date_col: str = "date") -> Column:
-    return F.col("known_at") >= F.col(date_col).cast("timestamp") + F.expr("INTERVAL 5 DAYS")
+    return F.col("known_at") >= utc_midnight(F.col(date_col), 5)
 
 
 def price_bound_ok() -> Column:

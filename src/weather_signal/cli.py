@@ -75,9 +75,10 @@ def cmd_backfill(a: argparse.Namespace) -> int:
             time.sleep,
             a.ledger,
             limit=a.limit,
+            retry_held=a.retry_held,
         )
     say(json.dumps(rep.__dict__))
-    return 0 if rep.failed + rep.invalid + rep.unknown == 0 else 1
+    return 0 if rep.failed + rep.invalid + rep.unknown + rep.held == 0 else 1
 
 
 def cmd_history(a: argparse.Namespace) -> int:
@@ -172,6 +173,9 @@ def parser() -> argparse.ArgumentParser:
     )
     b.add_argument("--source", choices=backfill.SOURCES)
     b.add_argument("--limit", type=int, help="stop after this many sends")
+    b.add_argument(
+        "--retry-held", action="store_true", help="send chunks held after repeated invalid bodies"
+    )
     b.add_argument("--ledger", type=Path, default=backfill.LEDGER_PATH)
     b.add_argument("--today")
     b.set_defaults(fn=cmd_backfill)

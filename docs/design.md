@@ -59,8 +59,9 @@ each job-owned table's id, state and history before and after every score.
   shapes (391.07 and 50). The steady jobs still retry inside one envelope, which counts once.
 - **Backfilled ERA5 days are known at date + 8 d.** `silver.era5_first_seen` takes, per day, the
   earliest of a steady envelope's fetch and a backfill chunk's (slot `a..b`) date + 8 d, the
-  midnight built in UTC whatever the session zone. Previous
-  Runs history needs no rule of its own: its `known_at` comes from valid time and lead.
+  midnight built in UTC whatever the session zone. Previous Runs history needs no rule of its own:
+  its `known_at` comes from valid time and lead. Open-Meteo's zone-less hours, the session seed's
+  open and close, and the ERA5 bound are read as UTC too (`transform.utc_wall`, `utc_midnight`).
 
 ## Discrepancies with the plan, measured
 
@@ -88,3 +89,14 @@ each job-owned table's id, state and history before and after every score.
   timing, `stale_prices`, Alpha Vantage outage and lineage checks exist in `check_report` but are not
   yet fed from tables.
 - Nothing here measures `P`, ERA5 first-seen lags or the Alpha Vantage serving lag: stage 3.
+
+Follow-ups recorded from break rounds 2 and 3, not fixed here:
+
+- Landed chunks are not rechecked by the round-2 validators; a read-only `backfill --verify` would
+  say whether the chain landed any body they now reject.
+- The validators check `time`'s first and last value and its length, not each value, so swapped or
+  duplicated dates pass, as do string or huge values in a column; nothing tests the retry order.
+- Rollback: an 8265e9e build takes no lock and cannot read the new `history.json` (restore the file
+  first).
+- A torn line in `om-ledger.jsonl` or `history.json` raises `JSONDecodeError` on every pass; the hourly
+  Yahoo summary keeps the first pass's file within an hour; `RepairRefused` prints under a traceback.

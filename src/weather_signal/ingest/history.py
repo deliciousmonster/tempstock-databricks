@@ -14,7 +14,7 @@ from typing import Any, Literal
 from weather_signal import config
 from weather_signal.calendar import Calendar
 from weather_signal.http import FetchFailed, Transport
-from weather_signal.ingest import job, sources, validate
+from weather_signal.ingest import envelope, job, sources, validate
 from weather_signal.ingest.files import Outcome, Store
 from weather_signal.ingest.lock import Busy as Busy
 from weather_signal.ingest.lock import sender_lock
@@ -40,6 +40,7 @@ class TickerState:
     invalid_logged: bool = False
     pending_since: str | None = None
     last_reason: str = ""
+    landed_path: str | None = None
 
 
 def _targets(path: Path) -> dict[str, dict[str, dict[str, Any]]]:
@@ -51,7 +52,13 @@ def _targets(path: Path) -> dict[str, dict[str, dict[str, Any]]]:
 
 
 def load(path: Path, target: str = "") -> dict[str, TickerState]:
-    return {k: TickerState(**v) for k, v in _targets(path).get(target, {}).items()}
+    """A target's state; a new target adopts the old file's backoffs, never its landings."""
+    every = _targets(path)
+    own = every.get(target)
+    if own is None:
+        old = every.get("untargeted", {})
+        own = {k: v for k, v in old.items() if v.get("status") != "landed"}
+    return {k: TickerState(**v) for k, v in own.items()}
 
 
 def save(path: Path, state: dict[str, TickerState], target: str = "") -> None:
@@ -85,7 +92,7 @@ def step(
     outcome, reason = attempt(ticker)
     st.last_reason = reason
     if outcome == "valid":
-        st.status, st.next_at = "landed", None
+        st.status, st.next_at, st.landed_path = "landed", None, reason
         return st
     if outcome == "invalid":
         st.invalid += 1
@@ -108,12 +115,17 @@ def run(
     attempt: Callable[[str], tuple[Fetched, str]],
     rng: random.Random | None = None,
     target: str = "",
+    still_landed: Callable[[TickerState], bool] = lambda st: True,
 ) -> dict[str, TickerState]:
     """Saved after each ticker, so a later ticker's exception loses no earlier landing."""
     state = load(path, target)
     rng = rng or random.Random()
     for t in tickers:
-        state[t] = step(state.get(t, TickerState()), t, now, attempt, rng)
+        st = state.get(t, TickerState())
+        if st.status == "landed" and not still_landed(st):
+            log.warning("history %s: landing gone from the volume, fetching again", t)
+            st = TickerState()
+        state[t] = step(st, t, now, attempt, rng)
         save(path, state, target)
     return state
 
@@ -161,7 +173,8 @@ def attempt_for(
         )
         if put == "unknown":
             return "throttled", "landing unknown"
-        return "valid", put
+        key = envelope.landing_key("yahoo", url, src.params(HISTORY_START, end), slot)
+        return "valid", envelope.landing_path(n.raw, "yahoo", slot_time, key)
 
     return attempt
 
@@ -177,9 +190,15 @@ def run_command(
 ) -> dict[str, TickerState]:
     """One pass over the due tickers, then the summary; raises Busy while another pass runs."""
     with sender_lock(path):
-        state = run(path, tickers, now, attempt_for(files, n, transport, cal, now), target=n.raw)
+        attempt = attempt_for(files, n, transport, cal, now)
+        state = run(path, tickers, now, attempt, target=n.raw, still_landed=_in(files))
         write_summary(files, n, state, now)
     return state
+
+
+def _in(files: Store) -> Callable[[TickerState], bool]:
+    """A landing with no path, or absent, is not trusted; unknown keeps it, since it sends nothing."""
+    return lambda st: st.landed_path is not None and files.exists(st.landed_path) != "absent"
 
 
 def write_summary(

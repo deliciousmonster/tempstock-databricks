@@ -70,13 +70,7 @@ def metros():
 @dlt.table(name=fq("silver", "sessions"))
 def sessions():
     s = _seed("sessions.csv")
-    df = spark.createDataFrame(s)
-    return df.select(
-        F.to_date("session_date").alias("session_date"),
-        F.to_timestamp("open_utc").alias("open_utc"),
-        F.to_timestamp("close_utc").alias("close_utc"),
-        F.to_date("end_date").alias("end_date"),
-    )
+    return transform.sessions(spark.createDataFrame(s))
 
 
 # forecast -------------------------------------------------------------------------------------

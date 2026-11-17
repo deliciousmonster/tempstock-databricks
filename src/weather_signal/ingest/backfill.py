@@ -21,7 +21,8 @@ log = logging.getLogger(__name__)
 LEDGER_PATH = Path.home() / ".local/state/weather-signal/om-ledger.jsonl"
 SOURCES = ("open-meteo-era5", "open-meteo-previous-runs")
 RETRY_LAST = ("invalid", "failed")
-TAIL_GRID_DAYS = 7
+ERA5_TAIL_GRID_DAYS = 7
+MAX_INVALID = 3
 
 ERA5_START = date(1991, 1, 1)
 PREVIOUS_RUNS_START = date(2021, 3, 24)
@@ -48,22 +49,26 @@ class Chunk:
         return f"{self.start.isoformat()}..{self.end.isoformat()}"
 
 
-def chunks(source: str, start: date, end: date, span_days: int, variables: int) -> Iterator[Chunk]:
-    """Full spans, then a tail cut to whole weeks so its key holds for a week, not a day."""
+def chunks(
+    source: str, start: date, end: date, span_days: int, variables: int, grid: int = 1
+) -> Iterator[Chunk]:
+    """Full spans, then a tail cut to whole `grid` days, so its key holds for `grid` days."""
     d = start
     while d <= end:
         e = d + timedelta(days=span_days - 1)
         if e > end:
-            weeks = ((end - d).days + 1) // TAIL_GRID_DAYS
-            if weeks == 0:
+            whole = ((end - d).days + 1) // grid
+            if whole == 0:
                 return
-            e = d + timedelta(days=weeks * TAIL_GRID_DAYS - 1)
+            e = d + timedelta(days=whole * grid - 1)
         yield Chunk(source, d, e, variables)
         d = e + timedelta(days=1)
 
 
 def plan(today: date) -> list[Chunk]:
-    era5 = chunks("open-meteo-era5", ERA5_START, today - timedelta(days=8), 365, 3)
+    """ERA5's tail (~350 weighted) moves weekly; Previous Runs' (50) daily, leaving no day unspanned."""
+    era5_end = today - timedelta(days=8)
+    era5 = chunks("open-meteo-era5", ERA5_START, era5_end, 365, 3, ERA5_TAIL_GRID_DAYS)
     prev = chunks("open-meteo-previous-runs", PREVIOUS_RUNS_START, today - timedelta(days=2), 14, 8)
     return [*era5, *prev]
 
@@ -134,25 +139,36 @@ class Report:
     unknown: int = 0
     invalid: int = 0
     failed: int = 0
+    held: int = 0
 
 
-def outcomes(ledger_path: Path) -> dict[tuple[str, str], tuple[int, str]]:
-    """Each chunk's last recorded outcome and the line it is on."""
-    out: dict[tuple[str, str], tuple[int, str]] = {}
+Seen = dict[tuple[str, str], tuple[int, str, int]]
+
+
+def outcomes(ledger_path: Path) -> Seen:
+    """Each chunk's last outcome, the line it is on, and how many invalid outcomes end its run."""
+    out: Seen = {}
     if not ledger_path.exists():
         return out
     for i, line in enumerate(ledger_path.read_text(encoding="utf-8").splitlines()):
         r = json.loads(line) if '"outcome"' in line else {}
         if "outcome" in r:
-            out[(r["source"], r["slot"])] = (i, r["outcome"])
+            key = (r["source"], r["slot"])
+            run = out.get(key, (0, "", 0))[2] + 1 if r["outcome"] == "invalid" else 0
+            out[key] = (i, r["outcome"], run)
     return out
 
 
-def order(work: list[Chunk], last: dict[tuple[str, str], tuple[int, str]]) -> list[Chunk]:
+def held(work: list[Chunk], last: Seen) -> list[Chunk]:
+    """Chunks invalid on their last MAX_INVALID tries: they wait for `--retry-held`."""
+    return [c for c in work if last.get((c.source, c.slot), (0, "", 0))[2] >= MAX_INVALID]
+
+
+def order(work: list[Chunk], last: Seen) -> list[Chunk]:
     """Fresh chunks first in plan order; a chunk that last failed or was invalid after, oldest first."""
-    seen = [last.get((c.source, c.slot), (-1, "")) for c in work]
-    fresh = [c for c, (_, o) in zip(work, seen, strict=True) if o not in RETRY_LAST]
-    retry = [(i, c) for c, (i, o) in zip(work, seen, strict=True) if o in RETRY_LAST]
+    seen = [last.get((c.source, c.slot), (-1, "", 0)) for c in work]
+    fresh = [c for c, (_, o, _) in zip(work, seen, strict=True) if o not in RETRY_LAST]
+    retry = [(i, c) for c, (i, o, _) in zip(work, seen, strict=True) if o in RETRY_LAST]
     return fresh + [c for _, c in sorted(retry, key=lambda x: x[0])]
 
 
@@ -161,6 +177,15 @@ def record(ledger_path: Path, at: datetime, c: Chunk, outcome: str) -> None:
     line |= {"slot": c.slot, "outcome": outcome}
     with ledger_path.open("a", encoding="utf-8") as f:
         f.write(json.dumps(line) + "\n")
+
+
+def _todo(work: list[Chunk], ledger_path: Path, retry_held: bool, rep: Report) -> list[Chunk]:
+    last = outcomes(ledger_path)
+    stuck = [] if retry_held else held(work, last)
+    for c in stuck:
+        log.warning("backfill %s %s held: invalid %d times", c.source, c.slot, MAX_INVALID)
+    rep.held = len(stuck)
+    return [c for c in order(work, last) if c not in stuck]
 
 
 def _fetch_checked(
@@ -192,6 +217,7 @@ def send(
     ledger_path: Path,
     *,
     limit: int | None = None,
+    retry_held: bool = False,
 ) -> Report:
     """Send what is not landed under the ceilings; every call is in the ledger file before it goes.
 
@@ -223,5 +249,5 @@ def send(
 
     with sender_lock(ledger_path):
         driver = Driver(Ledger.load([], ledger_path), now, sleep)
-        driver.run(order(work, outcomes(ledger_path)), exists, one, limit)
+        driver.run(_todo(work, ledger_path, retry_held, rep), exists, one, limit)
     return rep

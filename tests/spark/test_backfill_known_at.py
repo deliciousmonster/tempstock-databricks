@@ -111,3 +111,14 @@ def test_era5_bound_is_utc_whatever_the_session_zone(spark):
     df = df.select("date", F.timestamp_seconds("s").alias("known_at"))
     ok = _in_tokyo(spark, lambda: df.select(transform.era5_bound_ok()).first())
     assert ok[0] is False
+
+
+def test_a_session_close_is_read_as_utc_whatever_the_session_zone(spark):
+    seed = spark.createDataFrame(
+        [("2013-01-02", "2013-01-02T14:30:00", "2013-01-02T21:00:00", "2035-12-31")],
+        ["session_date", "open_utc", "close_utc", "end_date"],
+    )
+    row = _in_tokyo(
+        spark, lambda: transform.sessions(seed).select(F.unix_timestamp("close_utc")).first()
+    )
+    assert row[0] == _epoch(2013, 1, 2, 21)
