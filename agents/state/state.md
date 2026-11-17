@@ -18,6 +18,7 @@ tools and managed MCP for the hourly runtime.
 | Workspace setup | Done | — |
 | Intake: posting, Open-Meteo, Yahoo, Databricks access | Done, probed | — |
 | crewkit evaluation | Done, in PLAN.md | — |
-| Plan | Proposed | Owner decisions |
-| Owner decisions (workspace, price source, crewkit visibility, licence, LangGraph) | Asked | Record answers |
-| Stage 1: workspace and access | Blocked on a Databricks workspace | Owner provisions it |
+| Plan | Accepted with owner decisions | Framing review once code is near |
+| Owner decisions | Recorded 2026-11-17: paid trial, Yahoo adapter, crewkit public, free Open-Meteo credited, LangGraph | — |
+| Stage 1: workspace and access | Blocked on a paid Databricks trial | Owner creates it, then `databricks auth login` |
+| crewkit visibility | Public on owner's word | Owner names the act |

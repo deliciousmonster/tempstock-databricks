@@ -214,10 +214,11 @@ Stages 3 and 4 depend on 1; 5 on 4; 6 and 7 on 5; 8 can run beside 3 to 7; 9 fol
 
 ## Decisions for the owner
 
-These go out as a survey; answers land in `agents/state/decisions.md`.
+The owner answered on 2026-11-17; `agents/state/decisions.md` keeps the wording.
 
-1. The Databricks workspace: Free Edition, a paid trial on a cloud account, or one the owner has.
-2. The price source: Yahoo's chart endpoint as asked, or a documented free API with a key.
-3. crewkit in a public demo: commit its rendered output and keep it dev-only, or make crewkit public.
-4. Open-Meteo licence: use the free tier and credit it, or buy the smallest commercial plan.
-5. Whether the agent is written on LangGraph inside the MLflow wrapper, for the posting's keyword.
+1. Workspace: a paid trial on a cloud account. Stage 1 waits on the owner creating it.
+2. Prices: Yahoo's chart endpoint, behind an adapter.
+3. crewkit: made public, so a reviewer installs the full crew. Flipping the repository's visibility
+   is an outbound act the Lead does only when the owner names it, at stage 10 or sooner on his word.
+4. Open-Meteo: the free tier, credited under CC-BY in the README and the UI.
+5. Agent: written on LangGraph inside the MLflow wrapper.
