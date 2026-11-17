@@ -15,6 +15,8 @@ own `scripts/push.sh`. Product track, local.
 
 ## State
 
-`crewkit-plan-langchain`: design written 2026-11-17 to `products/crewkit-plan-langchain/plan.md`,
-for the weather-signal demo's hourly LangGraph agent on the Claude plan. No code. Context brief and
-framing review not yet run.
+`crewkit-plan-langchain`: design round 2 written 2026-11-17 to
+`products/crewkit-plan-langchain/plan.md` (round 0 kept at `scratch/plan-r0.md`), answering
+`review-design.md` and `framing.md` round 1. One release, 0.15.0, with full tool calling, by the
+owner's decisions of 2026-11-17. It also fixes a v0.14.1 defect: a Session pooled after the
+`_unread` retry (`plan_llm.py:212`). No code.
