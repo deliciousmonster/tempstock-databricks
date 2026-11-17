@@ -35,3 +35,4 @@ words where they gave them.
 - Tickers: "CDW every hour" (Alpha Vantage spends all hourly calls on CDW; SPY and XLK daily from Yahoo). Normals: "1991-2020". Run as: "Try a service principal", falling back to the owner's user (2026-11-17).
 - Public crewkit plan mode: "Ship it, opt-in, with the note" (2026-11-17). The Agent SDK subscription path runs only under an explicit CREW_LLM_BACKEND=plan; auto never picks it for the SDK path; the README quotes Anthropic's note and scopes it to your own use on your own machine.
 - SPY/XLK: "Stooq daily CSV, Yahoo fallback" (2026-11-17), after Yahoo returned 429 on 7 of 7 tries. Stooq is probed before the plan relies on it.
+- SPY/XLK revised: "Alpha Vantage, 22 CDW + 2" (2026-11-17), after Stooq served a proof-of-work page to both probes. Two of the 24 hourly Alpha Vantage calls fetch SPY and XLK daily (compact); history from one Yahoo backfill retried until it lands. Supersedes the Stooq line and "CDW every hour".
