@@ -2,14 +2,46 @@
 slug: crewkit-agent-sdk-auth
 task: parity_review
 release: 0.16.0
-branch: agent-sdk at 258ef9b (`~/Developer/crews/crewkit-agent-sdk`)
+branch: agent-sdk at 6a480b4 (`~/Developer/crews/crewkit-agent-sdk`); round 1 read 258ef9b
 base: v0.15.0 (annotated tag 7d5b7d5 on 423704f, main)
-parityPatchId: bd83fd3b085236f3c6f0065e9ebf493e685714de
-reviewed: 2026-11-17, round 1
+parityPatchId: 494757509b49856e012590a6ccbce3988e1aa320
+reviewed: 2026-11-17, round 2
 reviewer: maintainer proxy, Claude (Opus family). The branch's author is presumably the same family. No second opinion ran; the brief allowed nothing outbound.
 ---
 
 # Parity review, 0.16.0: crewkit-agent-sdk-auth
+
+## Round 2: 6a480b4
+
+Round 2 reads 6a480b4, amended from 258ef9b, against v0.15.0 on a fresh detached clone
+(`<scratchpad>/parity-0160/c2`); the worktree is clean. `parityPatchId` above is
+`git diff v0.15.0...HEAD | git patch-id --stable` at 6a480b4; round 1's
+`bd83fd3b085236f3c6f0065e9ebf493e685714de` (258ef9b) is stale. Between the two tips only
+`pyproject.toml`, `uv.lock` and `tests/test_databricks_gateway_unit.py` change. `src/` is
+byte-identical to 9746392's, so the 45-mutation control and the live runs there still cover the code.
+
+| Run, measured on darwin | Result |
+|---|---|
+| `uv lock --check` | agrees; the lock gains `anyio` under `databricks` and both `>=4.5` specifiers, no version moves |
+| `unittest discover -s tests`, 3.11.17, both extras | 267 OK, 24 skipped |
+| Same, 3.11.17, core only | 267 OK, 39 skipped |
+| `gates all`, `test-layers` (3 layers), `fails-on-base` (5 files, base exit 2, head exit 0), all `--base v0.15.0` | pass |
+| Wheel installed with `crewkit[databricks]` only, `preflight()` on a missing profile | reaches the token step: `DatabricksGatewayUnavailable databricks_gateway_token` (round 1: `ModuleNotFoundError: anyio`) |
+| `databricks` extra without anyio, `test_extras_carry_anyio` | red |
+
+The record's `parity-0.16.0/*.log` agree.
+
+| Change | State on 6a480b4 |
+|---|---|
+| 1 `pyproject.toml` | done: `anyio>=4.5` in `agent-sdk` and `databricks`, relocked; `test_extras_carry_anyio` reads `pyproject.toml` and skips outside the source tree, which is right for a metadata check |
+| 2 Commit body | done: the extras and why anyio 4.0 fails; `plan` for the user's own machine with the README's note; `route_not_built:api`; the token readable by the same user for the child's life; the CrewAI path and `llm.backend()` ignore the route; live tests only under `CREWKIT_LIVE=1`, no prompt; the five files that fail on v0.15.0 (fails-on-base confirms) |
+| 3 The record | done: plan lines 211, 476, 594, 672, 804 and 807 say `ApiClient` never passes `debug_headers` at 0.167.0, keep the rejection on the retry budget and the gateway header, and rename the mutation for crewkit's own GET |
+
+Author and committer `deliciousmonster <2762604+deliciousmonster@users.noreply.github.com>`,
+committed `2026-11-17T21:56:37Z`; no trailer. Parity item 8 moves to met, and item 7's extras
+sentence is now true. Outside this release stays as round 1 wrote it.
+
+## Round 1: 258ef9b
 
 Round 1 reads 258ef9b against v0.15.0 on a fresh detached clone
 (`<scratchpad>/parity-0160/c`, `git clone --no-hardlinks`, tags fetched from the worktree). The
@@ -173,4 +205,4 @@ options object would add a type for one caller.
 - `route_needs_backend` is reachable only through `resolve_route` called directly; through
   `connect`, `auto` refuses first as `plan_not_pinned` or `route_not_built:api`.
 
-Verdict: changes
+Verdict: ready
