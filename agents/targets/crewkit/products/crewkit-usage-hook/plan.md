@@ -4,12 +4,12 @@ target: crewkit
 task: design
 track: products
 written: 2026-11-17
-round: 5 (rounds 1 to 4 at scratch/plan-r1.md to plan-r4.md); round 5 folds in review-design-r4.md's should-fix items S-A to S-G, no design change beyond them
-answers: framing.md (changes 1 to 11), review-design.md (M1, M2, should_fix 1 to 11), review-design-r2.md (R2-M1, R2-S1 to R2-S5), review-design-r3.md (R3-M1, R3-M2, S1 to S7), review-design-r4.md (S-A to S-G), repro-round1.md to repro-round3.md
+round: 6 (rounds 1 to 5 at scratch/plan-r1.md to plan-r5.md); round 6 answers framing-r2.md R1 to R5
+answers: framing.md (changes 1 to 11), framing-r2.md (R1 to R5), review-design.md (M1, M2, should_fix 1 to 11), review-design-r2.md (R2-M1, R2-S1 to R2-S5), review-design-r3.md (R3-M1, R3-M2, S1 to S7), review-design-r4.md (S-A to S-G), repro-round1.md to repro-round3.md
 status: design, no code
 repository: ~/Developer/crews/crewkit
 base: 50bc13b (tag v0.14.1, main), read 2026-11-17
-release: its own crewkit minor, tagged when this slug clears parity; not bundled with crewkit-agent-sdk-auth or crewkit-plan-langchain. 0.15.0 if it tags first, else the next free minor.
+release: two crewkit commits on the branch, each a release in crewkit's form. First `crewkit 0.14.2: usage counts nested agents and each call once` (the `report` fix and `session_path`), taggable alone. Then `crewkit 0.15.0: the cycle's usage line printed by a Stop hook`, tagged when this slug clears parity; 0.15.0 if it tags first, else the next free minor. Not bundled with crewkit-agent-sdk-auth or crewkit-plan-langchain. Tags and pushes go through scripts/push.sh, an outbound act the owner names; the build makes local commits only (see Release).
 python: ">=3.11 (crewkit's floor); standard library only, like spec.py and guard.py"
 route: settings (`[[tool.crewkit.hooks]]`, event Stop); the skill-frontmatter route failed FM2 (repro-round2.md)
 also_changes:
@@ -50,8 +50,9 @@ On every error, in a session with no typed cycle, and when it could not finish c
 budget, it prints nothing and exits 0. Its first Stop in a session searches the transcript backward
 for the skill's marker bytes and parses only from the last cycle start; a session that never ran the
 skill is ruled out before any row is parsed (0.54 s on the box's largest transcript, 308 MB), and
-every later Stop reads only new bytes. `crewkit doctor` warns when a crew's interpreter cannot import
-the hook, since the hook itself is silent then.
+every later Stop reads only new bytes. `crewkit doctor` gains a soft row that runs the interpreter the
+hook command names; it reads `[warn]` only where doctor runs outside the crew's own launcher, since the
+launcher's `uv run` syncs `.venv` first and so repairs the common breakage before the row runs.
 
 `usage.report` is fixed in the same change, since `developer usage --line` and `employmentcrew usage`
 share its counting gaps, and gains selection by session id so both commands stop guessing the session
@@ -106,8 +107,14 @@ seen; a second commit in each crew then drops it.
 | R4 S-C: a row starting two crews; own skill in `others` | Step 6: `others` drops the argument skill; a tie (`other_at == start_at`) is silent for both crews | U8c, P8 |
 | R4 S-D: `others` on the backward first run | U8b | U8b |
 | R4 S-E: P11 misses `os.listdir`; agent files unwindowed | P11 records `os.listdir`; step 5 reads agent files in the same 8 MB windows with the deadline checked between them | P11, U7b |
-| R4 S-F: process tests read the box's `~/.config` | Every process test but L1 pins `HOME` and `XDG_CACHE_HOME` to temporary folders | P1 to P12, D1 |
+| R4 S-F: process tests read the box's `~/.config` | Every process test but L1 pins `HOME` to a temporary folder and unsets `XDG_CACHE_HOME` (round 6, after F2-R2) | P1 to P12, D1, D2 |
 | R4 S-G: "never incomplete"; "two replies"; parity gaps | Invariant reworded; catch-up figure restated as about five replies; What this does not do names the decoding and compaction gaps; 105 MiB cycle is 390 rows | none (text) |
+| F2-R1: doctor row's reach | Step 9 and the summary restate it: `[warn]` only outside the crew's launcher; `install` runs the check too; silence is no longer its justification | D1, D2 |
+| F2-R2: state path via `spec.home()`; uninstall residue | Step 3 path; What this does not do; design note | P5, U14 |
+| F2-R3: `report`'s contract | "`report`'s contract after the change": dict keys, `nanos`, `seen` per turn mode, `by_key` in integers, figures that fall; developercrew `data` sums `nanos` | R5, R6 |
+| F2-R4: release commit | Release section; front matter `release`; the `report` fix as 0.14.2 first | none (commit shape) |
+| F2-R5: state size and rewrite time | Speed table row, measured on the 323 MB session; `seen` left unbounded | none (measured, `statesize.py`) |
+| F2 settings note: crews pinned below the new minor | Release note sentence | none |
 
 ## The invariant
 
@@ -176,6 +183,7 @@ Darwin, warm cache.
 | Backward search, no state, 110 MB Resume session, skill `employ` | 0.04 to 0.05 s, 1 window; the cycle's rows parsed in 5 ms (390 rows on r4's rerun, which matched a forward scan's start; round 4's 223 was stale) |
 | Backward search, no state, 308 MB, skill `developer` (cycle is the whole session) | 0.62 s to find the start, then 1.98 s to parse 114,453 rows |
 | Interpreter start plus `import crewkit.usage` | 30 to 40 ms |
+| State for the 323 MB session's whole-session cycle (535 files, 59,156 distinct message ids read from the transcript and its agent files) | 1.98 MB of JSON; load plus `set(seen)` 8.3 ms median, 14.3 ms max; serialise, `mkstemp`, write and `os.replace` 50.3 ms median, 91 ms max (20 runs, Python 3.14.5, load 13 to 19) |
 
 Benches: `evidence/2026-11-17/crewkit-usage-hook/prefilter_bench.py` (forward, reads and searches 8 MB
 windows, does not parse the windows it flags) and `backward_bench.py` (backward search for the last
@@ -218,10 +226,32 @@ the closure above and totals through `cycle_usd`. New: `session_path(session_id)
 validating the id against `[A-Za-z0-9-]{1,64}` and returning the single
 `~/.claude/projects/*/<id>.jsonl` that exists.
 
-Figures rise on sessions with nested agents (the release note says so). The tests that pin today's
-numbers in crewkit, developercrew and employmentcrew `test_usage.py` hold no nested or forked agent and
-passed against a hand-applied copy of the round-2 rule (`review-design-r2.md`); the nano-dollar sum is
-expected to leave them green, not measured.
+The tests that pin today's numbers in crewkit, developercrew and employmentcrew `test_usage.py` hold no
+nested or forked agent and passed against a hand-applied copy of the round-2 rule
+(`review-design-r2.md`); a nano-dollar copy of the base passed crewkit's 187 tests and the crews' 6 and
+3 (`review-design-r4.md`, measured).
+
+#### `report`'s contract after the change
+
+- **Keys.** Every key `walk` and `report` return today stays, with its type: `usd` is a float rounded to
+  four places at every level (`lead`, each agent, `total`, `lead_usd`, `agents_usd`), `models` holds
+  floats. One key is added: `nanos`, an `int` of nano-dollars, in each `walk` result (so in `lead` and in
+  each agent) and in `total`; each level's `usd` equals `cycle_usd(nanos)` of that level. Nothing is
+  renamed or removed. employmentcrew's `--save` writes each turn dict, so its journal lines gain
+  `nanos` in `lead` and in each agent; readers that ignore unknown keys are unaffected.
+- **What one `seen` spans.** One `seen` per `report` call, shared by every window it picks, visited in
+  order: each turn's Lead window, then that turn's selected agents in `(spawnDepth, name)` order.
+  `"cycle"`, `"last"` and a turn number pick one window, so `seen` spans it and its agents, and a call a
+  fork replays from before that window counts once there. `"all"` picks every turn, so `seen` spans
+  the session: a fork in turn 2 replaying a turn-1 call counts in turn 1 only. So `report(s, "all")`'s
+  total can be below the sum of `report(s, n)` over each `n`, and the gap is replayed calls.
+- **`by_key`.** Sums each agent's `nanos` and sets `usd = cycle_usd(nanos)` per key, so a ticket's figure
+  and a cycle line over the same calls print the same cents. developercrew's `data` sums
+  `r["total"]["nanos"]` and the keyed rows' `nanos` the same way, in the crew's first commit.
+- **Direction.** Totals rise on sessions with nested agents (depth 2 now selected) and fall where a
+  per-file `seen` used to count a fork's replayed calls twice. A per-agent or per-ticket figure can
+  fall, since a call a fork replays from its parent is counted where it is first visited, the Lead's
+  window or the parent, and leaves the fork's row. The release note says both directions.
 
 ### `crewkit/stopline.py` (new, about 280 lines)
 
@@ -238,8 +268,9 @@ def main(argv: list[str] | None = None) -> int
    `session_id` matches `[A-Za-z0-9-]{1,64}` and the skill argument matches `[A-Za-z0-9]+`.
 2. **Open the transcript.** `os.open(transcript_path, O_RDONLY | O_NONBLOCK)`, then `os.fstat` on the
    descriptor; anything but a regular file whose name ends `.jsonl` is silent.
-3. **Load state and check identity.** `${XDG_CACHE_HOME:-~/.cache}/crewkit/stopline/<session_id>-<skill>.json`,
-   file 0600 in a 0700 folder. For the Lead's file and, once a cycle has started, for every agent file
+3. **Load state and check identity.** `<cache>/crewkit/stopline/<session_id>-<skill>.json`, where
+   `<cache>` is `XDG_CACHE_HOME` when set and otherwise `spec.home() / ".cache"`, so pinning `HOME`
+   alone moves it as it moves every other crewkit path; file 0600 in a 0700 folder. For the Lead's file and, once a cycle has started, for every agent file
    it has read, state holds `st_dev`, `st_ino`, the offset and the SHA-256 of the 64 bytes before it.
    On load each recorded file is checked: same device and inode, size at least the offset, same hash.
    Any disagreement in any file, or a state that does not parse, discards the whole state, `seen`
@@ -291,11 +322,19 @@ def main(argv: list[str] | None = None) -> int
    a pass sets `checked_at` to the offset.
 9. **Silence.** The body runs under one `except BaseException`; every path the module controls exits
    0. The declared command ends `|| true`, so a missing interpreter or a crewkit without the module
-   exits 0 too. That silence is why `check()` exists: `crewkit doctor` runs
+   exits 0 too. `check()` lets doctor test the interpreter the command names: `crewkit doctor` runs
    `<crew root>/.venv/bin/python -I -m crewkit.stopline --check` with a 5 s timeout for each crew whose
    hooks name `crewkit.stopline`, and prints a `[warn]` row with the fix (`uv sync` in the crew clone)
-   when it does not print `stopline ok`. A soft row: the line is a convenience.
-10. **Commit, prune, print.** State is written through
+   when it does not print `stopline ok`. A soft row: the line is a convenience. Its reach is narrow.
+   `<crew> doctor` enters through the crew's launcher (`uv run --project <clone>`, or
+   `uv run --directory <clone> crewkit` with no `bin`), which syncs `.venv` to the lock before crewkit
+   starts, so a pulled clone never synced is repaired and the row reads `[ok  ]`; a crew pinned below
+   0.15.0 runs a doctor with no row at all. The row reads `[warn]` when doctor runs outside the launcher
+   (`crewkit doctor --root <clone>` from crewkit's own checkout, D2) or when uv's environment for the
+   clone is not `.venv` (`UV_PROJECT_ENVIRONMENT` set), which is where the hook's `.venv` path and the
+   synced environment part. `install` calls `doctor` (`install.py` `install`, at 50bc13b), so each
+   install now runs this check once per crew declaring the hook: about 40 ms, 5 s at most (expected).
+10. **Commit, prune, print.** State is written, only when the run read new bytes, through
     `tempfile.mkstemp(dir=<state folder>, prefix="<id>-<skill>.json.", suffix=".tmp")` and
     `os.replace`d into place. Once a day (the mtime of a `.pruned` marker) the hook removes files in the
     state folder matching `^[A-Za-z0-9-]{1,64}-[A-Za-z0-9]+\.json$` older than 30 days and
@@ -344,6 +383,33 @@ imports (checked by the Reviewer, review-design S3).
   goes into the workspace's `decisions.md` under the owner's 2026-11-17 ask. The journal line
   (`usage --save`) stays.
 
+### Release
+
+crewkit ships one commit per release, titled `crewkit X.Y.Z: <what changed>`, carrying the
+`pyproject.toml` version, `uv.lock`, README, code and tests together (`edb5356` for 0.14.0; `50bc13b`
+for 0.14.1, a usage defect shipped alone). The branch carries two such commits.
+
+1. `crewkit 0.14.2: usage counts nested agents and each call once`. `usage.py` (closure, call key,
+   newline split, `_tally`, the shared `seen`, `nanos` and `cycle_usd`, `by_key` in integers,
+   `session_path`), R1 to R6, version 0.14.2, `uv.lock` relocked with `uv lock` at the pinned uv, and
+   the README's `crewkit.usage` section: nested agents, one `seen` per report, `nanos`, `session_path`,
+   figures that rise and fall. It goes first because it corrects the figure the Lead types today and
+   does not wait on V-int or parity; on the 0.14.1 precedent it can tag alone, and the crews' `--session`
+   needs only it.
+2. `crewkit 0.15.0: the cycle's usage line printed by a Stop hook`. `stopline.py`,
+   `spec.installed_skills()` and `_read_others` through it, the doctor row, the U, P, D and L tests,
+   version 0.15.0 and `uv.lock`, and three README edits: the design note under "Token use and API
+   price"; the `install` paragraph's list of doctor's checks gains the soft stopline row and says
+   `install` runs it; the `[tool.crewkit]` hooks example gains the Stop entry in `COMMAND`'s form. The
+   README's uninstall passage names `~/.cache/crewkit/stopline/` as left behind. The release note says
+   each crew runs the `crewkit.stopline` of the tag it pins, so a crew not yet bumped has no hook entry,
+   and `others` silences a crew only for crews both on 0.15.0 or later.
+
+Tags `v0.14.2` and `v0.15.0` and the push go through `scripts/push.sh`, an outbound act the owner
+names. The build makes both commits locally under the recorded author and stops there; the crews'
+first commits pin the crewkit worktree by path for testing only and are re-pinned to the tag when the
+owner tags.
+
 ## Failure semantics
 
 | Probe or act | Yes | No | Unknown |
@@ -357,7 +423,7 @@ imports (checked by the Reviewer, review-design S3).
 | typed cycle in the session | count it | silent | not possible: absence is read from the whole transcript |
 | another crew's skill typed after `start_at` (`other_at` in state) | silent, on this and every later reply until this skill is typed again | print | manifests unreadable: print for the own cycle; one row starting both: silent for both |
 | no state: backward search finds a typed start | count from that row | offset to the end, no cycle | a hit that is not a typed start: search further back |
-| `--check` from `crewkit doctor` | `[ok  ]` row | `[warn]` row naming `uv sync` | timeout after 5 s: `[warn]` row |
+| `--check` from `crewkit doctor` | `[ok  ]` row | `[warn]` row naming `uv sync` (reached outside the crew's launcher only) | timeout after 5 s: `[warn]` row |
 | final call present at Stop | print | three re-reads, then silent for this reply | no new bytes since a run that passed: print |
 | deadline | under 1.5 s: print | over: commit, silent, resume next reply | 3 s alarm: `os._exit(0)`, no write; a temp left behind is pruned after a day |
 | state write | replaced into place | ENOSPC, EACCES: the line still prints | same as no |
@@ -430,7 +496,16 @@ fail-open rule is copied from developercrew's `guard.py`; nothing depends on the
 - A `/compact` writes no assistant usage row on 2.1.326, so neither the hook nor `report` counts the
   compaction's own call (measured in r4).
 - A typed row that starts two crews at once silences both crews' lines until one skill is typed alone.
-- `crewkit doctor` warns when the hook cannot import; the hook itself never says so.
+- The hook never says it cannot run. `crewkit doctor`'s row says so only when doctor runs outside the
+  crew's launcher, since the launcher syncs `.venv` first; through `<crew> doctor` a broken hook
+  interpreter is usually repaired rather than reported.
+- `uninstall` leaves `~/.cache/crewkit/stopline/` (or `$XDG_CACHE_HOME/crewkit/stopline/`): the hook
+  writes it, `install.json` does not record it, and crewkit's uninstall removes only what install
+  recorded. Once the hook is removed nothing prunes it; its files stay until deleted by hand.
+- `seen` is not bounded: a whole-session cycle on the box's largest session holds 59,156 keys, 1.98 MB,
+  rewritten in 50 to 91 ms (measured, as a bench, not as the hook).
+- Per-agent and per-ticket figures in `report` and `by_key` can fall after the change, where a fork's
+  replayed calls move to the window that first visits them.
 - A session forked or resumed into a new transcript that copies earlier rows counts them again; `seen`
   spans one session's files, not sessions.
 - Every Claude Code session on the box runs both crews' hooks after each reply.
@@ -444,14 +519,17 @@ main session, as a Claude Code Stop hook a crew declares under `[[tool.crewkit.h
 names and the agent files beside it, finds the last typed cycle with a backward byte search before
 parsing anything, counts each API call once at any agent depth, keeps numbers, call ids and byte
 offsets under `~/.cache/crewkit/stopline/` for 30 days, and stays silent with exit 0 where the skill was
-never typed, past its 1.5 s budget, and on any error. `crewkit doctor` warns when a crew's interpreter
-cannot import it. `usage.report` counts the same way; figures rise on sessions with nested agents.
+never typed, past its 1.5 s budget, and on any error. `crewkit doctor --root <clone>` warns when the
+interpreter the command names cannot import it; through a crew's own launcher, the launcher's sync
+repairs that first. `crewkit uninstall` leaves the state folder, and nothing prunes it once the hook is
+gone. `usage.report` counts the same way, with one `seen` per report; totals rise on sessions with
+nested agents, and per-agent or per-ticket figures can fall where a fork replayed its parent's calls.
 
 ## Tests
 
 Every test fails on 50bc13b: `stopline` does not exist, `report` lacks the closure, the global `seen`,
 `cycle_usd`, the stable call key and the newline split, `session_path` does not exist, and `doctor` has
-no stopline row. Each mutation is a hand edit
+no stopline row, and `by_key` sums rounded floats. Each mutation is a hand edit
 saved as a patch, run, and reverted (`procedure-test-coverage.md`).
 
 U1's fixture is built by hand and its expected totals are constants in the test, worked from the
@@ -465,8 +543,9 @@ Every process and live test that runs the hook through a crew path builds that c
 `.venv/bin/python` as a two-line `#!/bin/sh` wrapper, `exec <sys.executable> "$@"`, made executable. A
 symlink there finds no `pyvenv.cfg` and cannot import crewkit under `-I` (`repro-round3.md`, R3-M1),
 which would leave the hook silent and the test green for the wrong reason. Every process test but L1
-runs its subprocess with `HOME` and `XDG_CACHE_HOME` set to temporary folders, so `others` and the
-state folder never depend on what the box running the suite has installed.
+runs its subprocess with `HOME` set to a temporary folder and `XDG_CACHE_HOME` removed from the
+environment, so `others` and the state folder never depend on what the box running the suite has
+installed; P5 also runs once with `XDG_CACHE_HOME` set.
 
 | # | Layer, path | Mechanism | Mutation that turns it red |
 |---|---|---|---|
@@ -501,11 +580,13 @@ state folder never depend on what the box running the suite has installed.
 | R2b | unit | Thirty agent files of five id-less calls each, all selected: 150 agent calls and the fixture's token constant | Key id-less rows by `id(r)` (measured: 10 calls) |
 | R3 | unit | `session_path` finds `<id>.jsonl` under a temporary `HOME`; `../x` and an id with `/` return `None` | Skip the id pattern |
 | R4 | unit | `usage.rows` on U1's fixture keeps the U+2028 usage row whole and `report` counts it | `splitlines()` (the row's halves fail to parse) |
+| R5 | unit | A two-turn session whose turn-2 fork replays one turn-1 call: `report(s, "all")` counts it once, in turn 1, and the fork's row omits it (constants in the test); `report(s, 2)` counts it in turn 2; every level's `usd` is a float equal to `cycle_usd` of its `nanos`; the key set of each level equals 50bc13b's plus `nanos` | A fresh `seen` per turn under `"all"` (counted twice); or drop `usd` for `nanos` |
+| R6 | unit | U1b's ten calls in agent files labelled `Build: ABC-1`, in a grouping fixed in the test and chosen at build time so that the base's `round(k["usd"] + a["usd"], 4)` prints other cents: `by_key`'s `usd_text` equals the cycle `line()`'s, `$0.40` | Sum rounded floats per agent, as at 50bc13b |
 | P1 | process, `tests/test_stopline_process.py` | `python -I -m crewkit.stopline developer` with garbage stdin, `{}`, a missing transcript: exit 0, stdout and stderr empty | Remove the outer `except BaseException` |
 | P2 | process | `COMMAND`, filled with a fixture crew whose `.venv/bin/python` is the wrapper, run through `sh -c` from a cwd holding a planted `crewkit/__init__.py` that writes a marker, with stdin a Stop event on U1's fixture: stdout is the expected line (the real module ran) and no marker | Drop `-I` (the marker appears); make the wrapper a symlink (no line, so the test fails rather than passing silently) |
 | P3 | process | A marker string in a prompt, a tool input, a tool result and `last_assistant_message`: absent from stdout, stderr and the state file's bytes | Store `usage.prompt(r)` in state, or let an exception's text print |
 | P4 | process | stdin is a pipe the test never closes: exit 0 within 3.5 s (subprocess timeout 10 s) | Remove the `setitimer` alarm |
-| P5 | process | State file 0600, folder 0700 under a temporary `XDG_CACHE_HOME` | Default umask |
+| P5 | process | With only `HOME` pinned, the state file lands under `<HOME>/.cache/crewkit/stopline/`; with `XDG_CACHE_HOME` set, under it. File 0600, folder 0700 | Default umask; or fall back through `Path.home()` or `os.path.expanduser` read before `HOME` is pinned (the file lands outside the temporary `HOME`) |
 | P6 | process | stdout is one JSON object whose `systemMessage` equals U1's line | Print the bare line |
 | P7 | process | Exit code 0 on every case above, never 2 | Exit 1 on a bad event |
 | P8 | process | Temporary `HOME` with four manifests (a user-scope link, a project-scope link, one for the running crew's own skill, one unreadable): `installed_skills()` holds all three skills, the hook's `others` the two foreign ones, and it prints for its own cycle; `install._read_others` reads the same manifests | Count only links under `~/.claude/skills`; raise on the unreadable one; or keep the own skill in `others` (no line) |
@@ -514,6 +595,7 @@ state folder never depend on what the box running the suite has installed.
 | P11 | process | The hook runs in a subprocess with `sys.addaudithook` installed by a `-c` launcher that then calls `stopline.main()`, recording every `open`, `os.scandir` and `os.listdir` event: on a session with no typed cycle and an agent folder beside it, no path under `<session>/subagents` appears; on U1's fixture it does | Feed or list agents before a cycle starts |
 | P12 | process | `-m crewkit.stopline --check` through the wrapper prints `stopline ok` and exits 0; through a wrapper that execs an interpreter without crewkit, `sh -c '<cmd> \|\| true'` exits 0 silently | `--check` that does not import `crewkit.usage` |
 | D1 | process, `tests/test_spec.py` | `doctor()` on a fixture crew declaring the Stop hook: a working wrapper gives an `[ok  ]` stopline row; a wrapper to an interpreter without crewkit gives a `[warn]` row naming `uv sync`; a crew without the hook gives no row; the exit code stays 0 | Skip the row; or run the check only when the venv folder exists (a broken wrapper passes) |
+| D2 | process, `tests/test_spec.py` | The case doctor's row is for: `install.main(["doctor", "--root", <fixture crew>])` from crewkit's own environment, the path `crewkit doctor --root <clone>` takes (not the crew's launcher), with the fixture's `.venv/bin/python` a wrapper to an interpreter without crewkit: a `[warn]` stopline row naming `uv sync`; `install(...)` on the same fixture prints the same row | Run the check through the current interpreter instead of the crew's `.venv` (`[ok  ]`); or leave `install` without the row |
 | L1 | live, `tests/test_stopline_live.py`, skipped unless `CREWKIT_LIVE=1` | A fixture crew named `crewkit-live-<pid>` (pyproject with skill `probecycle` and the Stop entry in `COMMAND`'s form, `.venv/bin/python` the wrapper) installed with `crewkit install --scope project --target <tmp>`. The real `HOME` stays, so `claude` keeps its login; install writes `~/.config/crewkit-live-<pid>/crew-path` and `install.json` there even at project scope (read from `install.py` `install` and `spec.config_dir`), and a `finally` runs `crewkit uninstall` and removes that folder. While it is installed, the real crews' hooks count `probecycle` among `others`, harmless outside the test project. Before any model call, the installed command is run through `sh -c` with a Stop event on U1's fixture and must print the expected line, so a hook that cannot import fails here for free. Call 1: one `claude -p --input-format stream-json --output-format stream-json --verbose --setting-sources project` process with two user messages, `/probecycle say ok` then `say ok again`: two informational messages carry `Tokens this cycle:`, the second larger, and the second equals `line(report(…))` read afterwards. Call 2: `claude -p --resume <id> "say ok once more" --setting-sources project --output-format stream-json --verbose`: a third line (the settings route survives `--resume`, where the frontmatter route did not). Two invocations, three haiku replies | Declare the hook under `SubagentStop`, or `async: true` (no message); write it to the skill's frontmatter (call 2 shows none) |
 | C1 | process, developercrew `tests/test_install.py` | The pyproject declares exactly one Stop hook and its command equals `COMMAND` with `developer`; SKILL.md frontmatter has no `hooks` | Drop `-I` or `\|\| true`; declare it in SKILL.md too |
 | C2 | process, employmentcrew `tests/test_install.py` | Same with `employ` | Same |
@@ -556,6 +638,6 @@ uv build && uv venv <lane scratch>/v && <lane scratch>/v/bin/pip install dist/cr
 `agents/evidence/2026-11-17/crewkit-usage-hook/`: `stop_probe.py`, `settings.json`, `stop.jsonl`,
 `run1.jsonl`, `run2.txt` (round 1's settings-hook probe), `proto_stopline.py` (round 1's prototype, with
 the per-file `seen` and depth-1 selection that M1 names), `prefilter_bench.py` (round 3's forward byte
-search) and `backward_bench.py` (round 4's backward first run); gates pass on the folder. This folder: `repro-round1.md` to `repro-round3.md`, `scratch/repro/`,
+search) and `backward_bench.py` (round 4's backward first run) and `statesize.py` (round 6's state size and rewrite time, read-only on the transcript); gates pass on the folder. This folder: `repro-round1.md` to `repro-round3.md`, `scratch/repro/`,
 `scratch/repro3/`, `scratch/plan-r1.md` to `scratch/plan-r3.md`. The frontmatter probe files are in the session scratchpad
 under `fm/` and `r2m1/`, as `review-design-r2.md` and `repro-round2.md` name them.
