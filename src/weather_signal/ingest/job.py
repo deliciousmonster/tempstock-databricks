@@ -138,7 +138,7 @@ def av_call(
             log.warning("alphavantage %s not landed: %s", ticker, "rate note" if note else v.reason)
             return av.CallResult("rate_note" if note else "invalid")
         params = src.params(ticker)
-        land(
+        put = land(
             files,
             n.raw,
             "alphavantage",
@@ -148,6 +148,9 @@ def av_call(
             slot_time,
             resp,
         )
+        if put == "unknown":
+            log.warning("alphavantage %s fetched but not landed: the PUT was unknown", ticker)
+            return av.CallResult("not_landed")
         dates = validate.price_dates(doc) or []
         return av.CallResult("landed", dates[-1] if dates else None)
 

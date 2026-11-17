@@ -23,7 +23,9 @@ MAX_CARRIES = 3
 CLAIM_WINDOW = timedelta(minutes=5)
 DAY = timedelta(days=1)
 
-CallOutcome = Literal["landed", "invalid", "rate_note", "timeout", "unreachable", "not_sent"]
+CallOutcome = Literal[
+    "landed", "not_landed", "invalid", "rate_note", "timeout", "unreachable", "not_sent"
+]
 UNKNOWN: dict[str, Any] = {"unknown": True}
 
 

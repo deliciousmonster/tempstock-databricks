@@ -23,8 +23,11 @@ log = logging.getLogger(__name__)
 PRICE_DAYS = 40
 
 
+MISSING = "RESOURCE_DOES_NOT_EXIST"
+
+
 class TaskFailed(RuntimeError):
-    """The task's one failure reason: `guard_incident` or `no_signal_rows`."""
+    """The task's one failure reason: `guard_incident`, `no_champion` or `no_signal_rows`."""
 
 
 def spark_session(profile: str | None = None) -> Any:
@@ -81,18 +84,23 @@ def guard_phase(
     return out
 
 
-def champion(n: config.Names) -> BaseSignalModel:
-    """`@champion` of `gold.cdw_signal` once per run; none registered means AlwaysHold, said in the log."""
+def champion(n: config.Names, client: Any = None) -> BaseSignalModel:
+    """`@champion` once per run. Absent is AlwaysHold, logged; any other answer fails the run."""
     name = f"{n.schema('gold')}.cdw_signal"
     try:
-        import mlflow
+        if client is None:
+            import mlflow
 
-        mlflow.set_registry_uri("databricks-uc")
-        mv = mlflow.MlflowClient().get_model_version_by_alias(name, "champion")
-        return from_params(json.loads(mv.tags.get("params", "{}")), name, str(mv.version))
-    except Exception as err:  # noqa: BLE001 - any registry failure scores AlwaysHold, logged
-        log.warning("no champion for %s (%s); scoring AlwaysHold", name, type(err).__name__)
-        return AlwaysHold()
+            mlflow.set_tracking_uri("databricks")
+            mlflow.set_registry_uri("databricks-uc")
+            client = mlflow.MlflowClient()
+        mv = client.get_model_version_by_alias(name, "champion")
+    except Exception as err:
+        if getattr(err, "error_code", None) == MISSING:
+            log.warning("no champion for %s; scoring AlwaysHold", name)
+            return AlwaysHold()
+        raise TaskFailed(f"no_champion: registry unreadable ({type(err).__name__})") from err
+    return from_params(json.loads(mv.tags.get("params", "{}")), name, str(mv.version))
 
 
 def load_tables(spark: Any, n: config.Names, as_of: datetime) -> Tables:
