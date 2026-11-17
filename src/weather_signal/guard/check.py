@@ -57,6 +57,11 @@ def _replaced(row: GuardRow, now: datetime) -> Incident:
     return Incident(row.table_name, row.table_id, v, v, "replaced", [], [], [], None, now)
 
 
+def open_replaced(cat: Catalog, row: GuardRow, now: datetime, notify: Notify) -> Outcome:
+    """The guarded name holds no table, or another one: a `replaced` incident."""
+    return _open(cat, row, _replaced(row, now), now, notify)
+
+
 def _still_open(cat: Catalog, row: GuardRow, now: datetime, notify: Notify) -> Outcome:
     if row.last_notified_at is None or now - row.last_notified_at >= REMINDER_EVERY:
         row.last_notified_at = now
@@ -87,7 +92,7 @@ def guard_table(
             _match_pending(cat, name, tid, row.checked_version)
         return _still_open(cat, row, now, notify)
     if tid is None or tid != row.table_id or latest < row.checked_version:
-        return _open(cat, row, _replaced(row, now), now, notify)
+        return open_replaced(cat, row, now, notify)
     problems = state_problems(spec, cat.properties(name), cat.filters_and_masks(name))
     acts, commits = _match_pending(cat, name, tid, row.checked_version)
     trusted = trusted_versions(acts) | {
@@ -147,7 +152,7 @@ def run(
     """Guard every job-owned table; an unreadable answer is `unknown` and moves nothing."""
     try:
         rows = {r.table_name: r for r in cat.guard_rows()}
-    except Unreadable as err:
+    except (Unreadable, NotFound) as err:
         notify(f"guard unknown: ops.guard_state unreadable ({type(err).__name__})")
         return [Outcome("ops.guard_state", "unknown", "unreadable")]
     out = []

@@ -5,8 +5,16 @@ from __future__ import annotations
 from collections import Counter
 from datetime import datetime
 
-from weather_signal.guard.acts import perform
-from weather_signal.guard.catalog import Catalog, GuardRow, Incident, RestoreFailed, Row
+from weather_signal.guard.acts import latest_or_none, perform
+from weather_signal.guard.catalog import (
+    Catalog,
+    GuardRow,
+    Incident,
+    NotFound,
+    RestoreFailed,
+    Row,
+    Unreadable,
+)
 from weather_signal.setup_ddl import Planned, TableSpec, state_problems
 
 
@@ -118,15 +126,61 @@ def _rebuild(cat: Catalog, spec: TableSpec, row: GuardRow, inc: Incident, kept: 
 
 
 def _repair_replaced(cat: Catalog, spec: TableSpec, row: GuardRow, inc: Incident) -> str:
-    moved = f"{spec.name}_replaced_{inc.first_bad_version}"
-    cat.rename(spec.name, moved)
-    cat.undrop(spec.name)
-    kept, dropped = cat.valid_new_rows(spec.name, moved, None, spec)
-    inc.dropped = dropped
-    cat.update_incident(inc)
-    if kept:
-        cat.insert(spec.name, kept)
+    """Put the guarded table back at its name: renamed back, undropped, never another table."""
+    name = spec.name
+    live = None if latest_or_none(cat, name) is None else cat.table_id(name)
+    if live == row.table_id:
+        return _original_back(cat, row)
+    moved = f"{name}_replaced_{inc.first_bad_version}"
+    if live is not None:
+        cat.rename(name, moved)
+    try:
+        cat.undrop(name)
+    except (Unreadable, NotFound) as err:
+        _put_back(cat, name, moved, live)
+        raise RepairRefused(_no_undrop(name, row, err)) from err
+    got = cat.table_id(name)
+    if got != row.table_id:
+        cat.rename(name, f"{name}_undropped_{got[:8]}")
+        _put_back(cat, name, moved, live)
+        raise RepairRefused(
+            f"UNDROP restored {got}, not the guarded table {row.table_id}; set aside as "
+            f"{name}_undropped_{got[:8]}. {_rename_hint(name, row)}"
+        )
+    if live is not None:
+        kept, dropped = cat.valid_new_rows(name, moved, None, spec)
+        inc.dropped = dropped
+        cat.update_incident(inc)
+        if kept:
+            cat.insert(name, kept)
     return _close(cat, spec, row)
+
+
+def _put_back(cat: Catalog, name: str, moved: str, live: str | None) -> None:
+    if live is not None:
+        cat.rename(moved, name)
+
+
+def _rename_hint(name: str, row: GuardRow) -> str:
+    return (
+        f"If table {row.table_id} was renamed away, ALTER TABLE <its name> RENAME TO {name}, "
+        "then rerun guard repair."
+    )
+
+
+def _no_undrop(name: str, row: GuardRow, err: Exception) -> str:
+    return (
+        f"UNDROP {name} failed ({type(err).__name__}); nothing changed. {_rename_hint(name, row)}"
+    )
+
+
+def _original_back(cat: Catalog, row: GuardRow) -> str:
+    """The original is at its name again; the cursor stays so the next check judges its history."""
+    row.open_incident = False
+    row.first_bad_version = row.last_bad_version = None
+    row.updated_by = cat.current_user()
+    cat.put_guard_row(row)
+    return "repaired"
 
 
 def ack(cat: Catalog, spec: TableSpec, through: int) -> str:

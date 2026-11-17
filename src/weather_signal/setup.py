@@ -5,7 +5,11 @@ Runs on the Mac as the owner. Inline CHECKs are refused by Delta, so constraints
 
 from __future__ import annotations
 
+import logging
+from datetime import UTC, datetime
+
 from weather_signal.config import Names
+from weather_signal.guard import check
 from weather_signal.guard.acts import latest_or_none, perform
 from weather_signal.guard.catalog import Catalog, GuardRow
 from weather_signal.guard.repair import RepairRefused, _create_plan
@@ -25,6 +29,7 @@ OPS_DDL = (
 )
 
 
+log = logging.getLogger(__name__)
 FUNCTIONS = ("fn_agent_inputs", "fn_forecast_index", "fn_prices")
 AGENT_TABLES = ("recommendations", "agent_runs")
 
@@ -34,7 +39,11 @@ def reconcile(cat: Catalog, spec: TableSpec) -> str:
     row = next((r for r in cat.guard_rows() if r.table_name == spec.name), None)
     if row is not None and row.open_incident:
         raise RepairRefused(f"{spec.name} has an open incident; run guard repair first")
-    if latest_or_none(cat, spec.name) is None:
+    present = latest_or_none(cat, spec.name) is not None
+    if row is not None and (not present or cat.table_id(spec.name) != row.table_id):
+        out = check.open_replaced(cat, row, datetime.now(UTC), log.warning)
+        raise RepairRefused(f"{out.detail}; run guard repair, or guard adopt-id if deliberate")
+    if not present:
         perform(cat, spec.name, _create_plan(spec), read_version=-1)
     plan = reconcile_plan(spec, cat.properties(spec.name))
     if plan:
@@ -43,7 +52,7 @@ def reconcile(cat: Catalog, spec: TableSpec) -> str:
     if problems:
         raise RuntimeError(f"{spec.name} after reconcile: {'; '.join(problems)}")
     tid = cat.table_id(spec.name)
-    if row is None or row.table_id != tid:
+    if row is None:
         row = GuardRow(spec.name, tid, cat.latest_version(spec.name))
     row.updated_by = cat.current_user()
     cat.put_guard_row(row)
@@ -55,7 +64,8 @@ def views_and_functions(n: Names) -> list[str]:
     return [
         f"CREATE OR REPLACE VIEW {gold}.v_guard_hold AS SELECT "
         "coalesce(max(CAST(open_incident AS INT)), 1) = 1 AS open_incident, "
-        "min(post_verified_as_of) AS post_verified_as_of, count(*) AS tables "
+        "CASE WHEN count(*) = count(post_verified_as_of) THEN min(post_verified_as_of) END "
+        "AS post_verified_as_of, count(*) AS tables "
         f"FROM {ops}.guard_state",
         f"CREATE OR REPLACE VIEW {gold}.v_recommendation_audit AS "
         "SELECT r.as_of, r.target_date, r.signal_action, s.action AS scored_action, "
