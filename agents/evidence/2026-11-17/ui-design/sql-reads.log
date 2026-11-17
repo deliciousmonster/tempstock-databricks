@@ -10,3 +10,7 @@ wall 2.42s ["SUCCEEDED",[["1"]]]
 wall 1.88s ["SUCCEEDED",[["target_date","date",null],["lead_days","int",null],["index_c","double",null],["n_metros","bigint",null],["known_at","timestamp",null],["normal_c","double",null],["anomaly_c","double",null]]]
 -- DESCRIBE workspace.dev_gold.temp_index_daily
 wall 1.97s ["SUCCEEDED",[["date","date",null],["index_c","double",null],["n_metros","bigint",null]]]
+-- DESCRIBE workspace.dev_silver.prices_daily
+wall 2.08s ["SUCCEEDED",[["ticker","string",null],["trade_date","date",null],["close","double",null],["known_at","timestamp",null],["disagreements","bigint",null],["revisions","bigint",null],["close_utc","timestamp",null],["ret","double",null]]]
+-- DESCRIBE workspace.dev_gold.agent_runs
+wall 2.11s ["SUCCEEDED",[["run_id","string",null],["as_of","timestamp",null],["started_at","timestamp",null],["finished_at","timestamp",null],["route","string",null],["outcome","string",null],["detail","string",null],["# Clustering Information","",""],["# col_name","data_type","comment"]]]

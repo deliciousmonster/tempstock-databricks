@@ -6,12 +6,12 @@ track: products
 round: 6
 written: 2026-11-17
 previous: scratch/plan-r5.md (round 5)
-status: built, local commit 258ef9b on branch agent-sdk (on tag v0.15.0), untagged and unpushed
+status: built, local commit 6a480b4 on branch agent-sdk (on tag v0.15.0, amended at parity 0.16.0), untagged and unpushed
 repository: ~/Developer/crews/crewkit
 base: 50bc13b (tag v0.14.1, main), read 2026-11-17
 release: 0.16.0, one release (0.14.2 and 0.15.0 went to crewkit-usage-hook; see Release)
 branch: agent-sdk, worktree ~/Developer/crews/crewkit-agent-sdk, on 423704f (tag v0.15.0)
-python: ">=3.11 (crewkit's floor); the agent-sdk extra pins claude-agent-sdk==0.2.183, which bundles Claude Code 2.1.326, and names anyio; the databricks extra pins databricks-sdk==0.167.0, the version measured"
+python: ">=3.11 (crewkit's floor); the agent-sdk extra pins claude-agent-sdk==0.2.183, which bundles Claude Code 2.1.326, and names anyio>=4.5; the databricks extra pins databricks-sdk==0.167.0, the version measured, and names anyio>=4.5"
 inputs:
   - 'state/decisions.md, 2026-11-17: "Both, subscription here"; "crewkit should manage the key or subscription choice/config"'
   - targets/weather-signal/products/agent/review-design.md ("crewkit contract", C1 to C7)
@@ -208,7 +208,7 @@ gateway turn took 1.1 to 1.4 s here (n=2).
 | the same through the SDK, turn bound 20 s, then `interrupt()` and `disconnect()` | bound fired inside the backoff; `interrupt` 0.01 s, `disconnect` 0.55 s, child gone (n=1) |
 | `CLAUDE_CODE_MAX_RETRIES=2` in the child env | `ResultMessage` with `api_error_status` 503 at 2.57 s (SDK); `claude -p` 503 at 4.9 s, 504 at 4.2 s; `=0` 503 at 2.7 s |
 | `workspace.default.weather_signal_agent`, a relayed service for the weather-signal agent alone | created with the probe's body; one `claude -p` call through it, 3.93 s wall, 1.8 s API, rc 0 |
-| `databricks-sdk` 0.167.0, read | request headers reach its log text and an unparseable-response error only when `debug_headers` is on, which `DATABRICKS_DEBUG_HEADERS` sets; GET retries run up to `retry_timeout_seconds`, default 300 |
+| `databricks-sdk` 0.167.0, read | GET retries run up to `retry_timeout_seconds`, default 300. Corrected at parity 0.16.0: `Config` reads `DATABRICKS_DEBUG_HEADERS` into `cfg.debug_headers`, but `ApiClient.__init__` builds `_BaseClient` without it, so on the `ApiClient` path no header reaches its log text or `_unknown_error` (measured by the parity review) |
 
 ## The contract
 
@@ -471,14 +471,15 @@ builds from `options`. It leaves its own process's environment as it found it, l
   argument is the change if a caller needs it.
 - **The Databricks SDK's API client for the two GETs.** `WorkspaceClient(profile=...).api_client.do`
   resolves the host, refreshes the token and maps statuses to typed errors, which would drop about
-  twenty lines. Weighed on the redaction clause (framing r2 K3), read at databricks-sdk 0.167.0: the
-  request headers reach its round-trip log text, and through `_unknown_error` an exception message,
-  only when `debug_headers` is on, and that switch is the environment variable
-  `DATABRICKS_DEBUG_HEADERS`, which any shell can set; the models GET carries the token in
-  `X-Databricks-AI-Gateway-Token`, a header the client doesn't know to keep out of anything. Its GET
-  retries also run up to `retry_timeout_seconds`, 300 s by default, which would have to be overridden
-  to keep the 10 s bound. Rejected: `urllib` with the code alone keeps the token's reach decided in
-  crewkit's twenty lines, not by a variable in the caller's shell. The token fetch still uses the SDK's
+  twenty lines. Weighed on the redaction clause (framing r2 K3) and first read at databricks-sdk
+  0.167.0 as putting request headers in its round-trip log and `_unknown_error` under
+  `DATABRICKS_DEBUG_HEADERS`. The parity review corrected that: `ApiClient.__init__` builds
+  `_BaseClient` without `debug_headers`, so the variable never reaches that path, and with the two
+  GETs through a real `ApiClient` and the variable set, no header and no canary reached the log.
+  Rejected on the other grounds, which stand: its GET retries run up to `retry_timeout_seconds`,
+  300 s by default, against the 10 s bound, and the models GET carries the token in
+  `X-Databricks-AI-Gateway-Token`, a header the client treats as any other. `urllib` with the code
+  alone keeps the token's reach decided in crewkit's twenty lines. The token fetch still uses the SDK's
   `Config.authenticate()`, which sends no request of crewkit's.
 - **Carry the gateway token by a helper, not in the environment.** Claude Code's `apiKeyHelper` lives
   in a settings file, which step 2 refuses for the reason it exists (a settings `env` block can
@@ -590,7 +591,7 @@ must not reach. Each test fails on `50bc13b` because
 | `test_resolve_route` | unit | `CREW_LLM_ROUTE` unset gives `direct`; `databricks-gateway` with `CREW_LLM_BACKEND=plan` and both Databricks variables gives it; under `auto` or unset backend refuses `route_needs_backend`; with `api` refuses `route_not_built:api`; either Databricks variable unset refuses `databricks_gateway_unconfigured`; `gateway` (round 5's value) refuses `backend_invalid` from `CREW_LLM_BACKEND` and `route_invalid` from `CREW_LLM_ROUTE`; `route="direct"` overrides the variable; `llm.BACKENDS` is still the three values and `llm.backend()` returns the same answer with `CREW_LLM_ROUTE` set or unset | let `auto` take `databricks-gateway`; add a value to `llm.BACKENDS`; accept `api` on the gateway route |
 | `test_databricks_token` (databricks unit file) | unit | `authenticate` patched: raising, sleeping past `timeout_s`, returning a non-`Bearer` value, a JWT with 599 s left, and one with 3600 s left; the first four raise `DatabricksGatewayUnavailable` with `databricks_gateway_token` or `_token_short`, the last passes; the canary appears in no exception's `str`, `repr`, `__cause__` or `__context__` | drop the TTL check; chain the `HTTPError` with `from err` (its headers then reach the traceback) |
 | `test_databricks_preflight` (databricks unit file) | unit | a local `http.server` on 127.0.0.1 serving the dated `pre.py` fixtures: relayed passes; a body with `direct` and no `relayed`, one with both, and one with no `anthropic` key refuse `databricks_gateway_not_relayed`; 404 gives `databricks_gateway_service_unknown`; models `data: []` gives the same; 401 and 403 give `databricks_gateway_auth`; 503 and a server that never answers give `databricks_gateway_unreachable` inside `timeout_s` plus 1 s | test `relayed` present without testing `direct` absent; treat 200 on models as serving without reading `data` |
-| `test_databricks_redaction` (databricks unit file) | unit | `DATABRICKS_DEBUG_HEADERS=true` in the environment, the root logger at `DEBUG` with a capturing handler, the local server answering 401, then 200 with a body that isn't JSON: the canary is in no log record and no exception text | make the two GETs through `WorkspaceClient(...).api_client.do` (the round-trip text then carries the headers) |
+| `test_databricks_redaction` (databricks unit file) | unit | `DATABRICKS_DEBUG_HEADERS=true` in the environment, the root logger at `DEBUG` with a capturing handler, the local server answering 401, then 200 with a body that isn't JSON: the canary is in no log record and no exception text | crewkit's own GET logs its request headers at DEBUG (renamed at parity 0.16.0: the plan's `api_client` mutation stays green at 0.167.0, and `DATABRICKS_DEBUG_HEADERS` is inert there, kept against a later SDK) |
 | `test_databricks_child_env` (databricks process file) | process | fake CLI, the preflight served locally: the child's environment holds `ANTHROPIC_BASE_URL` equal to the profile host plus `/ai-gateway/anthropic`, and `ANTHROPIC_CUSTOM_HEADERS` with exactly the two header lines; the parent's `os.environ` never holds either name, before, inside or after the window; a `keep_env` or `options.env` naming either refuses; the verdict's `route` is `databricks-gateway` and `databricks_service` the service | set the headers in `os.environ` for the window (the parent then holds the token); accept a caller-supplied `ANTHROPIC_BASE_URL` |
 | `test_databricks_before_spawn` (databricks process file) | process | each preflight failure in turn: no fake CLI process starts (`FAKE_LOG` absent) and `DatabricksGatewayUnavailable` carries the code; `Refused` from a bearer-shaped answer on the gateway route is `Refused`, not `DatabricksGatewayUnavailable` | run the preflight after the SDK's `connect()`; raise `DatabricksGatewayUnavailable` for an account-shape refusal |
 | `test_databricks_key_shape` (databricks process file) | process | `plan` on `databricks-gateway`, fake answers the key shape recorded by `info.py` (gateway plus a key): `Refused`, no `user` frame | admit the key shape on the gateway route |
@@ -630,7 +631,9 @@ pushed as `v0.15.0` at `423704f`, amended from `9196bcd` in `README.md` and `tes
 and `agent-sdk` was rebased onto the tag: `258ef9b`, with no conflict and a `git range-diff` that finds
 the patch unchanged. The lock check, `gates all`, test-layers, fails-on-base and both suites reran there
 against `--base v0.15.0` (Build, last paragraph). `src/` did not change between the two bases, so the
-live calls were not repeated and the mutation control stands as run on `9746392`. Tag, push through `scripts/push.sh` and any install are
+live calls were not repeated and the mutation control stands as run on `9746392`. The parity review
+(`parity-0.16.0.md`) asked for three changes, and `258ef9b` was amended to `6a480b4`: `anyio>=4.5` in
+both extras, the commit body's limits, and this record's correction on the redaction mutation. Tag, push through `scripts/push.sh` and any install are
 outbound acts that wait on the owner's word; none was done.
 
 ## Build, 2026-11-17 (darwin 27.2 arm64)
@@ -664,8 +667,10 @@ Where the build departs from the text above, measured or decided at the build:
 - The caller's `options.env` names, once past the forbidden list, are kept beside crewkit's entries.
 - `_pick`'s shared answer is pinned by its own test, `test_pick_is_shared`, over every value of
   `CREW_LLM_BACKEND`, an absent, empty and set key, and a whitespace key file.
-- The redaction mutation stands in for `api_client`: it logs the request headers at DEBUG, as the SDK's
-  round-trip text does under `debug_headers`; the SDK client itself wasn't wired in.
+- The redaction mutation logs the request headers at DEBUG in crewkit's own GET; that is what the
+  test guards. The plan's `api_client` mutation would not go red: at 0.167.0 `ApiClient` never
+  passes `debug_headers` to `_BaseClient`, so `DATABRICKS_DEBUG_HEADERS` puts no header in its log or
+  errors (parity 0.16.0, measured there). The Alternatives entry is corrected to match.
 - `connect` has six keyword parameters, one over `PLR0913`'s five; the contract names all six.
 
 | Check | Result |
@@ -698,6 +703,17 @@ On `258ef9b` against `--base v0.15.0` (`evidence/2026-11-17/crewkit-agent-sdk-au
 `uv lock --check` rc 0; `gates all` pass; test-layers pass; fails-on-base pass, all 5 files exit 2 on
 `423704f` and 0 at the head; the core suite on 3.14t ran 266 tests, OK, 24 skipped; the full suite on 3.13
 with all extras ran 266, OK, 3 skipped.
+
+On `6a480b4`, the parity amendment (`evidence/2026-11-17/crewkit-agent-sdk-auth/parity-0.16.0/`):
+`anyio>=4.5` in `agent-sdk` and `databricks`, `uv lock` adding anyio to the `databricks` extra and
+nothing else; `test_extras_carry_anyio` fails with the old `databricks` extra and passes with the new
+(`extras-test-red.log`). The wheel installed as `crewkit[databricks]` alone on 3.11 carries anyio
+4.16.0, and `preflight()` with an empty config refuses `databricks_gateway_token`, no
+`ModuleNotFoundError` (`wheel-databricks-extra.log`). Against `--base v0.15.0`: `uv lock --check` rc 0;
+`gates all` pass; test-layers pass; fails-on-base pass, all 5 files exit 2 on `423704f` and 0 at the
+head; all extras on 3.13 ran 267, OK, 3 skipped; core only on 3.11, with no anyio, Agent SDK,
+Databricks SDK or CrewAI installed, ran 267, OK, 39 skipped. `src/` is unchanged, so the control
+and the live calls stand.
 
 Left for the owner: the usage row for the gateway call (session `332a4138`); the tag and push of 0.16.0;
 the weather-signal agent's pin to 0.16.0. Nothing was installed under `~/.claude` or at user scope.
@@ -785,8 +801,8 @@ not this workspace's probes or reviews.
 | owner, fallback | decisions.md, "Fall back only before the prompt" | `DatabricksGatewayUnavailable` is raised only by the three pre-checks (token, relayed, models); plain `Unavailable` and `Refused` are not gateway failures | `test_databricks_before_spawn` (`Refused` as `DatabricksGatewayUnavailable`) |
 | owner, route | decisions.md, "Separate route setting" | `CREW_LLM_BACKEND` stays `auto|api|plan`; `CREW_LLM_ROUTE=direct|databricks-gateway`, valid only with a named backend; `api` on the gateway refused as not built | `test_resolve_route` |
 | r5 sf1 | review r5 | `ps -E` claim corrected: the token is readable from the child's environment by the same user, measured; README says so | none: a claim corrected |
-| r5 sf2 | review r5 | canary JWT in every Databricks test; redaction test with `DATABRICKS_DEBUG_HEADERS` on; the whole-worker scan is the agent's `test_token_scan.py` | `test_databricks_redaction` (GETs through `api_client`) |
+| r5 sf2 | review r5 | canary JWT in every Databricks test; redaction test with `DATABRICKS_DEBUG_HEADERS` on; the whole-worker scan is the agent's `test_token_scan.py` | `test_databricks_redaction` (crewkit's GET logs its headers at DEBUG; the `api_client` mutation stays green at 0.167.0, parity 0.16.0) |
 | framing r2 K1 | crewkit framing r2 | route split weighed against a fourth backend value, with the two-domain clause and the API-key-mode service; split chosen | `test_resolve_route` (add a value to `llm.BACKENDS`) |
 | framing r2 K2 | crewkit framing r2 | `crewkit[databricks]`, `CREW_DATABRICKS_PROFILE`, `CREW_DATABRICKS_SERVICE`, `DatabricksGatewayUnavailable`, `databricks_gateway_*` codes; preflight in `crewkit.databricks_gateway` | `test_databricks_*` |
-| framing r2 K3 | crewkit framing r2 | `api_client` weighed on the redaction clause (read at 0.167.0) and rejected; endpoint and `relayed` named undocumented with dated fixtures; `databricks-sdk==0.167.0` pinned, which databricks-connect 19.3.0 (`>=0.122.0,<1`) and mlflow-skinny 3.18.0 (`>=0.20.0,<1`) admit (PyPI, read) | `test_databricks_redaction`; `test_live_databricks` (fixture key paths) |
+| framing r2 K3 | crewkit framing r2 | `api_client` weighed on the redaction clause and rejected, on the retry budget and the gateway header once parity 0.16.0 found `debug_headers` never reaches `ApiClient` at 0.167.0; endpoint and `relayed` named undocumented with dated fixtures; `databricks-sdk==0.167.0` pinned, which databricks-connect 19.3.0 (`>=0.122.0,<1`) and mlflow-skinny 3.18.0 (`>=0.20.0,<1`) admit (PyPI, read) | `test_databricks_redaction`; `test_live_databricks` (fixture key paths) |
 | framing r2 K4 | crewkit framing r2 | gateway README paragraph carries the `plan` scope, the note, the same-user exposure and `ug claude` as the documented client; "one of two credentials" is true again | none: text |

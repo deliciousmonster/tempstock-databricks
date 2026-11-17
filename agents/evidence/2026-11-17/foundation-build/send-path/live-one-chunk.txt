@@ -1,0 +1,13 @@
+INFO:databricks.sdk:loading weather-signal profile from ~/.databrickscfg: host, account_id, workspace_id, auth_type
+INFO:databricks.sdk:Using Databricks CLI authentication
+{"landed": 1, "present": 0, "unknown": 0, "invalid": 0, "failed": 0}
+INFO:databricks.sdk:loading weather-signal profile from ~/.databrickscfg: host, account_id, workspace_id, auth_type
+INFO:databricks.sdk:Using Databricks CLI authentication
+WARNING:weather_signal.ingest.backfill:backfill open-meteo-previous-runs 2021-03-24..2021-04-06 not landed: null at lead 2 2021-03-24T00:00 although known
+{"landed": 0, "present": 0, "unknown": 0, "invalid": 1, "failed": 0}
+INFO:databricks.sdk:loading weather-signal profile from ~/.databrickscfg: host, account_id, workspace_id, auth_type
+INFO:databricks.sdk:Using Databricks CLI authentication
+{"landed": 1, "present": 0, "unknown": 0, "invalid": 0, "failed": 0}
+INFO:databricks.sdk:loading weather-signal profile from ~/.databrickscfg: host, account_id, workspace_id, auth_type
+INFO:databricks.sdk:Using Databricks CLI authentication
+{"landed": 1, "present": 1, "unknown": 0, "invalid": 0, "failed": 0}

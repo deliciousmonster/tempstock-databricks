@@ -1,0 +1,23 @@
+Using CPython 3.11.17
+Creating virtual environment at: <scratch>/venvcore
+Installed 2 packages in 295ms
+sssssssssss......................sssssssssss..sssssssssssss.sss...............................................................................................................~/.local/share/uv/python/cpython-3.11.17-macos-aarch64-none/lib/python3.11/unittest/mock.py:1574: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/null' mode='w' encoding='utf-8'>
+  setattr(self.target, self.attribute, self.temp_original)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+................s............................................................................
+----------------------------------------------------------------------
+Ran 267 tests in 231.172s
+
+OK (skipped=39)
+[ok  ] uv
+[ok  ] git
+[ok  ] python 3.11
+[warn] <tmp>/home-7mlexbje/home/.local/bin on PATH - add it to PATH, or run `uv run --project <tmp>/home-7mlexbje/clone/democrew <command>`
+[ok  ] poppler (pdftotext/pdfinfo)
+[note] Claude in Chrome - install the extension by hand
+[FAIL] uv - install from https://docs.astral.sh/uv/
+[FAIL] git - install git
+[ok  ] python 3.11
+[warn] <tmp>/home-7mlexbje/home/.local/bin on PATH - add it to PATH, or run `uv run --project <tmp>/home-7mlexbje/clone/democrew <command>`
+[warn] poppler (pdftotext/pdfinfo) - brew install poppler
+[note] Claude in Chrome - install the extension by hand

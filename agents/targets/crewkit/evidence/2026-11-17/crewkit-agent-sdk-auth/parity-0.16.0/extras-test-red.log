@@ -1,0 +1,6 @@
+test_extras_carry_anyio (tests/test_databricks_gateway_unit.py), run in the worktree before the amend:
+with databricks = ["databricks-sdk==0.167.0", "anyio>=4.5"]: Ran 4 tests, OK
+with databricks = ["databricks-sdk==0.167.0"] (the 258ef9b extra):
+FAIL: test_extras_carry_anyio (test_databricks_gateway_unit.Extras.test_extras_carry_anyio)
+AssertionError: 'anyio>=4.5' not found in ['databricks-sdk==0.167.0'] : databricks
+Ran 4 tests, FAILED (failures=1)
