@@ -13,7 +13,7 @@ inputs:
   - targets/weather-signal/PLAN.md
   - targets/weather-signal/INTAKE.md
   - knowledge/workspace-weather-signal.md
-  - state/decisions.md (through "SPY/XLK: Stooq daily CSV, Yahoo fallback", 2026-11-17)
+  - state/decisions.md (through "SPY/XLK revised: Alpha Vantage, 22 CDW + 2", 2026-11-17)
   - evidence/2026-11-17/alphavantage-probe.md, stooq.csv
   - products/foundation/review-design.md, framing.md, repro-round1.md
   - products/foundation/review-design-r2.md, repro-round2.md
@@ -34,7 +34,7 @@ tests:
   - {name: tests/unit/test_av_ledger.py, ci: [linux]}
   - {name: tests/unit/test_backfill_driver.py, ci: [linux]}
   - {name: tests/unit/test_http_retry.py, ci: [linux]}
-  - {name: tests/unit/test_index_prices_feed.py, ci: [linux]}
+  - {name: tests/unit/test_history_backfill.py, ci: [linux]}
   - {name: tests/unit/test_files_put.py, ci: [linux]}
   - {name: tests/unit/test_landing_key.py, ci: [linux]}
   - {name: tests/unit/test_validate_before_land.py, ci: [linux]}
@@ -226,9 +226,9 @@ into the repository as `seed/`. Fixed weights for the whole history.
 |---|---|---|---|
 | ERA5 observed, 3 daily vars, `models=era5` | archive API | backfill: Mac; steady: job, Mac fallback | backfill 1991-01-01 on; steady daily at 03:05, last 14 days |
 | Forecasts at lead, `gfs_seamless`, `temperature_2m` and `previous_day1..7` | Previous Runs API | backfill: Mac; steady: job, Mac fallback | backfill 2021-03-24 on; steady hourly, `forecast_days=8`, `past_days=1` |
-| CDW daily | Alpha Vantage `TIME_SERIES_DAILY` compact | job only | every hour, all 24 calls on CDW (owner) |
-| SPY, XLK daily | Stooq CSV `q/d/l/?s={t}.us&i=d` (owner), Yahoo `v8/finance/chart/{T}` as fallback | Mac only | daily from 22:20 UTC, last 10 sessions |
-| SPY, XLK, CDW history | Stooq CSV, Yahoo fallback, or a file the owner saves from a browser | Mac, once | 2013-06-27 on |
+| CDW daily | Alpha Vantage `TIME_SERIES_DAILY` compact | job only | 22 calls a day, every hour but slots `12` and `13` (owner) |
+| SPY, XLK daily | Alpha Vantage `TIME_SERIES_DAILY` compact | job only | one call each a day: SPY in slot `12`, XLK in slot `13` (owner; hours provisional) |
+| CDW, SPY, XLK history | Yahoo `v8/finance/chart/{T}`, `interval=1d` | Mac, once per ticker, retried until it lands | 2013-06-27 on |
 
 Normals use 1991 to 2020 (owner). The live weather feed is the Previous Runs API because the model is
 fitted on forecasts at a fixed lead and live features must be the same lead from the same model.
@@ -294,69 +294,53 @@ rationale.
 
 ### The price adapter
 
-`PriceSource.fetch(ticker, start, end) -> RawResponse`, with `AlphaVantageDaily`, `StooqDailyCsv`,
-`YahooChartDaily` and `BrowserSavedCsv` (a file in `bronze.seed`); parsing in `weather_signal.ingest.price_bars` returns
+`PriceSource.fetch(ticker, start, end) -> RawResponse`, with `AlphaVantageDaily` and
+`YahooChartDaily`; parsing in `weather_signal.ingest.price_bars` returns
 `(ticker, trade_date, open, high, low, close, volume)`. Returns use the unadjusted `close` from both
 sources, in the backtest and live alike; dividends drop the price on ex-dates for the signal and
 buy-and-hold equally, and the analysis says so. A daily move past 40% fails the pipeline as a split.
 A bar for session `s` is complete when `fetched_at >= close(s) + 15 min`.
 
-**Alpha Vantage: CDW every hour.** 24 calls a day, one each hour, from the job only. The ledger is
-per UTC day in `bronze.ledger/alphavantage/{yyyy-mm-dd}/{HH}.json`, claimed by create-if-absent upload
+**Alpha Vantage: CDW 22 hours, SPY and XLK once a day (owner).** 24 calls a day, one each hour, from
+the job only. A fixed table maps slot to ticker: `12` is SPY, `13` is XLK, every other slot is CDW.
+The two index slots sit before the US open (13:30 or 14:30 UTC), when the previous session's bar is
+expected to be served (measured once: at 18:08 the newest CDW bar was the previous session's; the
+hour it first appears is not measured). Stage 3 reads the first-seen hour of each CDW bar from two
+weeks of hourly envelopes and moves the two slots to the first hour after the latest of them, still
+before 21:30. The ledger is per UTC day in `bronze.ledger/alphavantage/{yyyy-mm-dd}/{HH}.json`, claimed by create-if-absent upload
 before the call; slot names `00` to `23` only, so a 25th claim in a UTC day has no name and is refused
 before the network. There is no spare slot and no retry: Alpha Vantage's reset time is unpublished and
 unmeasured, and with one spare per UTC day two spares either side of a reset could make 26 calls in
 the provider's 24 hours. Without a spare, any 24-hour window holds at most 24 calls whatever the reset.
-A missed or failed hour costs nothing the next hour does not repair, since every response carries the
-last 100 sessions. The 25th call of the allowance stays unused as the margin. The Mac does not call
+A missed or failed CDW hour costs nothing the next hour does not repair, since every response carries
+the last 100 sessions. A missed SPY or XLK slot is not retried that day: that ticker's previous
+session is not visible, the day's decisions hold for `stale_prices`, and the next day's call refills
+the bar from the same 100 sessions. The 25th call of the allowance stays unused as the margin. The Mac does not call
 Alpha Vantage, so the key lives in the secret scope (put from the file through stdin) and nowhere
 else in the running system; the `apikey` parameter is removed from the envelope, no URL is logged, and
 an exception's message is rebuilt without the URL. A 200 without `Time Series (Daily)` (a rate note)
 fails validation and lands nothing.
 
-**SPY and XLK: Stooq first, Yahoo second, from the Mac (owner).** Neither works headless today
-(measured): Stooq answered both probe calls, on `.com` and `.pl`, with a JavaScript proof-of-work page
-and no CSV, as it did earlier the same day; Yahoo has returned 429 on seven of seven tries across the
-rounds. The adapter does not solve Stooq's challenge, since that is a bot check the site chose to put
-there. Stooq's coverage back to 2013, its columns, whether its closes are adjusted and what it returns
-for a missing day are therefore **unmeasured**; the design assumes, from Stooq's documented CSV and to
-be confirmed, `Date,Open,High,Low,Close,Volume` with split- and dividend-adjusted closes, and a body of
-`No data` for a range with no sessions.
-
-What the feed does with that:
-
-- Cadence: from 22:20 UTC each session the Mac's launchd job asks Stooq for the last 10 sessions of
-  each ticker; a non-CSV body (the challenge page, `No data`, HTML of any kind) is a miss, and the same
-  run asks Yahoo `range=5d`. A ticker stops for the day once its session bar has landed from either.
-- Backoff, per ticker and per source, across runs through a state file
-  (`~/.local/state/weather-signal/prices.json`): 10 minutes doubling to 2 hours, until 13:00 UTC the
-  next day; then the session is a counted gap, and the next session's 10-session call fills it. A 429
-  or challenge from one ticker does not stop the other ticker's call to the other source.
-- Adjusted closes: if Stooq's closes are adjusted, a dividend rewrites every earlier close. The MV
-  keeps the first-seen close per `(ticker, trade_date, source)` (S9), and features use returns, which
-  adjustment changes by at most the dividend yield on the ex-date; stage 3 records which it is by
-  comparing two fetches across an SPY ex-date, and if adjusted the history and the steady feed must
-  come from the same source.
-- History: the one-time CDW, SPY and XLK histories try Stooq, then Yahoo, eight attempts each with
-  the same backoff. If neither lands in stage 3's first week, the history comes from a CSV the owner
-  saves from Stooq in a browser into `bronze.seed/prices/{ticker}.csv`, recorded with the save time;
-  that is question 3.
-- Stage 3 gate: the analysis does not start until SPY and XLK history has landed from some source,
-  and the steady feed has landed five consecutive sessions without a gap. If the steady feed never
-  lands, SPY and XLK controls are dropped from live features (the model refits without them) or the
-  owner gives two of Alpha Vantage's 24 daily calls to them; that is question 3 too.
-- The README credits Stooq (stooq.com) as the source of SPY and XLK daily prices, beside Open-Meteo
-  and Alpha Vantage.
+**History: one Yahoo backfill per ticker, retried until it lands (owner).** Alpha Vantage's free
+key serves 100 sessions, so the 2013-06-27 onward histories of CDW, SPY and XLK come from Yahoo once,
+from the Mac (the only writer measured to reach Yahoo; it has returned 429 on seven of seven recent
+tries). The backfill has no attempt limit: a 429 or timeout backs off across runs through a state file
+(`~/.local/state/weather-signal/history.json`), per ticker, 10 minutes doubling to 6 hours and
+staying there, with jitter, until the ticker's full history lands and validates; then that ticker is
+never fetched from Yahoo again. Stage 4's analysis does not start until all three have landed, and
+`check` reports the days each has been pending. Stooq was dropped by the owner after both probe calls
+received a proof-of-work page (measured above). The README credits Open-Meteo (CC BY 4.0), Alpha
+Vantage for daily CDW, SPY and XLK prices, and Yahoo Finance for the one-time histories.
 
 ### Price `known_at`, and the minimum across sources
 
 - Alpha Vantage bar: the first `fetched_at` of an Alpha Vantage envelope containing it.
-- Steady Stooq or Yahoo bar: the first `fetched_at` of an envelope from that source containing it.
-- History bar (any source, including a browser-saved file): `close(s) + 24 h`, conservative against
+- Steady bar (Alpha Vantage, any ticker): the first `fetched_at` of an envelope containing it.
+- Yahoo history bar: `close(s) + 24 h`, conservative against
   the one sample (11-16's close was the newest at the 11-17 open and at 18:00), until stage 3
   replaces it with the largest first-seen lag over two weeks of the steady feeds.
 - `silver.prices_daily` is a materialized view, one row per `(ticker, trade_date)`: `close` is the
-  primary source's first-seen close (Alpha Vantage for CDW, Stooq then Yahoo for SPY and XLK; a later
+  primary source's first-seen close (Alpha Vantage for all three tickers; a later
   envelope with a different close for the same bar is counted as a revision and warns, and never
   replaces it), and `known_at` the minimum over every source whose first-seen close agrees within
   0.5%. A disagreeing source lends no time and warns; `check` reports the number of sessions in the
@@ -367,8 +351,8 @@ Price features do not depend on when a bar was first seen: at a decision on sess
 closes through the **previous session** (the calendar's session before `t`, not the calendar day) for
 every ticker, and `visible` must confirm each is known, else `stale_prices`. A steady bar seen an hour
 after the close cannot make live controls fresher than the fitted ones. The reverse is a stated parity
-break: when the steady feed missed session `t - 1`, it is filled at 22:20 on `t`, after the 21:30
-decision, so every live hour of `t` holds for `stale_prices` while the backtest sees that bar at
+break: when the steady feed missed session `t - 1` (a failed SPY or XLK slot), it is refilled at
+the next day's slot, after the 21:30 decision, so every live hour of `t` holds for `stale_prices` while the backtest sees that bar at
 `close + 24 h`. Conservative, counted in `check`, and a case in `test_features_parity`.
 
 ### Landing, validation and idempotency
@@ -376,18 +360,18 @@ decision, so every live hour of `t` holds for `stale_prices` while the backtest 
 Validated responses land as gzipped envelopes: `source`, `request` (no credentials), `slot`, `host`,
 `fetched_at`, `http_status`, `ratelimit_cost`, `body_sha256` over the exact bytes, and `body_text`.
 
-Validation (`weather_signal.ingest.validate`, pure): parseable JSON, or for Stooq a CSV whose first
-line is the expected header (anything else, the challenge page included, is a miss). Previous Runs: 50
+Validation (`weather_signal.ingest.validate`, pure): parseable JSON (an HTML page or any other body is a
+miss). Previous Runs: 50
 locations, the expected hour count, no nulls in `temperature_2m` or in any `previous_dayN` whose
 `known_at <= fetched_at`. ERA5 steady: 50 locations, 14 days, and per variable a null suffix of at
 most 10 days (measured: up to six days of null mean, a seventh with null max and min); a null before
 the suffix lands the envelope with `flag = interior_null` and a warn, and that day is not first-seen
 until a later envelope carries it, so one missing mid-window value does not stop 14 days of landing.
-Prices: the ticker, `Time Series (Daily)`, `chart.result` or CSV rows present, at least five sessions,
+Prices: the ticker, `Time Series (Daily)` or `chart.result` present, at least five sessions,
 newest at most two sessions behind the fetch. A failed check lands nothing and logs why.
 
 Path: `/Volumes/<cat>/bronze/raw/{source}/{yyyy}/{mm}/{dd}/{HH}/{key}.json.gz`, where `slot` is the
-`as_of` hour for hourly feeds, the day for ERA5 and daily Yahoo, the span for backfill, and `key` is
+`as_of` hour for hourly feeds, the day for ERA5, the span for backfill and the Yahoo histories, and `key` is
 the sha256 of `{source, endpoint, params without credentials, slot}`.
 
 **The upload is the compare-and-set (measured).** 60 keys, three writers each behind a barrier, three
@@ -411,7 +395,7 @@ days, expected. Steady state: 24 Previous Runs calls (cost 50) and one ERA5 call
 
 Open-Meteo: 3 attempts, 2 s, 8 s, 30 s with jitter, `Retry-After` up to 120 s, 30 s connect and 60 s
 read timeouts, on connect errors, timeouts, 429 and 5xx. Alpha Vantage: one attempt; the next hour is
-the retry. Yahoo: the cross-run backoff above. Storage: 77 KB gzipped an hour for weather, about 0.7 GB
+the retry. Yahoo history: the cross-run backoff above, without an attempt limit. Storage: 77 KB gzipped an hour for weather, about 0.7 GB
 a year; measured after a week in stage 3, retention the owner's decision; code deletes nothing.
 
 ### The session calendar
@@ -432,8 +416,8 @@ dates at like leads within one decision day.
 
 | Minute | Who | What |
 |---|---|---|
-| :05 | job `weather-signal-ingest` | Previous Runs, Alpha Vantage CDW, ERA5 at 03:05 |
-| :20 | Mac | weather fallback if missing; SPY and XLK (Stooq, then Yahoo) from 22:20 |
+| :05 | job `weather-signal-ingest` | Previous Runs, Alpha Vantage (slot's ticker), ERA5 at 03:05 |
+| :20 | Mac | weather fallback if missing; Yahoo history while any ticker is pending |
 | :30 | job `weather-signal-score` | pipeline `refresh`, `score` at `as_of = HH:30`, `check` |
 | :40 | agent (Mac, products/agent) | reads `fn_agent_inputs(HH:30)`, writes recommendations |
 
@@ -507,7 +491,7 @@ seven-day constant had six hours of margin on the measured max and min.
 Serverless, `max_concurrent_runs: 1`, queueing off, per-task `timeout_seconds`, a `health` rule on
 `RUN_DURATION_SECONDS` at twice the first week's median, notifying the owner.
 
-- `weather-signal-ingest`, `0 5 * * * ?` UTC: Previous Runs; Alpha Vantage CDW (ledger slot `HH`);
+- `weather-signal-ingest`, `0 5 * * * ?` UTC: Previous Runs; Alpha Vantage, the slot table's ticker (ledger slot `HH`);
   ERA5 at 03:05. One Python task, no Spark session.
 - `weather-signal-score`, `0 30 * * * ?`: `refresh` (pipeline task); `score` (asserts its frame has
   one row per `(as_of, target_date)` and fails otherwise, then an insert-only `MERGE` into
@@ -648,7 +632,7 @@ second write.
 | F4 | Open-Meteo fetch | 200: validate | non-429 4xx: log | 429, 5xx, timeout: retry by policy, then nothing | `http.fetch(policy)` |
 | F5 | Claim Alpha Vantage slot `HH` | call | 409: already called this hour; no call | no call | `put_if_absent`; slots `00`..`23` only |
 | F6 | Alpha Vantage fetch after a claim | land if valid | rate note or 4xx: nothing; slot spent | timeout: nothing; slot spent | the next hour repairs; no spare |
-| F7 | SPY or XLK daily fetch (Mac): Stooq, then Yahoo | CSV or JSON valid: land; that ticker stops for the day | challenge page, `No data`, 429: that source backs off for that ticker, 10 min doubling to 2 h until 13:00 next day, then a counted gap | same as no | per-ticker, per-source state file; the 10-session call refills |
+| F7 | Yahoo history fetch (Mac), per ticker | land; that ticker done for good | 429: back off 10 min doubling to 6 h, no attempt limit | same as 429 | per-ticker state file; analysis waits |
 | F8 | Backfill budget | send | sleep to the window or the ledger's next slot | header missing: formula and ledger | ledger |
 | F9 | Silver `known_at` bound (fail ones) or fill signature | pass | that table's update fails; gold keeps its last version; `check` sees no signal | unevaluable: fail | expectations `fail` |
 | F10 | `score` frame unique on `(as_of, target_date)` | merge | fail the run | n/a | assertion before `MERGE` |
@@ -666,7 +650,8 @@ second write.
 | F20 | Reprocessing | operator full refresh rebuilds silver and gold from envelopes | n/a | n/a | nothing deletes envelopes; job-owned tables are not rebuilt |
 
 Every wait has a bound: HTTP 30 s and 60 s, three Open-Meteo attempts, `Retry-After` 120 s, the
-Stooq and Yahoo backoff to 13:00 the next day, the agent's poll to :55, Connect 120 s to first result. Nothing in the
+one Alpha Vantage call per slot, the Yahoo history backoff capped at 6 h a step (unbounded in count, by
+the owner's decision), the agent's poll to :55, Connect 120 s to first result. Nothing in the
 design deletes a file or a row.
 
 ## Alternatives considered
@@ -688,10 +673,10 @@ design deletes a file or a row.
   signal each day, the second needs lead 8 for horizon 5, which is null; the decision day keeps one
   lead and every hour.
 - **Prevention of tampering by privileges**: measured not to hold; `MODIFY` is enough.
-- **Solving Stooq's proof-of-work**: a bot check the site chose; not circumvented.
+- **Stooq**: dropped by the owner after both probes got a proof-of-work page; not circumvented.
 - **A spare Alpha Vantage slot**: rejected, since an unknown reset time lets two spares make 26.
-- **Yahoo or Stooq from the job too**: rejected; the job's IP is untested against either, and both
-  block headless clients today (measured).
+- **Yahoo from the job too**: rejected; the job's IP is untested against it, and it blocks this Mac
+  today (measured).
 - **The SDK's `files.upload`**: rejected after its parser failed on plain-text 409s.
 - **Relying on `delta.appendOnly` alone**: rejected; the owner can unset it (measured).
 - **Historical-forecast API, `best_match`, CBSA centroids, partitions, a Mac spool, a write lock**:
@@ -700,8 +685,7 @@ design deletes a file or a row.
 ## What this does not do
 
 - No agent, UI, API or MCP server; products/agent and stage 7.
-- No intraday prices. CDW returns are unadjusted (Alpha Vantage); SPY and XLK may be adjusted
-  (Stooq, unmeasured); controls only, and the notebook says which.
+- No intraday prices, no dividend-adjusted returns: all three tickers use unadjusted closes.
 - No signal for horizon 6: lead 8 is null and lead 7 is not visible within the decision day.
 - No prevention of a writer rewriting `gold.signal` or `gold.recommendations`; detection within the
   hour and restore of the property and constraints, with rows restored by the operator.
@@ -723,20 +707,20 @@ control runs each mutation against the built wheel and records the test that wen
 |---|---|---|---|---|
 | `test_om_cost.py` | unit | linux | cost formula on the measured headers | drop the `max(1, …)` floor |
 | `test_ledger.py` | unit | linux | Open-Meteo ledger from envelopes plus the local file | ignore the local file |
-| `test_av_ledger.py` | unit | linux | fake transport: hour `HH` claims slot `HH`; 409 and unknown both mean no call; a 25th claim in a UTC day raises before any request; every call is CDW | add slot `24`; call on unknown; rotate tickers |
+| `test_av_ledger.py` | unit | linux | fake transport: hour `HH` claims slot `HH`; 409 and unknown both mean no call; a 25th claim in a UTC day raises before any request; over a day: 22 CDW calls, SPY at `12`, XLK at `13`, none retried | add slot `24`; call on unknown; retry a failed SPY slot; rotate tickers |
 | `test_backfill_driver.py` | unit | linux | fake clock: minute, hour and day ceilings; resume from existing keys | raise the day ceiling to 10,000 |
 | `test_http_retry.py` | unit | linux | Open-Meteo retries 429/5xx/timeout three times, never 404 | retry on 404 |
-| `test_index_prices_feed.py` | unit | linux | fake clock and transport: the challenge page and `No data` are misses that fall to Yahoo in the same run; backoff 10 min doubling to 2 h, to 13:00 next day, then a counted gap; per ticker and per source (a 429 on XLK does not re-call SPY once it landed); a restart mid-backoff reads the state file and waits | treat HTML as CSV; ignore the state file; share one backoff across tickers |
+| `test_history_backfill.py` | unit | linux | fake clock and transport: 429s back off 10 min doubling to 6 h and keep going past any count; per ticker (a 429 on XLK does not re-fetch a landed SPY); a restart mid-backoff reads the state file and waits; a landed ticker is never fetched again | stop after eight attempts; ignore the state file; share one backoff |
 | `test_files_put.py` | unit | linux | fake transport returning 204, 409 with JSON, 409 with plain text `409 Conflict`, 500, timeout: created, exists, exists, unknown, unknown | parse the body to classify |
 | `test_landing_key.py` | unit | linux | 50 distinct requests, 50 paths; same request and slot from two writers, one path | key by hour alone |
-| `test_validate_before_land.py` | unit | linux | must-land: `era5-now.json` (trailing nulls), the reviewers' Previous Runs payload; must-land with `interior_null`: a null before the suffix; must-reject: 49 locations, a suffix of 11 days, an Alpha Vantage rate note, the Stooq challenge page (`scratch/stooq/spy.csv`) | reject any null; accept the HTML page |
+| `test_validate_before_land.py` | unit | linux | must-land: `era5-now.json` (trailing nulls), the reviewers' Previous Runs payload; must-land with `interior_null`: a null before the suffix; must-reject: 49 locations, a suffix of 11 days, an Alpha Vantage rate note, an HTML body (the recorded Stooq page) | reject any null; accept the HTML page |
 | `test_secrets_redaction.py` | unit | linux | envelope, logs and a raised error carry no `apikey` value | log the URL on error |
 | `test_price_bars.py` | unit | linux | completeness from the calendar; both sources parse to one shape | use `bar_start + 1 day > fetched_at` |
 | `test_sessions.py` | unit | linux | generated calendar reaches 2035-12-31; a date past the end warns, inside the range a non-session fails | generate with the library's default end |
 | `test_lead_boundary.py` | unit | linux | `lead_boundary` on the 18:07, 18:35, 18:41 payloads gives 13.1 to 13.7 h (N=4..7) and 16.1 to 16.7 h (N=3); `P` = max over the samples + 2 h, no floor; a sample set with a 22.4 h point gives 24.4 h | floor `P` at 20 h; take the median |
 | `test_decision_day.py` | unit | linux | `D(as_of)` at `P` = 24, 28, 30: 00:30 to 02:30 map to the previous day at 28, 00:30 to 04:30 at 30, none at 24; the lead-`k+2` last-hour value is visible at every `as_of` of its decision day for each `P`; 21:30 maps to its own date for `P` < 46.5 h | `D` = UTC date of `as_of` |
 | `test_run_known_at.py` | unit | linux | reviewers' payloads at 17:55, 18:07, 18:24: no kept value has `v - 24N h` within 16.4 h of the fetch; every lead-fill hour (equal to lead 0) is dropped | set `P` to 6 h |
-| `test_known_at.py` | unit | linux | ERA5 fixture: no null variable marked known; backfill constant 8 days; price history 24 h, browser-saved file included | ERA5 constant 7 days; price constant 15 min |
+| `test_known_at.py` | unit | linux | ERA5 fixture: no null variable marked known; backfill constant 8 days; Yahoo history 24 h | ERA5 constant 7 days; price constant 15 min |
 | `test_no_lookahead.py` | unit | linux | `visible` excludes `known_at > as_of`; `LookaheadError` on a forged row | `<` reversed |
 | `test_as_of_grid.py` | unit | linux | live minute 30; backtest 21:30 on sessions, after every close including half days | backtest at close + 15 min |
 | `test_index.py` | unit | linux | weighted mean, normals 1991 to 2020, a 49-metro day absent | normals from 2001 |
@@ -750,7 +734,7 @@ control runs each mutation against the built wheel and records the test that wen
 | `test_table_guard.py` | unit | linux | must-pass: the reviewers' recorded history of a clustered, optimized, vacuumed table (`r33.out`); must-fail: `UPDATE`, `DELETE`, `DROP CONSTRAINT`, `RESTORE`, an unknown operation, `SET TBLPROPERTIES` after setup, and an unset restored within the hour (`SET TBLPROPERTIES, UPDATE, SET TBLPROPERTIES`); the cursor moves only on a pass | allow `SET TBLPROPERTIES` at any version; remove `VACUUM END` from the allowlist; advance on failure |
 | `test_bundle_schema.py` | unit | linux | YAML against the committed schema; `prod` `run_as: ${var.runner}`, `permissions`, `grants`, `health`; both `runner` values validate | remove `run_as` from `prod` |
 | `test_open_meteo_payloads.py` | contract | linux | recorded archive, Previous Runs and `previous_day8` all-null payloads parse | treat an all-null column as data |
-| `test_price_payloads.py` | contract | linux | Yahoo daily, an Alpha Vantage compact fixture and a Stooq CSV fixture (hand-written from the documented header until stage 3 records a real one) parse to the same columns | read Yahoo `adjclose` |
+| `test_price_payloads.py` | contract | linux | Yahoo daily and Alpha Vantage compact fixtures for CDW and SPY parse to the same columns | read Yahoo `adjclose` |
 | `test_bronze_envelope.py` | spark-local | linux | a gzipped envelope through the pipeline's reader passes the hash check and parses to VARIANT | store the parsed body |
 | `test_silver_known_at_bounds.py` | spark-local | linux | each price and ERA5 bound selects a row forged 48 h early; with `P` mistyped as 12 h the fill signature fires on the reviewers' 18:35 payload, at 24 h it finds nothing; one chance match of a single hour does not fire | bound against `fetched_at` only; signature on one hour |
 | `test_forecast_first_sighting.py` | spark-local | linux | three hourly envelopes repeating values, fed in one micro-batch in reverse order: one row per `(cbsa, valid_time, lead)`, the earliest `fetched_at` | put `fetched_at` in the key; sequence by `+fetched_at` |
@@ -782,9 +766,8 @@ control runs each mutation against the built wheel and records the test that wen
     uv run --project ~/Developer/crews/developercrew developer gates all --profile python --dir . --base main
 
 Stage 3 exits with the catalog and service-principal outcomes, the 72 hourly lead-fill boundaries and
-the `P` they set, two weeks of ERA5 first-seen lags and the bound they set, SPY and XLK history landed
-(or question 2 answered) and five gap-free sessions of the steady feed, whether Stooq's closes are
-adjusted, row counts, expectation counts, a second `refresh` adding no rows, 24 hours of task
+the `P` they set, two weeks of ERA5 first-seen lags and the bound they set, the hour Alpha Vantage first serves a
+bar and the SPY and XLK slots it sets, the Yahoo histories landed (or the days pending), row counts, expectation counts, a second `refresh` adding no rows, 24 hours of task
 durations, `planning_information`, and the volume's size. Stage 4 exits with the backtest table, the
 shuffle percentile and the written finding, reproduced by a second agent.
 
@@ -808,8 +791,7 @@ an append, and puts the protections back.
 4. Catalog and grants: tried once; grants in the bundle; a service principal tried once.
 5. Paid-trial costs: Free Edition, $0, quota-bound.
 6. Found since: the forecast host timed out; Previous Runs fills future lead slots with the latest run
-   and `previous_day8` is all null; Yahoo blocks for minutes and Stooq serves a proof-of-work page to
-   headless clients; ERA5 lands six to seven days late by variable; the Files API answers 409 in plain
+   and `previous_day8` is all null; Yahoo blocks for minutes, and Stooq serves a proof-of-work page; ERA5 lands six to seven days late by variable; the Files API answers 409 in plain
    text; `appendOnly` and CHECKs can be removed by any writer with `MODIFY`.
 
 ## What this plan could not cite
@@ -817,18 +799,15 @@ an append, and puts the protections back.
 No `context.md` and no parity items exist for this slug. Databricks behaviour is from documentation,
 the bundle schema and the reviewers' warehouse runs; the first `dev` deploy probes the rest
 (`pyspark.pipelines`, AUTO CDC sequenced by a negated timestamp, Connect `args=`, the change data feed
-on an append-only table, and Stooq's CSV once it answers).
+on an append-only table).
 
 ## Questions for the owner
 
 1. None blocking the start of stage 3; the outlook, catalog, licence, tickers, normals,
-   service-principal attempt and SPY/XLK source are decided. The round 3 question on horizon 6 is
+   service-principal attempt and price sources are decided. The round 3 question on horizon 6 is
    withdrawn: it stays `hold`.
-2. Stooq and Yahoo both refuse headless calls today (measured). If neither lands SPY and XLK in
-   stage 3's first week: you save the three histories from Stooq in a browser once into
-   `bronze.seed/prices/`, and for the steady feed give two of Alpha Vantage's 24 daily calls to SPY and
-   XLK (Recommended); or drop SPY and XLK from live features and refit without them; or wait on
-   Stooq and Yahoo, holding for `stale_prices` meanwhile.
+2. Resolved by the owner: SPY and XLK take two of Alpha Vantage's 24 daily calls; histories from one
+   Yahoo backfill retried until it lands; Stooq dropped.
 
 ## Item map
 
@@ -842,7 +821,7 @@ on an append-only table, and Stooq's CSV once it answers).
 | M5 | r1, reproduced | request-and-slot key; validate before landing; text body | `test_landing_key.py` (hour alone); `test_validate_before_land.py` |
 | M6 | r1, reproduced | reconcile loop, now the only route (inline CHECK refused, measured) | `test_setup_ddl.py`; `test_setup_rerun.py` (no existence check) |
 | M7 | r1, reproduced | validate on the Mac; schema check in CI | `test_bundle_schema.py` (remove `run_as`) |
-| M8 | r1, reproduced | backoff across runs, per ticker and per source, Stooq then Yahoo, until 13:00 next day | `test_index_prices_feed.py` (ignore the state file) |
+| M8 | r1, reproduced | Yahoo history backoff across runs, per ticker, no attempt limit (owner r4b) | `test_history_backfill.py` (ignore the state file; stop after eight) |
 | framing 1 | r1, reproduced | `body_text`, `sha2`, `parse_json` | `test_bronze_envelope.py` (parsed body) |
 | framing 2 | r1, reproduced | `appendOnly` on both job tables; the guard is detection and restore (R3-2) | `test_signal_table.py`; `test_tamper_detection.py`; `test_table_guard.py` |
 | framing 3 | r1 | `forecast_hourly` streaming, `forecast_daily` MV; now first sightings only (R2-3) | `test_forecast_first_sighting.py` (`fetched_at` in key) |
@@ -850,7 +829,7 @@ on an append-only table, and Stooq's CSV once it answers).
 | framing 5 | r1 | scoring in a job task, version per row | `test_signal_table.py`; `test_signal_model.py` |
 | framing 6 to 10 | r1 | modes, `run_as`, `permissions`, `grants`, `health`, `timeout_seconds`, alternatives; Files API now measured | `test_bundle_schema.py`; `test_volume_landing.py` |
 | SF1 to SF11 | r1 should_fix | as in round 2: spool dropped, gap rule, parity, MV scoring, calendar completeness, ledger, monthly cap, test fixes, stated limits, storage | the tests named in round 2, carried here |
-| R2-1 | r2, reproduced (owner) | all 24 Alpha Vantage calls on CDW; SPY and XLK daily on the Mac with cadence, backoff and first-seen `known_at` (source now Stooq then Yahoo, owner r4); price features through the previous session; normals 1991 to 2020; service principal tried with the fallback table, F18 | `test_av_ledger.py` (rotate tickers); `test_index_prices_feed.py`; `test_index.py` (normals from 2001); `test_bundle_schema.py` (both runners) |
+| R2-1 | r2, reproduced (owner) | Alpha Vantage calls: now 22 on CDW and one each on SPY and XLK (owner r4b); first-seen `known_at`; price features through the previous session; normals 1991 to 2020; service principal tried with the fallback table, F18 | `test_av_ledger.py` (rotate tickers); `test_index.py` (normals from 2001); `test_bundle_schema.py` (both runners) |
 | R2-2 | r2, reproduced | forecast `known_at = v - 24N h + P`; fill dropped by the same rule; how `P` is set superseded by R3-1; fill signature redefined (r3 S1) | `test_run_known_at.py` (`P` = 6 h); `test_silver_known_at_bounds.py` (fill signature removed) |
 | R2-3 | r2, reproduced | key without `fetched_at`, first sighting (now AUTO CDC, r3 S2), about 350 rows an hour (r3 S3) | `test_forecast_first_sighting.py` (`fetched_at` in key) |
 | R2-4 | r2, reproduced | ERA5 validator accepts a null suffix up to 10 days, an interior null lands flagged (r3 S8); `first_seen` needs all three variables | `test_validate_before_land.py` (reject any null); `test_first_seen.py` (mean alone) |
@@ -872,14 +851,15 @@ on an append-only table, and Stooq's CSV once it answers).
 | r3 S1 | r3 should_fix | fill signature after the filter, six consecutive hours equal to the envelope's lead 0, read from bronze; `+12 h` bound dropped | `test_silver_known_at_bounds.py` (signature on one hour) |
 | r3 S2 | r3 should_fix | first sighting by AUTO CDC sequenced by negated `fetched_at`; no watermark | `test_forecast_first_sighting.py` (reverse order in one batch) |
 | r3 S3 | r3 should_fix | 350 rows an hour | none: figure |
-| r3 S4 | r3 should_fix | stage 3 gate on SPY and XLK history and five gap-free sessions; second source Stooq (owner), browser-saved history and Alpha Vantage share as question 2 | `test_index_prices_feed.py`; stage 3 exit |
+| r3 S4 | r3 should_fix | stage 3 gate on SPY and XLK history and five gap-free sessions; now Alpha Vantage for steady SPY and XLK and a Yahoo history the analysis waits on (owner r4b) | `test_history_backfill.py`; stage 4 entry |
 | r3 S5 | r3 should_fix | a missed previous-session bar holds live and is visible in the backtest; stated and tested | `test_features_parity.py` |
 | r3 S6 | r3 should_fix | "previous session" in the base-class text | `test_signal_model.py` |
 | r3 S7 | r3 should_fix | disagreement count over 30 sessions as a `check` metric, fail above five | `test_prices_overlap.py` |
 | r3 S8 | r3 should_fix | ERA5 bound `date + 5 d` warn until two weeks of 03:05 lags; interior null lands flagged | `test_validate_before_land.py`; `test_known_at.py` |
 | r3 S9 | r3 should_fix | first-seen close kept; revisions counted | `test_prices_overlap.py` (keep the latest close) |
-| r3 S10 | r3 should_fix | restart case; backoff per ticker and per source | `test_index_prices_feed.py` (ignore the state file; share one backoff) |
+| r3 S10 | r3 should_fix | restart case; backoff per ticker | `test_history_backfill.py` (ignore the state file; share one backoff) |
 | r3 S11 | r3 should_fix | integration run is the release gate, in the commands | none: process |
 | simplify r3 | r3 | `lead-boundary` over hourly envelopes replaces `measure-lead-fill`; AUTO CDC for first sightings; one fill check | as R3-1, r3 S1, r3 S2 |
-| owner r4 | decisions.md | SPY and XLK from Stooq's daily CSV, Yahoo fallback; probed: both calls got a proof-of-work page, so coverage, columns, adjustment and missing-day behaviour are unmeasured and stated as assumptions; README credits Stooq | `test_validate_before_land.py` (accept the HTML page); `test_price_payloads.py` |
-| owner | decisions.md | 7-day outlook; catalog once; personal non-commercial; Alpha Vantage CDW hourly; SPY and XLK daily (Stooq, Yahoo); normals 1991 to 2020; service principal tried; agent on the Agent SDK, contract unchanged | as R2-1 |
+| owner r4 | decisions.md | Stooq daily CSV with Yahoo fallback; probed, both calls got a proof-of-work page | superseded by owner r4b |
+| owner r4b | decisions.md | Stooq dropped; Alpha Vantage 22 CDW + SPY at slot `12` + XLK at slot `13`, no retry, compact refills; Yahoo history per ticker retried without limit; README credits Open-Meteo, Alpha Vantage, Yahoo; question 2 resolved | `test_av_ledger.py` (retry a failed SPY slot); `test_history_backfill.py` (stop after eight) |
+| owner | decisions.md | 7-day outlook; catalog once; personal non-commercial; Alpha Vantage 22 CDW + SPY + XLK daily; Yahoo histories; normals 1991 to 2020; service principal tried; agent on the Agent SDK, contract unchanged | as R2-1 |
