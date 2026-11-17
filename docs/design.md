@@ -35,6 +35,14 @@ each job-owned table's id, state and history before and after every score.
   wheel; the `bronze.seed` volume is created and granted but holds nothing yet.
 - **No `normals` row-count expectation yet.** The plan's "366 rows (fail)" would fail every update
   until the ERA5 backfill lands; it goes in with stage 4.
+- **ERA5 starts with the prices (owner, 2026-11-17).** The backfill plans ERA5 from
+  `HISTORY_START` (2013-06-27), not 1991: ERA5 feeds only the normals, and no feature reads observed
+  weather before the first price bar. Chunks of 1991 to 2007 that landed before the change stay; 2008
+  to 2013-06-26 is never planned. Previous Runs is unchanged (its archive starts 2021-03-24).
+- **Normals are the mean over the 1991 to 2020 years present.** `gold.normals` keeps `n_years`, the
+  distinct years averaged per day of year (1991 to 2007 plus 2013 to 2020 once landed: 24, or 23
+  before 27 June), and leaves `normal_c` null under 10 years, so the anomaly is null rather than an
+  average of one. Day 366 has at most 6 leap years in that window and is always null.
 - **The price parser keeps every bar.** `price_bars.from_envelope` does not drop bars that were
   incomplete at fetch time, so a forged envelope reaches the `known_at` bound and fails the update
   instead of vanishing. Landing still validates first.

@@ -12,6 +12,7 @@ from pathlib import Path
 from weather_signal.http import ONE_SHOT, FetchFailed, RawResponse, Transport
 from weather_signal.ingest import envelope, job, sources, validate
 from weather_signal.ingest.files import Store
+from weather_signal.ingest.history import HISTORY_START
 from weather_signal.ingest.lock import Busy as Busy
 from weather_signal.ingest.lock import sender_lock
 from weather_signal.ingest.om_cost import weighted_cost
@@ -24,7 +25,8 @@ RETRY_LAST = ("invalid", "failed")
 ERA5_TAIL_GRID_DAYS = 7
 MAX_INVALID = 3
 
-ERA5_START = date(1991, 1, 1)
+# ERA5 feeds only the normals; no feature looks back before the first price bar
+ERA5_START = HISTORY_START
 PREVIOUS_RUNS_START = date(2021, 3, 24)
 
 

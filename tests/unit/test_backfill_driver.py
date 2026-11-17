@@ -58,6 +58,6 @@ def test_resume_skips_existing_keys():
 
 def test_plan_covers_both_backfills():
     p = plan(date(2026, 11, 18))
-    assert p[0].start == date(1991, 1, 1) and p[0].source == "open-meteo-era5"
+    assert p[0].start == date(2013, 6, 27) and p[0].source == "open-meteo-era5"
     prev = [c for c in p if c.source == "open-meteo-previous-runs"]
     assert prev[0].start == date(2021, 3, 24) and max(c.days for c in prev) == 14

@@ -7,7 +7,7 @@ from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
 from weather_signal.asof import ERA5_BACKFILL_DELAY
-from weather_signal.index import N_METROS, NORMALS_YEARS
+from weather_signal.index import MIN_NORMAL_YEARS, N_METROS, NORMALS_YEARS
 
 ENVELOPE_SCHEMA = T.StructType(
     [
@@ -307,7 +307,12 @@ def normals(index_daily: DataFrame) -> DataFrame:
     return (
         index_daily.where(F.year("date").between(lo, hi))
         .groupBy(F.dayofyear("date").alias("day_of_year"))
-        .agg(F.avg("index_c").alias("normal_c"))
+        .agg(F.avg("index_c").alias("mean_c"), F.countDistinct(F.year("date")).alias("n_years"))
+        .select(
+            "day_of_year",
+            F.when(F.col("n_years") >= MIN_NORMAL_YEARS, F.col("mean_c")).alias("normal_c"),
+            "n_years",
+        )
     )
 
 
@@ -315,7 +320,7 @@ def forecast_index(daily: DataFrame, metros: DataFrame, norms: DataFrame) -> Dat
     idx = weighted(daily, metros, ["target_date", "lead_days"], "temp_c")
     idx = idx.withColumn("day_of_year", F.dayofyear("target_date"))
     return (
-        idx.join(norms, "day_of_year", "left")
+        idx.join(norms.select("day_of_year", "normal_c"), "day_of_year", "left")
         .withColumn("anomaly_c", F.col("index_c") - F.col("normal_c"))
         .drop("day_of_year")
     )
