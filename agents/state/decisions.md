@@ -27,3 +27,4 @@ words where they gave them.
 - Workspace plan: "I've chosen the free forever databricks.com plan, so there should be no cost beyond my local claude subscription." Databricks Free Edition, same host and profile.
 - Hourly agent shape: "Tools". crewkit change: "One release".
 - Outlook: "7 days". Catalog: "Try once, fall back" (CREATE CATALOG weather_signal once in stage 3, else schemas under workspace). Licence: "Yes, personal demo" (README credits Open-Meteo CC-BY, labels the demo personal and non-commercial).
+- Agent runtime: "Claude Agent SDK" (2026-11-17, after claude -p latency measured, agents/evidence/2026-11-17/claude-p-latency.md). The hourly agent uses Anthropic's claude-agent-sdk (one long-lived claude process, Python tools, the Claude Code sign-in). crewkit-plan-langchain is shelved after design review round 2; crewkit stays the delivery harness. Supersedes "LangGraph" and "extend crewkit" for the runtime.
