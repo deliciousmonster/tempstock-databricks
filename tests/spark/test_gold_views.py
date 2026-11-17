@@ -25,3 +25,12 @@ def test_forecast_index_drops_partial_days_and_subtracts_normals(spark, metros):
     norms = spark.createDataFrame([(324, 10.0), (325, 10.0)], "day_of_year int, normal_c double")
     out = transform.forecast_index(daily, metros, norms).collect()
     assert len(out) == 1 and abs(out[0]["anomaly_c"] - 2.0) < 1e-9
+
+
+def test_normals_count_the_years_present_and_leave_thin_days_null(spark):
+    rows = [(date(y, 1, 15), 1.0) for y in [*range(1991, 2008), *range(2014, 2021)]]
+    rows += [(date(y, 1, 16), 5.0) for y in range(2013, 2021)]
+    df = spark.createDataFrame(rows, "date date, index_c double")
+    got = {r["day_of_year"]: r for r in transform.normals(df).collect()}
+    assert (got[15]["n_years"], got[15]["normal_c"]) == (24, 1.0)
+    assert got[16]["n_years"] == 8 and got[16]["normal_c"] is None

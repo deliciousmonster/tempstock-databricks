@@ -273,3 +273,11 @@ def test_a_busy_sender_exits_temporary_failure_with_a_line_not_a_traceback(capsy
     with pytest.raises(SystemExit) as got, cli._refuse_when_busy():
         raise bf.Busy("another sender holds l.jsonl.lock")
     assert got.value.code == 75 and "not sent: another sender" in capsys.readouterr().out
+
+
+def test_era5_is_planned_from_the_price_history_start_only():
+    from weather_signal.ingest.history import HISTORY_START
+
+    era5 = bf.select(bf.plan(date(2026, 11, 18)), "open-meteo-era5")
+    assert era5[0].start == HISTORY_START == date(2013, 6, 27)
+    assert all(c.start >= HISTORY_START for c in era5)

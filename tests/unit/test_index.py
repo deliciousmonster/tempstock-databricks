@@ -46,3 +46,16 @@ def test_normals_1991_to_2020_only():
     df.loc[df["date"].map(lambda d: d.year >= 2001 and d.year <= 2020), "index_c"] = 4.0
     n = index.normals(df)
     assert n["normal_c"].iloc[0] == pytest.approx((10 * 0.0 + 20 * 4.0) / 30)
+
+
+def _years(day, month, years, value):
+    return [(date(y, month, day), value) for y in years]
+
+
+def test_normals_count_the_years_present_and_leave_thin_days_null():
+    rows = _years(15, 1, range(1991, 2008), 1.0) + _years(15, 1, range(2014, 2021), 8.0)
+    rows += _years(16, 1, range(2013, 2021), 5.0)
+    n = index.normals(pd.DataFrame(rows, columns=["date", "index_c"])).set_index("day_of_year")
+    assert n.loc[15, "n_years"] == 24
+    assert n.loc[15, "normal_c"] == pytest.approx((17 * 1.0 + 7 * 8.0) / 24)
+    assert n.loc[16, "n_years"] == 8 and pd.isna(n.loc[16, "normal_c"])
