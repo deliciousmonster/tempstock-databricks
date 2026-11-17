@@ -21,6 +21,9 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 - Parity: crewkit 0.16.0 (developer-maintainer) on `agent-sdk` 258ef9b vs v0.15.0.
 - Build: weather-signal agent (developer-engineer-python, build_change) in worktree ~/Developer/databricks/weather-signal-agent, branch `agent` off `foundation`; crewkit 0.16.0 by local path until tagged; no OAuth secret for the agent principal without the owner.
 
+- History load into dev (developer-devops): backfill 184 chunks, Open-Meteo weighted cost 21,432.5 so it spans two days; then pipeline and score; schedules stay paused.
+- Design: weather-signal UI (developer-engineer-python, design) to targets/weather-signal/products/ui/plan.md.
+
 ## Status
 
 | Item | State | Next |
@@ -31,6 +34,7 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 | weather-signal agent + crewkit-agent-sdk-auth | Agent build running; crewkit 0.16.0 at 258ef9b, parity running | You tag 0.16.0 |
 | Unity Gateway | Works on Free Edition: Haiku via `workspace.default.claude_subscription`, logged relayed in `system.ai_gateway.usage` (measured). Owner: gateway first, direct fallback | In agent round 5 |
 | crewkit-usage-hook | v0.14.2, v0.15.0 released; both crews on v0.15.0, pushed; hook installed | V-int (you restart), then commit C |
+| weather-signal UI | Design round 1 running; history load into dev running | Design review |
 | crewkit-plan-langchain | Shelved (owner chose the Agent SDK) | — |
 | Cost | $0 beyond the Claude plan (Free Edition, free Open-Meteo, free Alpha Vantage) | — |
 | crewkit visibility | Public on owner's word | Owner names the act |
