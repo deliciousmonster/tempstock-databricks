@@ -3,6 +3,8 @@
 import json
 from datetime import UTC, date, datetime, time
 
+import pytest
+
 from tests.conftest import utc
 from tests.unit.fakes import FakeStore
 from weather_signal import config
@@ -86,3 +88,43 @@ def test_command_persists_state_skips_landed_and_writes_the_summary(cal, tmp_pat
         "throttled": 1,
         "invalid": 0,
     }
+
+
+def test_state_is_kept_per_target(cal, tmp_path):
+    store, state = FakeStore(), tmp_path / "history.json"
+    srv = Yahoo(full(cal))
+    h.run_command(store, N, srv, cal, state, NOW, ("SPY",))
+    h.run_command(store, config.Names("workspace", ""), srv, cal, state, NOW, ("SPY",))
+    assert srv.calls == ["SPY", "SPY"]
+    prod = config.Names("workspace", "").raw
+    assert len([p for p in store.files if p.startswith(f"{prod}/yahoo/")]) == 1
+
+
+def test_a_ticker_that_landed_keeps_its_state_when_a_later_one_raises(cal, tmp_path):
+    store, state = FakeStore(), tmp_path / "history.json"
+
+    def reply(t):
+        if t == "XLK":
+            raise RuntimeError("files api went away")
+        return full(cal)(t)
+
+    srv = Yahoo(reply)
+    with pytest.raises(RuntimeError):
+        h.run_command(store, N, srv, cal, state, NOW, ("SPY", "XLK"))
+    assert state.exists()
+    assert h.load(state, N.raw)["SPY"].status == "landed"
+
+
+def test_a_second_history_pass_is_refused_while_one_runs(cal, tmp_path):
+    store, state, srv = FakeStore(), tmp_path / "history.json", Yahoo(full(cal))
+    with h.sender_lock(state), pytest.raises(h.Busy):
+        h.run_command(store, N, srv, cal, state, NOW, ("SPY",))
+    assert srv.calls == []
+
+
+def test_exit_code_is_red_until_every_ticker_lands(cal, tmp_path):
+    store, state = FakeStore(), tmp_path / "history.json"
+    srv = Yahoo(lambda t: full(cal)(t) if t == "SPY" else (429, b""))
+    st = h.run_command(store, N, srv, cal, state, NOW, ("SPY", "XLK"))
+    assert h.exit_code(st, ("SPY", "XLK")) == 1
+    assert h.exit_code(st, ("SPY",)) == 0

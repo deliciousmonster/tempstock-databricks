@@ -141,3 +141,109 @@ def test_plan_chunks_are_the_send_order():
     assert bf.select(work, "open-meteo-previous-runs")[0].start == date(2021, 3, 24)
     assert all(c.source == "open-meteo-era5" for c in bf.select(work, "open-meteo-era5"))
     assert bf.select(work, None) == work
+
+
+class Down(Server):
+    """Every call answers 503, and records how many ledger rows existed when it arrived."""
+
+    def __init__(self, clock, ledger):
+        super().__init__(clock, {})
+        self.ledger, self.rows_seen = ledger, []
+
+    def __call__(self, url, params, timeout):
+        self.calls.append(params["start_date"])
+        self.rows_seen.append(len(self.ledger.read_text().splitlines()))
+        return RawResponse(503, {}, b"", self.clock.now())
+
+
+def _costs(ledger):
+    return [json.loads(x)["cost"] for x in ledger.read_text().splitlines()]
+
+
+def test_every_server_call_is_in_the_ledger_before_it_goes(tmp_path):
+    clock, ledger = FakeClock(utc(2026, 11, 18, 1)), tmp_path / "l.jsonl"
+    server = Down(clock, ledger)
+    rep = _send(FakeStore(), server, clock, [ERA5_YEAR], ledger)
+    assert rep.failed == 1
+    assert server.rows_seen == list(range(1, len(server.calls) + 1))
+    charged = [c for c in _costs(ledger) if c > 0]
+    assert charged == [pytest.approx(ERA5_YEAR.cost)] * len(server.calls)
+
+
+def test_a_failed_chunk_does_not_hold_the_next_one_back(tmp_path):
+    clock, ledger = FakeClock(utc(2026, 11, 18, 1)), tmp_path / "l.jsonl"
+    _send(FakeStore(), Down(clock, ledger), clock, [ERA5_YEAR, PREV_14], ledger, limit=1)
+    store, server = FakeStore(), Server(clock, _bodies(ERA5_YEAR, PREV_14))
+    _send(store, server, clock, [ERA5_YEAR, PREV_14], ledger, limit=1)
+    assert server.calls == ["2021-03-24"]
+
+
+def test_an_invalid_chunk_is_recorded_and_sent_after_the_fresh_ones(tmp_path):
+    clock, store, ledger = FakeClock(utc(2026, 11, 18, 1)), FakeStore(), tmp_path / "l.jsonl"
+    work = [ERA5_YEAR, PREV_14]
+    short = {"1991-01-01": era5_body(ERA5_YEAR, days=14)}
+    calls = []
+    for _ in range(3):
+        server = Server(clock, _bodies(*work, **short))
+        _send(store, server, clock, work, ledger, limit=1)
+        calls += server.calls
+    assert calls == ["1991-01-01", "2021-03-24", "1991-01-01"]
+    outcomes = [json.loads(x).get("outcome") for x in ledger.read_text().splitlines()]
+    assert outcomes.count("invalid") == 2 and outcomes.count("landed") == 1
+
+
+def _loc_prev(c):
+    return json.loads(prev_body(c))[0]
+
+
+def _malformed():
+    def drop(key):
+        loc = _loc_prev(PREV_14)
+        del loc["hourly"][key]
+        return [loc] * 50
+
+    one_null = [_loc_prev(PREV_14)] * 49 + [None]
+    return {
+        "temperature_2m absent": drop("temperature_2m"),
+        "time absent": drop("time"),
+        "a location null": one_null,
+        "hourly a list": [{"hourly": [1, 2]}] * 50,
+        "a column a number": [{"hourly": {**_loc_prev(PREV_14)["hourly"], "temperature_2m": 3}}]
+        * 50,
+        "time not dates": [{"hourly": {**_loc_prev(PREV_14)["hourly"], "time": [7] * 336}}] * 50,
+    }
+
+
+@pytest.mark.parametrize("name", list(_malformed()))
+def test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash(tmp_path, name):
+    clock, store, ledger = FakeClock(utc(2026, 11, 18, 1)), FakeStore(), tmp_path / "l.jsonl"
+    body = json.dumps(_malformed()[name]).encode()
+    assert not bf.check(PREV_14, body).ok
+    server = Server(clock, {"2021-03-24": body})
+    rep = _send(store, server, clock, [PREV_14], ledger)
+    assert rep.invalid == 1 and store.files == {}
+
+
+def test_era5_body_missing_a_variable_is_invalid_not_a_crash():
+    doc = json.loads(era5_body(ERA5_YEAR))
+    del doc[0]["daily"]["temperature_2m_mean"]
+    assert not bf.check(ERA5_YEAR, json.dumps(doc).encode()).ok
+
+
+def test_a_second_sender_is_refused_while_one_holds_the_ledger(tmp_path):
+    clock, ledger = FakeClock(utc(2026, 11, 18, 1)), tmp_path / "l.jsonl"
+    server = Server(clock, _bodies(ERA5_YEAR))
+    with bf.sender_lock(ledger), pytest.raises(bf.Busy):
+        _send(FakeStore(), server, clock, [ERA5_YEAR], ledger)
+    assert server.calls == []
+    _send(FakeStore(), server, clock, [ERA5_YEAR], ledger)
+    assert server.calls == ["1991-01-01"]
+
+
+def test_the_tail_chunks_keep_their_keys_for_a_week():
+    days = [date(2026, 11, 17) + timedelta(days=i) for i in range(14)]
+    for source, lag in (("open-meteo-era5", 8), ("open-meteo-previous-runs", 2)):
+        tails = [bf.select(bf.plan(d), source)[-1] for d in days]
+        assert len({t.slot for t in tails}) <= 3
+        for d, t in zip(days, tails, strict=True):
+            assert d - timedelta(days=lag + 6) <= t.end <= d - timedelta(days=lag)

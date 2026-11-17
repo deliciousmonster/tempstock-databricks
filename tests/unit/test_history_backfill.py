@@ -67,3 +67,16 @@ def test_status_carries_both_counts(tmp_path):
     st = h.run(p, ("SPY",), utc(2026, 11, 18, 1), lambda t: next(seq), random.Random(1))
     s = h.summary(st, utc(2026, 11, 21))
     assert s["SPY"]["throttled"] == 1 and s["SPY"]["invalid"] == 1 and s["SPY"]["pending_days"] == 3
+
+
+def test_the_backoff_carries_up_to_ten_percent_jitter(tmp_path):
+    srv = Server(lambda t, n: ("throttled", "429"))
+    waits = set()
+    for seed in range(20):
+        p = tmp_path / f"s{seed}.json"
+        now = utc(2026, 11, 18)
+        st = h.run(p, ("SPY",), now, srv, random.Random(seed))
+        wait = (h.datetime.fromisoformat(st["SPY"].next_at) - now).total_seconds()
+        assert 600 <= wait <= 660
+        waits.add(round(wait))
+    assert len(waits) > 10

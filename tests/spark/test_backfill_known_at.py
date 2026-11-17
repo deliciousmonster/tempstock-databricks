@@ -1,6 +1,8 @@
 """Backfilled history is known when the plan says, not when the Mac fetched it (plan M1, F7)."""
 
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
+
+from pyspark.sql import functions as F
 
 from tests.spark.conftest import ts
 from tests.spark.helpers import envelopes
@@ -64,3 +66,16 @@ def test_yahoo_history_bar_is_known_a_day_after_its_close(spark):
         [(date(2013, 7, 1), ts(2013, 7, 1, 20))], "session_date date, close_utc timestamp"
     )
     assert transform.prices_daily(raw, sessions).first()["known_at"] == ts(2013, 7, 2, 20)
+
+
+def test_era5_backfill_known_at_does_not_follow_the_session_zone(spark, metros):
+    spark.conf.set("spark.sql.session.timeZone", "Asia/Tokyo")
+    try:
+        env = envelopes(
+            spark, [("b", FETCHED, _era5(date(1991, 1, 1), 1))], "1991-01-01..1991-12-31"
+        )
+        days = transform.era5_days(env, metros)
+        (row,) = transform.era5_first_seen(days).select(F.unix_timestamp("known_at")).collect()
+    finally:
+        spark.conf.set("spark.sql.session.timeZone", "UTC")
+    assert row[0] == int(datetime(1991, 1, 9, tzinfo=UTC).timestamp())
