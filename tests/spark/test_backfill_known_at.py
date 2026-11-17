@@ -79,3 +79,35 @@ def test_era5_backfill_known_at_does_not_follow_the_session_zone(spark, metros):
     finally:
         spark.conf.set("spark.sql.session.timeZone", "UTC")
     assert row[0] == int(datetime(1991, 1, 9, tzinfo=UTC).timestamp())
+
+
+def _in_tokyo(spark, build):
+    spark.conf.set("spark.sql.session.timeZone", "Asia/Tokyo")
+    try:
+        return build()
+    finally:
+        spark.conf.set("spark.sql.session.timeZone", "UTC")
+
+
+def _epoch(*a):
+    return int(datetime(*a, tzinfo=UTC).timestamp())
+
+
+def test_previous_runs_valid_time_is_utc_whatever_the_session_zone(spark, metros):
+    hourly = {"time": ["2021-03-30T12:00"], "temperature_2m": [5.0]}
+    hourly |= {f"temperature_2m_previous_day{n}": [5.0] for n in range(1, 8)}
+    env = envelopes(spark, [("p", FETCHED, [{"hourly": hourly}] * 50)], "2021-03-24..2021-04-06")
+    row = _in_tokyo(  # the zone binds when the plan is analysed, so build it inside
+        spark,
+        lambda: (
+            transform.forecast_points(env, metros).select(F.unix_timestamp("valid_time")).first()
+        ),
+    )
+    assert row[0] == _epoch(2021, 3, 30, 12)
+
+
+def test_era5_bound_is_utc_whatever_the_session_zone(spark):
+    df = spark.createDataFrame([(date(1991, 1, 1), _epoch(1991, 1, 5, 20))], ["date", "s"])
+    df = df.select("date", F.timestamp_seconds("s").alias("known_at"))
+    ok = _in_tokyo(spark, lambda: df.select(transform.era5_bound_ok()).first())
+    assert ok[0] is False

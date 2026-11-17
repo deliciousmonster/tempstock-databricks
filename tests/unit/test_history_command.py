@@ -128,3 +128,35 @@ def test_exit_code_is_red_until_every_ticker_lands(cal, tmp_path):
     st = h.run_command(store, N, srv, cal, state, NOW, ("SPY", "XLK"))
     assert h.exit_code(st, ("SPY", "XLK")) == 1
     assert h.exit_code(st, ("SPY",)) == 0
+
+
+def _old_file(path, **entries):
+    path.write_text(json.dumps({t: {"status": st, **kw} for t, (st, kw) in entries.items()}))
+
+
+def test_migration_keeps_a_live_backoff_and_refetches_an_old_landing(cal, tmp_path):
+    store, state = FakeStore(), tmp_path / "history.json"
+    later = utc(2026, 11, 18, 9, 20).isoformat()
+    _old_file(
+        state,
+        SPY=("landed", {}),
+        XLK=("pending", {"next_at": later, "step_s": 21600.0, "throttled": 7}),
+    )
+    srv = Yahoo(full(cal))
+    st = h.run_command(store, N, srv, cal, state, NOW, ("SPY", "XLK"))
+    assert srv.calls == ["SPY"]
+    assert st["XLK"].next_at == later and st["XLK"].step_s == 21600.0
+    assert h.load(state, N.raw)["XLK"].throttled == 7
+
+
+def test_a_landed_ticker_is_checked_against_the_volume(cal, tmp_path):
+    store, state, srv = FakeStore(), tmp_path / "history.json", Yahoo(full(cal))
+    h.run_command(store, N, srv, cal, state, NOW, ("SPY",))
+    (landed,) = [p for p in store.files if "/yahoo/2013/" in p]
+    store.unknown_heads.add(landed)
+    h.run_command(store, N, srv, cal, state, NOW, ("SPY",))
+    assert srv.calls == ["SPY"]
+    store.unknown_heads.clear()
+    del store.files[landed]
+    h.run_command(store, N, srv, cal, state, NOW, ("SPY",))
+    assert srv.calls == ["SPY", "SPY"]

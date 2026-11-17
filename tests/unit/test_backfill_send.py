@@ -240,13 +240,32 @@ def test_a_second_sender_is_refused_while_one_holds_the_ledger(tmp_path):
     assert server.calls == ["1991-01-01"]
 
 
-def test_the_tail_chunks_keep_their_keys_for_a_week():
+def test_the_era5_tail_keeps_its_key_for_a_week():
     days = [date(2026, 11, 17) + timedelta(days=i) for i in range(14)]
-    for source, lag in (("open-meteo-era5", 8), ("open-meteo-previous-runs", 2)):
-        tails = [bf.select(bf.plan(d), source)[-1] for d in days]
-        assert len({t.slot for t in tails}) <= 3
-        for d, t in zip(days, tails, strict=True):
-            assert d - timedelta(days=lag + 6) <= t.end <= d - timedelta(days=lag)
+    tails = [bf.select(bf.plan(d), "open-meteo-era5")[-1] for d in days]
+    assert len({t.slot for t in tails}) <= 3
+    for d, t in zip(days, tails, strict=True):
+        assert d - timedelta(days=14) <= t.end <= d - timedelta(days=8)
+
+
+def test_the_previous_runs_tail_reaches_two_days_back_every_day():
+    for i in range(14):
+        d = date(2026, 11, 17) + timedelta(days=i)
+        assert bf.select(bf.plan(d), "open-meteo-previous-runs")[-1].end == d - timedelta(days=2)
+
+
+def test_an_always_invalid_chunk_is_held_after_a_few_passes(tmp_path):
+    clock, store, ledger = FakeClock(utc(2026, 11, 18, 1)), FakeStore(), tmp_path / "l.jsonl"
+    short = {"1991-01-01": era5_body(ERA5_YEAR, days=14)}
+    calls, reps = [], []
+    for _ in range(bf.MAX_INVALID + 3):
+        server = Server(clock, _bodies(ERA5_YEAR, **short))
+        reps.append(_send(store, server, clock, [ERA5_YEAR], ledger, limit=1))
+        calls += server.calls
+    assert len(calls) == bf.MAX_INVALID and reps[-1].held == 1
+    server = Server(clock, _bodies(ERA5_YEAR))
+    rep = bf.send(store, ROOT, server, [ERA5_YEAR], clock.now, clock.sleep, ledger, retry_held=True)
+    assert server.calls == ["1991-01-01"] and rep.landed == 1
 
 
 def test_a_busy_sender_exits_temporary_failure_with_a_line_not_a_traceback(capsys):
