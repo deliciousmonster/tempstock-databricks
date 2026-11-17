@@ -1,0 +1,135 @@
+"""The bundle against the saved schema, and the grants, run_as, lifecycle and wheel it must carry."""
+
+import json
+from pathlib import Path
+
+import jsonschema
+import pytest
+import yaml
+
+from weather_signal.config import Names
+from weather_signal.setup import grants
+
+ROOT = Path(__file__).parents[2]
+RUNNER, AGENT = "runner-app-id", "agent-app-id"
+
+
+def _merge(a, b):
+    for k, v in b.items():
+        a[k] = _merge(a.get(k, {}), v) if isinstance(v, dict) and isinstance(a.get(k), dict) else v
+    return a
+
+
+@pytest.fixture(scope="module")
+def bundle():
+    doc = yaml.safe_load((ROOT / "databricks.yml").read_text())
+    for f in sorted((ROOT / "resources").glob("*.yml")):
+        _merge(doc, yaml.safe_load(f.read_text()))
+    return doc
+
+
+def _effective(bundle, target):
+    """The target's view of the bundle, overrides merged, as the CLI resolves it."""
+    import copy
+
+    out = copy.deepcopy({k: v for k, v in bundle.items() if k != "targets"})
+    t = copy.deepcopy(bundle["targets"][target])
+    t.pop("default", None)
+    for k, v in t.pop("variables", {}).items():
+        out["variables"][k]["default"] = v
+    return _merge(out, t)
+
+
+@pytest.mark.parametrize("target", ["dev", "prod"])
+def test_validates_against_the_saved_schema(bundle, target):
+    # Python re lacks \\p{L} and \\p{N}; the classes below stand in for them.
+    text = (ROOT / "schemas/bundle-schema.json").read_text()
+    text = text.replace("\\\\p{L}", "[^\\\\W\\\\d_]").replace("\\\\p{N}", "\\\\d")
+    validator = jsonschema.Draft202012Validator(json.loads(text))
+    errors = list(validator.iter_errors(_effective(bundle, target)))
+    assert not errors, [e.message[:200] for e in errors[:5]]
+    assert not list(validator.iter_errors({**bundle, "targets": {}}))
+
+
+def test_prod_run_as_permissions_and_health(bundle):
+    prod = bundle["targets"]["prod"]
+    assert prod["mode"] == "production"
+    assert prod["run_as"] == {"service_principal_name": "${var.runner}"}
+    assert prod["permissions"]
+    for job in bundle["resources"]["jobs"].values():
+        assert job["health"]["rules"][0]["metric"] == "RUN_DURATION_SECONDS"
+        assert job["max_concurrent_runs"] == 1 and job["performance_target"] == "STANDARD"
+        assert all(t["timeout_seconds"] > 0 for t in job["tasks"])
+
+
+def test_dev_pauses_every_schedule(bundle):
+    assert bundle["targets"]["dev"]["presets"]["trigger_pause_status"] == "PAUSED"
+    assert (
+        "mode" not in bundle["targets"]["dev"] or bundle["targets"]["dev"]["mode"] != "production"
+    )
+
+
+def _runner_grants(bundle):
+    out = {}
+    r = bundle["resources"]
+    for kind in ("schemas", "volumes", "registered_models"):
+        for key, res in r[kind].items():
+            for g in res.get("grants", []):
+                if g["principal"] == "${var.runner}":
+                    out[(kind, key)] = set(g["privileges"])
+    return out
+
+
+def test_job_principal_grants(bundle):
+    g = _runner_grants(bundle)
+    for s in ("bronze", "silver", "gold"):
+        assert {"CREATE_TABLE", "CREATE_MATERIALIZED_VIEW"} <= g[("schemas", s)]
+    assert g[("volumes", "seed")] == {"READ_VOLUME"}
+    assert g[("registered_models", "cdw_signal")] == {"EXECUTE"}
+    assert not any("MODIFY" in v for (k, s), v in g.items() if s == "gold")
+    sql = grants(Names("workspace", ""), RUNNER, AGENT)
+    assert not any("recommendations" in q and RUNNER in q for q in sql)
+    assert f"GRANT MODIFY ON TABLE workspace.gold.signal TO `{RUNNER}`" in sql
+
+
+def test_agent_principal_grants_only_its_tables():
+    sql = [q for q in grants(Names("workspace", ""), RUNNER, AGENT) if AGENT in q]
+    modify = [q for q in sql if "MODIFY" in q]
+    assert sorted(modify) == sorted(
+        [
+            f"GRANT MODIFY ON TABLE workspace.gold.{t} TO `{AGENT}`"
+            for t in ("recommendations", "agent_runs")
+        ]
+    )
+    assert not any(s in q for q in sql for s in (".ops", ".bronze", ".silver", "VOLUME"))
+
+
+def test_one_principal_fallback_has_no_agent_grants():
+    sql = grants(Names("workspace", ""), RUNNER, None)
+    assert not any(AGENT in q for q in sql)
+    assert f"GRANT MODIFY ON TABLE workspace.gold.recommendations TO `{RUNNER}`" in sql
+
+
+def test_prod_prevent_destroy_on_schemas_and_volumes(bundle):
+    prod = bundle["targets"]["prod"]["resources"]
+    for kind, keys in (
+        ("schemas", ("bronze", "silver", "gold", "ops")),
+        ("volumes", ("raw", "ledger", "seed")),
+    ):
+        for k in keys:
+            assert prod[kind][k]["lifecycle"]["prevent_destroy"] is True, (kind, k)
+
+
+def test_wheel_artifact_and_environments(bundle):
+    assert bundle["artifacts"]["weather_signal"]["type"] == "whl"
+    for name, job in bundle["resources"]["jobs"].items():
+        env = job["environments"][0]
+        assert env["spec"]["environment_version"] == "4"
+        assert "../dist/*.whl" in env["spec"]["dependencies"], name
+        for t in job["tasks"]:
+            if "python_wheel_task" in t:
+                assert t["environment_key"] == env["environment_key"]
+    assert (
+        "../dist/*.whl"
+        in bundle["resources"]["pipelines"]["weather_signal"]["environment"]["dependencies"]
+    )

@@ -1,0 +1,78 @@
+"""Each `known_at` bound catches a row forged 48 h early; the fill signature catches a mistyped `P`."""
+
+from datetime import date, timedelta
+
+from pyspark.sql import functions as F
+
+from tests.conftest import fixture_json
+from tests.spark.conftest import ts
+from tests.spark.helpers import envelopes
+from weather_signal import transform
+
+
+def test_price_bound_selects_a_forged_row(spark):
+    close = ts(2026, 11, 16, 21)
+    df = spark.createDataFrame(
+        [
+            ("CDW", date(2026, 11, 16), close, close + timedelta(minutes=20)),
+            ("CDW", date(2026, 11, 16), close, close - timedelta(hours=48)),
+            ("CDW", date(2026, 11, 16), close, close + timedelta(minutes=5)),
+        ],
+        "ticker string, trade_date date, close_utc timestamp, known_at timestamp",
+    )
+    bad = sorted(r["known_at"] for r in df.where(~transform.price_bound_ok()).collect())
+    assert bad == [close - timedelta(hours=48), close + timedelta(minutes=5)]
+
+
+def test_era5_bound_selects_a_forged_row(spark):
+    d = date(2026, 11, 1)
+    df = spark.createDataFrame(
+        [(d, ts(2026, 11, 9)), (d, ts(2026, 11, 9) - timedelta(hours=48 * 3))],
+        "date date, known_at timestamp",
+    )
+    bad = df.where(~transform.era5_bound_ok()).collect()
+    assert len(bad) == 1
+
+
+def _runs(spark, metros, p, items):
+    env = envelopes(spark, items)
+    landed = transform.landed_forecast(transform.forecast_points(env, metros), p)
+    return transform.fill_runs(landed)
+
+
+def _max_run(spark, metros, p):
+    items = [("e1", ts(2026, 11, 17, 18, 35), fixture_json("prevruns-1835.json"))]
+    return _runs(spark, metros, p, items).agg(F.max("max_run")).first()[0]
+
+
+def test_fill_signature_passes_at_p24_and_fails_with_p_mistyped(spark, metros):
+    # Measured on 18:35: max_run 2 at P 19 to 30, 4 at 12, 6 at 10, 10 at 6. The plan's
+    # "12 h gives >= 6" does not reproduce; a mistype down to 11 h passes the check.
+    assert _max_run(spark, metros, 24) < 6
+    assert _max_run(spark, metros, 30) < 6
+    assert _max_run(spark, metros, 12) == 4
+    assert _max_run(spark, metros, 10) >= 6
+
+
+def _synthetic(lead0, lead3):
+    n = len(lead0)
+    hours = [f"2026-11-10T{h:02d}:00" for h in range(n)]
+    h = {"time": hours, "temperature_2m": lead0}
+    for k in range(1, 8):
+        h[f"temperature_2m_previous_day{k}"] = lead3 if k == 3 else [None] * n
+    return {"hourly": h}
+
+
+def test_single_chance_match_is_a_run_of_one(spark, metros):
+    body = _synthetic([1.0, 2.0, 3.0, 4.0], [9.0, 2.0, 9.0, 9.0])
+    out = _runs(spark, metros, 30, [("e", ts(2026, 11, 17), body)]).collect()
+    assert [r["max_run"] for r in out] == [1]
+
+
+def test_runs_counted_within_one_envelope(spark, metros):
+    a = _synthetic([1.0, 2.0, 3.0, 4.0, 5.0, 6.0], [1.0, 2.0, 3.0, 9.0, 9.0, 9.0])
+    b = _synthetic([1.0, 2.0, 3.0, 4.0, 5.0, 6.0], [9.0, 9.0, 9.0, 4.0, 5.0, 6.0])
+    out = _runs(
+        spark, metros, 30, [("a", ts(2026, 11, 17), a), ("b", ts(2026, 11, 17, 1), b)]
+    ).collect()
+    assert sorted(r["max_run"] for r in out) == [3, 3]
