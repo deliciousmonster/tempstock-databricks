@@ -21,3 +21,4 @@ words where they gave them.
 - Workspace: signed up directly with Databricks ("no aws- use databricks cloud directly"), replacing the paid-trial-on-AWS choice. Workspace host https://dbc-7e43cec9-2c0f.cloud.databricks.com; CLI profile `weather-signal`.
 - AWS: not used. The AWS account and its Agent Toolkit setup are dropped.
 - Model: "Haiku 5.5 hourly, Sonnet on demand".
+- Claude route: "Open-weight model for now". The agent reads its model endpoint from config, so moving to Claude later is a config change, not a rewrite.

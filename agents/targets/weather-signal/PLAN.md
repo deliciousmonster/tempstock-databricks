@@ -257,7 +257,10 @@ The owner answered on 2026-11-17; `agents/state/decisions.md` keeps the wording.
    is an outbound act the Lead does only when the owner names it, at stage 10 or sooner on his word.
 4. Open-Meteo: the free tier, credited under CC-BY in the README and the UI.
 5. Agent: written on LangGraph inside the MLflow wrapper.
-6. Model: Haiku 5.5 for the hourly run, Sonnet 5.5 for an explanation a viewer asks for.
+6. Model: Haiku 5.5 for the hourly run, Sonnet 5.5 for an explanation a viewer asks for, once
+   Claude is available. The trial workspace has no Claude endpoint (measured 2026-11-17), so the owner
+   chose an open-weight Databricks model for now; the endpoint name is config, and the switch to
+   Claude is one line plus an evaluation rerun.
 
 The trial was opened with a personal address, so Databricks' trial limits apply until a payment
 method is added: outbound network access is restricted, and stage 1 tests whether Open-Meteo and
