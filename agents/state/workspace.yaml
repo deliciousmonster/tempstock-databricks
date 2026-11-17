@@ -1,0 +1,35 @@
+# The working directory's settings for the developer crew. The Lead asks the owner for anything left
+# as ask and records the answer here, with the date, and in state/decisions.md.
+
+# The account the crew acts as here: what the working directory's own gh login or token and git
+# config act as, read at the start of a run and confirmed once by the owner. Every outward act
+# re-reads it and stops on a difference; the crew never switches it.
+account:
+  github: "deliciousmonster"
+  git_author: "deliciousmonster <jaxon@deliciousmonster.com>"
+  decided: "2026-11-17: owner confirmed 'Yes, deliciousmonster'"
+
+# How this folder is versioned, and what the crew does with its own changes to agents/.
+# kind is found at bootstrap: git, drive (a cloud-synced folder, kept by the sync alone) or none.
+vcs:
+  kind: git
+  commit: local
+  push: never
+  # The ref a lane branches from and diffs against, written <base> in the crew's commands; left
+  # empty, upstream's default branch.
+  base:
+  decided: "2026-11-17: owner chose 'git init, commit locally' (no remote, no push)"
+
+# What the crew's roles may do here, when it differs from tools.yaml; the guard hooks read it on every
+# call. grant and revoke map a role (engineer covers each engineer-<language>; "*" is every role) to
+# capability names; never adds rules no agent runs here, and subagents.never rules only a subagent meets;
+# gate.command is the run that clears a gated
+# role's edits (default `developer gates`), and a role that ends its report with gate.hold stops
+# without one, for a workspace that runs its gate later. Uncomment and set what applies.
+# roles:
+#   grant: {engineer: [lane-push]}
+#   revoke: {"*": [remote-host]}
+#   never: ["Bash(ssh *)"]
+#   subagents: {never: ["Bash(git push * main*)"]}
+#   gate: {command: "audit verify merge", hold: "HELD FOR GO"}
+#   decided:
