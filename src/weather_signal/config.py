@@ -1,0 +1,48 @@
+"""Names and constants shared by every job, the CLI and the tests."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+
+P_PROVISIONAL_H = 30
+TICKERS = ("CDW", "SPY", "XLK")
+HORIZONS = range(7)
+SECRET_SCOPE = "weather-signal"
+SECRET_KEY = "alphavantage-api-key"
+
+
+@dataclass(frozen=True)
+class Names:
+    """Fully qualified Unity Catalog names for one target (prod or a dev prefix)."""
+
+    catalog: str = "workspace"
+    prefix: str = ""
+
+    def schema(self, name: str) -> str:
+        return f"{self.catalog}.{self.prefix}{name}"
+
+    def table(self, schema: str, name: str) -> str:
+        return f"{self.schema(schema)}.{name}"
+
+    def volume_path(self, schema: str, volume: str) -> str:
+        return f"/Volumes/{self.catalog}/{self.prefix}{schema}/{volume}"
+
+    @property
+    def raw(self) -> str:
+        return self.volume_path("bronze", "raw")
+
+    @property
+    def ledger(self) -> str:
+        return self.volume_path("bronze", "ledger")
+
+    @property
+    def guarded(self) -> tuple[str, str]:
+        return (self.table("gold", "signal"), self.table("gold", "recommendations"))
+
+    @classmethod
+    def from_env(cls) -> Names:
+        return cls(
+            catalog=os.environ.get("WEATHER_SIGNAL_CATALOG", "workspace"),
+            prefix=os.environ.get("WEATHER_SIGNAL_SCHEMA_PREFIX", ""),
+        )
