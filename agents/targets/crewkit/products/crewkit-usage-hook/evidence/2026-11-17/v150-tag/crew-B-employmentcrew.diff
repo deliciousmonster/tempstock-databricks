@@ -1,7 +1,16 @@
 diff --git a/pyproject.toml b/pyproject.toml
-index 62772e7..5e53001 100644
+index 62772e7..4c01eb5 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
+@@ -22,7 +22,7 @@ build-backend = "hatchling.build"
+ packages = ["src/employmentcrew"]
+ 
+ [tool.uv.sources]
+-crewkit = { git = "https://github.com/deliciousmonster/crewkit", tag = "v0.14.2" }
++crewkit = { git = "https://github.com/deliciousmonster/crewkit", tag = "v0.15.0" }
+ 
+ [tool.crewai]
+ type = "crew"
 @@ -48,6 +48,10 @@ event = "PreToolUse"
  matcher = "mcp__.*|WebFetch|WebSearch|Edit|Write|Agent|Task"
  command = "{crew_path}/.venv/bin/python {crew_path}/src/employmentcrew/tools/guard.py"

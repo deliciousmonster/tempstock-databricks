@@ -1,0 +1,8 @@
+   Updating https://github.com/deliciousmonster/crewkit (v0.15.0)
+error: Failed to download and build `crewkit @ git+https://github.com/deliciousmonster/crewkit@v0.15.0`
+  cause: Git operation failed
+  cause: failed to fetch into: /Users/jrepp/.cache/uv/git-v1/db/03d30376070895ad
+  cause: failed to fetch tag `v0.15.0`
+  cause: process didn't exit successfully: `/usr/bin/git fetch --force --update-head-ok 'https://github.com/deliciousmonster/crewkit' '+refs/tags/v0.15.0:refs/remotes/origin/tags/v0.15.0'` (exit status: 128)
+         --- stderr
+         fatal: couldn't find remote ref refs/tags/v0.15.0

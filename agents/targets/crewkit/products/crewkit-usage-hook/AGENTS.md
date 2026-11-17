@@ -39,3 +39,9 @@ Crew commit A, local, not pushed, as `deliciousmonster <2762604+deliciousmonster
 and employmentcrew 4c10aa7 (pin v0.14.2, `--session` through `session_path`; 342 OK, 6 skipped). B's
 Stop entry and C1/C2 sit uncommitted on top (`crew-B-*.diff`); C1/C2 need crewkit 0.15.0 to import
 `crewkit.stopline`, so they wait for its tag.
+
+Parity 0.15.0 changes applied: 9196bcd amended to 423704f (commit body with the release note and what
+fails on v0.14.2; README's prune and doctor-row fixes; `StoplineRow` above `__main__`). Suite 239 OK;
+gates all, fails-on-base and test-layers pass from v0.14.2 (`v150-tag/*-amend.log`). Crew B diffs move
+the pin to v0.15.0, uncommitted; the relock fails until the tag exists (`crew-B-*-relock.log`), so
+`uv.lock` still holds v0.14.2. `agent-sdk` (9746392) sits on 9196bcd and rebases onto 423704f.

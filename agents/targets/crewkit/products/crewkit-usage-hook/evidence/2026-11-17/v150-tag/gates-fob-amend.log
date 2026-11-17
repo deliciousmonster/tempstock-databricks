@@ -1,0 +1,5 @@
+tests/test_spec.py: base exit 1: warning: `VIRTUAL_ENV=~/Developer/crews/developercrew/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead; head exit 0
+tests/test_stopline.py: base exit 1: warning: `VIRTUAL_ENV=~/Developer/crews/developercrew/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead; head exit 0
+tests/test_stopline_live.py: base exit 1: warning: `VIRTUAL_ENV=~/Developer/crews/developercrew/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead; head exit 0
+tests/test_stopline_process.py: base exit 1: warning: `VIRTUAL_ENV=~/Developer/crews/developercrew/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead; head exit 0
+fails-on-base on 4 test files, 8b6837f23 with the head's tests, then 423704f41: pass
