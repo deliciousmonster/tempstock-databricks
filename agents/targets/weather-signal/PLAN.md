@@ -202,9 +202,41 @@ Each stage closes with its evidence in `agents/evidence/<date>/` and a status ta
 
 Stages 3 and 4 depend on 1; 5 on 4; 6 and 7 on 5; 8 can run beside 3 to 7; 9 follows 7.
 
+## Where the agent runs (revised 2026-11-17)
+
+The hourly agent runs on the owner's Mac, which never sleeps, and reaches Claude through the
+signed-in Claude plan with crewkit's plan backend, not through an API key or a Databricks endpoint.
+It reads the signal, forecast and prices from Unity Catalog through Databricks Connect (measured
+working against serverless on 2026-11-17: 15.1 s to start a session, 0.9 s for a query after) and
+writes each call back to `gold.recommendations`. Ingestion, transforms, scoring, the app and the
+MCP server stay in Databricks. The model client is config, so the agent moves into a Databricks
+job unchanged once the workspace serves Claude.
+
+crewkit's plan backend today is a CrewAI class (`crewkit.plan_llm.ClaudePlanLLM`), and the owner
+asked for it to serve LangChain and LangGraph as well. That's a crewkit change, run as its own
+product slug, `crewkit-plan-langchain`:
+
+- Move the framework-neutral half of `plan_llm.py` into a new `crewkit.plan` module that imports
+  no framework: the pooled `claude -p` stream-json `Session`, the history delta, argv and the
+  environment with API keys stripped, stop words, the debug log, and a parser that turns Claude's
+  `<invoke>` markup into neutral tool calls.
+- Keep `crewkit.plan_llm.ClaudePlanLLM` for CrewAI as a thin adapter over it; its tests pass
+  unchanged.
+- Add `crewkit.plan_chat.ClaudePlanChatModel`, a LangChain `BaseChatModel` with `bind_tools` and
+  `with_structured_output`. Tool schemas go into the system prompt, Claude answers in its own
+  tool-call markup, and the reply comes back as an `AIMessage` with `tool_calls`; a `ToolMessage`
+  goes back as a tool result. LangGraph's prebuilt agent and any hand-built graph take it as they
+  would any chat model. New extra: `crewkit[langchain]`, `langchain-core` only.
+- Tests run against a fake `claude` binary (`CREW_CLAUDE_BIN`), so they're deterministic, plus one
+  live smoke on the plan per framework. LlamaIndex would be a third adapter on the same core, left
+  for later.
+
+The weather-signal agent then stays on LangGraph, as decided, inside the MLflow wrapper for tracing.
+Pushing the crewkit change and tagging a release are outbound acts that wait on the owner's word.
+
 ## Cost
 
-Expect about **$150 a month** to run the demo once it's built, and **$270 to $500** for the first
+Expect about **$150 a month** to run the demo once it's built, and **$250 to $500** for the first
 month, which carries the build. The 14-day trial credits come off the first month; Databricks
 doesn't state the credit amount on its trial page, so I haven't counted them. These are list prices
 read from databricks.com on 2026-11-17 for AWS Premium in US East (N. Virginia); the page didn't
@@ -214,19 +246,20 @@ my estimates, not measurements; stage 6's soak replaces them with the billing ta
 | Item | Rate (list) | Assumed use per month | Estimate |
 |---|---|---|---|
 | Hourly job: ingest, transform, score | serverless jobs and pipelines $0.35/DBU | 720 runs at 0.15 to 0.35 DBU | $40 to $90 |
-| Claude for the agent | Haiku 5.5 at 1.43 / 7.14 DBU per M tokens in/out, $0.07/DBU, so $0.10 / $0.50 per M; Sonnet 5.5 $2 / $10 on demand | 720 runs, about 25k in and 2k out each, plus Sonnet explanations | $5 to $15 |
+| Claude for the agent | the owner's Claude plan through `claude -p`; no per-token charge | 720 runs a month, counted against the plan's usage limits | $0 extra |
 | Databricks App (Medium, 0.5 DBU/h) | $0.75/DBU, so $0.375/h | started for demos, about 60 h | about $25 |
 | SQL warehouse (2X-Small serverless, 4 DBU/h) | $0.70/DBU, so $2.80/h | woken by the app and ad hoc queries, about 15 h | about $40 |
 | Agent serving endpoint, scale to zero | $0.07/DBU | demos and evaluation runs | $10 to $20 |
 | Storage | the serverless workspace's default storage, a few GB | small | under $5 |
-| **Steady state** | | | **about $120 to $195** |
+| **Steady state** | | | **about $115 to $180** |
 | Build (stages 1 to 9), once | notebooks, backfills, evaluation sweeps, the warehouse during development | | $150 to $300 |
 
 What moves the number:
 
 - Leaving the app up all month adds about $250; it stops between demos, and the bundle's `dev`
   target keeps it stopped.
-- Running every hourly call on Sonnet 5.5 instead of Haiku adds about $45.
+- If the agent later moves into a Databricks job on Claude endpoints, Haiku 5.5 adds about $3 a
+  month and Sonnet 5.5 about $50.
 - A classic workspace in an AWS account, instead of serverless, would add a NAT gateway (about $33
   a month before data) and EC2 for every cluster. The plan uses serverless and no AWS account.
 

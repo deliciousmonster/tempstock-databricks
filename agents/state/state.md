@@ -22,4 +22,6 @@ tools and managed MCP for the hourly runtime.
 | Owner decisions | Recorded 2026-11-17: paid trial, Yahoo adapter, crewkit public, free Open-Meteo credited, LangGraph | — |
 | Stage 1: workspace and access | CLI connected; egress to Open-Meteo, Yahoo, Anthropic measured open; no Claude endpoint on the trial; owner chose open-weight for now | Stage 2: framing |
 | Cost estimate | In PLAN.md: about $150/month steady, $270-500 first month (list, estimated) | Soak replaces with billed numbers |
+| Agent runtime | Mac + Claude plan via crewkit + Databricks Connect (measured working) | — |
+| crewkit-plan-langchain | Planned: neutral plan core, CrewAI and LangChain adapters | Owner says start |
 | crewkit visibility | Public on owner's word | Owner names the act |
