@@ -45,3 +45,15 @@ fails on v0.14.2; README's prune and doctor-row fixes; `StoplineRow` above `__ma
 gates all, fails-on-base and test-layers pass from v0.14.2 (`v150-tag/*-amend.log`). Crew B diffs move
 the pin to v0.15.0, uncommitted; the relock fails until the tag exists (`crew-B-*-relock.log`), so
 `uv.lock` still holds v0.14.2. `agent-sdk` (9746392) sits on 9196bcd and rebases onto 423704f.
+
+## After v0.15.0 (owner tagged 423704f, 2026-11-17)
+
+Crew commit B, local, not pushed, noreply author: developercrew 6fdaabc and employmentcrew f76fd69 (pin
+v0.15.0, relocked to 423704f; Stop entry; C1/C2). Suites in each worktree's own venv: 161 OK and 343 OK
+(6 skipped), C1 and C2 green (`v150-tag/crew-B-*.log`).
+
+V-int is not run: it needs B in the clone each crew's `~/.config/<crew>/crew-path` names (the main
+checkouts), a user-scope `install` so `~/.claude/settings.json` carries the Stop entry, and one
+interactive `/developer` reply read in the terminal, with the Claude Code version and a screenshot.
+Each of those is the owner's (no main checkout, no user-scope install, no `~/.claude` for the build).
+Commit C waits on V-int.

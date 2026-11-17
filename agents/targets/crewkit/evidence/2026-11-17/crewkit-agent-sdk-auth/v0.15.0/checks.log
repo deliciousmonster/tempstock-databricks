@@ -1,0 +1,18 @@
+head 258ef9b on 423704f (v0.15.0)
+Resolved 159 packages in 4ms
+lock-check rc=0
+gates comments, lengths, duplication with python on 43 files, what the branch brings against v0.15.0: pass
+gates-all rc=0
+unit (tests/test_agent_sdk_unit.py): tests/test_agent_sdk_unit.py
+process (tests/test_agent_sdk_process.py): tests/test_agent_sdk_process.py
+live (tests/test_agent_sdk_live.py): tests/test_agent_sdk_live.py
+test-layers on 3 layers against v0.15.0: pass
+test-layers rc=0
+tests/test_agent_sdk_live.py: base exit 2: Building crewkit @ file:///private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/crew-fails-on-base-7ow30lvi/base; head exit 0
+tests/test_agent_sdk_process.py: base exit 2: ==================================== ERRORS ====================================; head exit 0
+tests/test_agent_sdk_unit.py: base exit 2: ==================================== ERRORS ====================================; head exit 0
+tests/test_databricks_gateway_process.py: base exit 2: ==================================== ERRORS ====================================; head exit 0
+tests/test_databricks_gateway_unit.py: base exit 2: ==================================== ERRORS ====================================; head exit 0
+fails-on-base on 5 test files, 423704f41 with the head's tests, then 258ef9ba3: pass
+fails-on-base rc=0
+core 3.14t rc=0 Ran 266 tests in 28.650s OK (skipped=24) 

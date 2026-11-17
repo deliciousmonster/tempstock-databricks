@@ -6,11 +6,11 @@ track: products
 round: 6
 written: 2026-11-17
 previous: scratch/plan-r5.md (round 5)
-status: built, local commit 9746392 on branch agent-sdk, untagged and unpushed
+status: built, local commit 258ef9b on branch agent-sdk (on tag v0.15.0), untagged and unpushed
 repository: ~/Developer/crews/crewkit
 base: 50bc13b (tag v0.14.1, main), read 2026-11-17
 release: 0.16.0, one release (0.14.2 and 0.15.0 went to crewkit-usage-hook; see Release)
-branch: agent-sdk, worktree ~/Developer/crews/crewkit-agent-sdk, on 9196bcd (crewkit 0.15.0)
+branch: agent-sdk, worktree ~/Developer/crews/crewkit-agent-sdk, on 423704f (tag v0.15.0)
 python: ">=3.11 (crewkit's floor); the agent-sdk extra pins claude-agent-sdk==0.2.183, which bundles Claude Code 2.1.326, and names anyio; the databricks extra pins databricks-sdk==0.167.0, the version measured"
 inputs:
   - 'state/decisions.md, 2026-11-17: "Both, subscription here"; "crewkit should manage the key or subscription choice/config"'
@@ -625,9 +625,12 @@ This is 0.16.0, not 0.15.0: crewkit-usage-hook took 0.14.2 (`usage-report`) and 
 `~/Developer/crews/crewkit-agent-sdk`. That 0.14.2 was re-authored as `8b6837f`, so on the Lead's word
 the commit was rebased onto 0.15.0 at `9196bcd` (`usage-hook`) the same day; the only conflict was the
 `version` line, and `uv.lock` was regenerated with `uv lock` from 0.15.0's lock, not merged by hand.
-Every gate, both suites and the control below ran on the rebased head. 0.15.0 is not tagged yet: if it
-changes before its tag, `agent-sdk` rebases onto the tagged commit and the gates, the suites and the
-control rerun there before 0.16.0 is tagged. Tag, push through `scripts/push.sh` and any install are
+Every gate, both suites and the control below ran on that head, `9746392`. 0.15.0 was then tagged and
+pushed as `v0.15.0` at `423704f`, amended from `9196bcd` in `README.md` and `tests/test_spec.py` only,
+and `agent-sdk` was rebased onto the tag: `258ef9b`, with no conflict and a `git range-diff` that finds
+the patch unchanged. The lock check, `gates all`, test-layers, fails-on-base and both suites reran there
+against `--base v0.15.0` (Build, last paragraph). `src/` did not change between the two bases, so the
+live calls were not repeated and the mutation control stands as run on `9746392`. Tag, push through `scripts/push.sh` and any install are
 outbound acts that wait on the owner's word; none was done.
 
 ## Build, 2026-11-17 (darwin 27.2 arm64)
