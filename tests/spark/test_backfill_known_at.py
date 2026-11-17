@@ -1,0 +1,66 @@
+"""Backfilled history is known when the plan says, not when the Mac fetched it (plan M1, F7)."""
+
+from datetime import date, timedelta
+
+from tests.spark.conftest import ts
+from tests.spark.helpers import envelopes
+from weather_signal import transform
+
+FETCHED = ts(2026, 11, 17, 22)
+
+
+def _era5(start: date, days: int) -> list[dict]:
+    times = [(start + timedelta(days=i)).isoformat() for i in range(days)]
+    vals = [10.0] * days
+    daily = {"time": times, **{f"temperature_2m_{v}": vals for v in ("mean", "max", "min")}}
+    return [{"daily": daily} for _ in range(50)]
+
+
+def _seen(spark, metros, items, slot):
+    days = transform.era5_days(envelopes(spark, items, slot), metros)
+    return {r["date"]: r["known_at"] for r in transform.era5_first_seen(days).collect()}
+
+
+def test_era5_backfill_day_is_known_eight_days_after_it(spark, metros):
+    seen = _seen(
+        spark, metros, [("b", FETCHED, _era5(date(1991, 1, 1), 3))], "1991-01-01..1991-12-31"
+    )
+    assert seen[date(1991, 1, 1)] == ts(1991, 1, 9)
+    assert seen[date(1991, 1, 3)] == ts(1991, 1, 11)
+
+
+def test_era5_steady_day_keeps_its_first_fetch(spark, metros):
+    seen = _seen(spark, metros, [("s", FETCHED, _era5(date(2026, 11, 3), 2))], "2026-11-17")
+    assert seen[date(2026, 11, 3)] == FETCHED
+
+
+def test_era5_takes_the_earlier_of_backfill_and_steady(spark, metros):
+    back = envelopes(spark, [("b", FETCHED, _era5(date(2026, 11, 1), 2))], "2026-11-01..2026-11-09")
+    steady = envelopes(
+        spark, [("s", ts(2026, 11, 8, 3, 5), _era5(date(2026, 11, 1), 2))], "2026-11-08"
+    )
+    days = transform.era5_days(back.unionByName(steady), metros)
+    seen = {r["date"]: r["known_at"] for r in transform.era5_first_seen(days).collect()}
+    assert seen[date(2026, 11, 1)] == ts(2026, 11, 8, 3, 5)
+    assert seen[date(2026, 11, 2)] == ts(2026, 11, 8, 3, 5)
+
+
+def test_previous_runs_backfill_is_known_from_valid_time_and_lead(spark, metros):
+    hours = [f"2021-03-30T{h:02d}:00" for h in range(24)]
+    hourly = {"time": hours, "temperature_2m": [5.0] * 24}
+    hourly |= {f"temperature_2m_previous_day{n}": [5.0 + n] * 24 for n in range(1, 8)}
+    env = envelopes(spark, [("p", FETCHED, [{"hourly": hourly}] * 50)], "2021-03-24..2021-04-06")
+    pts = transform.landed_forecast(transform.forecast_points(env, metros), 30)
+    r = pts.where("lead_days = 2 AND valid_time = '2021-03-30 12:00:00'").first()
+    assert r["known_at"] == ts(2021, 3, 28, 12) + timedelta(hours=30)
+
+
+def test_yahoo_history_bar_is_known_a_day_after_its_close(spark):
+    raw = spark.createDataFrame(
+        [("yahoo", "CDW", date(2013, 7, 1), 50.0, FETCHED)],
+        "source string, ticker string, trade_date date, close double, fetched_at timestamp",
+    )
+    sessions = spark.createDataFrame(
+        [(date(2013, 7, 1), ts(2013, 7, 1, 20))], "session_date date, close_utc timestamp"
+    )
+    assert transform.prices_daily(raw, sessions).first()["known_at"] == ts(2013, 7, 2, 20)
