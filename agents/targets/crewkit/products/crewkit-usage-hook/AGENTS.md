@@ -26,3 +26,16 @@ The `agent-sdk` branch is still on 67046e1 and rebases onto 8b6837f later. `pari
 Owner's next: land 0.14.2 on main and tag it (scripts/push.sh), merge main into `usage-hook` and rerun
 its gates from v0.14.2, the parity reviews (`parity-0.14.2.md`, `parity-0.15.0.md`), tag 0.15.0, then
 crew commits A and B after each tag, V-int, then commit C.
+
+## After v0.14.2 (owner tagged 8b6837f, 2026-11-17)
+
+0.15.0 at 9196bcd, rerun from `--base v0.14.2` (`evidence/2026-11-17/v150-tag/`): suite 239 OK (22
+skipped); gates all, fails-on-base on 4 files and test-layers on 3 layers pass; wheel control 60 OK as
+built, red with stopline.py and the doctor row removed; 16 of 16 mutations red; L1 passed, lines 18.3k,
+39.6k, 61.3k, config folder and state removed.
+
+Crew commit A, local, not pushed, as `deliciousmonster <2762604+deliciousmonster@users.noreply.github.com>`
+(both crews' history): developercrew 3e9b024 (pin v0.14.2, `--line --session`, nanos totals; 160 OK)
+and employmentcrew 4c10aa7 (pin v0.14.2, `--session` through `session_path`; 342 OK, 6 skipped). B's
+Stop entry and C1/C2 sit uncommitted on top (`crew-B-*.diff`); C1/C2 need crewkit 0.15.0 to import
+`crewkit.stopline`, so they wait for its tag.

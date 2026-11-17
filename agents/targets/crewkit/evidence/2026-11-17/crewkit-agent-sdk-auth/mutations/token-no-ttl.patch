@@ -1,0 +1,11 @@
+--- a/databricks_gateway.py
++++ b/databricks_gateway.py
+@@ -71,7 +71,7 @@
+     exp = _jwt_exp(token) if token and host else None
+     if exp is None:
+         raise DatabricksGatewayUnavailable("databricks_gateway_token")
+-    if exp - time.time() < gw.min_token_ttl_s:
++    if False:
+         raise DatabricksGatewayUnavailable("databricks_gateway_token_short")
+     return token, host
+ 

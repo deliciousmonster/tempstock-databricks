@@ -1,0 +1,11 @@
+--- a/agent_sdk.py
++++ b/agent_sdk.py
+@@ -112,7 +112,7 @@
+ 
+ def _api_reason(account: dict) -> str:
+     if "apiKeySource" not in account:
+-        return "subscription_in_api_mode" if "subscriptionType" in account else "account_shape"
++        return "ok" if "subscriptionType" in account else "account_shape"
+     if "tokenSource" in account and account["tokenSource"] not in API_TOKEN_SOURCES:
+         return "token_present"
+     if set(account) not in API_KEYS or account["apiKeySource"] != "ANTHROPIC_API_KEY":

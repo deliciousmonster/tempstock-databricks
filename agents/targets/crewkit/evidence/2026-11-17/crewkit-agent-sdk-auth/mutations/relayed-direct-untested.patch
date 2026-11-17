@@ -1,0 +1,11 @@
+--- a/databricks_gateway.py
++++ b/databricks_gateway.py
+@@ -121,7 +121,7 @@
+         raise DatabricksGatewayUnavailable(code)
+     config = _json(body).get("config")
+     anthropic = config.get("anthropic") if isinstance(config, dict) else None
+-    if not isinstance(anthropic, dict) or "relayed" not in anthropic or "direct" in anthropic:
++    if not isinstance(anthropic, dict) or "relayed" not in anthropic:
+         raise DatabricksGatewayUnavailable("databricks_gateway_not_relayed")
+ 
+ 

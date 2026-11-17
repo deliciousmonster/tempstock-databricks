@@ -1,0 +1,7 @@
+tests/test_agent_sdk_live.py: base exit 2: Building crewkit @ file://<tmp>/crew-fails-on-base-f8csoz1m/base; head exit 0
+tests/test_agent_sdk_process.py: base exit 2: ==================================== ERRORS ====================================; head exit 0
+tests/test_agent_sdk_unit.py: base exit 2: ==================================== ERRORS ====================================; head exit 0
+tests/test_databricks_gateway_process.py: base exit 2: ==================================== ERRORS ====================================; head exit 0
+tests/test_databricks_gateway_unit.py: base exit 2: ==================================== ERRORS ====================================; head exit 0
+fails-on-base on 5 test files, 9196bcd5f with the head's tests, then 2582617b7: pass
+rc=0

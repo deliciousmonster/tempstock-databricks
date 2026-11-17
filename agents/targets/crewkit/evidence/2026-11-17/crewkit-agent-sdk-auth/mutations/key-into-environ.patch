@@ -1,0 +1,11 @@
+--- a/agent_sdk.py
++++ b/agent_sdk.py
+@@ -295,6 +295,8 @@
+         if not verdict.allowed:
+             raise Refused(verdict.reason, verdict)
+         passed = True
++        if key is not None:
++            os.environ["ANTHROPIC_API_KEY"] = key
+         yield client, verdict
+     finally:
+         await _close(client, interrupt=passed)

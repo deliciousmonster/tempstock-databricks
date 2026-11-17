@@ -1,0 +1,11 @@
+--- a/agent_sdk.py
++++ b/agent_sdk.py
+@@ -34,7 +34,7 @@
+ 
+ PLAN_KEYS = frozenset({"apiProvider", "email", "organization", "subscriptionType"})
+ API_KEYS = (frozenset({"apiKeySource", "apiProvider"}), frozenset({"apiKeySource", "apiProvider", "tokenSource"}))
+-API_TOKEN_SOURCES = ("claude.ai", "none")
++API_TOKEN_SOURCES = ("claude.ai",)
+ CLOSE_BOUND_S = 5.0
+ 
+ 

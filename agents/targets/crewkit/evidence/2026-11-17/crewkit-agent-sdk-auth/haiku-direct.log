@@ -1,0 +1,3 @@
+{"route": "direct", "backend": "plan", "reason": "ok", "cli": "2.1.326", "service": null, "connect_s": 0.6}
+{"subtype": "success", "is_error": false, "api_error_status": null, "turn_s": 1.18, "duration_api_ms": 1566, "session_id": "27e98b21-ad1a-4139-a48e-fc45debb12c4", "result": "ok"}
+{"parent_has_gateway_env": false}

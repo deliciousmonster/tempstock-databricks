@@ -6,27 +6,28 @@ track: products
 round: 6
 written: 2026-11-17
 previous: scratch/plan-r5.md (round 5)
-status: design, no code
+status: built, local commit 9746392 on branch agent-sdk, untagged and unpushed
 repository: ~/Developer/crews/crewkit
 base: 50bc13b (tag v0.14.1, main), read 2026-11-17
-release: 0.15.0, one release
+release: 0.16.0, one release (0.14.2 and 0.15.0 went to crewkit-usage-hook; see Release)
+branch: agent-sdk, worktree ~/Developer/crews/crewkit-agent-sdk, on 9196bcd (crewkit 0.15.0)
 python: ">=3.11 (crewkit's floor); the agent-sdk extra pins claude-agent-sdk==0.2.183, which bundles Claude Code 2.1.326, and names anyio; the databricks extra pins databricks-sdk==0.167.0, the version measured"
 inputs:
-  - state/decisions.md, 2026-11-17: "Both, subscription here"; "crewkit should manage the key or subscription choice/config"
+  - 'state/decisions.md, 2026-11-17: "Both, subscription here"; "crewkit should manage the key or subscription choice/config"'
   - targets/weather-signal/products/agent/review-design.md ("crewkit contract", C1 to C7)
   - targets/weather-signal/products/agent/repro-round1.md (C1 to C7 reproduced)
   - targets/weather-signal/products/agent/framing.md (F-a, F-b)
   - targets/weather-signal/products/agent/review-design-r2.md, repro-round2.md (M2, should_fix 1 and 10)
   - targets/weather-signal/products/agent/review-design-r3.md, repro-round3.md (must_fix 2)
   - targets/crewkit/products/crewkit-agent-sdk-auth/framing.md (changes 1 to 13)
-  - state/decisions.md, 2026-11-17: "Ship it, opt-in, with the note"
+  - 'state/decisions.md, 2026-11-17: "Ship it, opt-in, with the note"'
   - targets/weather-signal/products/agent/scratch/ (spike, run-*.log) and scratch/probe2/out.txt
-  - state/decisions.md, 2026-11-17: "Gateway first, direct fallback" (Unity Gateway route)
+  - 'state/decisions.md, 2026-11-17: "Gateway first, direct fallback" (Unity Gateway route)'
   - targets/weather-signal/products/gateway-probe/findings.md (provider service, one Haiku call, usage row)
   - targets/weather-signal/products/agent/scratch/r5/ (round 5 gateway probes, zero and two Haiku calls)
   - targets/weather-signal/products/agent/review-design-r5.md, repro-round5.md (must_fix 2, should_fix 1 and 2)
   - targets/crewkit/products/crewkit-agent-sdk-auth/framing-r2.md (K1 to K4)
-  - state/decisions.md, 2026-11-17: "Fall back only before the prompt"; "Separate route setting"
+  - 'state/decisions.md, 2026-11-17: "Fall back only before the prompt"; "Separate route setting"'
   - targets/weather-signal/products/agent/scratch/r6/out.md (round 6 probes: CLI retries, agent service, databricks-sdk read)
 caller: targets/weather-signal/products/agent/plan.md
 context_brief: none written for this slug
@@ -45,7 +46,7 @@ tests:
   - {name: tests/test_agent_sdk_live.py, ci: [macos-local]}
 ---
 
-# crewkit 0.15.0: one gated entry to the Claude Agent SDK
+# crewkit 0.16.0: one gated entry to the Claude Agent SDK
 
 crewkit gains a module, `crewkit.agent_sdk`, with one function a caller uses:
 `connect(options, ...)`, an async context manager that resolves the backend the way
@@ -614,8 +615,85 @@ under `targets/crewkit/evidence/<date>/crewkit-agent-sdk-auth/`.
     uv run --isolated --with "crewkit @ file://$PWD/dist/crewkit-0.15.0-py3-none-any.whl" python -m unittest discover -s tests   # core without the extra: process and live files skip
     uv run --project ~/Developer/crews/developercrew developer gates all --profile python --dir . --base 50bc13b
 
-Release (version bump to 0.15.0, tag, push through `scripts/push.sh`) is an outbound act that waits
-on the owner's word.
+Commands as run at the build, with `9196bcd` for `50bc13b` and `crewkit-0.16.0` for `crewkit-0.15.0`,
+are in Build below.
+
+## Release
+
+This is 0.16.0, not 0.15.0: crewkit-usage-hook took 0.14.2 (`usage-report`) and 0.15.0
+(`usage-hook`). The branch `agent-sdk` was cut from 0.14.2 at `67046e1` in the worktree
+`~/Developer/crews/crewkit-agent-sdk`. That 0.14.2 was re-authored as `8b6837f`, so on the Lead's word
+the commit was rebased onto 0.15.0 at `9196bcd` (`usage-hook`) the same day; the only conflict was the
+`version` line, and `uv.lock` was regenerated with `uv lock` from 0.15.0's lock, not merged by hand.
+Every gate, both suites and the control below ran on the rebased head. 0.15.0 is not tagged yet: if it
+changes before its tag, `agent-sdk` rebases onto the tagged commit and the gates, the suites and the
+control rerun there before 0.16.0 is tagged. Tag, push through `scripts/push.sh` and any install are
+outbound acts that wait on the owner's word; none was done.
+
+## Build, 2026-11-17 (darwin 27.2 arm64)
+
+Commit `9746392`, `crewkit 0.16.0: one gated entry to the Claude Agent SDK, and a Databricks gateway
+route`, authored and committed as `deliciousmonster <2762604+deliciousmonster@users.noreply.github.com>`
+at +0000, staged by path, no session trailer; `git diff --numstat 9196bcd...HEAD`: 29 files.
+New: `src/crewkit/agent_sdk.py`, `src/crewkit/databricks_gateway.py`, the five test files the front
+matter names, `tests/agentsdkcase.py` and `tests/agentsdkprocess.py` (shared fixtures), the fake CLI
+`tests/fakeclaude.py`, and fixtures. Changed: `llm.py` (`key_present` and `_pick`, shared by
+`backend()` and `resolve()`), `pyproject.toml` (the two extras, 0.16.0), `uv.lock`, `README.md`
+("The Agent SDK path": the design note and both README paragraphs above, verbatim in substance).
+
+Fixtures, recorded this session with zero prompts against the bundled CLI 2.1.326:
+`tests/fixtures/accounts/2.1.326/` holds eleven routes' `account` blocks (`email` and `organization`
+replaced) and `initialize.json`, the initialize answer's key names; `tests/fixtures/databricks/2026-11-17/`
+holds the provider service and models bodies from one REST GET each, every string value but model
+names replaced by its key path. The token was never printed or written.
+
+Catalog: `developer catalog build --profile python --symbols scan` over 9196bcd (613 symbols), then
+`find` for environ, env, key, jwt, token, urlopen, backend, forbidden: only `plan_llm._env` (the
+blocklist the plan keeps apart) and `llm.backend` (now sharing `_pick`) came back.
+
+Where the build departs from the text above, measured or decided at the build:
+- `plan` with the no-sign-in key shape refuses `api_key_present`, not `account_shape`: the rule reads
+  `apiKeySource` before the key set. It still refuses.
+- The empty-config-dir route measured `{apiProvider: firstParty, tokenSource: "none"}`, the same as a
+  fresh `HOME`; both refuse `account_shape` in either backend.
+- A key file that can't be read refuses `key_unreadable:<errno name>`, as step 3 says.
+- `test_live_databricks` sits in `tests/test_agent_sdk_live.py`, the live layer's one file.
+- The caller's `options.env` names, once past the forbidden list, are kept beside crewkit's entries.
+- `_pick`'s shared answer is pinned by its own test, `test_pick_is_shared`, over every value of
+  `CREW_LLM_BACKEND`, an absent, empty and set key, and a whitespace key file.
+- The redaction mutation stands in for `api_client`: it logs the request headers at DEBUG, as the SDK's
+  round-trip text does under `debug_headers`; the SDK client itself wasn't wired in.
+- `connect` has six keyword parameters, one over `PLR0913`'s five; the contract names all six.
+
+| Check | Result |
+|---|---|
+| `developer gates all --profile python --base 9196bcd` | pass, rc 0 (comments, lengths, duplication) |
+| `developer gates test-layers --base 9196bcd --plan plan.md` | pass: unit, process and live each added |
+| `developer gates fails-on-base --base 9196bcd --head agent-sdk`, pytest with both SDKs | pass: all 5 files exit 2 on base (`ModuleNotFoundError: No module named 'crewkit.agent_sdk'`), 0 at head |
+| `uv lock --check` | rc 0 |
+| core suite, `uv run python -m unittest discover -s tests` (3.14t, all extras synced) | 266 run, OK, 24 skipped (CrewAI's) |
+| full suite, `--all-extras --python 3.13` (CrewAI's tests included) | 266 run, OK, 3 skipped |
+| core wheel without the extras imports `crewkit.agent_sdk` and `crewkit.databricks_gateway` | yes, with `claude_agent_sdk` absent |
+| new tests against the built wheel in a scratch 3.12 venv | 25 passed, 2 skipped (live) |
+| control: each mutation patched into the installed wheel, its named test file run, reverted | 45 of 45 turned their named test red |
+| `CREWKIT_LIVE=1`, `test_live_account` (ten cold key probes) and `test_live_databricks`, wheel venv | 2 passed, zero prompts |
+
+The control's patches and per-mutation red tests are in `targets/crewkit/evidence/2026-11-17/crewkit-agent-sdk-auth/`
+(`mutations.log`, `mutations.json`, `mutations/*.patch`, `mutate.py`). Two first-round mutations
+guarded nothing and were rewritten so they model the defect: writing the key into `os.environ` inside
+the window is undone by the restore, so the mutation writes it after the window; and a preflight added
+after the spawn left the original one in place, so the mutation moves it.
+
+Live, two Haiku calls through `connect` from the built wheel, `CREW_LLM_BACKEND=plan`, no API key:
+direct, verdict `ok`, connect 0.6 s, `success` in 1.18 s (API 1566 ms); `databricks-gateway` on
+`workspace.default.claude_subscription`, verdict `ok` with the service named, connect 3.92 s with the
+preflight, `success` in 1.57 s (API 2715 ms). Neither parent process held the gateway variables after.
+That the gateway call reached the gateway is expected, not shown: its `system.ai_gateway.usage` row was
+not read, since rows arrive up to an hour later and the SQL warehouse was off limits.
+
+Left for the owner: the usage row for the gateway call (session `332a4138`); the tag and push of 0.15.0
+and then 0.16.0, with this branch rebased onto the tagged 0.15.0 and its checks rerun if 0.15.0 moves;
+the weather-signal agent's pin to 0.16.0. Nothing was installed under `~/.claude` or at user scope.
 
 ## Design note for the product
 

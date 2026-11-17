@@ -1,0 +1,11 @@
+--- a/agent_sdk.py
++++ b/agent_sdk.py
+@@ -128,7 +128,7 @@
+     provider = account.get("apiProvider")
+     if provider != "firstParty":
+         return f"provider:{provider}" if isinstance(provider, str) and provider.isalnum() else "account_shape"
+-    reason = _plan_reason(account) if backend == "plan" else _api_reason(account)
++    reason = _plan_reason(account) if backend == "plan" else "ok"
+     if reason == "ok" and not (isinstance(cli_version, str) and cli_version):
+         return "cli_version_unknown"
+     return reason

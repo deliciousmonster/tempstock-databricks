@@ -1,0 +1,11 @@
+--- a/agent_sdk.py
++++ b/agent_sdk.py
+@@ -293,7 +293,7 @@
+             databricks_service=service,
+         )
+         if not verdict.allowed:
+-            raise Refused(verdict.reason, verdict)
++            raise Refused(f"{verdict.reason} {info.get('account')}", verdict)
+         passed = True
+         yield client, verdict
+     finally:

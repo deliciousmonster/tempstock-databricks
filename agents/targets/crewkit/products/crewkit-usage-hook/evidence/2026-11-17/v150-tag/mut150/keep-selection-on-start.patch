@@ -1,0 +1,16 @@
+diff --git a/src/crewkit/stopline.py b/src/crewkit/stopline.py
+index 063e97f..5e20953 100644
+--- a/src/crewkit/stopline.py
++++ b/src/crewkit/stopline.py
+@@ -154,9 +154,9 @@ def _find_start(fd: int, size: int, skill: str) -> tuple[int, int | None]:
+ 
+ 
+ def _fresh(st: dict, at: int) -> None:
+-    keep = {k: st[k] for k in ("v", "lead", "other_at") if k in st}
++    keep = {k: st[k] for k in ("v", "lead", "other_at", "tools", "spawned", "metas", "agents") if k in st}
+     st.clear()
+-    st.update(keep, start_at=at, seen=set(), sum={}, tools=set(), spawned=set(), metas={}, agents={})
++    st.update(keep, start_at=at, seen=set(), sum={}, tools=keep.get("tools", set()), spawned=keep.get("spawned", set()), metas=keep.get("metas", {}), agents=keep.get("agents", {}))
+ 
+ 
+ def _add(sums: dict, r: dict, key, seen: set) -> bool:

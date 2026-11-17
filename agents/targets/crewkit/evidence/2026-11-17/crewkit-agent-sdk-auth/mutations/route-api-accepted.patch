@@ -1,0 +1,11 @@
+--- a/agent_sdk.py
++++ b/agent_sdk.py
+@@ -92,8 +92,6 @@
+         raise Refused("route_invalid")
+     if not asked_backend:
+         raise Refused("route_needs_backend")
+-    if backend == "api":
+-        raise Refused("route_not_built:api")
+     if not (os.environ.get("CREW_DATABRICKS_PROFILE") and os.environ.get("CREW_DATABRICKS_SERVICE")):
+         raise Refused("databricks_gateway_unconfigured")
+     return "databricks-gateway"

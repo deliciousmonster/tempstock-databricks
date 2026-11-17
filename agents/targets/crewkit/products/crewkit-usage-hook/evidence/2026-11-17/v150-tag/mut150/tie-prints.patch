@@ -1,0 +1,13 @@
+diff --git a/src/crewkit/stopline.py b/src/crewkit/stopline.py
+index 063e97f..77d0856 100644
+--- a/src/crewkit/stopline.py
++++ b/src/crewkit/stopline.py
+@@ -286,7 +286,7 @@ def total(transcript: Path, skill: str, state: dict, others: set[str], deadline:
+             return None
+     finally:
+         os.close(fd)
+-    if "start_at" not in state or (state.get("other_at") is not None and state["other_at"] >= state["start_at"]):
++    if "start_at" not in state or (state.get("other_at") is not None and state["other_at"] > state["start_at"]):
+         return None
+     off = state["lead"]["off"]
+     if last is not None and not (off == before and state.get("checked_at") == off):

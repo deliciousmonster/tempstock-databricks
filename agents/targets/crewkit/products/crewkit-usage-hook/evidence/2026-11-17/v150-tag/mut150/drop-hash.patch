@@ -1,0 +1,14 @@
+diff --git a/src/crewkit/stopline.py b/src/crewkit/stopline.py
+index 063e97f..68ea895 100644
+--- a/src/crewkit/stopline.py
++++ b/src/crewkit/stopline.py
+@@ -87,8 +87,7 @@ def _mark(fd: int, off: int, rec: dict | None = None) -> dict:
+ 
+ def _same(fd: int, rec: dict) -> bool:
+     st = os.fstat(fd)
+-    return (st.st_dev, st.st_ino) == (rec.get("dev"), rec.get("ino")) and st.st_size >= rec.get("off", 0) \
+-        and _mark(fd, rec["off"])["hash"] == rec.get("hash")
++    return (st.st_dev, st.st_ino) == (rec.get("dev"), rec.get("ino")) and st.st_size >= rec.get("off", 0)
+ 
+ 
+ def _rows(buf: bytes, at: int):

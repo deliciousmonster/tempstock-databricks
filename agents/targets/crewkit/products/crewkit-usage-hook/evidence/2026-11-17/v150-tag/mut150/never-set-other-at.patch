@@ -1,0 +1,13 @@
+diff --git a/src/crewkit/stopline.py b/src/crewkit/stopline.py
+index 063e97f..c3be65a 100644
+--- a/src/crewkit/stopline.py
++++ b/src/crewkit/stopline.py
+@@ -180,7 +180,7 @@ def _lead_row(st: dict, at: int, r: dict, skill: str, others: set, seen_last: di
+         if starts(p, skill):
+             _fresh(st, at)
+         if any(starts(p, o) for o in others):
+-            st["other_at"] = at
++            pass
+     if "start_at" not in st:
+         return
+     m = r.get("message") or {}

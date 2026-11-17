@@ -1,0 +1,11 @@
+--- a/agent_sdk.py
++++ b/agent_sdk.py
+@@ -159,7 +159,7 @@
+         "strict_mcp_config": options.strict_mcp_config is not True,
+         "permission_mode": options.permission_mode != "dontAsk",
+         "env": any(forbidden(name) for name in options.env),
+-        "settings": options.settings is not None,
++        "settings": False,
+         "extra_args": bool(options.extra_args),
+         "max_budget_usd": backend == "api" and options.max_budget_usd is None,
+     }

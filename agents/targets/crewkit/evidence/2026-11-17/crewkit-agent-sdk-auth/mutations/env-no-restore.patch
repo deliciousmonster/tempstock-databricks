@@ -1,0 +1,12 @@
+--- a/agent_sdk.py
++++ b/agent_sdk.py
+@@ -209,8 +209,7 @@
+ 
+     def __exit__(self, *exc: object) -> None:
+         self.saved.pop("ANTHROPIC_API_KEY", None)
+-        os.environ.clear()
+-        os.environ.update(self.saved)
++        pass
+ 
+ 
+ async def _start(client: ClaudeSDKClient, keep_env: Sequence[str], timeout_s: float) -> None:

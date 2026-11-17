@@ -1,0 +1,14 @@
+--- a/agent_sdk.py
++++ b/agent_sdk.py
+@@ -292,9 +292,9 @@
+             route=taken,
+             databricks_service=service,
+         )
++        passed = True
++        yield client, verdict
+         if not verdict.allowed:
+             raise Refused(verdict.reason, verdict)
+-        passed = True
+-        yield client, verdict
+     finally:
+         await _close(client, interrupt=passed)

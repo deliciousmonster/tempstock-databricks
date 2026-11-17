@@ -1,0 +1,464 @@
+[
+ {
+  "mutation": "resolve-ignore-pin",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_unit.py",
+  "expected_red": "test_resolve",
+  "red": [
+   "test_resolve"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "resolve-systemexit",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_unit.py",
+  "expected_red": "test_resolve_error",
+  "red": [
+   "test_resolve_error",
+   "test_resolve_route"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "pick-unshared",
+  "file": "llm.py",
+  "tests": "tests/test_agent_sdk_unit.py",
+  "expected_red": "test_pick_is_shared",
+  "red": [
+   "test_pick_is_shared"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "check-provider-alone",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_unit.py",
+  "expected_red": "test_check_plan",
+  "red": [
+   "test_check_plan"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "check-subset",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_unit.py",
+  "expected_red": "test_check_plan",
+  "red": [
+   "test_check_plan"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "check-values-in-keys",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_unit.py",
+  "expected_red": "test_check_plan",
+  "red": [
+   "test_check_plan",
+   "test_errors_redacted"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "api-claude-ai-only",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_unit.py",
+  "expected_red": "test_check_api",
+  "red": [
+   "test_check_api"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "api-accepts-subscription",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_unit.py",
+  "expected_red": "test_check_api",
+  "red": [
+   "test_check_api",
+   "test_errors_redacted"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "api-any-token",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_unit.py",
+  "expected_red": "test_check_api",
+  "red": [
+   "test_check_api"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "version-default",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_unit.py",
+  "expected_red": "test_check_version",
+  "red": [
+   "test_check_version"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "env-allow-config-dir",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_unit.py",
+  "expected_red": "test_child_env",
+  "red": [
+   "test_child_env"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "env-blocklist",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_unit.py",
+  "expected_red": "test_child_env",
+  "red": [
+   "test_child_env"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "env-no-restore",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_unit.py",
+  "expected_red": "test_child_env",
+  "red": [
+   "test_child_env"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "env-restore-key",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_unit.py",
+  "expected_red": "test_child_env",
+  "red": [
+   "test_child_env"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "keep-env-unchecked",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_unit.py",
+  "expected_red": "test_keep_env_forbidden",
+  "red": [
+   "test_keep_env_forbidden"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "key-into-environ",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_process.py",
+  "expected_red": "test_key_handoff",
+  "red": [
+   "test_child_sees_allowlist",
+   "test_key_handoff"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "key-empty-allowed",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_process.py",
+  "expected_red": "test_key_handoff",
+  "red": [
+   "test_key_handoff"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "opt-setting-sources",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_process.py",
+  "expected_red": "test_options_refused",
+  "red": [
+   "test_options_refused"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "opt-max-budget",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_process.py",
+  "expected_red": "test_options_refused",
+  "red": [
+   "test_options_refused"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "opt-settings",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_process.py",
+  "expected_red": "test_options_refused",
+  "red": [
+   "test_options_refused"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "opt-extra-args",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_process.py",
+  "expected_red": "test_options_refused",
+  "red": [
+   "test_options_refused"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "error-carries-account",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_process.py",
+  "expected_red": "test_gate_before_prompt",
+  "red": [
+   "test_gate_before_prompt",
+   "test_gate_none",
+   "test_gate_reverse"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "verdict-carries-values",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_unit.py",
+  "expected_red": "test_errors_redacted",
+  "red": [
+   "test_check_plan",
+   "test_errors_redacted"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "yield-before-check",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_process.py",
+  "expected_red": "test_gate_before_prompt",
+  "red": [
+   "test_gate_before_prompt",
+   "test_gate_none",
+   "test_gate_reverse"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "api-direction-dropped",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_process.py",
+  "expected_red": "test_gate_reverse",
+  "red": [
+   "test_gate_reverse"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "missing-account-is-subscription",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_process.py",
+  "expected_red": "test_gate_none",
+  "red": [
+   "test_gate_none"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "skip-reduction",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_process.py",
+  "expected_red": "test_child_sees_allowlist",
+  "red": [
+   "test_child_sees_allowlist"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "restore-early",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_process.py",
+  "expected_red": "test_child_sees_allowlist",
+  "red": [
+   "test_child_sees_allowlist"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "omit-skip-history",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_process.py",
+  "expected_red": "test_child_sees_allowlist",
+  "red": [
+   "test_child_sees_allowlist"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "no-fail-after",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_process.py",
+  "expected_red": "test_connect_timeout",
+  "red": [
+   "test_connect_timeout"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "processerror-escapes",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_process.py",
+  "expected_red": "test_cli_exits",
+  "red": [
+   "test_cli_exits"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "route-auto-takes-gateway",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_unit.py",
+  "expected_red": "test_resolve_route",
+  "red": [
+   "test_resolve_route"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "route-api-accepted",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_agent_sdk_unit.py",
+  "expected_red": "test_resolve_route",
+  "red": [
+   "test_resolve_route"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "backends-fourth-value",
+  "file": "llm.py",
+  "tests": "tests/test_agent_sdk_unit.py",
+  "expected_red": "test_resolve_route",
+  "red": [
+   "test_resolve_route"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "token-no-ttl",
+  "file": "databricks_gateway.py",
+  "tests": "tests/test_databricks_gateway_unit.py",
+  "expected_red": "test_databricks_token",
+  "red": [
+   "test_databricks_token"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "token-chained",
+  "file": "databricks_gateway.py",
+  "tests": "tests/test_databricks_gateway_unit.py",
+  "expected_red": "test_databricks_token",
+  "red": [
+   "test_databricks_token"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "relayed-direct-untested",
+  "file": "databricks_gateway.py",
+  "tests": "tests/test_databricks_gateway_unit.py",
+  "expected_red": "test_databricks_preflight",
+  "red": [
+   "test_databricks_preflight"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "models-data-unread",
+  "file": "databricks_gateway.py",
+  "tests": "tests/test_databricks_gateway_unit.py",
+  "expected_red": "test_databricks_preflight",
+  "red": [
+   "test_databricks_preflight",
+   "test_databricks_redaction"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "get-logs-headers",
+  "file": "databricks_gateway.py",
+  "tests": "tests/test_databricks_gateway_unit.py",
+  "expected_red": "test_databricks_redaction",
+  "red": [
+   "test_databricks_redaction"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "gateway-env-in-parent",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_databricks_gateway_process.py",
+  "expected_red": "test_databricks_child_env",
+  "red": [
+   "test_databricks_child_env"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "caller-base-url-accepted",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_databricks_gateway_process.py",
+  "expected_red": "test_databricks_child_env",
+  "red": [
+   "test_databricks_child_env"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "preflight-after-spawn",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_databricks_gateway_process.py",
+  "expected_red": "test_databricks_before_spawn",
+  "red": [
+   "test_databricks_before_spawn",
+   "test_databricks_child_env"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "refusal-as-gateway-failure",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_databricks_gateway_process.py",
+  "expected_red": "test_databricks_before_spawn",
+  "red": [
+   "test_databricks_before_spawn",
+   "test_databricks_key_shape"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "gateway-admits-key",
+  "file": "agent_sdk.py",
+  "tests": "tests/test_databricks_gateway_process.py",
+  "expected_red": "test_databricks_key_shape",
+  "red": [
+   "test_databricks_key_shape"
+  ],
+  "ok": true
+ },
+ {
+  "mutation": "fake-drops-hook-field",
+  "file": "fakeclaude.py",
+  "tests": "tests/test_agent_sdk_process.py",
+  "expected_red": "test_fake_contract",
+  "red": [
+   "test_fake_contract"
+  ],
+  "ok": true
+ }
+]

@@ -1,0 +1,10 @@
+--- a/agent_sdk.py
++++ b/agent_sdk.py
+@@ -278,6 +278,7 @@
+ 
+         settings = databricks_gateway.from_env()
+         gateway, service = await databricks_gateway.preflight(settings), settings.service
++        os.environ.update(gateway)
+ 
+     from claude_agent_sdk import ClaudeSDKClient
+ 

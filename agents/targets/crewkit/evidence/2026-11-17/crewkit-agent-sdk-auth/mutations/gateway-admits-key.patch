@@ -1,0 +1,11 @@
+--- a/agent_sdk.py
++++ b/agent_sdk.py
+@@ -100,7 +100,7 @@
+ 
+ 
+ def _plan_reason(account: dict) -> str:
+-    if "apiKeySource" in account:
++    if "apiKeySource" in account and not os.environ.get("CREW_LLM_ROUTE"):
+         return "api_key_present"
+     if account.get("tokenSource", "none") != "none":
+         return "token_present"

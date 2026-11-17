@@ -1,0 +1,11 @@
+--- a/agent_sdk.py
++++ b/agent_sdk.py
+@@ -76,7 +76,7 @@
+     """The backend this path bills; `plan` only when named, by CREW_LLM_BACKEND or `backend=`."""
+     asked = backend if backend is not None else os.environ.get("CREW_LLM_BACKEND", "auto")
+     if asked not in llm.BACKENDS:
+-        raise Refused("backend_invalid")
++        raise SystemExit("CREW_LLM_BACKEND must be auto, api or plan")
+     picked = llm._pick(asked, llm.key_present(key_file))
+     if picked == "plan" and asked != "plan":
+         raise Refused("plan_not_pinned")

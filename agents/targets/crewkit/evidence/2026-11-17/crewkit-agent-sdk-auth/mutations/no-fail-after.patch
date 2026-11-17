@@ -1,0 +1,11 @@
+--- a/agent_sdk.py
++++ b/agent_sdk.py
+@@ -219,7 +219,7 @@
+ 
+     failed = ""
+     try:
+-        with _ReducedEnv(keep_env), anyio.fail_after(timeout_s):
++        with _ReducedEnv(keep_env), anyio.fail_after(None):
+             await client.connect()
+     except TimeoutError:
+         failed = "connect_timeout"

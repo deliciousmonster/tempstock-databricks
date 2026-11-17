@@ -1,0 +1,11 @@
+--- a/agent_sdk.py
++++ b/agent_sdk.py
+@@ -223,7 +223,7 @@
+             await client.connect()
+     except TimeoutError:
+         failed = "connect_timeout"
+-    except (CLIConnectionError, ProcessError) as err:
++    except CLIConnectionError as err:
+         failed = f"cli_failed:{type(err).__name__}"
+     if failed:
+         raise Unavailable(failed)

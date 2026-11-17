@@ -1,0 +1,8 @@
+assistant claude-haiku-5-5
+assistant claude-haiku-5-5
+Tokens this cycle: 18.3k · API price: $0.00
+assistant claude-haiku-5-5
+assistant claude-haiku-5-5
+Tokens this cycle: 39.6k · API price: $0.00
+assistant claude-haiku-5-5
+Tokens this cycle: 61.3k · API price: $0.00

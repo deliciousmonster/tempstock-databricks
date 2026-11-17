@@ -1,0 +1,11 @@
+--- a/agent_sdk.py
++++ b/agent_sdk.py
+@@ -78,8 +78,6 @@
+     if asked not in llm.BACKENDS:
+         raise Refused("backend_invalid")
+     picked = llm._pick(asked, llm.key_present(key_file))
+-    if picked == "plan" and asked != "plan":
+-        raise Refused("plan_not_pinned")
+     return "plan" if picked == "plan" else "api"
+ 
+ 

@@ -1,0 +1,11 @@
+--- a/llm.py
++++ b/llm.py
+@@ -6,7 +6,7 @@
+ import os
+ from pathlib import Path
+ 
+-BACKENDS = ("auto", "api", "plan")
++BACKENDS = ("auto", "api", "plan", "gateway")
+ 
+ 
+ def key_present(key_file: Path | None) -> bool:
