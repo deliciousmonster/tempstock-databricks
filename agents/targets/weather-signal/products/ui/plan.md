@@ -3,31 +3,37 @@ slug: ui
 target: weather-signal
 task: design
 track: products
-round: 1
+round: 2
 written: 2026-11-17
+previous: scratch/plan-r1.md (round 1)
 status: design, no code
 repository: ~/Developer/databricks/weather-signal (branch `ui`, worktree off `foundation`)
 modules:
-  - src/weather_signal/ui/ (views, snapshot builder, export; in the wheel)
-  - app/ (the Databricks App: FastAPI and a static front end; its own requirements.txt)
-  - resources/ui.yml, dashboards/weather_signal.lvdash.json, genie/space.json
-python: "3.12 for the wheel (foundation pin); the App's runtime Python is expected 3.11 or later, not measured, so app/ targets >=3.11"
+  - src/weather_signal/ui/ (views, UC functions, snapshot builder, export; in the wheel)
+  - app/ (the Databricks App: FastAPI and a static front end; own requirements.txt; Python 3.11)
+  - mcp/ (the local MCP server Claude Code starts on the Mac; own entry point in the wheel)
+  - resources/ui.yml, dashboards/weather_signal.lvdash.json, genie/space.json, .mcp.json
+python: "3.12 for the wheel (foundation pin); the App runs 3.11.18 (measured, review r1), so app/ targets >=3.11"
 inputs:
   - targets/weather-signal/PLAN.md ("Architecture", "API and UI", stage 7, "Cost")
-  - state/decisions.md, 2026-11-17: "Outlook: 7 days"; "UI and history: yes, start the UI design"; "Model: Haiku 5.5 hourly, Sonnet on demand"
-  - weather-signal-foundation at the worktree head read 2026-11-17: setup_ddl.py, setup.py, config.py, resources/*.yml, docs/design.md
-  - targets/weather-signal/products/agent/plan.md round 6 ("Run logging: gold.agent_runs", "MLflow tracing and evaluation")
-  - evidence/2026-11-17/ui-design/ (this round's probes)
-context_brief: none written for this slug; the Databricks APIs it calls are listed in "Platform APIs called"
+  - state/decisions.md, 2026-11-17: "Outlook: 7 days"; "UI and history"; "Model: Haiku 5.5 hourly, Sonnet on demand"; "On-demand Claude: Claude Code + MCP on the Mac"
+  - products/ui/review-design-r1.md, repro-design-r1.md (M1 to M5 reproduced and binding; S1 to S9)
+  - products/ui/framing.md (round 1, verdict revise, changes 1 to 7)
+  - weather-signal-foundation 8265e9e: setup.py, setup_ddl.py, guard/check.py, jobs.py, resources/*.yml
+  - products/agent/plan.md round 6 ("The invariants", "Failure semantics" A1c and A4, "MLflow tracing", "Run logging")
+  - evidence/2026-11-17/ui-design/ (round 1 probes) and ui-design-r2/ (this round's)
+context_brief: none written for this slug; the Databricks and MCP APIs it calls are listed in "Platform APIs called"
 layers:
   - name: unit
-    path: "tests/unit/ui/test_*.py"
+    path: ["tests/unit/ui/test_*.py", "tests/unit/mcp/test_*.py"]
   - name: spark
     path: "tests/spark/test_ui_views.py"
   - name: app
     path: "tests/app/test_*.py"
   - name: contract
     path: "tests/contract/test_snapshot_contract.py"
+  - name: browser
+    path: "tests/ui/test_*.py"
   - name: integration
     path: "tests/integration/ui/test_*.py"
 tests:
@@ -35,119 +41,167 @@ tests:
   - {name: tests/unit/ui/test_integrity.py, ci: [linux]}
   - {name: tests/unit/ui/test_snapshot_builder.py, ci: [linux]}
   - {name: tests/unit/ui/test_trace_link.py, ci: [linux]}
+  - {name: tests/unit/ui/test_sources.py, ci: [linux]}
   - {name: tests/unit/ui/test_export.py, ci: [linux]}
   - {name: tests/unit/ui/test_dashboard_file.py, ci: [linux]}
+  - {name: tests/unit/mcp/test_mcp_tools.py, ci: [linux]}
   - {name: tests/spark/test_ui_views.py, ci: [linux]}
   - {name: tests/app/test_routes_read_only.py, ci: [linux]}
   - {name: tests/app/test_source_policy.py, ci: [linux]}
   - {name: tests/app/test_payload_integrity.py, ci: [linux]}
   - {name: tests/contract/test_snapshot_contract.py, ci: [linux]}
+  - {name: tests/ui/test_export_renders.py, ci: [macos-local]}
   - {name: tests/integration/ui/test_ui_views_dev.py, ci: [macos-local]}
   - {name: tests/integration/ui/test_app_grants.py, ci: [macos-local]}
   - {name: tests/integration/ui/test_dashboard_datasets.py, ci: [macos-local]}
   - {name: tests/integration/ui/test_snapshot_job.py, ci: [macos-local]}
   - {name: tests/integration/ui/test_app_serves_dev.py, ci: [macos-local]}
+  - {name: tests/integration/ui/test_mcp_local.py, ci: [macos-local]}
   - {name: tests/integration/test_bundle_validate.py, ci: [macos-local]}
 ---
 
-# weather-signal ui: the read-only API, App, dashboard and fallback, round 1
+# weather-signal ui: the read-only API, App, dashboard, export and Claude beat, round 2
 
-Five views in `gold`, `v_ui_calls`, `v_ui_outlook`, `v_ui_status`, `v_ui_index` and
-`v_ui_agent_runs`, are the only thing any surface reads. They join each call to its signal, its
-agent rationale and trace, the audit view and the guard's hold state, so the integrity of a call
-travels with it into every page. Four surfaces sit on them. An AI/BI dashboard is the showcase. A
-Genie space answers questions in words. One Databricks App serves a GET-only JSON API and three
-detail views: the seven-day outlook, the history of calls and the evidence behind one call. An
-hourly job writes the same payloads to one JSON file in a volume, and that file is how the App
-answers without the SQL warehouse and how the static fallback works with no workspace at all.
+Six views in `gold` are the only thing any surface reads: `v_ui_calls`, `v_ui_outlook`,
+`v_ui_status`, `v_ui_index`, `v_ui_agent_runs` and, new this round, `v_ui_sources`. They join each
+call to its model signal, the agent's action and rationale, the audit view and the guard, so a
+call's integrity travels with it. Five surfaces sit on them:
 
-The warehouse decides the shape. It started in 16 s and 17 s today (measured below), and it has also sat in
-`STARTING` for 12 minutes, 300 s and twice for 20 to 40 minutes on this workspace (foundation plan,
-measured by the reviewers and the Lead). The dashboard and Genie need it; the App's main pages do
-not.
+- the **static export**, one folder that opens from `file://` with no workspace, which is the
+  panel's surface, since nobody outside the workspace can open anything else (framing change 1);
+- one **Databricks App** serving a GET-only JSON API and the same pages, live inside the workspace;
+- an **AI/BI dashboard** and a **Genie space** on the warehouse, shown live when it is up;
+- **Claude Code on the Mac**, on Sonnet and the owner's subscription, reading the views through Unity
+  Catalog functions and an MCP server, as the walkthrough's on-demand Claude beat (owner decision
+  2026-11-17, "Claude Code + MCP on the Mac"). The App holds no Claude credential.
+
+An hourly job writes the App's payloads to one JSON file in a volume. It takes the warehouse out of
+the App's path and is the export's data. The warehouse started in 16 s and 17 s in round 1, and it
+has also sat in `STARTING` for 12 minutes, 300 s and twice for 20 to 40 minutes on this workspace
+(foundation plan, measured by its reviewers and the Lead).
+
+Round 2 answers review r1 (M1 to M5 reproduced and binding, S1 to S9), the framing review's seven
+changes and the owner's decision on on-demand Claude. Every item has a row in "Item map".
 
 ## The invariants
 
-**U1. No surface writes.** The App's identity holds `SELECT` on the five views, `READ VOLUME` on
-`gold.ui` and `CAN USE` on the warehouse, and nothing else; the API has no route but `GET`; every
-statement it sends is one of a fixed set of `SELECT`s over `v_ui_*` with bound parameters.
+**U1. No surface writes.** The App's principal holds `SELECT` on the six views, `READ VOLUME` on
+`gold.ui`, `CAN USE` on the warehouse, and the `USE CATALOG` and `USE SCHEMA` the platform adds with
+them (measured, review r1 S2), and nothing else. The API has no route but `GET`. Every statement the
+App or the MCP server sends is one of a fixed set of `SELECT`s with bound parameters.
 
 | Part | Mechanism | What it does not stop |
 |---|---|---|
-| the identity cannot write | Unity Catalog grants: the App's service principal gets `SELECT` on each view as an App resource (`uc_securable`, type `TABLE`, permission `SELECT`; accepted by `bundle validate`, measured), and no grant on any base table | an admin granting it more; `test_app_grants.py` reads the grants and fails on any extra |
+| the App's identity cannot write | App resources in the bundle: one `uc_securable` `TABLE` `SELECT` per view (a view is accepted, `securable_kind: TABLE_VIEW`, measured r1), `READ_VOLUME` on `gold.ui`; no grant on any base table | an admin granting more; `test_app_grants.py` reads the grants and also acts as a probe App's principal (below) |
 | the API cannot be asked to write | FastAPI routes are `GET` only; any other method is 405 | nothing beyond the App |
-| a request cannot become arbitrary SQL | `ui.queries.SQL` is a dict of constant strings; request values go in as named parameters of the Statement Execution API; a unit test parses each string and refuses anything but one `SELECT` over `v_ui_*` | a bug in a constant string, which the same test reads |
+| a request cannot become arbitrary SQL | `ui.queries.SQL` and `mcp.tools.SQL` are dicts of constant strings; request values go in as named parameters of the Statement Execution API; a unit test parses each string and refuses anything but one `SELECT` over `v_ui_*` or `fn_ui_*` | a bug in a constant string, which the same test reads |
+| the MCP server cannot write | it exposes only `fn_ui_*` tools, each a fixed `SELECT * FROM gold.fn_ui_x(:p)` | it runs as the owner on the Mac (see "Identity"), so its read-only property comes from its tool surface, not its grants; the README says so |
 
-**U2. A call is never shown without its integrity state.** Every row any surface shows carries
-`audit_problem` (from `gold.v_recommendation_audit`) and every payload carries the guard's state
-(from `gold.v_guard_hold`). The App renders three states and only three: `verified` (no audit
-problem, guard not holding and `post_verified_as_of` at or after the call's `as_of`), `held` or
-`flagged` (a guard incident open, or an audit problem, named), and `unknown` (any input missing or
-unreadable). Unknown never renders as verified. On `dev` today the guard view returns
-`open_incident = false` with `post_verified_as_of` null (measured, `sql-reads.log`), so every call
-there renders `unknown`, not `verified`; that is the rule working, not a defect.
+**U2. A call is never shown without its integrity state, and that state is computed when the call is
+shown, not when the snapshot was built.** Every call row carries the inputs (`audit_problem`, the
+guard's `open_incident`, `post_verified_as_of` and `guarded_tables`, and the time they were read),
+and the state is derived at render time by one rule with one fixture set, implemented twice: in
+Python for the API (`integrity.state`) and in the page's script for the browser (`integrityState`).
+Both run the same cases from `tests/fixtures/integrity_cases.json`.
 
-**U3. A call is shown as it was made.** History is the rows as written at their `as_of`, never
-restated with later data. The outlook is the latest `as_of`'s seven rows (`horizon_days` 0 to 6,
-the owner's seven days) and is labelled with that `as_of` and its age. A row that has a signal and
-no agent recommendation is labelled `signal only`; it is the model's call, not the agent's, and
-it has no rationale. Where the audit view finds two copies of a key, both are shown, flagged; the
-UI never picks one.
+| State | Rule, in order |
+|---|---|
+| `unknown: guard not set up` | `guarded_tables` is not 2, or the guard inputs are missing |
+| `held` | `open_incident` true (the guard's view reads an empty `guard_state` as held; with `guarded_tables` 0 the first row wins) |
+| `flagged` | `audit_problem` non-null, every problem named |
+| `unknown: integrity as of <read_at>` | the guard inputs were read more than 75 minutes before render (one cadence plus the job's runtime) |
+| `unknown: awaiting guard check` | `post_verified_as_of <= as_of`: the guard has not yet read the commit that wrote this call |
+| `verified` | otherwise: `open_incident` false, `guarded_tables` 2, no audit problem, `post_verified_as_of > as_of`, inputs read within 75 minutes |
 
-## What was measured (2026-11-17, profile `weather-signal`)
+`verified` needs the strict `>` (review M2). The guard's post-check for `as_of` X runs in the score job
+triggered at X, and it reads each guarded table's history through its latest version. The agent's
+write for `as_of` Y ends by Y + 41 minutes: it may start until Y + 20 (agent A1c) and its deadline is
+1260 s (agent A4). The next check, for Y + 60, runs after that, so `post_verified_as_of > Y` means a
+check has read the agent's commit. The cost is plain and stated on the card: the newest outlook is
+always `awaiting guard check` for up to 61 minutes after the agent writes it, and the previous hour's
+calls are the newest that can be `verified`. Option (b) in the review, a guard post-check at the end
+of the agent's run, would need the agent principal to read `ops`, which the foundation denies it on
+purpose (foundation plan, agent grants); it is not taken.
 
-Evidence in `evidence/2026-11-17/ui-design/`. Every object created is named in "Cleanup".
+On `dev` the guard view returns `open_incident = false`, `post_verified_as_of` null and 2 tables
+(measured r1), so every call renders `awaiting guard check` until a score job runs there.
+
+**U3. A call is shown as it was made, and only the agent's action is a call.** History is the rows as
+written at their `as_of`, never restated with later data. `shown_action` is the agent's action only
+(review M3). A signal with no agent row has `shown_action` null and renders as "no agent call" with
+the reason (below); the model's action is shown beside it, labelled "model signal", in a neutral
+colour, never as a call. The outlook is the latest `as_of`'s seven rows (`horizon_days` 0 to 6, the
+owner's seven days), labelled with that `as_of` and an age computed at render. Where the audit view
+finds two copies of a key, both are shown and every problem of every copy is named (framing change 6).
+
+| Agent side of a call | Rendered as | From |
+|---|---|---|
+| agent row present | the agent's action, its downgrade reason and rationale | `v_ui_calls.source = 'agent'` |
+| no row, `as_of` under 41 minutes old at render | "awaiting agent (runs at :40)" | render time |
+| no row, `agent_runs` has the hour with an outcome other than `ok` | "no agent call: `<outcome>`" (for example `llm_unavailable`, `signal_missing`) | `v_ui_calls.run_outcome` |
+| no row, no run recorded for the hour | "no agent call: no run recorded" | the same, null |
+
+## What was measured
+
+Round 1's table stands (`scratch/plan-r1.md`, "What was measured"; evidence in
+`evidence/2026-11-17/ui-design/`). Review r1 and its reproduction measured more, cited by item in
+"Item map". This round's probes, on profile `weather-signal`, evidence in
+`evidence/2026-11-17/ui-design-r2/`:
 
 | Probe | Result | File |
 |---|---|---|
-| Warehouse `5614ef5d495acf76` (2X-Small, Pro, serverless, auto-stop 10 min) start from `STOPPED` | `RUNNING` after 16 s | `warehouse-start-1.log` |
-| Second cold start, after the 10-minute auto-stop | `RUNNING` after 17 s | `warehouse-start-2.log` |
-| Reads on a warm warehouse via Statement Execution API | first statement 10.4 s wall, next seven 1.9 to 3.3 s | `sql-reads.log` |
-| `dev_gold` contents | `signal` 14 rows (`as_of` 2014-02-03 to 2014-03-19), `recommendations` 2, `agent_runs` 0, `temp_index_daily` 0, `forecast_index` 28 (2026-11-16 to 22), `dev_silver.prices_daily` 100; audit view 1 row; guard view `false`, null, 2 | `sql-reads.log` |
-| Lakeview dashboard create via API, then publish with `embed_credentials` | create 0.7 s, publish 0.7 s; trash leaves `get` `TRASHED` while `list` still showed it `ACTIVE` minutes later | `dashboard-probe.log` |
-| Genie: availability, create a space over two `dev_gold` tables, one question | a sample space exists; create 2.0 s; "How many recommendations are there per action?" answered `COMPLETED` in 20.5 s with correct SQL and "2 ... hold"; trashed | `genie-probe.log` |
-| App create (compute to `ACTIVE`) | 127 s; service principal `app-... review-ui-probe` made with it; default user scopes `iam.access-control:read`, `iam.current-user:read` | `app-probe.log` |
-| App deploy from a workspace folder; redeploy | 13 s; 9 s | `app-probe.log` |
-| App request with the owner's OAuth token | 200; `current_user()` in SQL is the App's principal; `x-forwarded-email` is the owner; a forwarded user token is present; first SQL 4.1 s, then 0.3 s | `app-probe.log` |
-| App request with no token | 401 | `app-probe.log` |
-| App principal reading `dev_gold.recommendations` with no grant | refused: `INSUFFICIENT_PERMISSIONS`, no `USE SCHEMA` | `app-probe.log` |
-| App stop; start | stop 41 s; start 135 s to compute `ACTIVE`; the first request right after got 502 from the Apps proxy, and a poll started a few seconds later got 200 at its first try (22:00:57); the last deployment was redeployed without a deploy call | `app-probe.log` |
-| `bundle validate` with a dashboard (`file_path`, `dataset_schema`), a Genie space and an App with `sql_warehouse` and `uc_securable` resources | `Validation OK!`; resource keys share one namespace across types (the first try, three resources keyed `review_ui`, failed) | `bundle-validate-1.log`, `bundle-validate-2.log` |
+| Managed MCP server: `initialize`, `tools/list`, `tools/call` on `/api/2.0/mcp/functions/workspace/review_ui_r2_s`, and `tools/list` on `/api/2.0/mcp/sql` | every call HTTP 200 with JSON-RPC error -32602 "Databricks managed MCP servers are not enabled. Please ensure that Public Preview for this feature is enabled." in about 0.5 s | `mcp-probe.log` |
+| An API to enable previews | `GET /api/2.0/previews` and `/api/2.0/workspace-previews` 404; `databricks settings` lists no MCP setting. Enabling it is a toggle in the workspace's Previews page, which this role did not touch | `mcp-probe.log` (commands), this table |
+| UC function over `dev_gold` (`review_ui_r2_s.fn_calls(target DATE)`, a `RETURNS TABLE` SQL function) | created in 1.5 s; called in 1.8 s; returned the 2014-03-20 row | `mcp-function-setup.log` |
+| A local stdio MCP server (Python `mcp` 1.x, one tool calling that function through the Statement Execution API with a bound `DATE`), driven by the `mcp` client SDK | `initialize` and `tools/list` 4.1 s including process start; `tools/call` 1.2 s, `SUCCEEDED`, the same row. `mcp` 2.x renamed `FastMCP`, so the dependency pins `mcp<2` | `mcp-local-stdio.log` |
+| The sources query (`v_ui_sources`'s SQL) on `dev`, read-only | 3.6 s; `alphavantage` and `open-meteo-previous-runs` last landed 21:11, one envelope each in 24 h, none bad; forecast `known_at` 21:00; last pipeline update's expectations: 7 datasets, every `failed_records` 0 | `sources-query.log` |
+| A throwaway MLflow trace (root span and three `TOOL` spans), then `mlflow.search_traces` | `trace_id` `tr-` plus 32 hex, `span_id` 16 hex; search 8.1 s for one trace; each span gives name, `span_type`, input keys and duration | `trace-summary.log` |
+| A dashboard deployed by a bundle with `dataset_catalog` and `dataset_schema` | the deployed dataset carries `"catalog":"workspace","schema":"dev_gold"`; its unqualified query, run with that catalog and schema as the statement's context, `SUCCEEDED` | `dashboard-dataset-schema.log` |
 
-Read, not measured: Free Edition stops an App 24 h after it starts and allows three Apps (PLAN.md,
-"Cost", from Databricks' Free Edition page read 2026-11-17). Whether an App `uc_securable` of type
-`TABLE` accepts a view, and whether it also grants `USE CATALOG` and `USE SCHEMA`, is validated in
-the bundle's schema but not deployed; the build's first `dev` deploy measures it and, failing,
-`setup.grants` makes the grants (see "Grants").
+Not measured this round, and why:
 
-## Dependencies
+- **Claude Code with the MCP server.** One `claude -p --mcp-config` turn on Sonnet would show the beat
+  end to end, but a Claude Code session writes under `~/.claude`, which this brief rules out. The MCP
+  half is measured above; the Claude half is expected from Claude Code's documented `--mcp-config`
+  and project `.mcp.json`. The Lead or the owner runs it once (see "Verification").
+- **The trace URL form.** Opening a trace page needs a signed-in browser; the guard denies this role
+  the Chrome tools. Both forms stay unverified (review M4). The design no longer depends on it
+  ("Trace links").
+- **The export in headless Chrome.** The framing review measured the `file://` module block in Chrome
+  157 headless on this Mac; the reproducer's sandbox could not start Chrome. The browser test layer is
+  `macos-local` until stage 8's workflow installs Chrome.
 
-- Foundation, as built: `gold.signal`, `gold.recommendations`, `gold.agent_runs` (foundation
-  columns: `run_id`, `as_of`, `started_at`, `finished_at`, `route`, `outcome`, `detail`),
-  `gold.v_guard_hold`, `gold.v_recommendation_audit`, `gold.temp_index_daily`, `gold.normals`
-  (`day_of_year`, `normal_c`), `gold.forecast_index`, `silver.prices_daily`.
-- Agent round 6 widens `agent_runs` (outcome, route and fallback columns) and adds `llm_route` to
-  recommendations (its change 12). `v_ui_agent_runs` selects only the foundation's columns until the
-  agent lands; widening it is one view change whose column list `test_ui_views_dev.py` pins. The
-  branch is cut from `foundation` and rebased onto `agent` when that merges.
-- The agent's experiment `/Shared/weather-signal-agent` and its `trace_id` per row. The trace link
-  needs the experiment id; see "Trace links".
-- History: the parallel history load scores `gold.signal` back in time; `gold.recommendations` only
-  exists from the agent's first live hour. So most of the history the UI shows is `signal only`, and
-  it says so (U3).
+## Dependencies and changes asked of other slugs
 
-## The views (`src/weather_signal/ui/views.py`)
+- Foundation, as built at 8265e9e: the tables and views listed in round 1, plus `bronze.raw_envelopes`
+  (`source`, `fetched_at`, `http_status`, `sha_ok`), `silver.forecast_hourly.known_at`,
+  `silver.prices_daily.known_at` and `ops.pipeline_events`, which only the owner-owned views read.
+- **Agent, change asked (review M4):** `trace_id` on each row is `span.trace_id` (`tr-` plus 32 hex)
+  of the run's root span, not `span.span_id`. Measured (review r1, repro r1, this round): only the
+  trace id opens with `mlflow.get_trace`. The agent plan's "comes from that span" is to say which.
+- **Agent, read:** `agent_runs` widening (agent round 6) changes `v_ui_agent_runs` by one view edit;
+  `run_outcome` in `v_ui_calls` uses only `as_of` and `outcome`, which exist in both shapes.
+- **Bundle (agent plan):** the experiment `/Shared/weather-signal-agent` grants `CAN_READ` to the
+  runner, which the snapshot job needs for trace summaries (framing change 5).
+- History: the parallel history load scores `gold.signal` back in time, while recommendations exist
+  only from the agent's first live hour, so most history is "model signal" with no agent call (U3).
 
-Created by `setup` after the foundation's views (`setup.run` gains one call), owned by the owner,
-`CREATE OR REPLACE VIEW`. A new module, taking `Names` as its argument and returning SQL strings, as
-`views_and_functions` does, so `tests/spark/test_ui_views.py` builds them over fixtures.
+## The views and functions (`src/weather_signal/ui/views.py`)
+
+Created by `setup` after the foundation's views, owned by the owner. A new module taking `Names` and
+returning SQL strings, as `views_and_functions` does. Changes from round 1 are M3, change 6, S6,
+`run_outcome` and the new `v_ui_sources`.
 
 ```sql
--- v_ui_calls: one row per (as_of, target_date, copy), signal and agent side by side
+-- v_ui_calls: one row per (as_of, target_date, copy)
 CREATE OR REPLACE VIEW {gold}.v_ui_calls AS
 WITH audit AS (
-  SELECT as_of, target_date, max(problem) AS problem, max(copies) AS copies
-  FROM {gold}.v_recommendation_audit GROUP BY as_of, target_date)
+  SELECT as_of, target_date,
+         concat_ws(',', array_sort(array_distinct(flatten(array(
+           collect_set(problem), IF(max(copies) > 1, array('duplicate'), array())))))) AS problems
+  FROM {gold}.v_recommendation_audit GROUP BY as_of, target_date),
+runs AS (
+  SELECT as_of, max_by(outcome, started_at) AS run_outcome FROM {gold}.agent_runs GROUP BY as_of)
 SELECT coalesce(s.as_of, r.as_of) AS as_of,
        coalesce(s.target_date, r.target_date) AS target_date,
        coalesce(s.horizon_days, r.horizon_days) AS horizon_days,
@@ -160,18 +214,19 @@ SELECT coalesce(s.as_of, r.as_of) AS as_of,
        r.action AS agent_action, r.downgrade_reason, r.rationale, r.trace_id,
        r.llm_model_id, r.agent_version, r.written_at,
        CASE WHEN r.as_of IS NULL THEN 'signal_only' ELSE 'agent' END AS source,
-       coalesce(r.action, s.action) AS shown_action,
-       CASE WHEN a.copies > 1 THEN 'duplicate' ELSE a.problem END AS audit_problem
+       r.action AS shown_action,
+       nullif(a.problems, '') AS audit_problem,
+       u.run_outcome
 FROM {gold}.signal s
 FULL OUTER JOIN {gold}.recommendations r ON r.as_of = s.as_of AND r.target_date = s.target_date
 LEFT JOIN audit a ON a.as_of = coalesce(s.as_of, r.as_of) AND a.target_date = coalesce(s.target_date, r.target_date)
+LEFT JOIN runs u ON u.as_of = coalesce(s.as_of, r.as_of)
 
--- v_ui_outlook: the latest as_of's rows
+-- v_ui_outlook: the latest as_of's rows; no age column (S6: age is computed at render)
 CREATE OR REPLACE VIEW {gold}.v_ui_outlook AS
-SELECT c.*, (unix_timestamp(current_timestamp()) - unix_timestamp(c.as_of)) / 3600.0 AS hours_old
-FROM {gold}.v_ui_calls c WHERE c.as_of = (SELECT max(as_of) FROM {gold}.signal)
+SELECT c.* FROM {gold}.v_ui_calls c WHERE c.as_of = (SELECT max(as_of) FROM {gold}.signal)
 
--- v_ui_status: one row for the banner on every page
+-- v_ui_status: one row; the guard inputs U2 reads, and read_at
 CREATE OR REPLACE VIEW {gold}.v_ui_status AS
 SELECT (SELECT max(as_of) FROM {gold}.signal) AS latest_signal_as_of,
        (SELECT max(as_of) FROM {gold}.recommendations) AS latest_agent_as_of,
@@ -183,384 +238,463 @@ SELECT (SELECT max(as_of) FROM {gold}.signal) AS latest_signal_as_of,
        current_timestamp() AS read_at
 FROM {gold}.v_guard_hold g
 
--- v_ui_index: observed index against normal, and CDW's close, per day
-CREATE OR REPLACE VIEW {gold}.v_ui_index AS
-SELECT t.date, t.index_c, n.normal_c, t.index_c - n.normal_c AS anomaly_c, t.n_metros, p.close AS cdw_close, p.ret AS cdw_ret
-FROM {gold}.temp_index_daily t
-LEFT JOIN {gold}.normals n ON n.day_of_year = dayofyear(t.date)
-LEFT JOIN {silver}.prices_daily p ON p.ticker = 'CDW' AND p.trade_date = t.date
-
--- v_ui_agent_runs: the run log, foundation columns until the agent widens it
-CREATE OR REPLACE VIEW {gold}.v_ui_agent_runs AS
-SELECT run_id, as_of, started_at, finished_at, route, outcome, detail,
-       (unix_timestamp(finished_at) - unix_timestamp(started_at)) AS duration_s
-FROM {gold}.agent_runs
+-- v_ui_sources (framing change 3): per source and dataset, counts only; nothing of ops leaves
+CREATE OR REPLACE VIEW {gold}.v_ui_sources AS
+WITH env AS (
+  SELECT source, max(fetched_at) AS last_fetched_at,
+         count_if(fetched_at > current_timestamp() - INTERVAL 24 HOURS) AS landed_24h,
+         count_if(NOT sha_ok OR http_status <> 200) AS bad_envelopes
+  FROM {bronze}.raw_envelopes GROUP BY source),
+known AS (
+  SELECT 'forecast' AS dataset, max(known_at) AS last_known_at FROM {silver}.forecast_hourly
+  UNION ALL SELECT 'prices_daily', max(known_at) FROM {silver}.prices_daily),
+last_update AS (
+  SELECT origin.update_id AS update_id, timestamp AS update_at FROM {ops}.pipeline_events
+  WHERE event_type = 'update_progress' ORDER BY timestamp DESC LIMIT 1),
+exp AS (
+  SELECT e.dataset, sum(e.passed_records) AS passed, sum(e.failed_records) AS failed
+  FROM {ops}.pipeline_events p,
+       LATERAL explode(from_json(p.details:flow_progress.data_quality.expectations::string,
+         'array<struct<name:string,dataset:string,passed_records:bigint,failed_records:bigint>>')) AS t(e)
+  WHERE p.event_type = 'flow_progress' AND p.origin.update_id = (SELECT update_id FROM last_update)
+  GROUP BY e.dataset)
+SELECT 'source' AS kind, source AS name, last_fetched_at AS at, landed_24h AS n_ok, bad_envelopes AS n_bad FROM env
+UNION ALL SELECT 'known_at', dataset, last_known_at, NULL, NULL FROM known
+UNION ALL SELECT 'expectations', dataset, (SELECT update_at FROM last_update), passed, failed FROM exp
 ```
 
-The forecast side of the index (how the seven-day forecast anomaly compares with what was later
-observed) is already on each call as `forecast_anomaly_c`, which is what the call saw. The view does
-not join `forecast_index` by `known_at` again: the call row is the record of what was knowable (U3,
-and the foundation's invariant), and a second join could disagree with it.
+`v_ui_index` and `v_ui_agent_runs` are as in round 1. The forecast side of the index stays on each
+call as `forecast_anomaly_c` (what the call saw); the view does not join `forecast_index` by
+`known_at` again.
 
-Why views and not queries in each surface: the guard and audit joins live in one place, so the
-dashboard, Genie, the App and the snapshot cannot drift on what "flagged" means (DRY across four
-surfaces), and the App's grants are one list of five objects.
+A source's staleness is judged at render against a cadence table in `ui.sources.CADENCE` (Alpha
+Vantage 1 h, Open-Meteo forecast 1 h, ERA5 archive 24 h, Yahoo history none: shown as "backfill,
+<date>"); a source past twice its cadence renders `stale`, and a source in the table with no row
+renders `not landed`, never absent (`test_sources.py`).
+
+**UC functions for the Claude beat** (framing change 4), in `gold`, `RETURNS TABLE`, owner-owned,
+each a thin `SELECT` over one view with a comment Claude reads as the tool description:
+`fn_ui_outlook()`, `fn_ui_calls(target_date DATE)` (every `as_of` for one date, with model signal,
+agent action, downgrade reason, rationale, audit problem and run outcome), `fn_ui_runs(hours INT)`
+and `fn_ui_sources()`. Measured: a function of this shape over `dev_gold` creates and returns rows.
 
 ## The API contract
 
-Served by the App at `https://<app-url>/api/...`. Read-only (U1). JSON. Every response has this
-envelope:
+Served by the App at `https://<app-url>/api/...`. Read-only (U1). Every response:
 
 ```json
-{"data": ..., "source": "snapshot" | "live", "snapshot_as_of": "2026-11-18T14:30:00Z",
- "status": {"latest_signal_as_of": ..., "latest_agent_as_of": ..., "guard": "verified|held|unknown",
-            "audit_problems": 0, "stale": false},
+{"data": ..., "source": "snapshot" | "live", "snapshot_built_at": "...", "read_at": "...",
+ "status": {"latest_signal_as_of": ..., "latest_agent_as_of": ..., "guard_inputs": {...},
+            "audit_problems": 0, "snapshot_age_min": 23},
  "notice": "Personal demo. Not investment advice. Weather data by Open-Meteo.com (CC BY 4.0)."}
 ```
 
+Each call in `data` carries `integrity` computed at serve time (U2) next to its raw inputs, so an
+API consumer gets the state and the browser can recompute it.
+
 | Route | Source | Returns |
 |---|---|---|
-| `GET /api/status` | snapshot | `v_ui_status`, plus snapshot age and the App's version |
-| `GET /api/outlook` | snapshot | the latest `as_of`'s seven calls, each with integrity state and trace link |
-| `GET /api/calls?from=&to=&horizon=0` | snapshot when the range is inside it (the last 400 days), else live | per `target_date`, the last call made at that horizon: the history chart's markers |
-| `GET /api/calls/{target_date}/evolution` | snapshot for the outlook's dates and the last 30 days, else live | every `as_of` for that date, horizon 6 down to 0: how the call firmed |
-| `GET /api/calls/{as_of}/{target_date}` | snapshot for the last 30 days, else live | one call with its evidence: signal, score, reasons, forecast anomaly and when it was known, last close, 5-day return, agent action, downgrade reason, rationale, model ids, trace link, integrity state; all copies if the audit says `duplicate` |
+| `GET /api/status` | snapshot | `v_ui_status`, snapshot age, App version |
+| `GET /api/sources` | snapshot | `v_ui_sources` with each source's stale or ok state |
+| `GET /api/outlook` | snapshot | the latest `as_of`'s seven calls, with integrity and agent side (U3) |
+| `GET /api/calls?from=&to=&horizon=0` | snapshot inside 400 days, else live | per `target_date`, the last call at that horizon |
+| `GET /api/calls/{target_date}/evolution` | snapshot for the outlook's dates and the last 30 days, else live | the last `as_of` per horizon for that date, horizon 6 down to 0 (S7), at most 7 rows |
+| `GET /api/calls/{as_of}/{target_date}` | snapshot for evidence rows in it, else live | one call with its evidence and trace summary; all copies when flagged `duplicate` |
 | `GET /api/index?from=&to=` | snapshot (400 days), else live | observed index, normal, anomaly and CDW close per day |
 | `GET /api/runs?limit=48` | snapshot | the last agent runs |
-| `GET /healthz` | none | 200 while the process serves; no data |
+| `GET /healthz` | none | 200 while the process serves |
 
-Parameters are validated by pydantic before any query: dates as `date`, `as_of` as an aware
-timestamp on the `:30` grid, `horizon` in 0 to 6, `limit` 1 to 500, ranges at most 400 days.
+Parameters are validated by pydantic before any query: dates as `date`, `as_of` an aware timestamp
+on the `:30` grid, `horizon` 0 to 6, `limit` 1 to 500, ranges at most 400 days.
 
-**Who it runs as.** The App's own service principal, which Databricks creates with the App (measured:
-`current_user()` returned its client id). Not the viewer: on-behalf-of-user would need every viewer
-to hold `SELECT` on the views and the App to request the `sql` scope, and on Free Edition the only
-viewer is the owner. The viewer's identity is still recorded: the App logs `x-forwarded-email` and the
-route for each request (measured present), so an access log names who looked at what. The forwarded
-user token is never read or logged.
+**Who it runs as.** The App's own service principal (measured: `current_user()` is its client id).
+Not on-behalf-of-user: every viewer would need grants and the App the `sql` scope, and the only
+viewer on Free Edition is the owner. Each request logs `x-forwarded-email` and the route. The
+forwarded user token is never read or logged.
 
-**Auth.** Databricks Apps' own OAuth front door: no token, 401 (measured); a workspace user with
-`CAN_USE` on the App gets through. The App adds no auth of its own and serves nothing on a request
-without `x-forwarded-email` except `/healthz`, which keeps a local run from looking authenticated. In
-local development, `WS_UI_LOCAL=1` serves from a snapshot file only, with no workspace client.
+**Auth.** Databricks Apps' OAuth front door: no token is 401 (measured). A request without
+`x-forwarded-email` gets 401 from the App, except `/healthz`. `WS_UI_LOCAL=1` serves from a snapshot
+file only, with no workspace client.
 
-**Platform APIs called** (databricks-sdk, the version pinned in `app/requirements.txt`):
-`WorkspaceClient().statement_execution.execute_statement(warehouse_id, statement, parameters,
-wait_timeout="15s", on_wait_timeout=CANCEL)`; `files.download(path)` for the snapshot; nothing
-else. The SQL connector the probe used is not needed: the Statement Execution API has the bound and
-the cancel built in.
+**Platform APIs called:** `WorkspaceClient().statement_execution.execute_statement(warehouse_id,
+statement, parameters, wait_timeout="15s", on_wait_timeout=CANCEL)`; `files.get_metadata` and
+`files.download` for the snapshot; `WorkspaceClient().config.host` for links, since the App's
+`DATABRICKS_HOST` has no scheme (measured, review r1). The snapshot job also calls
+`mlflow.search_traces`. The MCP server calls `execute_statement` and the `mcp` package's stdio server.
 
-## The snapshot: the App without the warehouse
+## The snapshot
 
-A third job in the bundle, `ui-snapshot`, one wheel task, `weather-signal-ui-snapshot`, on serverless
-environment 4 as the runner, at minute 2 (`0 2 * * * ?` UTC): after the agent's deadline (it starts
-at :40 and its `faulthandler` bound is 1260 s, so it has ended by :01, agent plan "Failure
-semantics" A4) and before the ingest at :05. Paused in `dev` like every schedule. It reads the five
-views with Spark SQL (jobs compute, no warehouse), builds the payloads the App serves from the
-snapshot, and writes them as one file, `/Volumes/<catalog>/<prefix>gold/ui/snapshot.json`:
-`{"schema": 1, "snapshot_as_of", "built_at", "sha256" of the payload, "payload": {...}}`.
+A job in the bundle, key `ui_snapshot`, one wheel task, `weather-signal-ui-snapshot`, on serverless
+environment 4 as the runner, at minute 15 (`0 15 * * * ?` UTC). Round 1 put it at minute 2 on the
+belief that the agent ends by :01; a run that starts late at :50 (agent A1c allows 20 minutes) can
+run to :11 (agent A4, 1260 s), so minute 15 follows the agent in every case the agent's bounds
+allow. The :05 ingest runs beside it; Free Edition allows five concurrent tasks. Paused in `dev`.
 
-- One file, one PUT. A reader sees the whole old file or the whole new one, expected from the object
-  store's single-object semantics and not measured; several files would let a reader mix two
-  hours. The payload is bounded: 400 days of history at horizons 0 and 6, evidence for 30 days, the
-  outlook with its evolutions, 48 runs; estimated under 2 MB, measured at build.
-- The builder (`weather_signal.ui.snapshot.build(rows) -> dict`) is pure: it takes the rows as an
-  argument, so `test_snapshot_builder.py` runs it on fixtures without Spark.
-- Cost against Free Edition's fair-usage quota: one short serverless task an hour. The foundation's
-  jobs already log runtime per run; this one does too.
+It reads the six views with Spark SQL (jobs compute, no warehouse), adds trace summaries, builds the
+payloads and writes one file, `/Volumes/<catalog>/<prefix>gold/ui/snapshot.json`:
+`{"schema": 2, "built_at", "read_at", "sha256", "payload": {...}}`.
 
-**The App's source policy.** Snapshot-backed routes read the file through the Files API as the App's
-principal (`READ VOLUME`, an App resource), cache it in memory by its `last-modified`, and check
-`sha256` and `schema` before use. Live routes go to the warehouse with a 15 s bound and cancel on
-timeout. The App never starts the warehouse on purpose; a live query on a stopped warehouse does
-start it (auto-start), so a live miss during a stall costs the 15 s bound and a 503, then the
-warehouse is warm for the next try.
+- **Contents and size.** History: 400 days at horizons 0 and 6, compact columns, no rationale.
+  Evidence: the last `as_of` per (`target_date`, `horizon_days`) for target dates in the last 30 days
+  and the outlook, with rationale and trace summary (S4: about 37 dates by 7 horizons, 259 rows,
+  where round 1's every-hour evidence was 5,040 rows and 4.5 to 6.1 MB). Evolution comes from the same
+  rows. Expected about 0.5 MB with 600-character rationales; not measured, since `dev` holds three
+  `as_of` values. The builder refuses to write a payload over 4 MB and fails the run, so a size the
+  App's 5 s read was not measured for never ships (review r1 measured an 8 MB download from a
+  deployed App in 0.9 to 3.0 s).
+- **Atomic replacement, measured (review r1 S5).** Twelve overwrites by `files.upload(overwrite=True)`
+  under three concurrent readers gave 39 whole reads, none torn; a PUT killed mid-body left the old
+  file. `last-modified` has one-second resolution, so the App caches on `sha256`, checked after each
+  download, and re-reads metadata at most every 60 s.
+- **Trace summaries (framing change 5).** For each evidence row with a `tr-` id, the job reads the
+  trace with `mlflow.search_traces` (runner `CAN_READ` on the experiment) and keeps tool span names in
+  order, each tool's input keys (not values), durations, and the root span's `route` and token
+  attributes when the agent sets them. Measured on a throwaway trace: names, `span_type`, input keys
+  and durations come back; the search took 8.1 s for one trace, so the job searches once per run with
+  a filter on the window, not once per row. A row whose trace can't be read gets
+  `trace_summary: {"unavailable": "<reason>"}`.
+- The builder (`weather_signal.ui.snapshot.build(rows, traces, now) -> dict`) is pure.
 
-**The static fallback.** `weather-signal ui-export --out <dir>` (on the Mac, owner's profile)
-downloads `snapshot.json`, checks it, and writes `<dir>/index.html`, the App's static files and
-`<dir>/snapshot.js` (`window.WS_SNAPSHOT = {...}`), loaded by a script tag so it opens from `file://`
-(a `fetch` of a local JSON file is blocked from `file://`). The front end's data layer is one
-function, `load(route)`, that calls `/api/...` in the App and reads `window.WS_SNAPSHOT` in the
-export. Same code, same views, same integrity badges, plus a fixed banner: "Static snapshot taken
-<snapshot_as_of>; live drill-down unavailable." The export lands in `presentation/snapshot/` in the
-repository. Hosting it anywhere public is an outbound act the owner names.
+**The App's source policy.** Snapshot routes read the file through the Files API, check `sha256` and
+`schema`, and keep the last good copy in memory. Integrity and ages are computed at serve time from
+the payload's `read_at` (U2, M5), so a cached or stale copy can't say `verified` past 75 minutes.
+Live routes go to the warehouse with a 15 s bound and cancel on timeout.
+
+## The static export: the panel's surface
+
+`weather-signal ui-export --out <dir>` (on the Mac, the owner's profile) downloads `snapshot.json`
+with a 60 s bound, checks it, and writes `index.html`, the App's static files and
+`snapshot.js` (`window.WS_SNAPSHOT = {...}`). Framing change 1 measured that a module script from
+`file://` is blocked by CORS while a classic script runs, so the front end is one classic script,
+`app.js`, with no `import` and no `type="module"`, and uPlot is vendored as its IIFE build
+(`uPlot.iife.min.js`, MIT). `load(route)` is the one seam: `fetch('/api/...')` in the App,
+`window.WS_SNAPSHOT` in the export.
+
+In the export, the integrity rule runs in the viewer's browser against the viewer's clock, so a
+snapshot opened tomorrow shows `unknown: integrity as of <read_at>` on every call and ages computed
+from now (S6); nothing frozen at build time says fresh. A fixed banner reads: "Static snapshot built
+<built_at>. Live drill-down is not available here." The export lands in `presentation/snapshot/`.
+Hosting it publicly is an outbound act the owner names.
 
 ## The App: stack and deployment
 
-- **Server:** FastAPI on uvicorn, one module per concern in `app/ws_ui/`: `main.py` (routes),
-  `queries.py` (the SQL constants), `source.py` (snapshot or live, with the bounds), `integrity.py`
-  (the three states, pure), `models.py` (pydantic response models), `links.py` (trace URLs).
-  `app.yaml` runs `uvicorn ws_ui.main:app`; `requirements.txt` pins `fastapi`, `uvicorn`,
+- **Server:** FastAPI on uvicorn in `app/ws_ui/`: `main.py`, `queries.py`, `source.py`,
+  `integrity.py`, `models.py`, `links.py`. `requirements.txt` pins `fastapi`, `uvicorn`,
   `databricks-sdk`, `pydantic`.
-- **Front end:** `app/static/`: `index.html`, `app.js` (ES modules, no build step), `style.css` and a
-  vendored `uPlot` (MIT, about 50 KB) for the two time series. Three views: Outlook (seven cards,
-  each with the action, the signal's action when the agent held, confidence, forecast anomaly,
-  integrity badge, and "evidence"), History (CDW close with call markers coloured by action, index
-  anomaly below, date range), and Call (the evidence for one call, how the call for that date
-  firmed from horizon 6 to 0, the rationale, and "Open trace"). The notice is in the page footer of
-  every view.
-- **Bundle:** `resources/ui.yml` adds `apps.weather_signal_ui` (`name: ${var.app_prefix}weather-signal-ui`,
-  a new variable, `dev-` in `dev` and empty in `prod`, since App names take no underscore; `source_code_path: ../app`; resources `sql-warehouse`
-  `CAN_USE`, `ui-volume` `READ_VOLUME` on `gold.ui`, and one `uc_securable` `SELECT` per view;
-  `config.env` passes catalog, gold schema and the experiment id), `dashboards.weather_signal`
-  (`file_path: ../dashboards/weather_signal.lvdash.json`, `dataset_catalog`, `dataset_schema` from
-  the target, `embed_credentials: false`), `genie_spaces.weather_signal`, `volumes.ui`, and
-  `jobs.ui_snapshot`. Resource keys are unique across types (measured). `bundle deploy -t dev`
-  creates the App; deploying code is `databricks bundle run weather_signal_ui` (expected from the
-  CLI's App support, measured at build), which is the 9 to 13 s deploy measured above.
-- **The 24 h stop.** The App is started on demand: `databricks apps start` measured 135 s to compute
-  and a 502 for some seconds after, then 200. The demo runbook starts it 10 minutes ahead. A daily restart from the Mac's
-  launchd is the alternative PLAN.md named; it keeps the App up all day for no demo, so it is left
-  out (see "Alternatives").
-- **Three Apps.** This is the only App the demo deploys; `dev` and `prod` would be two of the three.
-  Probes use the third and delete it.
+- **Front end:** `app/static/index.html`, `app.js` (classic script), `style.css`, vendored
+  `uPlot.iife.min.js`. Views: Outlook, with a Sources strip above the seven cards; History; Call
+  (evidence, evolution, rationale, trace summary). The notice is in every view's footer.
+- **Bundle, `resources/ui.yml`, keys unique across all resource types (review M1):**
 
-## The dashboard (AI/BI, Lakeview)
-
-`dashboards/weather_signal.lvdash.json`, written by hand and checked by a unit test that every
-dataset reads only `v_ui_*` and sets no catalog or schema of its own (the bundle's `dataset_catalog`
-and `dataset_schema` set them, so `dev` and `prod` share the file). Four pages, each with a text
-widget carrying the notice and the guard banner dataset.
-
-| Page | Widgets | Dataset SQL |
+| Key | Type | What |
 |---|---|---|
-| Outlook | counters: latest `as_of` and hours old, guard state, audit problems, last agent run outcome; table of the seven calls; bar of forecast anomaly by target date, coloured by `shown_action` | `SELECT * FROM v_ui_status`; `SELECT target_date, horizon_days, signal_action, agent_action, shown_action, signal_confidence, forecast_anomaly_c, downgrade_reason, source, coalesce(audit_problem, 'none') AS audit FROM v_ui_outlook ORDER BY horizon_days` |
-| History | line of CDW close with points at each day's horizon-0 call coloured by action; line of index anomaly; date-range filter; table of calls | `SELECT date, cdw_close, anomaly_c FROM v_ui_index WHERE date BETWEEN :from AND :to`; `SELECT target_date, shown_action, source, audit_problem, last_close FROM v_ui_calls WHERE horizon_days = 0 QUALIFY row_number() OVER (PARTITION BY target_date ORDER BY as_of DESC) = 1` |
-| How calls firmed | heatmap, target date by horizon, coloured by `shown_action`, last 30 days; count of calls that changed between horizon 6 and 0 | `SELECT target_date, horizon_days, max_by(shown_action, as_of) AS action FROM v_ui_calls WHERE target_date >= current_date() - 30 GROUP BY ALL`; `SELECT count_if(a6 <> a0) AS changed, count(*) AS dates FROM (SELECT target_date, max_by(shown_action, as_of) FILTER (WHERE horizon_days = 6) AS a6, max_by(shown_action, as_of) FILTER (WHERE horizon_days = 0) AS a0 FROM v_ui_calls GROUP BY target_date) WHERE a6 IS NOT NULL AND a0 IS NOT NULL` |
-| Agent and integrity | stacked bar of run outcomes per day; route share; duration p50 and max; table of audit problems; guard state | `SELECT date(started_at) AS day, outcome, count(*) AS runs FROM v_ui_agent_runs GROUP BY ALL`; `SELECT route, count(*) FROM v_ui_agent_runs GROUP BY route`; `SELECT percentile(duration_s, 0.5) AS p50, max(duration_s) AS max_s FROM v_ui_agent_runs`; `SELECT as_of, target_date, signal_action, agent_action, audit_problem FROM v_ui_calls WHERE audit_problem IS NOT NULL` |
+| `ui_app` | `apps` | `name: ${var.app_prefix}weather-signal-ui` (`dev-` in `dev`, empty in `prod`; App names take no underscore and are 2 to 30 characters, measured r1); `source_code_path: ../app`; resources `sql-warehouse` `CAN_USE`, `ui-volume` `READ_VOLUME` on `gold.ui`, one `uc_securable` `TABLE` `SELECT` per view; `config.env` passes catalog, gold schema, experiment id |
+| `ui_dashboard` | `dashboards` | `file_path: ../dashboards/weather_signal.lvdash.json`, `dataset_catalog`, `dataset_schema` from the target, `embed_credentials: false` |
+| `ui_genie` | `genie_spaces` | `file_path: ../genie/space.json`, over `v_ui_calls`, `v_ui_index`, `v_ui_agent_runs`, `v_ui_sources` |
+| `ui` | `volumes` | `gold.ui`; runner `WRITE_VOLUME` |
+| `ui_snapshot` | `jobs` | as above |
 
-Published with `embed_credentials: false`, so a viewer reads with their own grants; the owner is
-the only viewer on Free Edition, and a published dashboard with embedded credentials would let any
-viewer it is shared with read as the owner. Publishing takes 0.7 s (measured); rendering needs the
-warehouse running.
+  The foundation already has `pipelines.weather_signal`, `jobs.ingest`, `jobs.score`, `schemas.*`,
+  `volumes.raw`, `ledger`, `seed` and `registered_models.cdw_signal`; none of these keys collide,
+  which `test_bundle_validate.py` checks against both targets.
+- **The 24 h stop.** The App is started on demand, 10 minutes before a demo: `apps start` measured
+  135 s to compute, then a 502 for some seconds, then 200.
 
-## Genie
+## The dashboard and Genie
 
-`genie/space.json`, deployed as `genie_spaces.weather_signal` over `v_ui_calls`, `v_ui_index` and
-`v_ui_agent_runs`, with text instructions ("`shown_action` is the call; `source = signal_only` means
-no agent rationale; never call a row verified when `audit_problem` is set; this is not investment
-advice") and four example questions with their SQL. Measured available and correct on one question
-in 20.5 s. It runs on the warehouse, so it shares the dashboard's exposure to a stall. It is a demo
-of governed natural-language query, not a surface the integrity rule (U2) can be proven on, since
-its answers are generated; the plan claims no more for it.
+Five pages now; the first is new (framing change 3), the others as round 1 with M3's colouring:
+calls are coloured by `shown_action` and a `signal_only` row is plotted in the neutral "model signal"
+colour, never as a call. Every page has the notice and the guard banner.
 
-## Trace links
+| Page | Widgets | Dataset SQL (unqualified; the bundle sets catalog and schema) |
+|---|---|---|
+| Sources | per source: last landed, landed in 24 h, bad envelopes; known-at of forecast and prices; expectations passed and failed in the last pipeline update | `SELECT * FROM v_ui_sources` |
+| Outlook | counters (latest `as_of`, guard inputs, audit problems, last run outcome); the seven calls; forecast anomaly by date coloured by call, model signal neutral | `SELECT * FROM v_ui_status`; `SELECT target_date, horizon_days, signal_action, shown_action, coalesce(shown_action, 'no agent call') AS call, signal_confidence, forecast_anomaly_c, downgrade_reason, run_outcome, coalesce(audit_problem, 'none') AS audit FROM v_ui_outlook ORDER BY horizon_days` |
+| History | as round 1 | as round 1, with `shown_action` null for `signal_only` |
+| How calls firmed | as round 1 | as round 1 |
+| Agent and integrity | as round 1; audit table shows the full `audit_problem` list | as round 1 |
 
-A row's `trace_id` is the agent's span id or `untraced:<run_id>` (agent plan, "Tracing"). The link is
-`https://<host>/ml/experiments/<experiment_id>/traces?selectedEvaluationId=<trace_id>`, an expected
-URL form, not verified: no trace exists yet. `experiment_id` comes from the bundle (the agent plan
-makes the experiment a bundle resource) through `config.env`. `links.trace_url` returns `None` for a
-null id, an `untraced:` id, or no experiment id, and the UI then shows "untraced" or "trace
-unavailable", never a broken link. Following the link needs the viewer's own `CAN_READ` on the
-experiment; the App does not proxy traces. If the agent moves traces to Unity Catalog tables (its
-plan weighs it), a `v_ui_trace` view joins them on `trace_id` and the link stays as a second path.
+The dashboard shows a guard state but not U2's render-time rule, since a dataset can't see when the
+dashboard is viewed; it shows the raw guard inputs and `read_at`, labelled, and makes no `verified`
+claim. Genie gets the same instruction text as round 1 plus: "a call is `shown_action`; a null
+`shown_action` is no agent call; `signal_action` is the model's, not a call."
+
+S8: a dashboard deployed by the bundle carries `catalog` and `schema` on each dataset, and its
+unqualified query runs with them as context (measured this round). `test_dashboard_datasets.py`
+therefore runs each query with the dataset's own `catalog` and `schema` read from the deployed
+dashboard (`lakeview get`), not with a schema it substitutes itself.
+
+## The Claude beat: Claude Code and MCP on the Mac
+
+Owner decision 2026-11-17: on-demand Claude is Sonnet in Claude Code on the Mac, on the owner's
+subscription, reading the `v_ui_*` views through UC functions or the managed MCP server, as a live
+walkthrough beat. The App holds no Claude credential. The framing review's correction stands: an
+in-App Explain button was blocked by the credential (the gateway's provider is relayed and stores
+none), not by route or budget.
+
+**What is available, measured.** UC functions work. The managed MCP server is not enabled on this
+workspace: it is a Public Preview, every endpoint answers "not enabled", and no API was found to
+enable it. Enabling it is one toggle in the workspace's Previews page, a workspace setting, so it is
+the owner's call, put to him by the Lead.
+
+**The design works either way.** The repository's project `.mcp.json` names one server,
+`weather-signal`, in one of two forms:
+
+| Form | When | Server | Identity |
+|---|---|---|---|
+| managed | the owner enables the preview | `https://<host>/api/2.0/mcp/functions/<catalog>/<prefix>gold`, the `fn_ui_*` functions and the foundation's three read functions as tools | the Claude Code user's Databricks OAuth (the owner) |
+| local (default today) | otherwise | `weather-signal-mcp`, a stdio server in the wheel (`weather_signal.mcp`), four tools, each one fixed `SELECT * FROM gold.fn_ui_x(:p)` with bound parameters, through the Statement Execution API with the 15 s bound | the `weather-signal` CLI profile (the owner) |
+
+The local server is measured: `initialize` and `tools/list` in 4.1 s, a tool call in 1.2 s returning
+the function's rows. It needs the warehouse, so the beat shares the dashboard's exposure to a stall,
+and the runbook checks `RUNNING` before it. Both forms read as the owner, who can write; the read-only
+property of the beat comes from the tool surface (U1's last row), and a read-only viewer principal
+would need an OAuth secret the owner has not issued. The README names that.
+
+On screen: in Claude Code, `/mcp` shows `weather-signal` connected; the owner asks "Why did the agent
+hold Thursday's call, and was the guard satisfied?"; Sonnet calls `fn_ui_calls` and `fn_ui_status`,
+quotes the downgrade reason and rationale, and names the integrity state by the same words the App
+uses. The prompt history setting the agent uses (`CLAUDE_CODE_SKIP_PROMPT_HISTORY`) does not apply;
+this is the owner's own interactive session.
+
+## Trace links (review M4)
+
+`links.trace_url(trace_id, experiment_id, template)` returns a URL only when `trace_id` matches
+`^tr-[0-9a-f]{32}$`, an experiment id is configured, and `WS_UI_TRACE_URL_TEMPLATE` is set. The
+template is unset by default because neither candidate form is verified:
+`/ml/experiments/{experiment_id}/traces?selectedEvaluationId={trace_id}` (round 1) and
+`/ml/experiments/{experiment_id}/traces/{trace_id}` (review r1, from MLflow's skills repository).
+Until someone opens one in a signed-in browser and sets the template, the Call view shows the trace
+id with a copy control and "Open the experiment" (`databricks experimental open experiments <id>
+--url` prints a verified experiment URL form for the template's prefix). A span id (16 hex), an
+`untraced:` id or null renders "untraced". The trace summary (framing change 5) shows the agent's
+tool use without the link, which is what the panel can see in the export.
 
 ## Warehouse
 
-Two cold starts measured today: 16 s and 17 s. Against them, four
-stalls of 5 to 40 minutes measured on other days by the foundation's reviewers and the Lead. So the
-design treats a start as anything from seconds to most of an hour:
+As round 1. The App's main pages and the export never wait on it. Live drill-down waits 15 s and
+cancels. The dashboard, Genie and the Claude beat are shown only once `warehouses get` reports
+`RUNNING`; the runbook starts it 45 minutes ahead. Nothing in ingest, score, agent or snapshot uses
+it. Probes this round waited at most 50 s and left nothing queued.
 
-- The App's main pages read the snapshot and never wait on the warehouse.
-- Live drill-down waits 15 s, cancels, and says so.
-- The dashboard and Genie are shown only once `warehouses get` reports `RUNNING`. The runbook
-  starts the warehouse 45 minutes before a demo and checks it at T-10; auto-stop is 10 minutes, so
-  a check every 5 minutes or a dashboard refresh keeps it up.
-- Nothing in the ingest, score, agent or snapshot path uses the warehouse (foundation F21 holds).
-
-## Grants (`setup.grants` and the bundle)
+## Grants
 
 | Principal | Gets | From |
 |---|---|---|
-| App principal (`app-... weather-signal-ui`) | `SELECT` on the five views; `READ VOLUME` on `gold.ui`; `CAN_USE` on the warehouse | App resources in the bundle; if a `TABLE` resource refuses a view or omits `USE SCHEMA`, `setup --app <client-id>` grants `USE CATALOG`, `USE SCHEMA` on `gold` and `SELECT` on each view |
-| runner | `SELECT` on the views (it has `SELECT` on schema `gold` already); `WRITE VOLUME` on `gold.ui` | bundle `volumes.ui` grants |
-| owner | owns views, dashboard, Genie space, App | deploy |
-
-The App principal gets nothing on `gold.signal`, `gold.recommendations`, `gold.agent_runs`, `ops`,
-`silver` or the guard's tables; the views are owner's views, so reading through them needs no grant
-on what they read.
+| App principal | `SELECT` on the six views; `READ VOLUME` on `gold.ui`; `CAN_USE` on the warehouse; `USE CATALOG` and `USE SCHEMA` added by the platform (measured r1) | App resources in the bundle only; round 1's `setup --app` fallback is cut (S2) |
+| runner | `SELECT` on the views (via schema `gold`); `WRITE VOLUME` on `gold.ui`; `CAN_READ` on the agent's experiment | bundle |
+| owner | owns views, functions, dashboard, Genie space, App; `EXECUTE` on `fn_ui_*` by ownership | deploy, `setup` |
 
 ## Failure semantics
 
-Under the lens in `knowledge/quality.md`: unknown authorizes nothing, here meaning no claim of
-integrity, no substitute data and no broader identity.
+Unknown authorizes no claim of integrity, no substitute data and no broader identity.
 
 | # | Probe or act | Yes | No | Unknown | Mechanism |
 |---|---|---|---|---|---|
-| U-a | Snapshot file read | serve it, `source: snapshot` | 404: snapshot routes 503 `no_snapshot`; `/api/status` says so | timeout (5 s), 5xx, bad JSON, `sha256` or `schema` mismatch: serve the last good copy in memory with its own `snapshot_as_of`, or 503 if none; never a partial file | Files API, checksum |
-| U-b | Snapshot age under 2 h | `stale: false` | `stale: true`, banner on every view | `snapshot_as_of` missing: as no | `integrity.stale` |
-| U-c | Live statement | `SUCCEEDED`: serve, `source: live` | `FAILED` (permission or SQL error): 500 with the error class, logged; no retry as anyone else | `PENDING` at 15 s: cancelled, 503 `warehouse_unavailable`, and the snapshot is offered if it covers the request | Statement Execution API `wait_timeout`, `on_wait_timeout=CANCEL` |
-| U-d | Guard state | `open_incident` false and `post_verified_as_of >= as_of`: `verified` | `open_incident` true: `held`, banner names it | null `post_verified_as_of` (measured on `dev` today), no guard row, or the status unreadable: `unknown` | `integrity.state`; `v_guard_hold` already reads no rows as held |
-| U-e | Audit for the key | no row: clear | `problem` or `duplicate`: `flagged`, named, all copies shown | audit unreadable: every call `unknown` | `v_ui_calls.audit_problem` |
-| U-f | Agent row for the key | `source: agent`, rationale shown | `signal_only`, labelled, no rationale | n/a: the outer join answers yes or no | view |
-| U-g | Trace link | URL | `untraced` | no experiment id: "trace unavailable" | `links.trace_url` |
-| U-h | Request authenticated | `x-forwarded-email` present: serve, log the email | 401 from the platform before the App (measured) | header absent inside the App: 401 from the App | Apps front door; `main.require_viewer` |
+| U-a | Snapshot file read | serve it | 404: snapshot routes 503 `no_snapshot` | timeout (5 s), 5xx, bad JSON, `sha256` or `schema` mismatch: last good copy in memory, its integrity recomputed at serve time (so past 75 minutes it is `unknown`), or 503 if none | Files API, checksum |
+| U-b | Guard inputs read within 75 min of render | the U2 rule runs | `unknown: integrity as of <read_at>` | `read_at` missing: as no | `integrity.state`, `integrityState` |
+| U-c | Live statement | `SUCCEEDED`: serve | `FAILED`: 500 with the error class; no retry as anyone else | `PENDING` at 15 s: cancelled, 503 `warehouse_unavailable` | Statement Execution API |
+| U-d | Guard state | see U2's table | `held` | `guarded_tables` not 2, or inputs missing: `unknown: guard not set up` (S1) | U2 |
+| U-d2 | Guard has read the call's commit | `post_verified_as_of > as_of` | `unknown: awaiting guard check` | `post_verified_as_of` null: as no | U2 (M2) |
+| U-e | Audit for the key | no row: clear | every problem named, all copies shown | audit unreadable: every call `unknown` | `v_ui_calls.audit_problem` (change 6) |
+| U-f | Agent row for the key | the agent's call | no row: "no agent call" with the reason from U3's table; the model's action labelled, neutral | no row and no run recorded: "no agent call: no run recorded"; never the model's action as the call (M3) | `v_ui_calls`, render time |
+| U-g | Trace link | URL (template set, `tr-` id) | "untraced" | no template or no experiment id: id shown, no link | `links.trace_url` (M4) |
+| U-g2 | Trace summary | tools in order | `unavailable: <reason>`, rendered "trace not in snapshot", never an empty tool list | search times out (60 s): the whole run's rows unavailable, the snapshot still written | snapshot job (change 5) |
+| U-h | Request authenticated | serve, log the email | 401 (platform, measured) | header absent inside the App: 401 | `main.require_viewer` |
 | U-i | Non-GET method | n/a | 405 | n/a | route table |
-| U-j | Snapshot job: views read | build and PUT | read fails: no write, previous file stays, run fails, owner emailed | read hangs: task `timeout_seconds` 600, as no | job task |
-| U-k | Snapshot job: PUT | file replaced whole | failure: previous file stays; run fails | timeout: as no; the object is old or new, never a mix (expected, single PUT) | Files API in the task |
-| U-l | App compute (24 h stop, or start fails) | serve | static export | `apps start` past 10 min: static export | runbook |
-| U-m | Warehouse `RUNNING` before dashboard or Genie | show them | do not show; App and static | state unreadable: as no | runbook, `warehouses get` |
+| U-j | Snapshot job: views read | build | fails: no write, previous file stays, owner emailed | hangs: `timeout_seconds` 900, as no | job task |
+| U-k | Snapshot job: PUT | replaced whole (measured r1) | previous file stays | as no | Files API |
+| U-k2 | Payload under 4 MB | write | run fails, previous file stays | n/a | builder |
+| U-l | App compute up | serve | export | `apps start` past 10 min: export | runbook |
+| U-m | Warehouse `RUNNING` before the dashboard, Genie or the Claude beat | show them | leave them out; App and export | state unreadable: as no | runbook |
+| U-n | Source within twice its cadence | `ok` | `stale` | no row for a source in the cadence table: `not landed` | `ui.sources` (change 3) |
+| U-o | MCP tool call | rows | `FAILED`: the tool returns the error class; Claude says it could not read | 15 s: cancelled, the tool returns `warehouse_unavailable` | `weather_signal.mcp` |
 
-Every wait has a bound: 15 s live statement, 5 s snapshot read, 600 s snapshot task, 10 minutes for
-`apps start` in the runbook, 45 minutes of warehouse lead time.
+Every wait has a bound: 15 s live statement and MCP tool, 5 s snapshot read, 60 s trace search, 900 s
+snapshot task, 60 s export download, 10 minutes for `apps start`, 45 minutes of warehouse lead.
 
 ## Alternatives considered
 
-- **Dashboard and Genie only, no App (doing less).** Meets "a UI"; misses "APIs", and a dashboard
-  shows a rationale or a trace link only as a table cell. It also goes dark with the warehouse. The
-  dashboard stays as the showcase; the App carries the API and the evidence.
-- **The App reads the base tables directly.** Fewer objects, but the guard and audit joins would be
-  written four times (App, dashboard, Genie, snapshot) and the App's grants would include the
-  decision tables themselves. Rejected for the views.
-- **On-behalf-of-user reads.** Per-viewer UC audit for free, but every viewer needs grants and the
-  App needs the `sql` scope; on Free Edition there is one viewer. The App's principal plus a logged
-  viewer email is the choice; a paid multi-user workspace would revisit it.
-- **FastAPI and React (PLAN.md's line).** React needs a Node build on deploy and a second toolchain
-  in CI for three views. A static ES-module front end has none and the export reuses it file for
-  file. A departure from PLAN.md the Lead may want to put to the owner; the API does not change
-  either way.
-- **Streamlit or Dash from the Apps templates.** Fast to a first screen, but no clean JSON API, a
-  rerun per interaction that hits the warehouse, and no static export.
-- **The App builds the snapshot on a timer.** It would need the warehouse, and it stops every 24 h.
-  The job uses serverless jobs compute, which the foundation's jobs already run on without the
-  warehouse.
-- **Folding the snapshot into the score job.** No new job, but the score job ends before the agent
-  writes, so the snapshot would lag the agent by an hour.
-- **Lakebase or synced tables for serving.** Availability on Free Edition unknown and a larger
-  surface than one JSON file.
-- **Embedding the published dashboard in the App (an upstream primitive).** Reuses its charts, but
-  needs the workspace's embedding setting, still needs the warehouse, and cannot show the evidence
-  view. A link from the App to the dashboard is kept instead.
-- **A daily App restart from launchd.** Keeps it always up, which the demo does not need, and a
-  failed start at 03:00 is found at demo time anyway. On demand, with a measured 2.5 minute start.
+Round 1's list stands (`scratch/plan-r1.md`). New this round:
 
-Copied premises checked: the 24 h stop and three Apps (read, PLAN.md, not measured); the warehouse
-stall (measured by others; two starts measured here); Genie availability (measured); dashboard
-create and publish by API (measured).
+- **`verified` as soon as the agent writes (review M2 option b).** A guard post-check at the end of
+  the agent's run; it needs the agent principal to read `ops`, which the foundation's grants deny by
+  design. Rejected for the honest delay of U2.
+- **Snapshot after the next check (M2 option c).** Every call in the snapshot could be judged, but the
+  outlook would always be an hour old. The render-time rule shows the newest calls as awaiting and
+  the previous hour's as verified, which says the same thing with fresher data.
+- **One integrity implementation.** Python only would leave the export without a render-time rule; JS
+  only would leave API consumers without a state. Two implementations, one fixture file.
+- **An in-App Explain button.** Needs a Claude credential in the App (framing review); the owner chose
+  Claude Code and MCP on the Mac.
+- **Enabling the managed MCP preview from here.** No API was found, and it is a workspace setting;
+  left to the owner. The local server keeps the beat working without it.
+- **Genie's MCP endpoint for the beat.** It sits behind the same preview flag (expected; only the
+  functions and SQL endpoints were probed), and it would put Databricks' model between Claude and the
+  data.
 
 ## What this does not do
 
-- No write path of any kind: no override, approval or annotation of a call.
-- No on-demand Sonnet explanation (decision 6, "Sonnet on demand"). That makes the App an LLM
-  caller with its own route, budget and identity, and it is its own slug.
-- No backtest page: the analysis stage writes no table yet. When it writes `gold.backtest_daily`,
-  one dashboard page and one view follow.
-- No MCP server or Claude Code session over the views; stage 7 names it, and it is its own slug.
-- No access for anyone outside the workspace. A reviewer at Lovelytics sees the static export or a
-  screen share; publishing the export is the owner's act.
-- Genie's answers are not checked against U2.
-- No proof of the App principal's refusal by acting as it: there is no OAuth secret for it here, as
-  for the agent principal (foundation design note, "Not covered"). The grants are read instead
-  (`test_app_grants.py`), and the probe measured an ungranted App principal refused.
+- No write path: no override, approval or annotation of a call.
+- No Claude call from the App, and no Claude credential in it.
+- No backtest page until the analysis stage writes a table.
+- No access for anyone outside the workspace except through the export; publishing it is the
+  owner's act.
+- Genie's answers and Claude's answers in the beat are not checked against U2; the beat's claim is
+  that Claude reads governed data through tools, not that its prose is right.
+- The dashboard shows guard inputs, not U2's render-time state.
+- The trace link stays off until its URL form is verified by hand.
+- No end-to-end Claude Code run was made in this design round (it writes under `~/.claude`).
 
 ## Tests
 
-| Test | Layer | Mechanism | Fails on base because |
-|---|---|---|---|
-| `tests/unit/ui/test_queries_allowlist.py` | unit | parses every `queries.SQL` value: one statement, `SELECT`, identifiers only `v_ui_*`, request values only as `:named` parameters; a planted `f"... {x}"` query and an `INSERT` are refused by the checker itself | `ws_ui.queries` does not exist |
-| `tests/unit/ui/test_integrity.py` | unit | the U-d, U-e and U-b tables, each cell, including null `post_verified_as_of` giving `unknown` and never `verified` | `integrity` does not exist |
-| `tests/unit/ui/test_snapshot_builder.py` | unit | fixture rows with a duplicate key, a `signal_only` row, an `untraced:` id and 401 days of history: duplicates both kept and flagged, window cut at 400, `sha256` matches the payload | builder absent |
-| `tests/unit/ui/test_trace_link.py` | unit | null, `untraced:`, no experiment id, a real id | absent |
-| `tests/unit/ui/test_export.py` | unit | export writes `snapshot.js` assigning `window.WS_SNAPSHOT`, refuses a snapshot with a bad checksum, and copies exactly the App's static files | absent |
-| `tests/unit/ui/test_dashboard_file.py` | unit | every dataset in the `.lvdash.json` reads only `v_ui_*`, names no catalog or schema, and every page has the notice widget | file absent |
-| `tests/spark/test_ui_views.py` | spark | builds the five views from `views.py` over fixture tables in local Spark 4 (as `test_gold_views.py` does): a recommendation with no signal survives the outer join with `no_signal`; two copies give two rows marked `duplicate`; the outlook has only the latest `as_of`; `shown_action` is never a third value | views absent |
-| `tests/app/test_routes_read_only.py` | app | FastAPI `TestClient` over a fake source: `POST`, `PUT`, `PATCH`, `DELETE` on every path are 405; the route table holds only `GET` | App absent |
-| `tests/app/test_source_policy.py` | app | fake SDK: snapshot 404, bad checksum, timeout; statement `PENDING` past the bound is cancelled and 503; `FAILED` is 500 and no second statement is sent | absent |
-| `tests/app/test_payload_integrity.py` | app | every route's envelope carries `status.guard`, `notice` and `source`; a missing `x-forwarded-email` is 401 | absent |
-| `tests/contract/test_snapshot_contract.py` | contract | the wheel's builder output parses with the App's pydantic models, both ways (the two packages share no import) | absent |
-| `tests/integration/ui/test_ui_views_dev.py` | integration | `dev` over Databricks Connect: the five views exist with the pinned column lists and read without error | views not in `dev` |
-| `tests/integration/ui/test_app_grants.py` | integration | `SHOW GRANTS` and `information_schema` on `dev`: the App principal holds exactly the U1 set and nothing on any base table | no App |
-| `tests/integration/ui/test_dashboard_datasets.py` | integration | runs each dataset query of the `.lvdash.json` on the warehouse with `dev_gold` substituted, asserting columns; skips with a reason if the warehouse is not `RUNNING` in 60 s, which is reported as not run | file absent |
-| `tests/integration/ui/test_snapshot_job.py` | integration | runs `ui-snapshot` once on `dev` (`bundle run`), downloads the file, checks `sha256` and that its outlook equals `v_ui_outlook` read over Connect | job absent |
-| `tests/integration/ui/test_app_serves_dev.py` | integration | deployed `dev` App with the owner's token from stdin: every route 200 with `source`; no token 401 | App absent |
-| `tests/integration/test_bundle_validate.py` (extended) | integration | `bundle validate -t dev` and `-t prod` with the new resources | resources absent |
+Round 1's tests stand with these changes; the mutations list follows.
 
-Control against the built artifact: the App's tests run against `app/` as deployed (its
-`requirements.txt` installed into a fresh venv, not the wheel's environment); the spark tests load
-the view SQL from the built wheel, as the foundation's do. Mutations, each saved as a patch and
-expected to turn a named test red: add a `POST` route (`test_routes_read_only`); render `verified`
-on a null `post_verified_as_of` (`test_integrity`); replace the `FULL OUTER JOIN` with a `LEFT JOIN`
-(`test_ui_views`); drop `on_wait_timeout=CANCEL` (`test_source_policy`); grant the App `SELECT` on
-`gold.recommendations` in the bundle (`test_app_grants`); interpolate `target_date` into a query
-string (`test_queries_allowlist`).
+| Test | Layer | Mechanism, round 2 additions |
+|---|---|---|
+| `tests/unit/ui/test_queries_allowlist.py` | unit | also refuses a query naming a base table |
+| `tests/unit/ui/test_integrity.py` | unit | every row of U2 from `tests/fixtures/integrity_cases.json`: `post_verified_as_of == as_of` is `awaiting guard check` (M2); `built_at` 100 minutes ago with clean inputs is `unknown` (M5, the reproducer's case); `guarded_tables` 0 is `unknown: guard not set up` (S1) |
+| `tests/unit/ui/test_snapshot_builder.py` | unit | evidence is one row per (`target_date`, `horizon_days`) (S4); a 4 MB payload is refused; a duplicate with one `flip` carries `duplicate,flip` (change 6); trace summary present, and `unavailable` when the trace read fails (change 5); no age field in the payload (S6) |
+| `tests/unit/ui/test_trace_link.py` | unit | a 16-hex span id gives no link (M4); no template gives no link; scheme added from `config.host` |
+| `tests/unit/ui/test_sources.py` | unit | stale past twice the cadence; a cadence source with no row is `not landed` |
+| `tests/unit/ui/test_export.py` | unit | `snapshot.js` assigns `window.WS_SNAPSHOT`; no file in the export contains `type="module"` or `import ` at statement start (change 1); download bound 60 s |
+| `tests/unit/ui/test_dashboard_file.py` | unit | datasets read only `v_ui_*`; no dataset colours `signal_action` as a call |
+| `tests/unit/mcp/test_mcp_tools.py` | unit | each tool's SQL is one `SELECT` over one `fn_ui_*` with bound parameters; the tool list is exactly four |
+| `tests/spark/test_ui_views.py` | spark | a `signal_only` row has `shown_action` null (M3); `run_outcome` joins by `as_of`; `v_ui_sources` over fixture envelopes and events |
+| `tests/app/test_payload_integrity.py` | app | integrity is recomputed at serve time from a cached payload: freeze the clock at `read_at + 80 min` and the state is `unknown` (M5) |
+| `tests/contract/test_snapshot_contract.py` | contract | schema 2 both ways |
+| `tests/ui/test_export_renders.py` | browser | builds the export from `integrity_cases.json`, loads `index.html` from `file://` in headless Chrome with `--dump-dom`, and asserts each card's badge text, the "no agent call" text, the notice and the static banner (framing change 2) |
+| `tests/integration/ui/test_app_grants.py` | integration | reads the grants (the U1 set plus `USE CATALOG`, `USE SCHEMA`), and deploys a probe App `ws-ui-grants-probe` with the same resource list as `ui_app` whose one route runs, as its own principal, a view read (succeeds), a base-table read, a `CREATE TABLE` and an `INSERT` (each refused), then deletes it (S3; the shape the reviewer measured). The probe App is a second principal with the same grants, not the App's own |
+| `tests/integration/ui/test_dashboard_datasets.py` | integration | runs each deployed dataset's query with the deployed `catalog` and `schema` (S8) |
+| `tests/integration/ui/test_mcp_local.py` | integration | starts `weather-signal-mcp` over stdio on `dev`, lists four tools, calls `fn_ui_calls` and gets rows; skips with a reason when the warehouse is not `RUNNING` in 60 s, reported as not run |
+| others | as round 1 | `test_ui_views_dev.py` pins `v_ui_sources` too; `test_bundle_validate.py` validates both targets with every key in "Bundle" |
 
-The repository has no CI workflow yet (foundation tree read 2026-11-17); `ci: [linux]` is where the
-stage 8 workflow will collect them, and until then they run on this Mac, recorded as such.
+Mutations, each saved as a patch, each expected to turn the named test red:
+
+| Mutation | Test |
+|---|---|
+| a `POST` route | `test_routes_read_only` |
+| `>=` for `>` in the guard comparison | `test_integrity` (M2) |
+| drop the 75-minute bound | `test_integrity`, `test_payload_integrity` (M5) |
+| `shown_action = coalesce(r.action, s.action)` | `test_ui_views` (M3) |
+| `LEFT JOIN` for `FULL OUTER JOIN` | `test_ui_views` |
+| `audit_problem = 'duplicate'` when copies > 1 | `test_snapshot_builder`, `test_ui_views` (change 6) |
+| store `span_id` in a fixture and link it | `test_trace_link` (M4) |
+| `type="module"` on the script tag | `test_export_renders`, `test_export` (change 1) |
+| `integrityState` maps `unknown` to the verified badge | `test_export_renders` (change 2) |
+| drop `on_wait_timeout=CANCEL` | `test_source_policy` |
+| grant the App `SELECT` on `gold.recommendations` | `test_app_grants` |
+| a fifth MCP tool with free SQL | `test_mcp_tools` |
 
 ## Verification, as commands
 
 ```sh
-uv run pytest -q tests/unit/ui tests/spark/test_ui_views.py tests/contract/test_snapshot_contract.py
-uv venv .venv-app && .venv-app/bin/pip install -r app/requirements.txt pytest httpx && .venv-app/bin/pytest -q tests/app
+uv run pytest -q tests/unit/ui tests/unit/mcp tests/spark/test_ui_views.py tests/contract/test_snapshot_contract.py
+uv venv .venv-app --python 3.11 && .venv-app/bin/pip install -r app/requirements.txt pytest httpx && .venv-app/bin/pytest -q tests/app
+uv run pytest -q tests/ui            # headless Chrome from file://, macos-local
 uv run ruff check . && uv run ruff format --check . && uv run mypy
 databricks bundle validate -t dev && databricks bundle validate -t prod
-databricks bundle deploy -t dev && databricks bundle run -t dev weather_signal_ui
-uv run weather-signal --schema-prefix dev_ setup --runner <app-id> --agent <app-id>   # creates v_ui_*
+databricks bundle deploy -t dev && databricks bundle run -t dev ui_app
+uv run weather-signal --schema-prefix dev_ setup --runner <app-id> --agent <app-id>   # v_ui_*, fn_ui_*
 databricks bundle run -t dev ui_snapshot
 UV_PROJECT_ENVIRONMENT=.venv-connect uv run --no-sync pytest -q tests/integration/ui tests/integration/test_bundle_validate.py
+uv run weather-signal ui-export --out presentation/snapshot && open presentation/snapshot/index.html
+# once, by the Lead or the owner, in a signed-in browser: open both trace URL forms; set WS_UI_TRACE_URL_TEMPLATE to the one that opens
+# once, by the owner: claude --model sonnet in the repo; /mcp shows weather-signal; ask the walkthrough's question
 uv run --project ~/Developer/crews/developercrew developer gates all --profile python --dir <worktree> --base foundation
 uv run --project ~/Developer/crews/developercrew developer gates test-layers --repo <worktree> --base foundation --plan <this file>
 uv run --project ~/Developer/crews/developercrew developer gates fails-on-base --repo <worktree> --base foundation --head ui --setup "uv sync" --test-cmd "uv run pytest -q {file}"
-uv run weather-signal ui-export --out presentation/snapshot && open presentation/snapshot/index.html
 ```
 
 ## The 5-minute walkthrough
 
-Before: warehouse started at T-45 and `RUNNING` at T-10; App started at T-10 and `/healthz` 200;
-static export taken that morning, open in a tab.
+Before: the warehouse started at T-45 and `RUNNING` at T-10; the App started at T-10 and `/healthz`
+200; the export built that morning, open in a tab; Claude Code open in the repository with `/mcp`
+showing `weather-signal` connected. At T-10, read `/api/status`: if the previous hour's calls are not
+`verified`, the banner's reason (open incident, guard not set up, inputs old) is what step 2 names
+(framing change 7). The newest hour reads `awaiting guard check` by design, and step 2 says why.
 
-1. **0:00, the outlook (App).** Seven cards for the next seven days, as of the last `:30`. Each says
-   buy, sell or hold, the signal's own call where the agent held, the confidence, and the forecast
-   temperature anomaly it rests on. The banner: guard state, audit problems, the agent's last run
-   and its route through the Unity AI Gateway. "Not investment advice" on every page.
-2. **1:00, one call's evidence.** Open a card: the index forecast against the 1991-2020 normal, when
-   that forecast became knowable, the last close and 5-day return, the model and version, the
-   agent's rationale and downgrade reason. "Open trace" lands in the MLflow trace of that hour's
-   Claude session: the tool calls, the inputs it read, the submit.
-3. **2:00, how the call firmed.** The same date at horizons 6 down to 0, each row as written then,
-   never restated.
-4. **2:45, history and the honest result.** CDW's close with every day's call on it; most of the
-   history is `signal only`, labelled, because the agent has run only since it went live. The
-   analysis finding goes here in one sentence, whatever it is.
-5. **3:30, integrity.** The dashboard's integrity page: run outcomes per hour, routes, the audit
-   view, the guard. Show that a flagged call is visible and red, not hidden, and that the App's
-   identity can read five views and write nothing (its grants, on screen).
-6. **4:15, Genie.** "How often did the agent downgrade a buy to hold last week, and why?" answered
-   from the same views.
-7. **4:45, the fallback.** The static export, same pages from one file, for when the workspace is
-   asleep. Close on the bundle: one `deploy` makes all of it.
+1. **0:00, sources (App, Sources strip; or the dashboard's first page).** Open-Meteo and Alpha Vantage
+   landed this hour, Yahoo's history as a backfill; every envelope hash-checked; the last pipeline
+   update's expectations, passed and failed counts, through bronze, silver and gold.
+2. **0:45, the outlook.** Seven cards. Each shows the agent's call, or "no agent call" and why, and the
+   model signal beside it in grey. The newest hour says `awaiting guard check`: the guard reads the
+   agent's write at the next :30, and the card won't say verified before it has. Open the previous
+   hour's call for the same date to show `verified`. "Not investment advice" on every page.
+3. **1:45, one call's evidence.** The index forecast against the 1991-2020 normal, when it became
+   knowable, the last close and 5-day return, the model and version, the downgrade reason and
+   rationale, and the trace summary: the tools Claude called, in order, with their durations.
+4. **2:30, Claude on demand.** In Claude Code on Sonnet: "Why did the agent hold Thursday's call, and
+   was the guard satisfied?" Claude calls `fn_ui_calls` and `fn_ui_status` through MCP and answers
+   from governed data, in the App's own words for the integrity state. Nothing in the workspace holds
+   a Claude credential.
+5. **3:30, history and integrity.** CDW's close with every day's call, model signal in grey where the
+   agent had not yet run; the dashboard's integrity page: run outcomes, routes, the audit view, and
+   the App's grants (six views, nothing to write).
+6. **4:30, the export.** The same pages from one folder, opened from a file, for the panel to keep.
+   Close on the bundle: one `deploy` makes all of it.
 
-If the warehouse is not `RUNNING` at T-10, steps 5 and 6 come out and step 5 uses the App's runs
-view; the timing stays at five minutes.
+If the warehouse is not `RUNNING` at T-10, steps 4 and 5's dashboard come out; step 5 uses the App's
+runs view, and step 4 is shown from a recording made that morning, said as such.
 
 ## Design note for the product (`docs/ui.md`, written at build)
 
-The views are the contract, the App reads them as a principal that can write nothing, the snapshot
-makes the App independent of the warehouse, and integrity travels with each call. It records the
-measured figures above, the departures from PLAN.md (no React; App started on demand), and the
-"does not do" list.
+The views are the contract; the App reads them as a principal that can write nothing; the snapshot
+makes the App and the export independent of the warehouse; integrity is computed when a call is
+shown; only the agent's action is a call. It records the measured figures, the departures from
+PLAN.md and the "does not do" list.
 
 ## What changes in `../../PLAN.md`
 
-- "API and UI": FastAPI with a static front end instead of React; the dashboard and a Genie space
-  added; the snapshot job and static export added.
-- "Cost": the App is started on demand, not restarted daily by the Mac; one more hourly serverless
-  task (the snapshot).
-- Stage 7 exit adds: the static export opens from a file with the same pages.
+- "API and UI": FastAPI and one classic script instead of React; the dashboard with a Sources page, a
+  Genie space, the snapshot job, the export as the panel's surface, and the Claude Code and MCP beat.
+- "Cost": the App started on demand; one hourly serverless task.
+- Stage 7 exit: the export opens from a file with the same pages, and the browser test passes; the
+  MCP beat answered once on screen.
+- Agent plan: `trace_id` is the root span's `trace_id`; the experiment grants the runner `CAN_READ`.
 
-## Cleanup (this round's probes)
+## Cleanup
 
-Created and removed on 2026-11-17, each logged in the evidence folder:
+Round 1's objects were deleted then (`scratch/plan-r1.md`, "Cleanup"). This round, on 2026-11-17,
+each in `evidence/2026-11-17/ui-design-r2/cleanup.log`:
 
-- Lakeview dashboard `review_ui_dash_probe` (`01f1e2d151511ddba97bd6570ae8938c`): trashed; `get`
-  reports `TRASHED`; the workspace file is gone; workspace trash purges it after its retention.
-- Genie space `review_ui_genie_probe` (`01f1e2d164ae13d98f25c66195cd6e7e`): trashed; absent from
-  `list-spaces`.
-- App `review-ui-probe` (App names allow no underscore, so the `review_ui_*` prefix became
-  `review-ui-*`): deleted with its service principal; its source folder
-  `/Workspace/Users/<owner>/review_ui_probe_src` deleted. `apps list` empty after.
-- A scratch bundle was only validated, never deployed. `bundle validate` still created
-  `/Workspace/Users/<owner>/.bundle/review-ui-validate/dev` (measured), which was deleted; validating
-  a bundle is not free of workspace writes.
-- The warehouse was started twice by the probes and left to auto-stop. Nothing under `dev_*` was
-  written; the probes read `dev_gold` and `dev_silver` only.
+- schema `workspace.review_ui_r2_s` with function `fn_calls`: dropped `CASCADE`; no `review*` schema left.
+- experiment `/Shared/review-ui-r2-exp` (id 1783123830776382) and its one trace: deleted,
+  `lifecycle_stage: deleted`.
+- dashboard `review-ui-r2-dash` from bundle `review-ui-r2-dash`: `bundle destroy`, dashboard `TRASHED`,
+  no `.bundle/review-ui-r2-dash` left.
+- the local MCP server ran only as a child of the probe client and exited with it; the token file the
+  MCP probe read headers from was created mode 600 in the scratch folder and removed after each call.
+- `apps list`, Genie spaces and dashboards hold nothing named `review*`. Nothing under `dev_*` was
+  written. The warehouse was already `RUNNING`; every statement used a 50 s wait with `CANCEL`.
+
+## Item map
+
+| Item | Source | Where answered | Test or evidence |
+|---|---|---|---|
+| M1 key collision | review r1, repro r1 (reproduced) | "Bundle" table: `ui_app`, `ui_dashboard`, `ui_genie`, `ui`, `ui_snapshot`, checked against the foundation's keys | `test_bundle_validate.py` both targets |
+| M2 `verified` before the guard reads the write | review r1, repro r1 (reproduced, 88 min timeline) | U2: strict `>`, `awaiting guard check`, the bound argument from agent A1c and A4; options b and c in "Alternatives" | `test_integrity.py`; mutation `>=` |
+| M3 model action shown as the call | review r1, repro r1 (reproduced on the warehouse) | U3: `shown_action = r.action`; agent-side table; dashboard and Genie colouring | `test_ui_views.py`, `test_export_renders.py`; mutation `coalesce` |
+| M4 span id as trace id; URL unverified | review r1, repro r1 (id reproduced; URL not rendered) | "Trace links": `tr-` regex, template off by default; agent change asked; `config.host` | `test_trace_link.py`; trace ids measured this round |
+| M5 stale or cached snapshot `verified` | review r1, repro r1 (reproduced as a unit test) | U2 render-time rule with the 75-minute bound; U-a, U-b | `test_integrity.py`, `test_payload_integrity.py`, `test_export_renders.py` |
+| S1 empty guard state | review r1 | U2 first row, U-d | `test_integrity.py` |
+| S2 grants measured on a deployed App | review r1 | U1, "Grants": platform adds `USE CATALOG`, `USE SCHEMA`; fallback cut | `test_app_grants.py` |
+| S3 acting as the App principal is possible | review r1 | `test_app_grants.py` deploys a probe App and acts as it; says it is a second principal | `test_app_grants.py` |
+| S4 snapshot size | review r1, repro r1 (arithmetic reproduced) | "The snapshot": evidence one row per (date, horizon), about 0.5 MB expected, 4 MB refusal | `test_snapshot_builder.py` |
+| S5 atomic replacement measured | review r1 | "The snapshot": measured; cache on `sha256` | review r1 `atomic-reads.py` |
+| S6 frozen ages | review r1 | no age in views or payload; ages at render | `test_snapshot_builder.py`, `test_export_renders.py` |
+| S7 evolution rows | review r1 | API table: last `as_of` per horizon, at most 7 | `test_snapshot_builder.py` |
+| S8 deployed `dataset_schema` | review r1 | "The dashboard and Genie": measured; test reads the deployed dataset's context | `dashboard-dataset-schema.log`; `test_dashboard_datasets.py` |
+| S9 walkthrough step 1 | review r1 | walkthrough step 2 says `awaiting guard check` and shows the previous hour verified | runbook |
+| repro r1, M4 headless Chrome did not start | repro r1 | "Not measured": browser layer `macos-local`; framing measured Chrome on this Mac | `test_export_renders.py` |
+| repro r1, S4 cannot build to size on `dev` | repro r1 | size stays expected; measured at build | `test_snapshot_job.py` |
+| framing 1 `file://` module block | framing r1 (measured) | "The static export": one classic script, uPlot IIFE; the export is the panel's surface | `test_export.py`, `test_export_renders.py` |
+| framing 2 no browser test | framing r1 | browser layer `tests/ui/test_export_renders.py` | mutations `type="module"`, `unknown` to verified |
+| framing 3 sources not on screen | framing r1 | `v_ui_sources`, `/api/sources`, Sources strip and dashboard page, walkthrough 0:00 | `sources-query.log`; `test_sources.py`, `test_ui_views*.py` |
+| framing 4 decision 6 and a Claude beat | framing r1; owner decision 2026-11-17 | "The Claude beat": `fn_ui_*`, `.mcp.json` managed or local, walkthrough 2:30; deferral's reason restated as the credential | `mcp-probe.log`, `mcp-local-stdio.log`; `test_mcp_tools.py`, `test_mcp_local.py` |
+| framing 5 trace summary | framing r1 | "The snapshot", trace summaries; U-g2 | `trace-summary.log`; `test_snapshot_builder.py` |
+| framing 6 duplicate hides a flip | framing r1 | `v_ui_calls` `audit` CTE keeps every problem | `test_ui_views.py`, `test_snapshot_builder.py` |
+| framing 7 grey cards on the day | framing r1 | walkthrough T-10 check; M2 makes the newest hour `awaiting` by design and says so | runbook |
+| framing: FastAPI and static accepted on change 1 | framing r1 | "What changes in PLAN.md" | `test_export_renders.py` |
+| owner: "Claude Code + MCP on the Mac" | decisions.md 2026-11-17 | "The Claude beat"; App holds no Claude credential; managed MCP not enabled, measured; enabling the preview is the owner's | `mcp-probe.log` |
+| snapshot minute (found this round) | agent plan A1c, A4 | snapshot at :15, not :02 | "The snapshot" |
