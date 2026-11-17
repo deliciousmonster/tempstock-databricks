@@ -18,7 +18,7 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 
 - Review r5: weather-signal foundation (developer-reviewer, design_review; Connect serverless only, never the warehouse).
 - Revise r6: crewkit-usage-hook for framing r2 R1-R5 (developer-engineer-python, design; `framing-r2.md`), then framing r3. Foundation and agent need framing r2 after their r5 reviews.
-- Design r5: weather-signal agent + crewkit-agent-sdk-auth, gateway first with direct fallback, simplified supervisor, launchd single-instance measured (developer-engineer-python, design). Last round before the owner decides.
+- Review r5 and framing r2 in parallel: weather-signal agent + crewkit-agent-sdk-auth round 5 (developer-reviewer design_review; developer-maintainer framing_review).
 
 ## Status
 
@@ -27,7 +27,7 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 | Plan | `targets/weather-signal/PLAN.md`; decisions through 2026-11-17 | Fold in agent and foundation designs |
 | Stage 1: workspace and access | Done: Free Edition, CLI, Databricks Connect measured | — |
 | weather-signal foundation | Round 5 written (slots 22/23, table id, guard repair, no warehouse); review r5 running | Build if clean, else owner |
-| weather-signal agent + crewkit-agent-sdk-auth | r4: 3 of 3 reproduced; round 5 being written (gateway backend) | Review round 5 |
+| weather-signal agent + crewkit-agent-sdk-auth | Round 5: launchd one-instance (measured), faulthandler deadline, gateway backend with fallback; review r5 and framing r2 running | Build if clean, else owner |
 | Unity Gateway | Works on Free Edition: Haiku via `workspace.default.claude_subscription`, logged relayed in `system.ai_gateway.usage` (measured). Owner: gateway first, direct fallback | In agent round 5 |
 | crewkit-usage-hook | Framing r2: revise, 5 required changes (11 of 11 r1 closed); Engineer revising | Framing r3, then build |
 | crewkit-plan-langchain | Shelved (owner chose the Agent SDK) | — |
