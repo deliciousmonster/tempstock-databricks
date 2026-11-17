@@ -1,0 +1,8 @@
+.                                                                        [100%]
+=============================== warnings summary ===============================
+tests/integration/test_tamper_detection.py::test_case_a_tamper_restore
+  /Users/jrepp/Developer/databricks/weather-signal-foundation/.venv-connect/lib/python3.12/site-packages/pyspark/logger/logger.py:141: DeprecationWarning: The 'warn' method is deprecated, use 'warning' instead
+    super().warn(msg, *args, **kwargs)  # type: ignore[arg-type]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 passed, 1 warning in 119.87s (0:01:59)
