@@ -1,0 +1,40 @@
+[
+ {
+  "outcome": "ok",
+  "route": "direct_fallback",
+  "fallback_reason": "databricks_gateway_service_unknown",
+  "databricks_service": null,
+  "api_error_status": null,
+  "rows_written": 7,
+  "downgrades": 0,
+  "backend": "plan",
+  "api_provider": "firstParty",
+  "llm_model_id": "claude-haiku-5-5",
+  "duration_ms": 13323,
+  "num_turns": 16,
+  "cost_usd_equiv": 0.00342913,
+  "trace_id": "tr-788dee0493bf4762b5602240ff63b5e3",
+  "sdk_version": "0.2.183",
+  "cli_version": "2.1.326",
+  "error": null
+ },
+ {
+  "outcome": "ok",
+  "route": "databricks-gateway",
+  "fallback_reason": null,
+  "databricks_service": "workspace.default.claude_subscription",
+  "api_error_status": null,
+  "rows_written": 7,
+  "downgrades": 0,
+  "backend": "plan",
+  "api_provider": "firstParty",
+  "llm_model_id": "claude-haiku-5-5",
+  "duration_ms": 16281,
+  "num_turns": 16,
+  "cost_usd_equiv": 0.0037421200000000007,
+  "trace_id": "tr-cd2395bc473409079a628d97adb03730",
+  "sdk_version": "0.2.183",
+  "cli_version": "2.1.326",
+  "error": null
+ }
+]

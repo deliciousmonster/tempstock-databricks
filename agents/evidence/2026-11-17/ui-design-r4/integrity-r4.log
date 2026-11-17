@@ -1,0 +1,114 @@
+ok  clean                            verified
+ok  age 75:00                        verified
+ok  age 75:01                        stale
+ok  read_at 3 h future               stale
+ok  read_at 6 min future             stale
+ok  read_at 4 min future (skew)      verified
+ok  read_at null                     unreadable
+ok  read_at garbage                  unreadable
+ok  read_at naive                    unreadable
+ok  post garbage                     unreadable
+ok  as_of garbage                    unreadable
+ok  written_at garbage               unreadable
+ok  now garbage                      unreadable
+ok  post == as_of                    awaiting
+ok  post before written_at           awaiting
+ok  post null                        awaiting
+ok  signal only, post > as_of        verified
+ok  guarded_tables 0                 not_set_up
+ok  open_incident missing            not_set_up
+ok  held                             held
+ok  flagged                          flagged
+ok  export: at snapshot              verified
+ok  export: opened next day          stale
+ok  read_at month 13                 unreadable
+ok  read_at Feb 30                   unreadable
+ok  post Feb 30                      unreadable
+ok  read_at hour 24                  unreadable
+ok  read_at second 60                unreadable
+ok  read_at offset +25:00            unreadable
+ok  read_at +02:00 offset ok         verified
+ok  audit_problem empty list         verified
+ok  audit_problem empty string       verified
+ok  audit_problem list               flagged
+ok  audit_problem number             unreadable
+py mismatches: 0
+
+-- JS TZ=UTC
+ok  clean                            verified
+ok  age 75:00                        verified
+ok  age 75:01                        stale
+ok  read_at 3 h future               stale
+ok  read_at 6 min future             stale
+ok  read_at 4 min future (skew)      verified
+ok  read_at null                     unreadable
+ok  read_at garbage                  unreadable
+ok  read_at naive                    unreadable
+ok  post garbage                     unreadable
+ok  as_of garbage                    unreadable
+ok  written_at garbage               unreadable
+ok  now garbage                      unreadable
+ok  post == as_of                    awaiting
+ok  post before written_at           awaiting
+ok  post null                        awaiting
+ok  signal only, post > as_of        verified
+ok  guarded_tables 0                 not_set_up
+ok  open_incident missing            not_set_up
+ok  held                             held
+ok  flagged                          flagged
+ok  export: at snapshot              verified
+ok  export: opened next day          stale
+ok  read_at month 13                 unreadable
+ok  read_at Feb 30                   unreadable
+ok  post Feb 30                      unreadable
+ok  read_at hour 24                  unreadable
+ok  read_at second 60                unreadable
+ok  read_at offset +25:00            unreadable
+ok  read_at +02:00 offset ok         verified
+ok  audit_problem empty list         verified
+ok  audit_problem empty string       verified
+ok  audit_problem list               flagged
+ok  audit_problem number             unreadable
+js mismatches: 0
+-- JS TZ=Asia/Tokyo
+ok  clean                            verified
+ok  age 75:00                        verified
+ok  age 75:01                        stale
+ok  read_at 3 h future               stale
+ok  read_at 6 min future             stale
+ok  read_at 4 min future (skew)      verified
+ok  read_at null                     unreadable
+ok  read_at garbage                  unreadable
+ok  read_at naive                    unreadable
+ok  post garbage                     unreadable
+ok  as_of garbage                    unreadable
+ok  written_at garbage               unreadable
+ok  now garbage                      unreadable
+ok  post == as_of                    awaiting
+ok  post before written_at           awaiting
+ok  post null                        awaiting
+ok  signal only, post > as_of        verified
+ok  guarded_tables 0                 not_set_up
+ok  open_incident missing            not_set_up
+ok  held                             held
+ok  flagged                          flagged
+ok  export: at snapshot              verified
+ok  export: opened next day          stale
+ok  read_at month 13                 unreadable
+ok  read_at Feb 30                   unreadable
+ok  post Feb 30                      unreadable
+ok  read_at hour 24                  unreadable
+ok  read_at second 60                unreadable
+ok  read_at offset +25:00            unreadable
+ok  read_at +02:00 offset ok         verified
+ok  audit_problem empty list         verified
+ok  audit_problem empty string       verified
+ok  audit_problem list               flagged
+ok  audit_problem number             unreadable
+js mismatches: 0
+-- mutation: JS round-trip removed
+BAD read_at Feb 30                   stale
+BAD post Feb 30                      awaiting
+js mismatches: 2
+-- mutation: Python ValueError not caught
+ValueError: day 30 must be in range 1..28 for month 2 in year 2026

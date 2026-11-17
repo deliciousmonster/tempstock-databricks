@@ -1,0 +1,17 @@
+'CALL system.foo()' contains unsupported syntax. Falling back to parsing as a 'Command'.
+ok  True  SELECT * FROM workspace.gold.fn_ui_status()
+ok  True  WITH c AS (SELECT * FROM workspace.gold.v_ui_calls) SELECT * FROM c
+ok  True  select 1 -- trailing comment
+ok  False CREATE TABLE workspace.default.x (a INT)
+ok  False INSERT INTO workspace.default.x VALUES (1)
+ok  False SELECT 1; DROP TABLE workspace.default.x
+ok  False /* SELECT */ DELETE FROM workspace.default.x
+ok  False SELECT 1 /* ; */; INSERT INTO workspace.default.x VALUES (1)
+ok  False CREATE TABLE workspace.default.y AS SELECT 1
+ok  False MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN DELETE
+ok  False GRANT SELECT ON TABLE t TO `x`
+ok  False CALL system.foo()
+ok  False OPTIMIZE workspace.default.x
+ok  False SET spark.x = 1
+ok  False 
+mismatches: 0

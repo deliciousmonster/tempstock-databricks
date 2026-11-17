@@ -1,0 +1,41 @@
+-- SHOW GRANTS ON SCHEMA system.ai
+["SUCCEEDED",null,"Principal","ActionType","ObjectType","ObjectKey"]
+["account users","EXECUTE","SCHEMA","system.ai"]
+["account users","READ VOLUME","SCHEMA","system.ai"]
+["account users","SELECT","SCHEMA","system.ai"]
+["account users","USE SCHEMA","SCHEMA","system.ai"]
+-- SHOW GRANTS ON SCHEMA workspace.default
+["SUCCEEDED",null,"Principal","ActionType","ObjectType","ObjectKey"]
+["_workspace_users_workspace_7474649871717555","CREATE VOLUME","SCHEMA","workspace.default"]
+["_workspace_users_workspace_7474649871717555","CREATE TABLE","SCHEMA","workspace.default"]
+["_workspace_users_workspace_7474649871717555","CREATE FUNCTION","SCHEMA","workspace.default"]
+["_workspace_users_workspace_7474649871717555","CREATE MODEL","SCHEMA","workspace.default"]
+["_workspace_users_workspace_7474649871717555","CREATE MATERIALIZED VIEW","SCHEMA","workspace.default"]
+["_workspace_users_workspace_7474649871717555","USE SCHEMA","SCHEMA","workspace.default"]
+-- SHOW GRANTS ON CATALOG workspace
+["SUCCEEDED",null,"Principal","ActionType","ObjectType","ObjectKey"]
+["1d4f74a4-5668-406b-bcbe-9373c9244fb8","USE CATALOG","CATALOG","workspace"]
+["fee9a299-64e5-4141-a661-cafbe819250b","USE CATALOG","CATALOG","workspace"]
+["fa1fd3ca-1dc5-429a-a5b9-fc45e04a0812","USE CATALOG","CATALOG","workspace"]
+["12cac152-375b-4208-a58d-e921d9f3410c","USE CATALOG","CATALOG","workspace"]
+["8c58a0b6-3182-43ed-8976-4e1d0086c732","USE CATALOG","CATALOG","workspace"]
+["83c5708f-ac46-4e1e-8147-e1bfe7b64d1d","USE CATALOG","CATALOG","workspace"]
+["cb6969a4-6215-40b8-8e87-9d5ddedc4dbb","USE CATALOG","CATALOG","workspace"]
+["86465de8-573b-4ba6-afb3-af68dc9cade6","USE CATALOG","CATALOG","workspace"]
+["1b895fd1-ff55-476c-80dc-d420fa2f3fd4","USE CATALOG","CATALOG","workspace"]
+["_workspace_users_workspace_7474649871717555","USE CATALOG","CATALOG","workspace"]
+-- effective permissions (runner 1b895fd1..., agent 1d4f74a4...)
+== 1b895fd1-ff55-476c-80dc-d420fa2f3fd4 schema/workspace.default
+   CREATE_FUNCTION<-direct, CREATE_MATERIALIZED_VIEW<-direct, CREATE_MODEL<-direct, CREATE_TABLE<-direct, CREATE_VOLUME<-direct, USE_SCHEMA<-direct
+== 1b895fd1-ff55-476c-80dc-d420fa2f3fd4 schema/system.ai
+== 1b895fd1-ff55-476c-80dc-d420fa2f3fd4 catalog/workspace
+   USE_CATALOG<-direct
+   USE_CATALOG<-direct
+== 1d4f74a4-5668-406b-bcbe-9373c9244fb8 schema/workspace.default
+   CREATE_FUNCTION<-direct, CREATE_MATERIALIZED_VIEW<-direct, CREATE_MODEL<-direct, CREATE_TABLE<-direct, CREATE_VOLUME<-direct, USE_SCHEMA<-direct
+== 1d4f74a4-5668-406b-bcbe-9373c9244fb8 schema/system.ai
+== 1d4f74a4-5668-406b-bcbe-9373c9244fb8 catalog/workspace
+   USE_CATALOG<-direct
+   USE_CATALOG<-direct
+system.ai effective: Error: User does not have READ METADATA on Schema 'system.ai'.
+group 'users' id 86427359249780 = _workspace_users_workspace_7474649871717555 holds CREATE_TABLE etc. on workspace.default

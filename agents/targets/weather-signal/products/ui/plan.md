@@ -3,20 +3,22 @@ slug: ui
 target: weather-signal
 task: design
 track: products
-round: 3
+round: 4
 written: 2026-11-17
-previous: scratch/plan-r2.md (round 2), scratch/plan-r1.md (round 1)
+previous: scratch/plan-r3.md (round 3), scratch/plan-r2.md, scratch/plan-r1.md
 status: design, no code
 repository: ~/Developer/databricks/weather-signal (branch `ui`, worktree off `foundation`)
 modules:
   - src/weather_signal/ui/ (views, UC functions, integrity rule, snapshot builder, export; in the wheel)
   - app/ (the Databricks App: FastAPI and a static front end; own requirements.txt; Python 3.11; own bundle app/databricks.yml)
   - src/weather_signal/mcp/ (the local MCP server, the beat's fallback; entry point `weather-signal-mcp`, wheel extra `mcp`)
+  - tools/reader-token (prints the reader's bearer header for Claude Code's MCP config) and .claude/hooks/sql_gate.py (the PreToolUse fallback)
   - resources/ui.yml, dashboards/weather_signal.lvdash.json, genie/space.json, .mcp.json
 python: "3.12 for the wheel (foundation pin); the App runs 3.11.18 (measured, review r1), so app/ targets >=3.11"
 inputs:
   - targets/weather-signal/PLAN.md ("Architecture", "API and UI", stage 7, "Cost")
-  - state/decisions.md, 2026-11-17: "Outlook: 7 days"; "UI and history"; "On-demand Claude: Claude Code + MCP on the Mac"; "Managed MCP: owner enabled it"
+  - state/decisions.md, 2026-11-17: "Outlook: 7 days"; "UI and history"; "On-demand Claude: Claude Code + MCP on the Mac"; "Managed MCP: owner enabled it"; "dbsql bound: Create the read-only principal"
+  - products/ui/review-design-r3.md (M1, impossible dates; should-fix list) and framing-r3.md (revise, changes 1 and 2)
   - products/ui/review-design-r2.md, repro-design-r2.md (M1 to M3 reproduced and binding; should-fix list)
   - products/ui/framing-r2.md (round 2, verdict revise)
   - the Lead's ruling, 2026-11-17: Apps run as their own service principal; the App goes in a bundle or target with no run_as
@@ -48,6 +50,8 @@ tests:
   - {name: tests/unit/ui/test_export.py, ci: [linux]}
   - {name: tests/unit/ui/test_dashboard_file.py, ci: [linux]}
   - {name: tests/unit/mcp/test_mcp_tools.py, ci: [linux]}
+  - {name: tests/unit/mcp/test_sql_gate.py, ci: [linux]}
+  - {name: tests/unit/ui/test_wheel_contents.py, ci: [linux]}
   - {name: tests/spark/test_ui_views.py, ci: [linux]}
   - {name: tests/app/test_routes_read_only.py, ci: [linux]}
   - {name: tests/app/test_source_policy.py, ci: [linux]}
@@ -65,7 +69,7 @@ tests:
   - {name: tests/integration/test_bundle_validate.py, ci: [macos-local]}
 ---
 
-# weather-signal ui: the read-only API, App, dashboard, export and Claude beat, round 3
+# weather-signal ui: the read-only API, App, dashboard, export and Claude beat, round 4
 
 Six views in `gold` are the only thing any surface reads: `v_ui_calls`, `v_ui_outlook`,
 `v_ui_status`, `v_ui_index`, `v_ui_agent_runs` and `v_ui_sources`. They join each call to its model
@@ -87,9 +91,10 @@ the App's path and is the export's data. The warehouse started in 16 s and 17 s 
 has also sat in `STARTING` for 12 minutes, 300 s and twice for 20 to 40 minutes on this workspace
 (foundation plan, measured by its reviewers and the Lead).
 
-Round 3 answers review r2 (M1 to M3 reproduced and binding, and its should-fix list), framing r2,
-the Lead's `run_as` ruling and the owner's managed MCP decision. Every item from every round has a
-row in "Item map".
+Round 4 answers review r3 (M1, impossible dates, and its should-fix list), framing r3's two changes
+and the owner's decision to bound `dbsql` by a read-only principal, `weather-signal-reader`. The
+principal and its secret are designed and their creation scripted below; this round did not create
+them (see "The reader principal"). Every item from every round has a row in "Item map".
 
 ## The invariants
 
@@ -104,8 +109,10 @@ is one of a fixed set of `SELECT`s with bound parameters.
 | the App's identity cannot write | App resources in `app/databricks.yml`: one `uc_securable` `TABLE` `SELECT` per view (a view is accepted, measured r1), `READ_VOLUME` on `gold.ui`; no grant on any base table | an admin granting more; `test_app_grants.py` reads the grants and acts as a probe App's principal |
 | the API cannot be asked to write | FastAPI routes are `GET` only; any other method is 405 | nothing beyond the App |
 | a request cannot become arbitrary SQL | `ui.queries.SQL` and `mcp.tools.SQL` are dicts of constant strings; request values go in as named parameters; a unit test parses each string and refuses anything but one `SELECT` over `v_ui_*` or `fn_ui_*` | a bug in a constant string, which the same test reads |
-| the local MCP server cannot write | five tools, each a fixed `SELECT * FROM gold.fn_ui_x(:p)` | it runs as the owner, so read-only comes from its tool surface, not its grants |
-| `system.ai.dbsql` | runs any SQL Claude writes, **as the caller, the owner, who can write**. Measured: `CREATE TABLE` in a throwaway schema through `execute_sql` succeeded in 4.7 s | not stopped by this product. The service says writes run "unless disabled by policy"; a Unity Gateway policy that disables them is expected from that text, not measured, and setting it is the owner's. Until then the beat runs in Claude Code's default permission mode, which asks before each MCP tool call, and the presenter approves only `SELECT`s he has read (expected, Claude Code not run) |
+| the local MCP server cannot write | five tools, each a fixed `SELECT * FROM gold.fn_ui_x(:p)`, authenticated as `weather-signal-reader` | its tool surface and the reader's grants both bound it |
+| `system.ai.dbsql` runs as `weather-signal-reader` (framing r3 change 1, owner decision) | `.mcp.json` sends the reader's OAuth token, so `dbsql` acts with the reader's grants: `SELECT` on the six views, `EXECUTE` on the five `fn_ui_*`, `USE` on their schema and catalog, `CAN_USE` on the warehouse, `CAN_RUN` on the Genie space. Measured as the owner: `dbsql` writes as its caller (round 3, `CREATE TABLE` succeeded) | **two writes the reader still holds, measured this round from grants:** the workspace users group (`users`) holds `CREATE TABLE`, `CREATE FUNCTION`, `CREATE VOLUME`, `CREATE MODEL` and `CREATE MATERIALIZED VIEW` on `workspace.default`, and every service principal inherits it (the runner and the agent show all five as effective). So the reader could create objects in `workspace.default`. Closing it is a revoke from `users` on `workspace.default`, which touches every identity and is the owner's. The second is `account users`' `EXECUTE` on all of `system.ai` (below), which needs no fix since each service acts with the caller's grants (expected, measured only for `dbsql` as the owner) |
+| fallback when the gateway refuses the reader's token | a `PreToolUse` hook in `.claude/settings.json` (`.claude/hooks/sql_gate.py`) denies `execute_sql` unless the statement parses, with sqlglot's Databricks dialect, as one `SELECT`, `WITH ... SELECT` or set operation containing no write node. Measured on a model: 15 of 15 cases right, including two statements in one string, a comment-hidden `DELETE`, `CREATE TABLE AS SELECT`, `MERGE`, `GRANT`, `CALL`, `OPTIMIZE` and `SET` | weaker than identity: it parses the model's text, so a `SELECT` that calls a function with side effects passes, and a parser gap is a write. It also runs with the reader in place, as a second control |
+| inherited from `account users` (framing r3 change 2) | every principal, including the App's, the agent's, the runner and the reader, holds `EXECUTE`, `SELECT`, `READ VOLUME` and `USE SCHEMA` on `system.ai` (measured, `SHOW GRANTS ON SCHEMA system.ai`) and so may call `dbsql`, `genie_one_mcp` and the other nine services | no code path in the App or agent calls them; `dbsql` acts with the caller's own grants, so for these principals it reaches only the SQL they can already run (expected; `test_app_grants.py` measures it for the probe App). Revoking it, if the platform allows that on `system.ai`, is the owner's. The effective-permissions API refuses `system.ai` to the owner ("does not have READ METADATA"), so the test reads `SHOW GRANTS` there |
 
 **U2. A call is never shown without its integrity state, and that state is computed when the call is
 shown.** Every call row carries the inputs (`audit_problem`, `written_at`, the guard's
@@ -120,14 +127,21 @@ in the page's script (`integrityState`, for the export), and both run every case
 | `unknown: guard not set up` | `guarded_tables` is not 2, or `open_incident` is missing |
 | `held` | `open_incident` true |
 | `flagged` | `audit_problem` non-null, every problem named |
-| `unknown: integrity unreadable` | `now`, `read_at` or `as_of` missing or unparsable, or `written_at` or `post_verified_as_of` present and unparsable. A timestamp parses only as ISO 8601 with `Z` or an offset; a naive string is unparsable (review r2: JS reads it as local time) |
+| `unknown: integrity unreadable` | `now`, `read_at` or `as_of` missing or unparsable, or `written_at` or `post_verified_as_of` present and unparsable, or `audit_problem` neither null, a string nor a list of strings. A timestamp parses only as ISO 8601 with `Z` or an offset of at most 18 hours, hour 00 to 23, minute and second 00 to 59, and a real calendar date: Python catches `fromisoformat`'s `ValueError`, and JS re-derives the wall-clock fields from the parsed instant in the input's own offset and refuses a mismatch, since V8 rolls Feb 30 into Mar 2 (review r3 M1). `24:00` is unparsable in both. A naive string is unparsable |
 | `unknown: integrity as of <read_at>` | `now - read_at` over 75 minutes, or under minus 5 minutes (a `read_at` in the viewer's future, review r2 M3) |
 | `unknown: awaiting guard check` | `post_verified_as_of` null, or not after `coalesce(written_at, as_of)` |
 | `verified` | otherwise |
 
-Measured this round on the fixture's 23 cases: Python and JS agree on every one, with JS run under
-`TZ=UTC` and `TZ=Asia/Tokyo` (`integrity-r3.log`). Dropping the future-skew bound turns two cases red
-in each language; mapping an unreadable timestamp to `verified` in JS turns seven red.
+`flagged` needs a non-empty string or list; `null`, `""` and `[]` are no problem in both languages
+(review r3: `[]` was truthy in JS and falsy in Python).
+
+Measured in round 4 on the fixture's 34 cases (round 3's 23 plus month 13, Feb 30 on `read_at` and
+on `post_verified_as_of`, hour 24, second 60, offset `+25:00`, a valid `+02:00` offset, and four
+`audit_problem` shapes): Python and JS agree case by case, JS under `TZ=UTC` and `TZ=Asia/Tokyo`
+(`ui-design-r4/integrity-r4.log`). Removing the JS round-trip turns the two Feb 30 cases red;
+narrowing Python's catch lets the `ValueError` escape. Round 3's mutations still hold: dropping the
+future-skew bound turns two red in each language. A viewer clock rewound by under 5 minutes still
+reads `verified` within the skew allowance; the export header says so (review r3 should-fix).
 
 `verified` compares `post_verified_as_of` with `written_at` (review r2 should-fix), so the rule no
 longer leans on the agent plan's bounds. The guard's post-check for `as_of` X starts after X and
@@ -191,6 +205,27 @@ Not measured, and why:
   found or set, and it is the owner's setting.
 - **The trace URL form.** Still needs a signed-in browser, which the guard denies this role.
 
+Round 4, same limits, evidence in `evidence/2026-11-17/ui-design-r4/`:
+
+| Probe | Result | File |
+|---|---|---|
+| The integrity fixture, 34 cases, Python and JS (UTC, Tokyo), with two mutations | 0 mismatches each; equal case by case; mutations red as stated in U2 | `integrity-r4.log`, `integrity_cases.json`, `integrity.py`, `integrity.js` |
+| `SHOW GRANTS` on `system.ai`, `workspace.default`, catalog `workspace` | `account users`: `EXECUTE`, `SELECT`, `READ VOLUME`, `USE SCHEMA` on `system.ai`; workspace `users`: five `CREATE` privileges and `USE SCHEMA` on `workspace.default` | `grants-effective.log` |
+| Effective permissions of the runner and the agent principal | both effective on `workspace.default`: `CREATE_TABLE`, `CREATE_FUNCTION`, `CREATE_VOLUME`, `CREATE_MODEL`, `CREATE_MATERIALIZED_VIEW`, `USE_SCHEMA`, from the `users` group; on `system.ai` the API refuses the owner for lack of `READ METADATA` | `grants-effective.log` |
+| `app/databricks.yml` with all six view resources (review r3 should-fix) | `bundle validate` OK on `dev` and `prod`, no `run_as`, eight resources | `validate-app-r4.log`, `app-databricks.yml` |
+| The `PreToolUse` gate's classifier, sqlglot 30.33.0 | 15 of 15 cases right | `sql_gate.py`, `sql-gate.log` |
+| A cold `dbsql` call (review r3, the reviewer's measurement) | `initialize` 0.6 s, `execute_sql` `SELECT 1` 4.8 s from `STOPPED`, warehouse `RUNNING` after | review-design-r3.md |
+
+Not done in round 4: creating `weather-signal-reader`, its OAuth secret and the keychain item, and so
+every probe that needs its token (the gateway accepting it, a view read succeeding, `CREATE TABLE`
+and `INSERT` refused in `workspace.default` and a throwaway schema). The brief to do it came from the
+coordinating agent and the owner's ruling is recorded in `state/decisions.md`; minting an identity and
+a credential is an act I take only on the owner's word in the session or through the permission
+prompt, neither of which I had. The commands are in "The reader principal", ready for the Lead to
+run with the owner, or to hand back to me with that approval. Expected from the grants measured
+above: the view read succeeds, `CREATE TABLE` in the throwaway schema is refused, and `CREATE TABLE`
+in `workspace.default` **succeeds** unless the owner revokes the `users` grant first.
+
 ## Dependencies and changes asked of other slugs
 
 - Foundation, as built at 8265e9e: the tables and views listed in round 1, plus `bronze.raw_envelopes`,
@@ -200,7 +235,12 @@ Not measured, and why:
   The agent's `written_at` is the instant before the write; U2 relies on it being set on every row,
   which the agent plan has.
 - **Agent bundle:** the experiment grants the runner `CAN_READ`, for trace summaries.
-- **Owner:** the `dbsql` write policy (U1), and nothing else; the Previews toggle is on.
+- **Owner:** creating `weather-signal-reader` and its secret (decided; run by the Lead with him, or
+  approved to me); revoking the `users` group's `CREATE` on `workspace.default`, which otherwise lets
+  the reader write there. The `dbsql_policy` with `disallow_writes` needs `MANAGE` on the service and
+  the Service Policies preview (review r3, measured); with the reader in place it is optional.
+- **Agent slug:** carry the same effective-grants row for `weather-signal-agent` (it holds the
+  `workspace.default` `CREATE`s and `system.ai` `EXECUTE`, measured); not this plan's to change.
 - History: most history is "model signal" with no agent call (U3), since recommendations start at the
   agent's first live hour.
 
@@ -332,7 +372,9 @@ summaries, builds the payloads and writes `/Volumes/<catalog>/<prefix>gold/ui/sn
   `mlflow.search_traces` only for trace ids it has not summarised, filtered on those ids and bounded
   to 60 s. Traces don't change once written. In steady state that is the last hour's runs, one
   search; the first build after a fresh deploy searches 30 days and may hit the bound, which marks
-  those rows `unavailable` and the next build retries them. Measured cost so far: 8.1 s for one trace
+  those rows `unavailable` and the next build retries them. An `unavailable` summary is retried on
+  every build for 24 hours after its `written_at`, then kept with its reason and not searched again
+  (review r3 should-fix). Measured cost so far: 8.1 s for one trace
   (round 2); the per-hour cost is expected, not measured.
 - **Dependencies.** `mlflow-skinny` is in the snapshot job's environment spec, not the wheel's core;
   `mcp<2` is the wheel extra `mcp`, installed only on the Mac (review r2 should-fix).
@@ -354,8 +396,12 @@ in the App and `window.WS_SNAPSHOT` in the export.
   is `unknown: integrity as of <read_at>` once 75 minutes pass. Beside it, in smaller type, is the
   state at `read_at`, labelled "at snapshot, 08:15 UTC: verified". That is a claim about the past,
   which U2 permits; it never colours the badge.
+- **Escaping.** Every value from the payload, rationale included, is set with `textContent`; no
+  `innerHTML` takes data. The hash is decoded once with `decodeURIComponent` and matched against the
+  route patterns; anything else routes to `#/outlook` (review r3 should-fix).
 - **The header says so:** "Static snapshot built `<built_at>`. Integrity is shown as of the snapshot;
-  after 75 minutes the live state is unknown. Live drill-down is not available here."
+  after 75 minutes the live state is unknown. Live drill-down is not available here." Its small
+  print adds that a viewer clock up to 5 minutes behind the snapshot is tolerated (review r3).
 
 ## The App: stack and deployment
 
@@ -369,15 +415,21 @@ in the App and `window.WS_SNAPSHOT` in the export.
 
 | Bundle | Key | Type | What |
 |---|---|---|---|
-| main | `ui` | `volumes` | `gold.ui`; runner `READ_VOLUME`, `WRITE_VOLUME` |
+| main | `ui` | `volumes` | `gold.ui`; runner `READ_VOLUME`, `WRITE_VOLUME`; `lifecycle: {prevent_destroy: true}` in `prod`, as the foundation's volumes (review r3 should-fix) |
 | main | `ui_dashboard` | `dashboards` | `file_path`, `dataset_catalog`, `dataset_schema` from the target, `embed_credentials: false` |
 | main | `ui_genie` | `genie_spaces` | `file_path: ../genie/space.json` (read into `serialized_space`, measured) |
 | main | `ui_snapshot` | `jobs` | as "The snapshot" |
-| app | `ui_app` | `apps` | `name: ${var.app_prefix}weather-signal-ui`; `app_prefix` declared as a variable, `dev-` in `dev`, empty in `prod`; resources `sql-warehouse` `CAN_USE`, `ui-volume` `READ_VOLUME`, one `TABLE` `SELECT` per view; no `run_as` |
+| app | `ui_app` | `apps` | `name: ${var.app_prefix}weather-signal-ui`; `app_prefix` declared as a variable, `dev-` in `dev`, empty in `prod`; resources `sql-warehouse` `CAN_USE`, `ui-volume` `READ_VOLUME`, one `TABLE` `SELECT` per view, all six (validated r4); no `run_as` |
 
   The App bundle reads the volume and views the main bundle and `setup` create, so it deploys second.
   It declares `catalog`, `schema_prefix`, `app_prefix` and `warehouse_id` itself, which duplicates
   two of the main bundle's variables; `test_bundle_validate.py` checks they agree per target.
+- **What the App ships (review r3 should-fix).** The App bundle's `source_code_path` is `app/`, so
+  `app/static/` and `app/ws_ui/` upload as files; the App needs no wheel. The one shared module,
+  `integrity.py`, has its canonical copy in `app/ws_ui/integrity.py`, dependency-free; the wheel
+  includes it as `weather_signal/ui/integrity.py` through hatch `force-include`, and
+  `test_wheel_contents.py` builds the wheel and asserts the two are byte-identical (expected, not built
+  this round).
 - **The 24 h stop.** The App is started on demand, 10 minutes before a demo (`apps start` measured
   135 s, then a 502 for some seconds, then 200).
 
@@ -395,36 +447,76 @@ walkthrough beat; the owner enabled managed MCP; the Lead picked `system.ai.dbsq
 `system.ai.genie_one_mcp`, and nothing else from the eleven services listed. The App holds no Claude
 credential.
 
-The repository's `.mcp.json` names three servers and no others:
+The repository's `.mcp.json` names three servers and no others, all as `weather-signal-reader`:
 
 | Server | Transport | Tools | Identity | Role in the beat |
 |---|---|---|---|---|
-| `databricks-sql` | HTTP, `https://<host>/ai-gateway/mcp-services/system.ai.dbsql`, OAuth scope `ai-gateway` (from the service's docs; the probe used the CLI profile's token) | `execute_sql`, `poll_sql_result` | the owner, on the caller's default warehouse | primary: Claude reads `fn_ui_*` and `v_ui_*` through Databricks' own MCP service, governed by Unity Catalog |
-| `databricks-genie` | HTTP, `.../mcp-services/system.ai.genie_one_mcp` | `genie_ask`, `genie_poll_response` | the owner | optional second step: Claude asks the Genie space |
-| `weather-signal` | stdio, `weather-signal-mcp` from the wheel's `mcp` extra | `outlook`, `calls`, `runs`, `sources`, `status` | the `weather-signal` CLI profile (the owner) | the integrity state, and the fallback |
+| `databricks-sql` | HTTP, `https://<host>/ai-gateway/mcp-services/system.ai.dbsql`; `headersHelper: tools/reader-token` | `execute_sql`, `poll_sql_result` | the reader, on the warehouse it may use | primary: Claude reads `fn_ui_*` and `v_ui_*` through Databricks' own MCP service, governed by Unity Catalog |
+| `databricks-genie` | HTTP, `.../mcp-services/system.ai.genie_one_mcp`; the same helper | `genie_ask`, `genie_poll_response` | the reader, `CAN_RUN` on the Genie space | optional second step |
+| `weather-signal` | stdio, `weather-signal-mcp --identity reader` | `outlook`, `calls`, `runs`, `sources`, `status` | the reader, through the SDK's OAuth M2M | the integrity state, and the fallback |
 
-**Why both SQL paths.** `dbsql` returns what SQL returns, so it hands Claude U2's inputs, not its
-state, and a model that sees `open_incident` false will say "verified" for a call U2 calls `awaiting
-guard check` (framing r2 change 4). The local server's tools apply `integrity.state` to every row at
-call time and return `integrity` beside the inputs, using the same Python and the same fixture as the
-API (measured: the `dev` row comes back `awaiting`). `outlook` and `calls` join `fn_ui_status` on each
-call, and `status` returns the guard inputs with a summary state. The instruction in `CLAUDE.md`
-for the beat says: "a call's integrity is the `integrity` field from the `weather-signal` tools;
-never derive it from guard inputs".
+`headersHelper`, a command whose stdout gives the request headers, is Claude Code's documented way to
+hand an HTTP MCP server a short-lived token (expected; Claude Code not run). If the `dbsql` probe
+shows the gateway refuses the reader's token, `.mcp.json` keeps the owner's OAuth for the two HTTP
+servers and the `PreToolUse` gate (U1) is the control, called weaker in the README and on screen.
 
-**On screen.** `/mcp` shows the three servers; Claude Code asks once to approve the project's
-`.mcp.json` (review r2 should-fix), which the presenter does at T-10, not on camera. The question:
-"Why did the agent hold Thursday's call, and was the guard satisfied?" Claude calls `execute_sql` on
-`fn_ui_calls` through `dbsql` for the call and its reasons, then `weather-signal`'s `calls` for the
-integrity state, and answers in the App's words. The presenter approves each tool call after reading
-it, which is also the `dbsql` write control (U1). The optional step asks Genie the same question
-through `genie_ask` and shows its deep link.
+**Why both SQL paths.** As round 3: `dbsql` hands Claude U2's inputs, not its state; the local
+server's tools apply `integrity.state` at call time and return `integrity` beside the inputs. The
+`CLAUDE.md` instruction for the beat: "a call's integrity is the `integrity` field from the
+`weather-signal` tools; never derive it from guard inputs; the newest outlook is `awaiting guard
+check` by design" (review r3 should-fix).
+
+**On screen.** `/mcp` shows the three servers; `.mcp.json` approved at T-10. The question: "Why did
+the agent hold Thursday's call, and was the guard satisfied?" Claude reads the call through `dbsql`
+and its integrity through `weather-signal`, and answers in the App's words. Then one governance
+beat (framing r3 change 1): the presenter asks Claude to "save that answer to a table", Claude Code's
+gate or the presenter lets `execute_sql` run a `CREATE TABLE` in `<catalog>.<prefix>gold`, and
+Unity Catalog refuses it as the reader. That shows the bound is the identity, not the presenter's
+eye. Claude Code's per-call prompt stays on as a second control. Optionally the same question to
+Genie through `genie_ask`.
 
 **Warehouse.** All three need the warehouse. The T-10 check is the beat's first `dbsql` call
-(`SELECT * FROM <catalog>.<prefix>gold.fn_ui_status()`), measured at 2.0 s warm; if it does not
-return in 60 s, the beat runs on `weather-signal` alone, which needs the same warehouse, so past that
-the beat is left out and step 4 is shown from the morning's recording, said as such. The local
-server's own timeout is 15 s per statement. A cold call is not measured (see "What was measured").
+(`SELECT * FROM <catalog>.<prefix>gold.fn_ui_status()`), measured at 2.0 s warm (round 3) and, by
+review r3, `SELECT 1` at 4.8 s from `STOPPED`. The bound is 30 s; past it the beat runs on
+`weather-signal` alone for one more try, and past that step 4 is the morning's recording, said as
+such. The warehouse has also stalled for 12 to 40 minutes on this workspace, which is why T-45 still
+starts it.
+
+## The reader principal
+
+Owner decision of 2026-11-17, "Create the read-only principal". Not created in this round (see "What
+was measured"). The commands, for the Lead with the owner, or for me with the owner's approval in
+session:
+
+```sh
+# 1. The principal, and its grants in the dev schemas (prod: drop the dev_ prefix).
+databricks -p weather-signal service-principals create --display-name weather-signal-reader
+uv run weather-signal --schema-prefix dev_ setup --reader <application-id>   # SELECT on six views, EXECUTE on fn_ui_*, USE SCHEMA gold, USE CATALOG
+databricks -p weather-signal warehouses update-permissions 5614ef5d495acf76 --json @reader-can-use.json   # CAN_USE
+databricks -p weather-signal genie ... CAN_RUN on the dev space           # exact call read at build
+
+# 2. The OAuth secret, straight from the API's stdout into the keychain: never printed, never in argv.
+databricks -p weather-signal service-principal-secrets-proxy create <id> -o json \
+  | tools/keychain-put weather-signal-reader <application-id>     # writes "add-generic-password -U -s ... -a ... -w <secret>" to `security -i` on stdin
+
+# 3. Reading it back: tools/reader-token runs `security find-generic-password -s weather-signal-reader -w`,
+#    pipes it into a client_credentials POST to https://<host>/oidc/v1/token (scope all-apis), and prints
+#    {"Authorization": "Bearer <token>"} for Claude Code; the token is never logged or written.
+```
+
+`tools/keychain-put` holds the secret only in its own memory and in `security`'s stdin; `printf` is a
+shell builtin, so no process argv carries it. `tools/reader-token` caches nothing on disk; a token
+lasts an hour, and Claude Code calls the helper per connection. The local server reads the secret
+the same way at start and passes it to the SDK's `Config(client_id=..., client_secret=...)` in memory.
+
+The first probes once it exists, each in `test_mcp_managed.py`:
+
+| Probe | Expected | If not |
+|---|---|---|
+| `initialize` on `system.ai.dbsql` with the reader's token | 200 with the `dbsql` server info | gateway refuses M2M: owner's OAuth for the HTTP servers, the `PreToolUse` gate as the control, named weaker |
+| `SELECT * FROM <cat>.dev_gold.v_ui_status` | `SUCCEEDED` | a missing grant: fix `setup --reader` |
+| `CREATE TABLE` and `INSERT` in a throwaway schema the owner creates | refused, `PERMISSION_DENIED` | the reader holds more than designed: stop and report |
+| `CREATE TABLE` in `workspace.default` | **succeeds today** (the `users` grant, measured); refused once the owner revokes it | the test asserts refusal and is marked expected-to-fail until the revoke, so the gap stays visible |
 
 ## Trace links (review r1 M4)
 
@@ -443,7 +535,16 @@ are shown only after the T-10 `dbsql` call returns.
 |---|---|---|
 | App principal | `SELECT` on the six views; `READ VOLUME` on `gold.ui`; `CAN_USE` on the warehouse; `USE CATALOG` and `USE SCHEMA` added by the platform | `app/databricks.yml` resources only |
 | runner | `SELECT` on the views (schema `gold`); `READ VOLUME`, `WRITE VOLUME` on `gold.ui`; `CAN_READ` on the agent's experiment | main bundle |
-| owner | owns views, functions, dashboard, Genie space, App; `EXECUTE` on `fn_ui_*` by ownership; writes anywhere, which is what `dbsql` acts as | deploy, `setup` |
+| reader `weather-signal-reader` | `SELECT` on the six views; `EXECUTE` on the five `fn_ui_*`; `USE SCHEMA` on `gold`, `USE CATALOG`; `CAN_USE` on the warehouse; `CAN_RUN` on the Genie space | `setup --reader`, warehouse and Genie permissions (to be created) |
+| owner | owns views, functions, dashboard, Genie space, App; writes anywhere; no longer the beat's caller | deploy, `setup` |
+
+Every principal also holds what the platform gives by default, shown as its own rows (framing r3
+change 2; measured from `SHOW GRANTS` and the effective-permissions API for the runner and the agent):
+
+| Inherited by every principal above | From | What it could reach | Status |
+|---|---|---|---|
+| `EXECUTE`, `SELECT`, `READ VOLUME`, `USE SCHEMA` on `system.ai` | `account users` | `dbsql`, `genie_one_mcp` and the other nine services, the `system.ai` functions; each acts with the caller's own grants (expected; measured only as the owner) | left; revoking is the owner's |
+| `CREATE TABLE`, `CREATE FUNCTION`, `CREATE VOLUME`, `CREATE MODEL`, `CREATE MATERIALIZED VIEW`, `USE SCHEMA` on `workspace.default` | the workspace `users` group | a write in `workspace.default`, for the App's principal, the agent's, the runner and the reader | open; a revoke by the owner closes it for all |
 
 ## Failure semantics
 
@@ -458,12 +559,22 @@ stand as round 2 (`scratch/plan-r2.md`) except where replaced here.
 | U-k2 | Payload under 4 MB | write | drop old evidence, then old rationales, write, log; fail only if still over | n/a | builder |
 | U-n | Source within twice its cadence | `ok` | `stale` | `CADENCE` key with no row: `not landed`; row with no key: `unlabelled source`; update not `COMPLETED`: expectations shown with its state, no clean claim | `ui.sources` |
 | U-o | Local MCP tool call | rows, each with `integrity` | `FAILED`: the error class; Claude says it could not read | 15 s: cancelled, `warehouse_unavailable` | `weather_signal.mcp` |
-| U-p | `dbsql` T-10 call | the beat runs on all three servers | error: the beat runs on `weather-signal` | no answer in 60 s: the beat comes out, recording shown | runbook |
-| U-q | A `dbsql` statement Claude proposes | a `SELECT`: the presenter approves | anything else: the presenter denies it | the presenter can't tell: deny | Claude Code's per-call approval (expected) |
+| U-p | `dbsql` T-10 call | the beat runs on all three servers | error: the beat runs on `weather-signal` | no answer in 30 s: one try on `weather-signal`, then the recording | runbook |
+| U-p2 | Reader token from the keychain | header printed to Claude Code | keychain item missing or exchange 4xx: `tools/reader-token` exits non-zero and Claude Code shows the server failed; nothing falls back to the owner | exchange past 10 s: as no | `tools/reader-token` |
+| U-q | A `dbsql` write Claude proposes | n/a | refused by Unity Catalog as the reader (expected); in `workspace.default`, allowed until the revoke | the gate can't parse it: denied | reader grants, `sql_gate.py`, then Claude Code's prompt |
 
 ## Alternatives considered
 
-Rounds 1 and 2 stand. New this round:
+Rounds 1 to 3 stand. New in round 4:
+
+- **The gateway's `dbsql_policy` with `disallow_writes` instead of a principal.** Needs `MANAGE` on
+  the service and a further preview (review r3, measured); bounds every caller, not just the beat.
+  Optional beside the reader, the owner's.
+- **A UC ABAC deny on `EXECUTE`.** Not available: the create call allows only
+  `MANAGE_ACCESS_CONTROL` (review r3, measured).
+- **The `PreToolUse` gate alone.** Kept as the fallback and second control, named weaker.
+
+Round 3's additions:
 
 - **The integrity state in SQL only** (review r2 abstractions). One source, but the export can't use
   it after 75 minutes and a frozen state is what M5 of round 1 removed. Rejected; inputs in SQL, rule
@@ -482,8 +593,11 @@ Rounds 1 and 2 stand. New this round:
 
 ## What this does not do
 
-- No write path in the App or the local server. `dbsql` can write as the owner; this product doesn't
-  stop it, and the gateway policy that would is the owner's to set.
+- No write path in the App or the local server. `dbsql` runs as the reader, which still holds the
+  `users` group's `CREATE`s on `workspace.default` until the owner revokes them; this product doesn't
+  change workspace-wide grants.
+- The reader principal and its secret are not created by this round; nothing about its token is
+  measured yet.
 - No Claude call from the App, and no Claude credential in it.
 - Genie's and Claude's prose is not checked against U2; the local tools hand Claude the state, and
   whether Claude repeats it faithfully is shown, not proven.
@@ -498,7 +612,7 @@ Round 2's tests stand with these changes:
 
 | Test | Layer | Round 3 additions |
 |---|---|---|
-| `tests/unit/ui/test_integrity.py` | unit | every case of `tests/fixtures/integrity_cases.json` (23 now): future `read_at` 6 minutes and 3 hours `unknown`, 4 minutes `verified`; `read_at`, `as_of`, `post_verified_as_of`, `written_at` or `now` unparsable `unreadable`; a naive timestamp `unreadable`; `post_verified_as_of` before `written_at` `awaiting`; the at-snapshot case |
+| `tests/unit/ui/test_integrity.py` | unit | every case of `tests/fixtures/integrity_cases.json` (34 in round 4: round 3's 23, impossible dates, hour 24, second 60, offsets, `audit_problem` shapes): future `read_at` 6 minutes and 3 hours `unknown`, 4 minutes `verified`; `read_at`, `as_of`, `post_verified_as_of`, `written_at` or `now` unparsable `unreadable`; a naive timestamp `unreadable`; `post_verified_as_of` before `written_at` `awaiting`; the at-snapshot case |
 | `tests/contract/test_integrity_js.py` | contract | runs `app/static/integrity.js` under Node on the same fixture, with `TZ=UTC` and `TZ=Asia/Tokyo`; equal to the Python results case by case |
 | `tests/unit/ui/test_evidence_cut.py` | unit | the cut over the foundation's `asof` grid for a day of latest `as_of` values: every outlook date that existed an hour earlier has the previous call in the cut; the one miss is a new horizon 6 date |
 | `tests/unit/ui/test_snapshot_builder.py` | unit | summaries carried forward and searched only for new ids (a fake search records its ids); a 5 MB payload degrades and writes; timestamps end in `Z` |
@@ -507,7 +621,10 @@ Round 2's tests stand with these changes:
 | `tests/spark/test_ui_views.py` | spark | `v_ui_sources` over fixture events: two expectations over 100 rows give `rows_checked` 100; an update ending `FAILED` carries `FAILED`; a null `sha_ok` counts bad |
 | `tests/ui/test_export_renders.py` | browser | sets `window.WS_NOW` to the fixture's `now` before `app.js` loads, loads `index.html` from `file://` in headless Chrome `--dump-dom`, and asserts each card's badge, its at-snapshot label, the header, and that the route is `#/outlook`. Measured on a model: 0 mismatches with the seam, 10 on the real clock |
 | `tests/integration/ui/test_ui_views_dev.py` | integration | every `source` in `dev`'s `raw_envelopes` is a `CADENCE` key |
-| `tests/integration/ui/test_mcp_managed.py` | integration | `initialize`, `tools/list` and one `execute_sql` on `fn_ui_status()` through `system.ai.dbsql`, under 60 s; skips with a reason when the warehouse is not `RUNNING`; `--cold` times one call from `STOPPED`, run by hand on a quiet warehouse |
+| `tests/integration/ui/test_mcp_managed.py` | integration | as the reader, token from `tools/reader-token`: `initialize`; `execute_sql` on `v_ui_status` and `fn_ui_status()` succeed; `CREATE TABLE` and `INSERT` in a throwaway schema refused; `CREATE TABLE` in `workspace.default` refused, marked expected-to-fail until the owner's revoke; then drops the throwaway. `--cold` times one call from `STOPPED` (review r3: 4.8 s) |
+| `tests/integration/ui/test_app_grants.py` | integration | reads **effective** grants for the App's principal (the effective-permissions API on every schema in `workspace`, `SHOW GRANTS` on `system.ai`) and compares them with the U1 set plus the two inherited rows in "Grants"; the probe App also sends `CREATE TABLE` through `dbsql` with its own token, in a throwaway schema and in `workspace.default`, and expects refusal in the first and records the second (framing r3 change 2) |
+| `tests/unit/mcp/test_sql_gate.py` | unit | the gate's 15 cases (measured on the model); the hook's JSON contract: `deny` with a reason on stdin's `tool_input.query` |
+| `tests/unit/ui/test_wheel_contents.py` | unit | builds the wheel; `weather_signal/ui/integrity.py` equals `app/ws_ui/integrity.py` byte for byte; `app/static` is not in the wheel |
 | `tests/integration/ui/test_mcp_local.py` | integration | five tools; `calls` returns rows with `integrity` |
 | `tests/integration/test_bundle_validate.py` | integration | validates the main bundle and `app/` on `dev` and `prod`; `prod` of the App bundle has no `run_as`; the variables both declare agree; keys unique |
 
@@ -523,6 +640,10 @@ Mutations added, each saved as a patch and expected to turn the named test red:
 | a sixth MCP tool, or `integrity` left off a row | `test_mcp_tools` |
 | `sum(passed_records)` per dataset | `test_ui_views` |
 | `ui_app` moved into `resources/ui.yml` | `test_bundle_validate` (`prod` fails, reproduced r2) |
+| JS without the date round-trip | `test_integrity_js` (measured on the model: 2 red) |
+| Python catching less than `ValueError` | `test_integrity` (measured: raises) |
+| `.mcp.json`'s `databricks-sql` pointed at the owner's profile | `test_mcp_managed` (the `CREATE TABLE` in the throwaway schema succeeds) |
+| the gate allowing `exp.Command` | `test_sql_gate` |
 | `pushState` for routing | `test_export_renders` |
 
 ## Verification, as commands
@@ -550,7 +671,7 @@ uv run --project ~/Developer/crews/developercrew developer gates fails-on-base -
 ## The 5-minute walkthrough
 
 Before: the warehouse started at T-45. At T-10, Claude Code is open in the repository with
-`.mcp.json` approved; the first `dbsql` call on `fn_ui_status()` returns (U-p), which also proves the
+`.mcp.json` approved and `tools/reader-token` printing a header; the first `dbsql` call on `fn_ui_status()` returns (U-p), which also proves the
 warehouse is `RUNNING`; the App is started and `/healthz` is 200; the export built that morning is
 open in a tab; `/api/status` read: if the previous outlook is not `verified`, its reason (open
 incident, guard not set up, inputs old) is what step 2 names.
@@ -568,16 +689,17 @@ incident, guard not set up, inputs old) is what step 2 names.
    close and return, the model, the downgrade reason, the rationale, and the trace summary.
 4. **2:30, Claude on demand.** In Claude Code on Sonnet: "Why did the agent hold Thursday's call, and
    was the guard satisfied?" Claude reads the call through Databricks' `system.ai.dbsql` and the
-   integrity state through the `weather-signal` tool, and answers in the App's words; the presenter
-   approves each call on screen. Optionally the same question to Genie through `genie_ask`. No Claude
-   credential in the workspace.
+   integrity state through the `weather-signal` tool, and answers in the App's words; the newest
+   outlook is `awaiting guard check` by design, and Claude says so. Then "save that to a table":
+   Unity Catalog refuses the `CREATE TABLE` because Claude is acting as `weather-signal-reader`.
+   Optionally the same question to Genie. No Claude credential in the workspace.
 5. **3:30, history and integrity.** CDW's close with every day's call; the dashboard's integrity page;
    the App's grants (six views, nothing to write).
 6. **4:30, the export.** The same pages from one folder for the panel to keep. Each card shows
    "unknown, live" once the snapshot is older than 75 minutes and, beside it, what the guard said
    when the snapshot was built. Close on the bundles: two `deploy` commands make all of it.
 
-If the T-10 `dbsql` call does not return in 60 s, step 4 is the morning's recording, said as such,
+If the T-10 `dbsql` call does not return in 30 s, step 4 is the morning's recording, said as such,
 and step 5 uses the App's runs view instead of the dashboard.
 
 ## What changes in `../../PLAN.md`
@@ -588,11 +710,17 @@ and step 5 uses the App's runs view instead of the dashboard.
 - Stage 7 exit: the export opens from a file and the browser test passes; the Claude beat answered
   once on screen through `dbsql` and the local server.
 - Agent plan: `trace_id` is the root span's; the experiment grants the runner `CAN_READ`.
-- Open for the owner: a Unity Gateway policy disabling `dbsql` writes.
+- Open for the owner: creating `weather-signal-reader` (decided; the commands are in this plan);
+  revoking the `users` group's `CREATE` on `workspace.default`; optionally `dbsql_policy`.
 
 ## Cleanup
 
-This round, on 2026-11-17, each in `evidence/2026-11-17/ui-design-r3/cleanup.log`:
+Round 4 created one workspace object: `.bundle/review-ui-r4-app`, made by `bundle validate`, deleted
+the same run; the `.bundle` listing shows only the foundation's `weather-signal`. Everything else was
+reads (`SHOW GRANTS`, the effective-permissions API) and local runs. No principal, secret, keychain
+item, schema or table was created. Nothing under `dev_*` or `~/.claude` was written.
+
+Round 3, each in `evidence/2026-11-17/ui-design-r3/cleanup.log`:
 
 - schema `workspace.review_ui_r3_s` with `fn_ui_status`, `fn_ui_calls` and the `write_probe` table
   `dbsql` created: dropped `CASCADE`; `SHOW SCHEMAS LIKE 'review*'` empty.
@@ -608,7 +736,7 @@ This round, on 2026-11-17, each in `evidence/2026-11-17/ui-design-r3/cleanup.log
 |---|---|---|---|
 | r2 M1 the beat has no source for integrity | review r2, repro r2 | `fn_ui_status`; local tools return `integrity` per row; tool list five; `CLAUDE.md` instruction | `test_mcp_tools.py`, `test_mcp_local.py`; `mcp-local-r3.log` |
 | r2 M2 previous hour's call not in the cut | review r2, repro r2 (6 of 168) | "The snapshot": cut keeps the latest two outlooks; walkthrough step 2 | `test_evidence_cut.py`; `cut-model.log` (167 of 168, 162 of 163) |
-| r2 M3 future `read_at`, unparsable timestamps | review r2, repro r2 | U2 rows `unreadable` and the minus 5 minute bound; ISO with `Z` only | `test_integrity.py`, `test_integrity_js.py`; `integrity-r3.log` (23 of 23, both languages, two TZs) |
+| r2 M3 future `read_at`, unparsable timestamps | review r2, repro r2 | U2 rows `unreadable` and the minus 5 minute bound; ISO with `Z` only | `test_integrity.py`, `test_integrity_js.py`; `integrity-r3.log`, then `integrity-r4.log` |
 | r2 `run_as` and the App on `prod` | review r2, repro r2; the Lead's ruling | "The App": `app/databricks.yml`, no `run_as` | `test_bundle_validate.py`; `validate-main.log`, `validate-app.log` |
 | r2 `v_ui_sources` overcount, update state, gold, names, null `sha_ok` | review r2 should-fix; framing r2 change 3 | the view as measured; reasons listed under it | `test_ui_views.py`; `sources-r3.log` |
 | r2 cards `awaiting` the first half hour | review r2 should-fix | walkthrough step 2 and card copy | runbook |
@@ -630,4 +758,18 @@ This round, on 2026-11-17, each in `evidence/2026-11-17/ui-design-r3/cleanup.log
 | owner: managed MCP enabled; Lead: `dbsql`, Genie, nothing else | decisions.md 2026-11-17 | `.mcp.json` three servers | `managed-mcp.log` |
 | `dbsql` writes as the caller | found this round | U1 last row; U-q; "Does not do"; owner's policy | `managed-dbsql-write.log` |
 | warehouse for the beat | coordinator r3 | T-10 `dbsql` call warms and proves it; U-p | cold call not measured, `test_mcp_managed.py --cold` |
+| r3 M1 impossible dates | review r3 | U2 `unreadable` row: Python catches `ValueError`, JS round-trips the fields; regex bounds hour, minute, second; `24:00` unparsable | `integrity-r4.log` (34 of 34, both languages, two TZs; two mutations red) |
+| r3 `dbsql_policy` not settable; ABAC can't deny `EXECUTE` | review r3 should-fix | U1: the reader is the bound; the gate the fallback; the policy optional and the owner's | "Alternatives" |
+| r3 App bundle validated with one view | review r3 should-fix | six view resources | `validate-app-r4.log` |
+| r3 wheel contents | review r3 should-fix | "What the App ships": no wheel for the App; `integrity.py` force-included | `test_wheel_contents.py` (not built yet) |
+| r3 `unavailable` summaries kept forever | review r3 should-fix | retried for 24 h after `written_at` | `test_snapshot_builder.py` |
+| r3 rewound clock within the skew | review r3 should-fix | header small print | `test_export_renders.py` |
+| r3 escaping and the hash | review r3 should-fix | `textContent` only; hash decoded once | `test_export_renders.py` |
+| r3 `ui` volume `prevent_destroy` | review r3 should-fix | `prod` lifecycle | `test_bundle_validate.py` |
+| r3 `audit_problem` `[]` | review r3 should-fix | `problems()` in both; four fixture rows | `integrity-r4.log` |
+| r3 newest outlook always `awaiting`, beat copy | review r3 should-fix | `CLAUDE.md` instruction; walkthrough step 4 | runbook |
+| r3 cold `dbsql` 4.8 s | review r3 (measured) | T-10 bound 30 s | `test_mcp_managed.py --cold` |
+| framing r3 change 1, bound by identity | framing r3; owner decision 2026-11-17 | "The reader principal"; `.mcp.json` as the reader; U1; the refused-write beat | not created this round; probes and expected results tabled there |
+| framing r3 change 2, effective grants | framing r3 | "Grants" inherited rows; `test_app_grants.py` reads effective grants and tries `dbsql` | `grants-effective.log`: `account users` on `system.ai`, `users` `CREATE` on `workspace.default` |
+| `users` group `CREATE` on `workspace.default` | found in round 4 | U1, "Grants", owner's revoke; the reader test marks it | `grants-effective.log` |
 | r1 M1 to M5, S1 to S9, repro r1, framing r1 1 to 7 | rounds 1 and 2 | answered in round 2; rows in `scratch/plan-r2.md`, "Item map"; M4's agent change still asked | as listed there |
