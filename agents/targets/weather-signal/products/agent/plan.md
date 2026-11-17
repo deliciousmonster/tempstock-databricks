@@ -3,12 +3,13 @@ slug: agent
 target: weather-signal
 task: design
 track: products
-round: 5
+round: 6
 written: 2026-11-17
+previous: scratch/plan-r5.md (round 5)
 status: design, no code
 repository: ~/Developer/databricks/weather-signal (not created yet)
 module: src/weather_signal/agent/
-python: "3.12 (Databricks Connect 17.x; claude-agent-sdk 0.2.183 pinned exactly, bundling Claude Code 2.1.326; crewkit 0.15.0 with the agent-sdk extra)"
+python: "3.12 (Databricks Connect 17.x; claude-agent-sdk 0.2.183 pinned exactly, bundling Claude Code 2.1.326; crewkit 0.15.0 with the agent-sdk and databricks extras)"
 depends_on:
   - targets/crewkit/products/crewkit-agent-sdk-auth/plan.md (crewkit.agent_sdk.connect)
   - targets/weather-signal/products/foundation/plan.md ("The invariants" I2; "The contract with the local agent")
@@ -24,6 +25,10 @@ inputs:
   - products/gateway-probe/findings.md (provider service, 8.4 s `claude -p` call, usage row)
   - products/agent/scratch/r5/out.md (launchd, faulthandler and gateway probes for this round)
   - products/agent/scratch/ (spike, run-*.log; probe2/out.txt)
+  - products/agent/review-design-r5.md, repro-round5.md (round 5: must_fix 1 and 2 reproduced)
+  - products/agent/framing-r2.md (G1 to G4)
+  - state/decisions.md, 2026-11-17: "Fall back only before the prompt"; "Separate route setting"; "Try a second principal, fall back to one"
+  - products/agent/scratch/r6/out.md (exit, CLI retry and agent provider-service probes; 1 Haiku call)
 context_brief: none written for this slug (see "What this plan could not cite")
 layers:
   - name: unit
@@ -59,34 +64,41 @@ tests:
   - {name: tests/process/agent/test_fallback.py, ci: [linux, macos-local]}
   - {name: tests/process/agent/test_env_window_thread.py, ci: [linux, macos-local]}
   - {name: tests/process/agent/test_fake_cli_contract.py, ci: [linux, macos-local]}
+  - {name: tests/process/agent/test_token_scan.py, ci: [linux, macos-local]}
   - {name: tests/integration/agent/test_launchd_job.py, ci: [macos-local]}
   - {name: tests/integration/agent/test_isolation_live.py, ci: [macos-local]}
   - {name: tests/integration/agent/test_route_live.py, ci: [macos-local]}
   - {name: tests/integration/agent/test_agent_runs_table.py, ci: [macos-local]}
   - {name: tests/integration/agent/test_hour_end_to_end.py, ci: [macos-local]}
   - {name: tests/integration/agent/test_merge_source.py, ci: [macos-local]}
+  - {name: tests/integration/agent/test_agent_identity.py, ci: [macos-local]}
   - {name: evals/agent/run_eval.py, ci: [macos-local]}
 ---
 
-# weather-signal agent: the hourly recommender on the Claude Agent SDK, round 5
+# weather-signal agent: the hourly recommender on the Claude Agent SDK, round 6
 
 At minute 40 of every hour, launchd starts the worker on the Mac. launchd runs at most one instance of
 the job and kills the job's process group when the worker exits, so the Claude Code child can't
-outlive it; the worker arms a `faulthandler` deadline that dumps its stack and exits if it overruns.
-The worker reads the `as_of = HH:30` inputs from Unity Catalog through Databricks Connect, polling
-until :55 as the foundation's contract says. It opens one Claude Haiku session through
-`crewkit.agent_sdk.connect`, through the Databricks Unity AI Gateway first and on the direct
-subscription if the gateway fails, with three in-process tools, and lets Claude explain each of the
+outlive it. The worker arms a `faulthandler` deadline that dumps its stack and exits if it overruns,
+never cancels it, and ends a clean run with `os._exit` after flushing its records, so no thread left
+behind can hold the process past its hour. The worker reads the `as_of = HH:30` inputs from Unity
+Catalog through Databricks Connect as its own service principal, `weather-signal-agent`, polling until
+:55 as the foundation's contract says. It opens one Claude Haiku session through
+`crewkit.agent_sdk.connect`, through the Databricks Unity AI Gateway and its own provider service,
+`workspace.default.weather_signal_agent`; only if the gateway's pre-checks fail before the prompt
+does it go to the subscription directly. Three in-process tools let Claude explain each of the
 seven-day outlook's rows and flag any it would hold. Each row is then written by a `MERGE` whose source
 is `gold.signal`, so Python never supplies an action. One run row goes into `gold.agent_runs`, naming
 the route the hour took.
 
-Round 4's supervisor, worker lock and lifeline pipe are gone. They were there to give the worker a
-deadline and a group kill, and to stop a second worker; round 5 measured launchd and `faulthandler`
-doing all three (`scratch/r5/out.md`), and the three must-fixes of round 4 were all in that machinery.
-crewkit owns backend choice, environment, key and token handoff, the gateway preflight and the gate
-(`targets/crewkit/products/crewkit-agent-sdk-auth/plan.md`, round 5). The plist pins
-`CREW_LLM_BACKEND=gateway`; the agent's fallback names `plan`. For anyone else, the README documents
+Round 6 answers review r5 and the two framing reviews. A clean exit no longer depends on threads
+finishing (r5 must_fix 1). The fallback after the prompt is gone, by the owner's rule: once a prompt
+reaches the gateway its outcome stands, so the CLI's three-minute retry of a 5xx can no longer race a
+fallback branch (r5 must_fix 2), and the budget clamps every turn to what is left. crewkit's gateway is
+now a route, `CREW_LLM_ROUTE=databricks-gateway`, beside an unchanged `CREW_LLM_BACKEND=plan`
+(`targets/crewkit/products/crewkit-agent-sdk-auth/plan.md`, round 6). The agent has its own provider
+service, so the soak's usage match can't find someone else's call, and its own Databricks identity on
+every surface but the gateway token, which stays the owner's. For anyone else, the README documents
 the `ANTHROPIC_API_KEY` path.
 
 ## The invariants
@@ -106,10 +118,10 @@ With no `gold.signal` row the `MERGE` source is empty and nothing is written; a 
 exist without its signal.
 
 **A2. A run sends a prompt only after the CLI's own account report matches the backend crewkit
-resolved, in both directions, and on `gateway` only after the provider service answered that it is
-relayed.** On this Mac the backend is the Claude subscription, through the gateway
-(`CREW_LLM_BACKEND=gateway` in the plist) and on gateway failure directly (`plan`, named by the
-fallback); elsewhere it is an `ANTHROPIC_API_KEY`. What is measured is
+resolved, in both directions, and on the gateway route only after the provider service answered that
+it is relayed.** On this Mac the backend is the Claude subscription (`CREW_LLM_BACKEND=plan`), on the
+route `CREW_LLM_ROUTE=databricks-gateway`, and directly (`route="direct"`) only when the gateway's
+pre-checks fail; elsewhere it is an `ANTHROPIC_API_KEY`. What is measured is
 the report: each credential route gives its own `account` shape, and the gate admits only the one
 that matches (crewkit plan, "The contract"). That the account billed is the account reported is
 expected, not measured: the owner's sign-in has overage disabled (`~/.claude.json` records
@@ -117,13 +129,18 @@ expected, not measured: the owner's sign-in has overage disabled (`~/.claude.jso
 hour bills. The init frame's `apiKeySource` is recorded but only detects: it arrives after the
 prompt (repro C4).
 
-**A3. At most one hourly run is alive at a time, and no process of a run outlives it.** launchd
+**A3. At most one hourly run is alive at a time, no process of a run outlives it, and every run
+ends.** launchd
 starts no second instance of a label while one runs (measured, `StartInterval` 60 against a 150 s job,
 four starts, none overlapping; `kickstart` on the running job started nothing). launchd kills the
 job's process group when its main process exits (measured: a child in the group was gone 3 s after
 the job exited; with `AbandonProcessGroup` true it lived on). The SDK starts the CLI child in the
-worker's group (`subprocess_cli.py`, read), so the child dies with the run however the worker ends. A
-run the worker starts outside launchd writes nothing to the production tables (A1b).
+worker's group (`subprocess_cli.py`, read; review r5 measured the real CLI and its helpers in the
+worker's group), so the child dies with the run however the worker ends. The one-instance rule also
+means a worker that never exits skips every later hour (review r5), so the worker's end can't wait on
+anything unbounded: a clean run ends with `os._exit`, and every other end is the deadline's `_exit`
+or a signal (The run). A run the worker starts outside launchd writes nothing to the production
+tables (A1b).
 
 ## What was measured (2026-11-17, this Mac)
 
@@ -196,8 +213,8 @@ size what launchd's group kill is for.
 ### Round 5 (`scratch/r5/out.md`; 2 Haiku calls)
 
 - launchd: one instance per label, and the job's group killed on exit, as A3 states. launchd sets
-  `XPC_SERVICE_NAME` to the label in the job's environment. `StartCalendarInterval`, the plan's
-  trigger, was not run; the one-instance rule is expected to hold for it too.
+  `XPC_SERVICE_NAME` to the label in the job's environment. These used `StartInterval`; review r5
+  then ran `StartCalendarInterval` (below).
 - `faulthandler.dump_traceback_later(2, exit=True, file=f)` ended a process blocked in
   `socket.recv` (GIL released) and one inside a catastrophic regex (GIL held in C) at 2.03 to 2.10 s,
   rc 1, on Python 3.12 and 3.14, with the main thread's stack in the file and the `finally` not run.
@@ -211,51 +228,124 @@ size what launchd's group kill is for.
   (`products/gateway-probe/findings.md`); the budget below uses 8.4 s per model call anyway, since a
   turn of this agent's size has not run through the gateway.
 
+### Round 5 review and repro (measured there; nothing rerun)
+
+- `StartCalendarInterval` (every minute, a 100 s job): one instance at all times; ticks inside a run
+  started nothing and none was queued; the job was its own group leader; its child was gone after
+  the run ended (review r5).
+- `cancel_dump_traceback_later()` with a live non-daemon thread or `ThreadPoolExecutor` task: the
+  process was still running at 15 to 20 s, the dump file empty; without the cancel it exited rc 1 at
+  3.75 to 4.56 s (review r5, repro r5, Python 3.12 and 3.15).
+- The bundled CLI against a server answering 502, 503 or 504 retried 11 times and returned at 178.9 to
+  183.6 s (repro r5); 401 and 404 returned in seconds (review r5).
+- `ps -E -ww -p` and `ps eww -p` on the CLI child print a variable from `options.env`; the child's
+  argv doesn't carry it (review r5).
+
+### Round 6 (`scratch/r6/out.md`; 1 Haiku call)
+
+- **Exit.** `dump_traceback_later(5, exit=True)`, a non-daemon thread and a pool task each blocked for
+  60 s, a log line written, then `logging.shutdown()`, close and unlink the deadline file, and
+  `os._exit(0)` with the timer still armed: rc 0 at 0.69 s (3.12.13) and 1.25 s (3.15.1), the file
+  gone, the log line kept. The same script ending with the cancel was still running at 15 s.
+- **Closing during the CLI's backoff.** An SDK turn against a local 503 server, turn bound 20 s: the
+  bound fired inside the retry schedule; `interrupt()` took 0.01 s, `disconnect()` 0.55 s, and the
+  child was gone (n=1). With `CLAUDE_CODE_MAX_RETRIES=2` (documented, default 10) the result came back
+  at 2.57 s with `api_error_status` 503; crewkit doesn't set it (crewkit plan, Alternatives).
+- **The agent's provider service.** `workspace.default.weather_signal_agent` (id 7bb2f856), relayed,
+  created with the gateway probe's body and kept. One `claude -p` call through it: rc 0, 3.93 s wall,
+  1.8 s API. Its usage row had not arrived 15 minutes later (`scratch/r6/usage.out`, five older rows,
+  read over Databricks Connect serverless); the docs allow about an hour, and stage 5 rechecks it. The
+  SDK turns' rows carry `user_agent` `claude-cli/2.1.326 (external, sdk-py, agent-sdk/0.2.183)`,
+  which names no caller, so a `user_agent` join could not tell the agent from the owner.
+
 ### Not measured
 
-`StartCalendarInterval`, the keychain from a LaunchAgent, MLflow
-traces to Free Edition, `trace_location` in Unity Catalog, Databricks Connect hanging, subscription
+A second service principal on Free Edition, `databricks://<profile>` as MLflow's tracking URI under
+that principal, the `Minute: 40` calendar entry itself (review r5 ran
+every-minute ticks), the keychain from a LaunchAgent, MLflow traces to Free Edition, `trace_location` in Unity Catalog, Databricks Connect hanging, subscription
 overage billing, a live no-sign-in `api` call, the judge URI, and anything at volume.
 
 ## The crewkit call
 
 ```python
 async def explain(options, budget) -> Outcome:            # weather_signal.agent.route
+    turn_s = budget.turn_s(connect_s=GATEWAY_PRE_S, cap=150)     # None when under 30 s would remain
+    if turn_s is None:
+        return Outcome.not_sent(route="none", error="budget")
     try:
         async with connect(options, key_file=KEY_FILE, timeout_s=30) as (client, verdict):
-            out = await turn(client, verdict, turn_s=budget.gateway_turn_s())
-    except GatewayUnavailable as err:                     # nothing sent, nothing billed
-        out = Outcome.not_sent(route="gateway", gateway_failure=err.reason)
-    if not out.wants_fallback():                          # see "Route and fallback"
-        return out
-    turn_s = budget.fallback_turn_s()                     # None when under 30 s remain
+            return await turn(client, verdict, turn_s=turn_s)  # its outcome stands, whatever it is
+    except DatabricksGatewayUnavailable as err:           # a pre-check failed: nothing sent
+        reason = err.reason
+    turn_s = budget.turn_s(connect_s=DIRECT_PRE_S, cap=120)
     if turn_s is None:
-        return out.with_outcome("llm_unavailable")
-    async with connect(options, key_file=KEY_FILE, timeout_s=30, backend="plan") as (client, verdict):
-        return (await turn(client, verdict, turn_s=turn_s)).as_fallback(out)
+        return Outcome.not_sent(route="none", fallback_reason=reason, error="budget")
+    async with connect(options, key_file=KEY_FILE, timeout_s=30, route="direct") as (client, verdict):
+        return (await turn(client, verdict, turn_s=turn_s)).as_fallback(reason)
 ```
 
-Before that code the worker resolves nothing about auth itself. `connect` raises
-`crewkit.agent_sdk.Refused` or `Unavailable`, both ordinary exceptions carrying a verdict. The
-worker catches `AgentSdkError` and still writes its hold rows and its run row with outcome
-`auth_refused` or `llm_unavailable` (A2 and A7 below). The verdict's `backend`, `cli_version`,
-`api_provider` and `subscription` go into `gold.agent_runs`; `email` and `organization` never leave
-crewkit.
+The plist names the backend and the route (`CREW_LLM_BACKEND=plan`,
+`CREW_LLM_ROUTE=databricks-gateway`), and the fallback changes only the route. Before that code the
+worker resolves nothing about auth itself. `connect` raises `crewkit.agent_sdk.Refused` or
+`Unavailable`, both ordinary exceptions carrying a verdict, and `DatabricksGatewayUnavailable`, a
+subclass of `Unavailable` raised only by the gateway's three pre-checks. Every exception other than
+that subclass leaves `explain` and is caught by the worker, which still writes its hold rows and its
+run row with outcome `auth_refused` or `llm_unavailable` (A2 and A7 below). The verdict's `backend`,
+`route`, `databricks_service`, `cli_version`, `api_provider` and `subscription` go into
+`gold.agent_runs`; `email` and `organization` never leave crewkit.
 
 `connect` reduces `os.environ` to an allowlist only while the SDK spawns the CLI child, then restores
 it less `ANTHROPIC_API_KEY` (crewkit plan, step 4), so the agent passes no `keep_env`: the child needs
-nothing of Databricks beyond the two gateway variables crewkit sets in `options.env`. Databricks
-Connect, MLflow and crewkit's token fetch authenticate through the `weather-signal` profile, whose
-token sits in the OS keyring (`auth_storage = secure`, review sf3), not in an environment variable.
-The worker's order is: start, launch check, deadline, connect to Databricks, read, crewkit `connect`
-(gateway, then `plan` on fallback), Claude, `MERGE`, run row.
+nothing of Databricks beyond the two gateway variables crewkit sets in `options.env`. The worker's
+order is: start, launch check, deadline, connect to Databricks, read, crewkit `connect` (gateway, then
+direct only on a pre-check failure), Claude, `MERGE`, run row, exit.
+
+### Identity, per surface
+
+The owner ruled "Try a second principal, fall back to one" (decisions, 2026-11-17), and the
+foundation already takes the agent off the owner's user (foundation plan, "Unity Catalog layout and
+identity"). The gateway is the one surface where a principal is the wrong identity: Databricks'
+coding-agent page says to "use a token that belongs to the querying user", and the relayed mode
+forwards that user's own Claude sign-in (framing r2 G1).
+
+| Surface | Identity | Profile | Credential at rest |
+|---|---|---|---|
+| Connect reads, the recommendations `MERGE`, the `agent_runs` `MERGE` | `weather-signal-agent`, a second service principal | `weather-signal-agent` | M2M client id and secret in `~/.databrickscfg`, mode 600 |
+| MLflow traces and the experiment | the same principal | the same, as tracking URI `databricks://weather-signal-agent` | the same |
+| Gateway token (crewkit's pre-checks and the child's header) | the owner's user, whose Claude sign-in is relayed | `weather-signal` (`CREW_DATABRICKS_PROFILE`) | U2M OAuth refresh token in the OS keyring (`auth_storage = secure`, review sf3) |
+
+The principal holds, by the decision, `USE CATALOG` and `USE SCHEMA`, `SELECT` on `gold`, `EXECUTE`
+on `fn_agent_inputs`, `fn_forecast_index` and `fn_prices`, and `MODIFY` on `gold.recommendations` and
+`gold.agent_runs` only; `CAN_EDIT` on the experiment. It holds no `MODIFY` on `gold.signal` or the
+guard tables, so the agent's credential can't do what the foundation's guard exists to catch. The
+grants go in the bundle beside change 10 ("What changes", change 14). Whether the functions read
+anything outside `gold` that needs its own `SELECT` is read from their SQL at stage 5;
+`test_agent_identity` calls all three as the principal.
+
+Stage 5 tries the principal once, on the owner's word, as the foundation tried its runner:
+`databricks service-principals create --display-name weather-signal-agent`, an OAuth secret, the two
+entitlements the runner needed (`databricks-sql-access`, `workspace-access`), the grants, then one
+Connect session as it. Each step's outcome goes to `evidence/<date>/agent/identity-attempt.md`. If
+any step fails or is unknown, the agent falls back to one principal: the foundation's runner profile
+if that principal works, else the owner's `weather-signal`. The plist's `WEATHER_SIGNAL_PROFILE`
+carries the recorded choice, `test_launchd_plist` pins it, and the README names the gap that choice
+leaves: on the runner, the agent's credential can also modify `gold.signal` and the guard tables; on
+the owner's user, it holds every right the owner has, and table history can't tell the agent's writes
+from his.
+
+The worker reads `WEATHER_SIGNAL_PROFILE` once at start and passes it explicitly:
+`DatabricksSession.builder.profile(p).serverless()` and `mlflow.set_tracking_uri(f"databricks://{p}")`.
+Nothing it calls is left to resolve a profile from the environment, and the plist sets no
+`DATABRICKS_CONFIG_PROFILE`. That matters inside crewkit's environment window: a library that
+resolved its profile from defaults there would find `~/.databrickscfg`'s `default_profile`, which is
+the owner's (read), and act as him. The MLflow URI form is documented for profiles; that MLflow's
+autolog exporter keeps it on its own thread is expected, not measured.
 
 Threads during the environment window (review r4 sf3). Databricks Connect's gRPC channel and MLflow's
 exporter may hold threads before the window, and either could open a new channel or request inside
-it and read the reduced set: no `DATABRICKS_*`, no proxy, no `REQUESTS_CA_BUNDLE`. Of those the
-plist sets only `DATABRICKS_CONFIG_PROFILE=weather-signal`, and `~/.databrickscfg` names the same
-profile as `default_profile` (read), so a read inside the window resolves the same profile; that is
-expected, not measured. The worker logs
+it and read the reduced set: no `DATABRICKS_*`, no proxy, no `REQUESTS_CA_BUNDLE`. The plist sets no
+`DATABRICKS_*` name, and both clients carry their profile as an argument (Identity, per surface), so
+the window removes nothing either one reads; that is expected, not measured. The worker logs
 `threading.enumerate()` names at window entry on every run, and `test_env_window_thread` pins what a
 polling thread sees. The `faulthandler` watchdog is a C thread and reads no environment.
 
@@ -341,15 +431,17 @@ frame's `model`, or `none` when no turn ran. `trace_id` comes from the run's own
 
 ```
 launchd :40 ─> worker (job's own process group; launchd kills the group when it exits)
-   launch check ─> faulthandler deadline 1260 s ─> late-start check ─> Connect + reads (poll to :55)
-   ─> crewkit connect(gateway) ─> one query ─[gateway failure, nothing submitted]─> connect(plan) ─> one query
-   ─> MERGE per date ─> run row
+   launch check ─> started line ─> faulthandler deadline 1260 s (never cancelled) ─> late-start check
+   ─> Connect + reads (poll to :55) ─> crewkit connect(databricks-gateway)
+       ─[a pre-check failed, nothing sent]─> connect(route="direct")
+   ─> one query ─> MERGE per date ─> run row ─> flush, delete deadline file, os._exit(rc)
 ```
 
 - **One process, `python -m weather_signal.agent run`.** No supervisor, no lock, no pipe. launchd
   starts it, holds it to one instance, and kills its group when it exits (A3, measured). The CLI child
-  is in that group. Every way the worker can end (return, exception, `faulthandler` exit, SIGKILL,
-  launchd's own SIGTERM at `bootout`) ends with the main process gone, so every way ends the child.
+  is in that group. Every way the worker can end (`os._exit`, an uncaught exception, the
+  `faulthandler` exit, SIGKILL, launchd's own SIGTERM at `bootout`) ends with the main process gone,
+  so every way ends the child.
 - **Launch check.** The hourly path (no `--as-of`) runs only when `XPC_SERVICE_NAME` equals the
   label, `dev.weather-signal.agent` (launchd sets it, measured). Anywhere else it prints
   `not under launchd: use launchctl kickstart gui/$(id -u)/dev.weather-signal.agent` and exits 2,
@@ -358,80 +450,126 @@ launchd :40 ─> worker (job's own process group; launchd kills the group when i
   eval) skips the check and the late-start rule, writes only to `dev` or `--dry-run`, and writes no
   `agent_runs` row on the production catalog, so it can neither race nor pad the soak's count of 48
   (review r4 sf4). A variable is not an access control; the check stops a mistake, not the owner.
-- **Deadline.** The worker's second act is
+- **Started line, then the deadline.** The worker appends its `started` line to `runs.jsonl` first,
+  so even a failure to arm the deadline leaves a line for the next run to record as `crashed`
+  (review r5 nit). Its next act is
   `faulthandler.dump_traceback_later(1260, exit=True, file=deadline_file)`, where `deadline_file` is
   `~/Library/Caches/weather-signal/deadline-<run_id>.txt`, opened then. If it fires, a C watchdog
   thread writes every thread's stack to that file and calls `_exit(1)`, whatever the main thread is
   blocked in: a gRPC read, a `MERGE`, the MLflow upload (measured with a blocked `recv` and a GIL-held
-  regex). launchd then kills the group. A clean exit cancels the timer and deletes the empty file.
-  The next run turns the file into the hour's `deadline_killed` row (Run logging). This replaces
-  round 4's supervisor deadline, SIGTERM grace, kqueue `NOTE_EXIT`, `waitid` and post-exit `killpg`.
-  The soft budget below aims every run at 1200 s, so the hard deadline is the backstop for a hang.
+  regex). launchd then kills the group. The next run turns the file into the hour's `deadline_killed`
+  row (Run logging). This replaces round 4's supervisor deadline, SIGTERM grace, kqueue `NOTE_EXIT`,
+  `waitid` and post-exit `killpg`. The soft budget below aims every run at 1200 s, so the hard
+  deadline is the backstop for a hang.
+- **Exit.** The timer is never cancelled. Round 5 cancelled it on a clean exit, and Python then waits
+  for every non-daemon thread and pool worker with no bound at all: a trace upload past its 20 s join,
+  or any library's executor, kept the worker alive after its run row, and launchd's one-instance rule
+  then skipped every later hour (review r5 must_fix 1, reproduced). The worker's `main` now ends, in
+  order and on every path that reaches it: `logging.shutdown()`, `runs.jsonl` flushed and `fsync`ed,
+  the deadline file closed and deleted, `os._exit(rc)`. Nothing after that line runs: no `atexit`
+  hook, no thread join, no interpreter teardown. By then crewkit's context has closed the CLI child,
+  the MLflow upload has had its 20 s join, and the `MERGE`s have returned, so what `os._exit` skips is
+  work nobody waits for: a stuck thread, the SDK's `atexit` reaper (the child is already closed, and
+  launchd kills the group), Databricks Connect's session release (the server expires it). Measured: rc
+  0 at 0.69 s with a non-daemon thread and a pool task blocked, against a still-running process at
+  15 s with the cancel (`scratch/r6/out.md`). An exception that escapes `main` is caught at the top,
+  logged with its class and first line, and goes through the same four steps with rc 1, so the only
+  ends that skip them are the deadline's `_exit` and a signal. Making every thread a daemon was
+  weighed and set aside: the worker doesn't own the threads that MLflow, gRPC and the SDK start.
 - **Late start.** launchd coalesces missed intervals into one run at wake (review r2 sf7). `as_of` is
   the latest `HH:30` at or before the start. If the worker starts more than 20 minutes after that
   `as_of`, past :50, it appends `late_start` and exits 0 without polling: the poll to :55 would not
   fit, and the next :40 run takes the next hour. Skipped under an explicit `--as-of`.
 - **Turn bound** inside the worker: `anyio.fail_after(turn_s)` around the query; on expiry crewkit's
-  `finally` runs `interrupt()` (5 s bound) and then `disconnect()`. Dates already submitted keep their
-  proposals; the rest are bound as `llm_incomplete`. `turn_s` comes from the budget below and is
-  injectable for tests.
+  `finally` runs `interrupt()` (5 s bound) and then `disconnect()` (5 s bound). Dates already
+  submitted keep their proposals; the rest are bound as `llm_incomplete`. `turn_s` comes from the
+  budget below and is injectable for tests. The CLI retries a 5xx about ten times over about 180 s
+  before it reports one (repro r5), so on a failing gateway the bound is what ends the turn, and
+  closing a turn inside that backoff took 0.56 s (measured, n=1).
 - **Synchronous calls** (Connect's gRPC reads, the `MERGE`s, the MLflow upload) aren't cancellable
   from the event loop (repro item 2). The deadline bounds them. The MLflow upload also runs in a thread
-  joined with a 20 s timeout, so a slow trace server costs the trace and not the rows.
+  joined with a 20 s timeout, so a slow trace server costs the trace and not the rows; a thread still
+  alive after the join is dropped by `os._exit`.
 
 ### Route and fallback
 
-The plist names `gateway`. A run takes one of three routes, recorded in `agent_runs.route` and on
-every recommendation row as `llm_route`:
+The plist names `CREW_LLM_BACKEND=plan` and `CREW_LLM_ROUTE=databricks-gateway`. A run takes one of
+three routes, recorded in `agent_runs.route` and on every recommendation row as `llm_route`:
 
 | Route | When | What crewkit checked before the prompt |
 |---|---|---|
-| `gateway` | the gateway preflight passed and the turn ran there | token fetched with 600 s or more left; provider service relayed, not direct; models served for the service; account report the subscription shape |
-| `direct_fallback` | the gateway failed, nothing had been submitted, and 30 s or more of budget remained | the `plan` gate |
-| `none` | no turn ran (`signal_missing`, `late_start`, `auth_refused`, or a gateway failure with no budget left) | n/a |
+| `databricks-gateway` | the gateway's pre-checks passed and crewkit yielded a client on that route; its turn's outcome stands, whatever it is | token fetched with 600 s or more left; provider service relayed, not direct; models served for the service; account report the subscription shape |
+| `direct_fallback` | a gateway pre-check failed before any child started, and the budget leaves 30 s or more for a direct turn | the `plan` gate on the direct route |
+| `none` | no turn ran (`signal_missing`, `late_start`, `auth_refused`, a `connect` failure, or no budget left) | n/a |
 
-What counts as gateway failure, and nothing else does:
+The owner's rule (decisions, 2026-11-17, "Fall back only before the prompt") is the whole policy:
 
-- Before the prompt: crewkit's `GatewayUnavailable`, with its code (`gateway_token`,
-  `gateway_token_short`, `gateway_auth`, `gateway_service_unknown`, `gateway_not_relayed`,
-  `gateway_unreachable`), and crewkit's `Unavailable` (`connect_timeout`, `cli_failed:*`) raised under
-  `gateway`. Nothing was sent, so the fallback can't double anything.
-- After the prompt: `crewkit.agent_sdk.gateway_failure(result)` returns a code (401, 403, 404, 502,
-  503, 504) **and** the turn submitted no date. With a date submitted, the hour keeps what it has and
-  binds the rest `llm_incomplete`; mixing two routes' rationales in one hour is not worth a few dates.
-- Not gateway failure: any `Refused` (the same sign-in and options refuse the same way directly), 429
-  and 529 (a usage limit the direct route shares), 500, a turn-bound expiry, and any other error.
-  Each is "unknown" or "no" under the failure semantics, and unknown buys no second Claude call.
+- **Go direct** on crewkit's `DatabricksGatewayUnavailable` and only on it. Its codes are the three
+  pre-checks: the token (`databricks_gateway_token`, `databricks_gateway_token_short`), the relayed
+  read (`databricks_gateway_not_relayed`, `databricks_gateway_service_unknown`,
+  `databricks_gateway_auth`, `databricks_gateway_unreachable`), and the models read (the same codes).
+  crewkit raises it before any child starts, so nothing was sent and nothing billed.
+- **Hold the hour** on everything else. A turn that reached the gateway keeps its outcome: a 5xx, a
+  401, a 429, a turn-bound expiry or a `ProcessError` binds the submitted dates as proposed and the
+  rest `llm_incomplete` or `llm_unavailable` (A7), with route `databricks-gateway`,
+  `api_error_status` and `error` recorded. A `Refused` is `auth_refused`. A plain `Unavailable`
+  (`connect_timeout`, `cli_failed:*`) on the gateway route is not a pre-check: the CLI's initialize
+  answer is local and the same on both routes, so going direct would meet the same child.
 
-The fallback row records `route = direct_fallback` and `gateway_failure = <code>`, so the soak can
-count gateway failures by code. A gateway run's arrival is confirmed after the fact by the stage 6
-soak query, which joins `agent_runs` rows with `route = gateway` to `system.ai_gateway.usage` rows for
-`workspace.default.claude_subscription` in the same window with `invocation_metadata.relayed = true`
-(rows arrive within about an hour, doc). A gateway run with no such row fails the soak.
+Round 5's status list (fall back on 401, 403, 404, 502, 503, 504 with nothing submitted) is gone. The
+CLI's own retries put the 5xx past the turn bound (repro r5), and 401 to 404 can be Anthropic's own
+statuses relayed back, which the direct route would meet too (review r5 should_fix 4). So no hour
+holds two routes' work, and no hour pays for a second turn after a first that may have been billed.
 
-### Budget, with 8.4 s per model call
+The fallback row records `route = direct_fallback` and `fallback_reason = <code>`, so the soak counts
+pre-check failures by code; a gateway hour that failed after the prompt counts under its outcome and
+`api_error_status`. A gateway run's arrival is confirmed after the fact by the stage 6 soak query,
+which joins `agent_runs` rows with route `databricks-gateway` to `system.ai_gateway.usage` rows for
+the agent's own service, `workspace.default.weather_signal_agent`, in the same window with
+`invocation_metadata.relayed = true` (rows arrive within about an hour, doc). Nothing else uses that
+service: the gateway probe, the owner's own sessions, crewkit's live test, and this plan's evaluation
+and integration tests all set `CREW_DATABRICKS_SERVICE=workspace.default.claude_subscription`, so
+their calls can't land on the agent's service whenever they run (framing r2 G2). A gateway run with no
+matching row fails the soak.
+
+### Budget: every turn sized from what is left
 
 The soft budget ends every run by 1200 s after the :40 start (:00); the hard deadline sits 60 s later.
-Per-call time uses the gateway probe's 8.4 s for every model call in a turn, against 1.1 to 1.4 s
-measured per short turn on a connected client, so the figures are a ceiling, not a forecast.
+Round 5 summed fixed figures and fixed the gateway turn at 150 s, so a Connect read that overran its
+15 s pushed the end to 1305 s, and the fallback turn didn't count its own `connect`, ending at 1204 s
+(review r5 should_fix 3). Round 6 sizes each turn at the moment it is about to connect, from the
+elapsed time `E`, the bound of what still stands before the turn (`pre`), and a fixed reserve after it:
+
+```python
+turn_s = min(cap, 1200 - E - pre - 75)   # None when that is under 30 s
+```
 
 | Step | Bound | Measured |
 |---|---|---|
-| poll for inputs to :55 | 900 s from :40, worst case | foundation contract |
-| Databricks Connect session and reads | 15 s | foundation, expected |
-| token fetch | 10 s (crewkit `Gateway.timeout_s`) | 1.37 s cold |
-| relayed read and models read | 10 s each | 0.77 s, 0.65 s |
-| crewkit `connect` | 30 s | 0.87 s via gateway (warm); 5.88 to 7.26 s direct (cold) |
-| gateway turn | 150 s: 17 model calls at 8.4 s; about ten expected (seven dates, reads batched), so 84 s | not run at this size |
-| fallback turn | `min(120, 1200 - elapsed - 75)`, skipped under 30 s | n/a |
-| close, seven `MERGE`s, `agent_runs` `MERGE`, MLflow join | 75 s reserve (5 + 21 + 3 + 20, plus slack) | expected |
+| poll for inputs to :55 | no new read after 900 s; a read in flight is bounded by the deadline | foundation contract |
+| Databricks Connect session and reads | not summed; `E` carries whatever they took (Connect's first result is 120 s by the foundation's figure) | foundation, expected |
+| gateway `pre` | 60 s: token 10, relayed read 10, models read 10, crewkit `connect` 30 | 1.37, 0.77, 0.65, 0.87 s |
+| gateway turn | `cap` 150 s: 17 model calls at 8.4 s; about ten expected, so 84 s | not run at this size |
+| direct `pre`, after a pre-check failure | 30 s, crewkit `connect` | 5.88 to 7.26 s cold |
+| direct turn | `cap` 120 s | n/a |
+| reserve: close, seven `MERGE`s, `agent_runs` `MERGE`, MLflow join, exit | 75 s (10 + 21 + 3 + 20 + 1, and 20 slack) | close during a CLI backoff 0.56 s |
 
-Worst case without fallback: 900 + 15 + 10 + 20 + 30 + 150 + 75 = 1200 s. A pre-prompt gateway failure
-spends at most 60 s (token, two reads, connect), after which the fallback's own `connect` and turn are
-sized from what is left, so the sum stays at 1200 s by construction. The pure function
-`budget.Budget(start, now)` computes both turn bounds and is unit-tested at the edges. `max_turns`
-stays 40 as a ceiling on a runaway turn; the 150 s bound is the one expected to bind first. On the
-usual hour the inputs land before :45 and the run has minutes to spare.
+The cases that broke round 5, and the worst case with the CLI's retries:
+
+| Case | `E` at the sizing | Turn | Ends by |
+|---|---|---|---|
+| inputs at :55, Connect read 120 s (review r5 (a)) | 1020 | `min(150, 1200 - 1020 - 60 - 75)` = 45 | 1020 + 60 + 45 + 75 = 1200 |
+| a pre-check failure at 1005 s (review r5 (b)) | 1005 | direct `min(120, 1200 - 1005 - 30 - 75)` = 90 | 1005 + 30 + 90 + 75 = 1200 |
+| gateway answers every prompt with 503; the CLI retries for about 180 s | 900 | 150; the bound fires inside the backoff, no fallback | 900 + 60 + 150 + 75 = 1185 |
+| inputs late enough that under 30 s would remain | over 1035 | `None`: no connect, every date `llm_unavailable`, `error` `budget` | under 1200 |
+
+The CLI's retries live inside the turn, so the bound caps them; they can't extend the hour, only use
+up its turn. A pre-check failure costs at most 30 s (token and two reads) before the direct sizing,
+and the direct sizing is taken after it. The pure function `budget.Budget(start, clock).turn_s(pre=,
+cap=)` is the only place the arithmetic lives, and `test_budget.py` holds every row of the table.
+What the 1200 s rests on is each step returning within its bound; a step that hangs past it is the
+deadline's (A4). `max_turns` stays 40 as a ceiling on a runaway turn. On the usual hour the inputs
+land before :45 and the run has minutes to spare.
 
 ## Scheduling on the Mac: launchd
 
@@ -440,9 +578,11 @@ A LaunchAgent, `~/Library/LaunchAgents/dev.weather-signal.agent.plist`, bootstra
 
 - `ProgramArguments`: `[<repo>/.venv/bin/python, -m, weather_signal.agent, run]`.
 - `StartCalendarInterval`: `{Minute: 40}`.
-- `EnvironmentVariables`: exactly `CREW_LLM_BACKEND=gateway`, `CREW_GATEWAY_PROFILE=weather-signal`,
-  `CREW_GATEWAY_SERVICE=workspace.default.claude_subscription`,
-  `DATABRICKS_CONFIG_PROFILE=weather-signal`, and `PATH`. `PATH` must hold the `databricks` CLI's
+- `EnvironmentVariables`: exactly `CREW_LLM_BACKEND=plan`, `CREW_LLM_ROUTE=databricks-gateway`,
+  `CREW_DATABRICKS_PROFILE=weather-signal` (the owner's token for the gateway),
+  `CREW_DATABRICKS_SERVICE=workspace.default.weather_signal_agent`, `WEATHER_SIGNAL_PROFILE` set to
+  the identity stage 5 recorded (`weather-signal-agent`, else the runner's profile, else
+  `weather-signal`), and `PATH`. No `DATABRICKS_*` name. `PATH` must hold the `databricks` CLI's
   directory, since the token fetch runs `databricks auth token` (`auth_type` `databricks-cli`,
   measured); `install` writes the directory `shutil.which("databricks")` returns, and refuses if none.
 - `AbandonProcessGroup` absent (false, launchd's default), which is what kills the CLI child with the
@@ -460,9 +600,10 @@ cron:
   on a dialog in a non-interactive session (review sf3). That is not tested. The first
   `launchctl kickstart` runs under the deadline, so a dialog becomes `deadline_killed` with the stack
   showing where, rather than a hang. The fix, if needed, is `cli_path` pointing at the signed-in
-  `claude`, recorded as a probe result. A Databricks refresh token that has expired must fail fast and
-  not open a browser; on `gateway` that is `gateway_token` and the hour falls back to `plan`, and
-  Databricks Connect then fails the same way (`connect_failed`), so the probe confirms it once.
+  `claude`, recorded as a probe result. The owner's Databricks refresh token, if expired, must fail
+  fast and not open a browser; that is `databricks_gateway_token` and the hour goes direct. With the
+  principal, Databricks Connect authenticates by M2M secret and doesn't share that failure; on the
+  owner's profile it fails the same way first (`connect_failed`). The first kickstart confirms it once.
 - launchd starts one instance of a label at a time and kills the job's group on exit (A3, measured).
   cron starts overlapping copies, drops missed runs, and leaves children behind.
 
@@ -474,16 +615,16 @@ cron:
 **Tracing.** The Databricks page for Agent SDK tracing
 (`docs.databricks.com/aws/en/mlflow3/genai/tracing/integrations/claude-code`) documents
 `mlflow[databricks]>=3.14.0` and `mlflow.anthropic.autolog()` before `ClaudeSDKClient`, with
-tracking URI `databricks`. Traces go through MLflow's REST client, authenticated by the
-`weather-signal` profile; Databricks Connect is only the data path. Autolog builds its trace after
+tracking URI `databricks`; the worker uses `databricks://<WEATHER_SIGNAL_PROFILE>`, so traces go
+through MLflow's REST client as the agent's principal; Databricks Connect is only the data path. Autolog builds its trace after
 `receive_response()` finishes, swallows its errors, and returns no id (review sf4, read in MLflow
 3.18.0). So a timed-out or killed turn has no autolog trace. The run therefore opens its own span,
 `mlflow.start_span("hourly_run")`, tagged `as_of`, `run_id`, `backend` and `cli_version`, and
 `trace_id` on every row comes from that span. Any MLflow error is logged, and the rows then carry
 `untraced:<run_id>`.
 
-The experiment `/Users/<me>/weather-signal-agent` is a `resources.experiments` entry in the bundle,
-created at deploy on the owner's word, not by the agent. Weighed:
+The experiment `/Shared/weather-signal-agent` is a `resources.experiments` entry in the bundle, with
+`CAN_EDIT` for the agent's principal, created at deploy on the owner's word, not by the agent. Weighed:
 `set_experiment(..., trace_location=UnityCatalog(catalog, schema, table_prefix))` would put traces
 in UC tables a reviewer can join to `gold.recommendations` on `trace_id`, under UC grants. That is
 the governance story, so it is the design if Free Edition accepts it. The stage 5 probe sends one
@@ -517,8 +658,9 @@ trace from the Mac with it and one without; failing the first, traces stay in th
   is replaced. Judging never draws on the Claude plan. The judge's model URI form in MLflow for a UC
   model service is expected, not verified.
 - **Run.** `mlflow.genai.evaluate(data=..., predict_fn=run_fixture_hour, scorers=[...])`, where
-  `run_fixture_hour` drives the real worker against a fixture, on the hourly route (gateway first,
-  with the same fallback), and records the route per run. Each fixture hour runs three times, so an
+  `run_fixture_hour` drives the real worker against a fixture, on the hourly route (the gateway, going
+  direct only on a pre-check failure) through `workspace.default.claude_subscription`, and records
+  the route per run. Each fixture hour runs three times, so an
   evaluation is 36 Haiku turns: 27 faulted runs, 9 clean runs, 252 dated rows. At the budget's
   ceiling of 84 s a turn that is about 55 minutes; nearer the measured per-turn times it is closer to
   10. Neither is measured at this size.
@@ -582,11 +724,13 @@ stage 5 on the owner's word. The table is append-only (`delta.appendOnly = true`
 | `as_of` | TIMESTAMP NOT NULL | `HH:30`, computed before the `started` line is written |
 | `started_at`, `finished_at` | TIMESTAMP | wall clock |
 | `outcome` | STRING NOT NULL, CHECK in (`ok`, `partial`, `llm_unavailable`, `llm_incomplete`, `auth_refused`, `signal_missing`, `connect_failed`, `late_start`, `deadline_killed`, `crashed`) | the run |
-| `route` | STRING NOT NULL, CHECK in (`gateway`, `direct_fallback`, `none`) | "Route and fallback" |
-| `gateway_failure` | STRING | crewkit's code when the gateway failed, else NULL |
-| `gateway_service` | STRING | crewkit `Verdict.gateway_service` |
+| `route` | STRING NOT NULL, CHECK in (`databricks-gateway`, `direct_fallback`, `none`) | "Route and fallback" |
+| `fallback_reason` | STRING | crewkit's `databricks_gateway_*` code that sent the hour direct, else NULL |
+| `databricks_service` | STRING | crewkit `Verdict.databricks_service` |
+| `api_error_status` | INT | `ResultMessage.api_error_status` of the turn that ran, else NULL |
 | `refusal` | STRING | crewkit's `reason`, when refused |
-| `error` | STRING | exception class and first line, never argv; for `deadline_killed`, the innermost frame of the main thread from the deadline file |
+| `error` | STRING | exception class and first line, never argv and never an exception's `repr` or chained cause; for `deadline_killed`, the innermost frame of the main thread from the deadline file |
+| `writer` | STRING | `current_user()` of the worker's Connect session: the principal's application id, or the owner |
 | `rows_written`, `downgrades`, `hook_denials` | INT | |
 | `backend`, `cli_version`, `api_provider`, `subscription` | STRING | crewkit `Verdict` of the turn that ran |
 | `llm_model_id`, `sdk_version` | STRING | init frame, SDK `__version__` |
@@ -619,28 +763,29 @@ The worker signals nothing at all; launchd ends the group.
 | A1 | One instance of the job | run | n/a: launchd starts none while one runs | n/a | launchd job model (measured, A3) |
 | A1b | Hourly path started by launchd (`XPC_SERVICE_NAME` is the label) | continue | exit 2, no line, no row, no Claude call | variable absent: as no | environment of the job (measured) |
 | A1c | Started within 20 min of `as_of` | continue | `late_start`, exit 0 | n/a | wall clock against the `as_of` grid |
-| A1d | Deadline file opened and timer armed | continue | open fails: exit 1 before any read, no Claude call; next run records `crashed` | n/a | `faulthandler.dump_traceback_later` |
-| A2 | crewkit `connect` on `gateway` (preflight, then account report) | client yielded, route `gateway` | `Refused`: no prompt; every date `llm_unavailable`; outcome `auth_refused`, `refusal` recorded; no fallback | `GatewayUnavailable`, or `Unavailable` under gateway: nothing sent; A2b | crewkit K1 to K10 |
-| A2b | Fallback allowed (gateway failure as defined, no date submitted, 30 s or more of budget) | `connect(backend="plan")`, route `direct_fallback`, `gateway_failure` recorded | route `none` if nothing ran, else the gateway turn's rows stand; outcome `llm_unavailable` or `llm_incomplete` | any error not on the list: as no | `route.wants_fallback`, `budget`, crewkit `gateway_failure` |
-| A2c | crewkit `connect` on the fallback (`plan`) | client yielded | `Refused`: as A2 no | `Unavailable`: every date `llm_unavailable`; no third try | crewkit K1 to K7 |
+| A1d | `started` line written, then deadline file opened and timer armed | continue | open fails: exit 1 through the exit sequence before any read, no Claude call; the next run records `crashed` from the `started` line | n/a | `faulthandler.dump_traceback_later` |
+| A2 | crewkit `connect` on `databricks-gateway` (pre-checks, then account report) | client yielded, route `databricks-gateway` | `Refused`: no prompt; every date `llm_unavailable`; outcome `auth_refused`, `refusal` recorded; route `none`; no direct try | `DatabricksGatewayUnavailable`: nothing sent; A2b. Plain `Unavailable`: every date `llm_unavailable`, route `none`, no direct try | crewkit K1 to K10 |
+| A2b | Going direct allowed (a gateway pre-check failed, and `budget.turn_s(pre=30, cap=120)` is not `None`) | `connect(route="direct")`, route `direct_fallback`, `fallback_reason` recorded | route `none`, every date `llm_unavailable`, `error` `budget` | n/a: only the typed pre-check exception reaches this row | `route.wants_fallback`, `budget` |
+| A2c | crewkit `connect` on the direct route | client yielded | `Refused`: as A2 no | `Unavailable`: every date `llm_unavailable`; no third try | crewkit K1 to K7 |
 | A3 | Init frame `apiKeySource` and tool list | record | record a mismatch as `error`, interrupt, bind the rest `llm_incomplete` | same as no | detect-only: the frame follows the prompt (repro C4) |
-| A4 | Run inside 1260 s | the timer is cancelled at exit, the empty file deleted | n/a | `faulthandler` writes every stack and `_exit(1)`; launchd kills the group; the next run records `deadline_killed` with the frame | C watchdog thread (measured on blocked and GIL-held calls) |
+| A4 | Run inside 1260 s | the exit sequence: log shut down, `runs.jsonl` synced, deadline file deleted, `os._exit(rc)`, timer never cancelled, so no thread can hold the exit | n/a | `faulthandler` writes every stack and `_exit(1)`; launchd kills the group; the next run records `deadline_killed` with the frame | C watchdog thread (measured on blocked and GIL-held calls); `os._exit` (measured with a blocked non-daemon thread and pool task) |
 | A5 | Databricks Connect session and reads | continue | outcome `connect_failed`; no UC rows; run row from `runs.jsonl` next hour | a hang: A4 | foundation F11 |
 | A6 | `fn_agent_inputs(HH:30)` has rows | continue | poll to :55, then outcome `signal_missing`, no Claude call, no rows | as A5 | foundation gap rule |
-| A7 | Claude turn ends inside `turn_s`, `is_error` false, subtype `success` | bind the proposals | `is_error` true, or subtype `error_max_budget_usd` or `error_max_turns`: submitted dates kept, the rest `llm_incomplete`; auth or usage-limit errors with no submissions give all `llm_unavailable`; on `gateway`, a listed status with none submitted goes to A2b | bound fires: crewkit interrupts and disconnects; submitted kept, rest `llm_incomplete`; no fallback | `ResultMessage`, `fail_after` |
+| A7 | Claude turn ends inside `turn_s`, `is_error` false, subtype `success` | bind the proposals | `is_error` true, or subtype `error_max_budget_usd` or `error_max_turns`: submitted dates kept, the rest `llm_incomplete`; auth, usage-limit or 5xx errors with no submissions give all `llm_unavailable`; `api_error_status` recorded; on the gateway route the outcome stands, never a direct try | bound fires (the CLI's 5xx retries included): crewkit interrupts and disconnects; submitted kept, rest `llm_incomplete`; no direct try | `ResultMessage`, `fail_after` |
 | A8 | CLI child alive | continue | `ProcessError` mid-turn, or `CLIConnectionError` on a later `query`: as A7 no, never a fallback | as A7 unknown | both measured (repro item 3) |
 | A9 | `submit_recommendation` valid | store the proposal | tool error; the model may resubmit | n/a | schema plus handler |
 | A10 | Hook sees a tool outside the three | n/a | deny, count, no retry | hook raises: `on_failure="block"` denies | `PreToolUse` |
 | A11 | Recommendations `MERGE` | inserted | key exists: no-op | foundation F12 | insert-only, sourced from `gold.signal` |
 | A12 | CHECK rejects a row | n/a | n/a | foundation F13: one retry with `downgrade` and `constraint_rejected` | Delta CHECK |
-| A13 | MLflow span and upload | `trace_id` on rows | `untraced:<run_id>` | upload thread exceeds 20 s: rows already carry the span's id; the trace may be missing | thread with a join timeout |
+| A13 | MLflow span and upload | `trace_id` on rows | `untraced:<run_id>` | upload thread exceeds 20 s: rows already carry the span's id; the trace may be missing; the thread is dropped at `os._exit` | thread with a join timeout |
 | A14 | `agent_runs` `MERGE` | done | n/a | row stays in `runs.jsonl`, inserted next run | `MERGE` on `run_id` |
 | A15 | Worker dies (crash, SIGKILL, launchd `bootout`) | n/a | launchd kills the job's group, so the CLI child dies with it (measured with a stand-in child); no rows if before the `MERGE` | n/a | launchd; next run records `crashed` or `deadline_killed` |
 
 Every wait has a named bound: the 1260 s `faulthandler` deadline, the 1200 s soft budget, launchd's
-15 s `ExitTimeOut`, the poll to :55, crewkit's 10 s token and preflight bounds and 30 s connect, the
-150 s gateway turn and the computed fallback turn, the 5 s `interrupt`, and the 20 s trace join.
-Connect's own 120 s to first result comes from the foundation.
+15 s `ExitTimeOut`, the poll to :55, crewkit's 10 s token and pre-check bounds and 30 s connect, each
+turn's computed bound (at most 150 s on the gateway, 120 s direct), the 5 s `interrupt` and 5 s
+`disconnect`, and the 20 s trace join. The exit waits on nothing: `os._exit` joins no thread. Connect's
+own 120 s to first result comes from the foundation and is absorbed by the turn's sizing.
 
 ## Alternatives considered
 
@@ -675,16 +820,45 @@ Connect's own 120 s to first result comes from the foundation.
 - **Keep a `flock` for manual runs.** Six lines. The launch check covers the same mistake with no
   state, and `kickstart` is the documented way to run an hour by hand; the lock would also need its
   own `overlap` outcome and test again.
-- **Gateway fallback inside crewkit.** Rejected in the crewkit plan: only the agent knows whether a
-  date was submitted.
-- **Fall back on any error, or after a turn-bound expiry.** More hours explained. It buys a second
-  Claude turn on unknown evidence, on the same subscription, and can run two rationales into one
-  hour. The listed statuses are the ones only the gateway produces.
+- **Gateway fallback inside crewkit.** Rejected in the crewkit plan: going direct is the caller's
+  policy, and crewkit would have to own this one for every caller.
+- **Fall back after the prompt on a gateway status (round 5).** More hours explained when the gateway
+  dies mid-hour. It can't work as written: the CLI retries 502, 503 and 504 for about 180 s, past the
+  150 s turn bound, so the status never reached the branch (review r5, reproduced), and 401 to 404 may
+  be Anthropic's own statuses relayed back. Making it work would mean a shorter retry cap and a second
+  turn after a first that may have been billed. Rejected by the owner's rule: a prompt sent to the
+  gateway keeps its outcome.
+- **Fall back on any error, or after a turn-bound expiry.** It buys a second Claude turn on unknown
+  evidence, on the same subscription, and can run two rationales into one hour. Rejected.
+- **Cancel the deadline and make every thread a daemon.** It would keep a clean exit's interpreter
+  teardown. The worker doesn't own the threads MLflow, gRPC and the SDK start, and one non-daemon
+  thread anywhere brings back review r5's hang. Rejected for `os._exit`.
+- **Never cancel the deadline, and let it end a run that won't exit.** Bounded, and no new code. A
+  clean hour with a stuck thread would then end at 1260 s as `deadline_killed`, a false record, and
+  sit 21 minutes in the one-instance slot. Rejected; the deadline stays armed only as the backstop
+  behind `os._exit`.
+- **Cap the CLI's retries (`CLAUDE_CODE_MAX_RETRIES`).** Measured to return a 503 in 2.57 s at 2
+  retries. Under the owner's rule a 5xx and a turn-bound expiry give the hour the same outcome, so the
+  cap would buy only the status in the record, at the cost of the CLI's own recovery from a transient
+  529. Not taken (crewkit plan, Alternatives).
+- **One provider service for everything (round 5).** The soak's usage match then found any call on
+  `workspace.default.claude_subscription` in the window, the owner's own sessions included (framing r2
+  G2). A `user_agent` join on `weather-signal/` was the other option; the SDK
+  turns' usage rows carry `claude-cli/2.1.326 (external, sdk-py, agent-sdk/0.2.183)`, with no caller
+  name, so it can't separate the agent from the owner (measured, round 6). The agent's own service
+  needs nothing unproven, and is the governance shape of one service per workload.
+- **The agent as the owner's user, or as the foundation's runner.** Both are fallbacks of the
+  identity table, by the owner's rule, with the gap named in the README; neither is the design.
 - **A long-lived daemon.** It would save about 21 s an hour, at the cost of token refresh, memory and
   context growth across hours. One process an hour stands until a soak says otherwise.
 - **`claude -p` per call.** Measured at 2.8 to 5.7 s for a cold call (`evidence/2026-11-17/claude-p-latency.md`).
-- **A Lakeflow job with a secret-scope key.** This is the move path the framing review names: the
-  same package, `CREW_LLM_BACKEND=api`, and a key file read from a Databricks secret. Not built here.
+- **The move path: a Lakeflow job as the principal, on an API-key provider service.** Round 5 named a
+  job with a secret-scope key. With a gateway, the governed shape is a job running as
+  `weather-signal-agent` with `CREW_LLM_BACKEND=api` and `CREW_LLM_ROUTE=databricks-gateway` against
+  a provider service in API-key mode (`config.anthropic.direct`), where Unity Catalog holds the key and
+  the job holds none (framing r2 G3). crewkit 0.15.0 refuses that pair as `route_not_built:api`; it
+  needs a crewkit change (a pre-check that requires `direct`, and an account rule for what the CLI
+  reports then, not yet probed). Named here, not built.
 
 ## What this does not do
 
@@ -696,21 +870,40 @@ Connect's own 120 s to first result comes from the foundation.
   "is governed by Anthropic's Commercial Terms of Service". The owner chose "Both, subscription
   here". The README's auth paragraph (crewkit plan) presents the API key as the documented path
   and the subscription as local use.
-- `get_server_info()["account"]` is undocumented. Its shapes are pinned to CLI 2.1.326 by crewkit's
-  fixtures, and the agent pins `claude-agent-sdk==0.2.183` exactly, so a bump is a deliberate change
+- The `account` block of `get_server_info()` is documented in the TypeScript reference
+  (`AccountInfo`, every field optional), not the Python one, and `apiProvider`, which crewkit's rules
+  read, is undocumented (crewkit plan, "The contract"; framing r2, round 1 change 1). Its shapes are
+  pinned to CLI 2.1.326 by crewkit's fixtures, and the agent pins `claude-agent-sdk==0.2.183` exactly, so a bump is a deliberate change
   that reruns crewkit's live test.
 - It doesn't prove what an over-limit hour bills on the subscription; overage is off on this
   sign-in.
 - Outside launchd (a `--as-of` run, a test, the eval), nothing kills the group: a CLI child mid-turn
   lives until it reads EOF after the worker dies (up to 31 s measured). Those runs write no production
   rows, and nothing holds a lock.
-- `StartCalendarInterval` was not run; the one-instance measurement used `StartInterval`.
-  `test_launchd_job` runs the real label's calendar trigger once at stage 5.
+- The `Minute: 40` entry itself was not run; review r5 measured `StartCalendarInterval` with
+  every-minute ticks. `test_launchd_job` runs the real label's calendar trigger once at stage 5.
+- It doesn't use the relayed mode on its documented path. Databricks documents the Claude
+  subscription provider service for a developer running `ug claude` ("`--provider` for a Claude
+  Max/Enterprise model provider service is only supported with `ug claude`"; "each caller signs in
+  with their own Claude subscription"). This agent drives an SDK child with `ANTHROPIC_BASE_URL` and
+  `ANTHROPIC_CUSTOM_HEADERS`, unattended, every hour. That it works is measured (the probe's call,
+  logged relayed in `system.ai_gateway.usage`, this round's call on the agent's service, and two SDK
+  turns); that it is supported is not
+  documented. The provider-service endpoint and its `relayed` field came from the API's error
+  messages, not the docs. The gateway logs the subscription's use; it doesn't change the terms the
+  note above sets.
+- The gateway token sits in the CLI child's environment for the child's life, and any process of the
+  owner's user can read it there (`ps -E`, measured by review r5); it is in no argv, plist, log or row
+  this design writes, which `test_token_scan` checks. The principal's M2M secret sits in
+  `~/.databrickscfg`, readable by the same user.
+- If stage 5 can't create the second principal, the agent runs as the foundation's runner or the
+  owner, and the README names what that identity can do beyond the two tables (Identity, per surface).
 - It doesn't prove each gateway run went through the gateway before the usage row arrives (up to
   about an hour); the soak query does, after the fact.
 - It doesn't cover the gateway reconfigured from relayed to an API key between crewkit's read and the
   call (seconds), nor a Databricks outage that also takes Databricks Connect down: then the hour is
-  `connect_failed` before Claude is reached, and the fallback never runs.
+  `connect_failed` before Claude is reached, and the direct route never runs. A gateway that fails
+  after the prompt holds the hour; the next hour is the retry.
 - The launch check is a variable, not an access control.
 - No retry of a Claude turn inside the hour; the next hour is the retry.
 - No API, UI or MCP server (stage 7). The agent stays out of Databricks.
@@ -729,8 +922,9 @@ frame and its environment's names. It can hang, exit, SIGKILL itself, or end a t
 `api_error_status`, on cue. The cue is a JSON file beside the fake's script, because crewkit's
 reduced environment can't carry one. The gateway preflight in process tests reaches a local
 `http.server` on 127.0.0.1 through a temporary `DATABRICKS_CONFIG_FILE` whose profile has that host
-and a static token: an unsigned JWT with a far `exp` for the passing legs, a plain string for the
-`gateway_token` leg. So the bound, deadline, launch, fallback and refusal paths run in CI at no
+and a static token: an unsigned JWT-shaped canary with a far `exp` for the passing legs, a plain
+string for the `databricks_gateway_token` leg. The canary is the same string in every process test,
+so any of them can assert it absent from what the worker writes. So the bound, deadline, launch, fallback and refusal paths run in CI at no
 cost. launchd's group kill can't run on linux; it is `test_launchd_job`, on the Mac. Integration and
 eval run on the Mac only and are recorded as "placed on the leg, not run in CI". Each test fails on
 an empty `main` because its module doesn't exist. Each names the mutation that must turn it red.
@@ -740,31 +934,33 @@ an empty `main` because its module doesn't exist. Each names the mutation that m
 | `test_proposal.py` | unit | linux | `params` for every proposal shape: no output field is an action; `None` gives `downgrade` with `missing` | add an `action` field fed from the proposal; default `None` to `downgrade=False` |
 | `test_submit_tool.py` | unit | linux | handler refuses an unknown date, a second submit, a code-only reason, a downgrade of a `hold`, a missing reason, a rationale outside 40 to 600; the schema carries the enum and bounds | drop the duplicate check; accept `llm_unavailable` from the model |
 | `test_fill.py` | unit | linux | seven dates, five proposals: two `llm_incomplete`; `error_max_budget_usd` keeps the five | fill missing dates with `downgrade=False` |
-| `test_merge_params.py` | unit | linux | the `MERGE` text equals the foundation's, with `FROM <cat>.gold.signal`, and the bound names are exactly `as_of`, `target_date`, `downgrade`, `downgrade_reason`, `rationale`, `confidence`, `llm_model_id`, `llm_route`, `trace_id`, `agent_version`, none of them `action` or `signal_action`; `llm_route` is one of the three routes | bind `:signal_action` from the in-memory row; bind `llm_route` from `CREW_LLM_BACKEND` instead of the route taken (a fallback hour then reads `gateway`) |
+| `test_merge_params.py` | unit | linux | the `MERGE` text equals the foundation's, with `FROM <cat>.gold.signal`, and the bound names are exactly `as_of`, `target_date`, `downgrade`, `downgrade_reason`, `rationale`, `confidence`, `llm_model_id`, `llm_route`, `trace_id`, `agent_version`, none of them `action` or `signal_action`; `llm_route` is one of the three routes | bind `:signal_action` from the in-memory row; bind `llm_route` from `CREW_LLM_ROUTE` instead of the route taken (a fallback hour then reads `databricks-gateway`) |
 | `test_options.py` | unit | linux | `max_turns == 40`, `tools == []`, `setting_sources == []`, `strict_mcp_config`, `dontAsk`, `allowed_tools` the three, `max_budget_usd` set, `client_app`, `cwd` under the cache dir, the hook present with `on_failure="block"`, read tools `readOnlyHint` | `cwd` set to the repo; drop the hook |
 | `test_hook.py` | unit | linux | a `PreToolUse` input for `Bash`, `Skill` and `mcp__other__x` is denied; the three are allowed | allow by prefix `mcp__` |
 | `test_run_log.py` | unit | linux | reconciliation over planted files: a `started` line alone becomes `crashed`; with a non-empty `deadline-<id>.txt` it becomes `deadline_killed` with `error` the innermost main-thread frame; two full lines for one `run_id` insert once, the first; a full row inserts as written; `runs-eval.jsonl` is never read; no row holds `email` | write the outcome line before the `MERGE`; keep the last line per `run_id`; read the deadline file's first frame instead of the innermost |
-| `test_tracing_optional.py` | unit | linux | MLflow raising at span, upload, or hanging past the join: rows written, `trace_id` from the span or `untraced:` | join the upload thread with no timeout |
-| `test_launchd_plist.py` | unit | linux | the plist parses with `plistlib`; `Minute` 40; `EnvironmentVariables` exactly the five, with `CREW_LLM_BACKEND=gateway` and the two `CREW_GATEWAY_*`; `PATH` holds the directory `install` was given for `databricks`; no `AbandonProcessGroup` key, or false; `ProgramArguments` runs `run` | set `AbandonProcessGroup` true (the CLI child then outlives the worker, as measured); pin `plan` |
+| `test_tracing_optional.py` | unit | linux | MLflow raising at span, upload, or hanging past the join: rows written, `trace_id` from the span or `untraced:`; the tracking URI is `databricks://` plus the profile the worker was given, never bare `databricks` | join the upload thread with no timeout; set the tracking URI to `databricks` (the default profile, the owner's, then signs the traces) |
+| `test_launchd_plist.py` | unit | linux | the plist parses with `plistlib`; `Minute` 40; `EnvironmentVariables` exactly the six: `CREW_LLM_BACKEND=plan`, `CREW_LLM_ROUTE=databricks-gateway`, `CREW_DATABRICKS_PROFILE=weather-signal`, `CREW_DATABRICKS_SERVICE=workspace.default.weather_signal_agent`, `WEATHER_SIGNAL_PROFILE` equal to the identity record's choice, and `PATH`; no `DATABRICKS_*` name; `PATH` holds the directory `install` was given for `databricks`; no `AbandonProcessGroup` key, or false; `ProgramArguments` runs `run` | set `AbandonProcessGroup` true (the CLI child then outlives the worker, as measured); point the service at `claude_subscription`; set `DATABRICKS_CONFIG_PROFILE` |
 | `test_scorers.py` | unit | linux | each of the four scorers on planted pass and fail rows; `no_contradiction` flags "buy" in a rationale on a `hold` row; `downgrade_matches_fault` fails a faulted date held for the wrong reason; thresholds at their boundaries (6 h exactly is not stale) | `no_contradiction` checks only the first sentence; `<=` for `<` at the 6 h boundary |
 | `test_bar.py` | unit | linux | `bar.verdict` on planted score tables: X = 0 with the rate gates met passes; X = 1 gives `rerun_whole`; X = 2 fails; a rerun with X = 1 fails; 24 of 27 faulted fails; 25 of 27 with two failures in one faulted hour fails; 25 of 27 spread passes; a second evaluation after a first that failed a rate gate is refused | round 4's rule (rerun only the failing fixtures and pass if they pass); `rerun_whole` for X = 2 |
-| `test_route.py` | unit | linux | `wants_fallback` over a table: each `GatewayUnavailable` code and `Unavailable` under `gateway` with no submission is true; `Refused` is false; 401, 403, 404, 502, 503, 504 with zero submitted dates true, with one false; 429, 529, 500, turn-bound expiry and `ProcessError` false; the recorded route and `gateway_failure` per case | fall back on `Refused`; fall back with a date submitted; fall back on a turn-bound expiry |
-| `test_budget.py` | unit | linux | `Budget`: gateway turn 150 s; fallback turn `min(120, 1200 - elapsed - 75)`; `None` at 29.9 s left and a value at 30 s; at an elapsed of 1005 s the fallback is 120 s; the hard deadline is 1260 s | fallback turn fixed at 120 s (a late fallback then runs past 1200 s); drop the 30 s floor |
+| `test_route.py` | unit | linux | `wants_fallback` over a table: each `DatabricksGatewayUnavailable` code is true; `Refused`, plain `Unavailable` (`connect_timeout`, `cli_failed:ProcessError`), every `ResultMessage` status (401, 403, 404, 429, 500, 502, 503, 504, 529) with zero or more submitted dates, a turn-bound expiry and `ProcessError` are false; the recorded route, `fallback_reason` and `api_error_status` per case | round 5's status list (503 with nothing submitted goes direct); fall back on plain `Unavailable`; fall back on a turn-bound expiry |
+| `test_budget.py` | unit | linux | `Budget.turn_s(pre, cap)` = `min(cap, 1200 - E - pre - 75)`, `None` under 30 s: every row of the budget's case table (E 1020 gateway gives 45; E 1005 direct gives 90 and an end of 1200; E 900 gives 150; E 1036 gateway gives `None`); 29.9 s left gives `None` and 30 s a value; for E from 0 to 1260 in 1 s steps, `E + pre + turn + 75` never exceeds 1200 when the turn isn't `None`; the hard deadline is 1260 s | gateway turn fixed at 150 s (review r5's 1305 s case); omit `pre` from the direct sizing (its 1204 s case); drop the 30 s floor |
 | `test_sdk_frames.py` | contract | linux | recorded init, result and error frames from the spike, redacted, including the bearer and Bedrock init frames (both report `apiKeySource: none`): they parse; `is_error` with `api_error_status` maps to `llm_unavailable` | read `apiKeySource` as a gate (the bearer frame then passes) |
-| `test_refusal_writes_run.py` | process | linux, macos-local | fake CLI returns the bearer shape under `gateway`: no `user` frame reaches it, all dates bound `llm_unavailable`, a run row with `auth_refused`, `refusal: token_present`, route `none`, and no fallback connect (the fake is spawned once) | build `ClaudeSDKClient` directly instead of crewkit's `connect`; catch only `Unavailable`; fall back on `Refused` |
+| `test_refusal_writes_run.py` | process | linux, macos-local | fake CLI returns the bearer shape on the gateway route: no `user` frame reaches it, all dates bound `llm_unavailable`, a run row with `auth_refused`, `refusal: token_present`, route `none`, and no direct connect (the fake is spawned once) | build `ClaudeSDKClient` directly instead of crewkit's `connect`; catch only `Unavailable`; go direct on `Refused` |
 | `test_turn_bound.py` | process | linux, macos-local | fake that never answers the user frame, `turn_s=2`: the worker binds `llm_incomplete` within 2 s plus 6 s; `pgrep -P <worker>` taken inside the live worker after the context exits shows no child; no fallback connect follows | replace crewkit's context with a bare client and no `disconnect` (repro item 4: one live child); treat the expiry as a gateway failure. The variant "delete the explicit `disconnect` under `async with`" stays green, as item 4 measured, and is not claimed |
 | `test_child_killed.py` | process | linux, macos-local | two legs: fake SIGKILLs itself mid-turn (`ProcessError`), and is killed before the query (`CLIConnectionError`); both give `llm_unavailable` rows, no zombie, no fallback | catch only `ProcessError`; catch only `CLIConnectionError` |
-| `test_deadline.py` | process | linux, macos-local | worker stuck in a blocking `recv` on its main thread (stand-in for gRPC), deadline injected at 2 s: exit code 1 within 2 s plus 1 s; `deadline-<id>.txt` non-empty with the main thread's frame; the next worker's reconciliation writes `deadline_killed` with that frame; a second leg with a GIL-holding regex gives the same | Python-level `signal.signal(SIGALRM, ...)` handler in place of `faulthandler` (it can't run while the main thread is in C, so the GIL leg hangs past the test's 5 s bound); `exit=False` (the worker runs on) |
+| `test_deadline.py` | process | linux, macos-local | (a) worker stuck in a blocking `recv` on its main thread (stand-in for gRPC), deadline injected at 2 s: exit code 1 within 2 s plus 1 s; `deadline-<id>.txt` non-empty with the main thread's frame; the next worker's reconciliation writes `deadline_killed` with that frame; (b) the same with a GIL-holding regex; (c) a clean hour against the fake, deadline injected at 30 s, with the trace upload replaced by a non-daemon thread that blocks forever and a `ThreadPoolExecutor` task that does the same: the worker exits rc 0 within 5 s of its run line, the run line is the full row, `deadline-<id>.txt` is gone, and the test's own bound is 10 s; (d) the deadline file's directory read-only: no read, no Claude call, exit 1, and the next reconciliation records `crashed` from the `started` line | Python-level `signal.signal(SIGALRM, ...)` handler in place of `faulthandler` (the GIL leg hangs past the test's 5 s bound); `exit=False` (the worker runs on); end `main` with `cancel_dump_traceback_later()` and a return (leg c hangs past 10 s, as `scratch/r6/exit6.py` measured); end with `sys.exit(rc)` and the timer armed (leg c exits rc 1 at 30 s with a non-empty dump); write the `started` line after arming (leg d leaves no record) |
 | `test_launch_gate.py` | process | linux, macos-local | hourly path with no `XPC_SERVICE_NAME`, and with a different label: exit 2, no `runs.jsonl` line, no fake CLI spawned; with the label set: runs; `--as-of` with no label: runs, writes only `runs-eval.jsonl`, and skips the late-start check; a hourly start at `as_of` + 25 min records `late_start` | drop the check; let `--as-of` write `runs.jsonl`; apply the late-start check under `--as-of` |
-| `test_fallback.py` | process | linux, macos-local | legs: (a) static non-JWT token: `gateway_token`, no gateway spawn, one `plan` spawn, rows with route `direct_fallback`; (b) local server answers the relayed read with `direct`: `gateway_not_relayed`, same; (c) fake ends the gateway turn with 503 and no submission: a second spawn under `plan`, route `direct_fallback`, `gateway_failure` `gateway_unreachable`; (d) 503 after one submission: no second spawn, the date kept, the rest `llm_incomplete`; (e) 429 with none submitted: no second spawn; (f) fallback with the clock injected at 1180 s: no second spawn, route `none` | no fallback at all (a, b, c then write all-hold); fall back after a submission (d spawns twice); count 429 (e spawns twice); ignore the budget (f spawns) |
-| `test_env_window_thread.py` | process | linux, macos-local | a worker thread started before `connect` polls `os.environ` for `DATABRICKS_CONFIG_PROFILE` and a planted `HTTPS_PROXY` every 1 ms; the test asserts the thread saw both absent at least once inside the window and present after it, which is the documented cost, and that the window lasted under the connect bound; the worker's log line lists the thread names at window entry | permanent reduction (both absent after the window); drop the thread-name log line |
+| `test_fallback.py` | process | linux, macos-local | legs: (a) static non-JWT token: `databricks_gateway_token`, no gateway spawn, one direct spawn, rows with route `direct_fallback`, `fallback_reason` the code; (b) local server answers the relayed read with `direct`: `databricks_gateway_not_relayed`, same; (c) fake ends the gateway turn with 503 and no submission: no second spawn, route `databricks-gateway`, every date `llm_unavailable`, `api_error_status` 503; (d) the fake plays the CLI's retry schedule (requests at 1, 2, 3, 5, 10, 19, 37 s and so on, the result only after the bound) with `turn_s=4`: the bound fires, the close finishes within 10 s, no second spawn, route `databricks-gateway`, every date `llm_incomplete`; (e) the fake hangs at initialize on the gateway route (`connect_timeout`): no second spawn, route `none`; (f) a pre-check failure with the clock injected at 1100 s: no direct spawn, route `none`, `error` `budget` | no direct path at all (a, b then write all-hold); round 5's status list (c spawns twice); go direct after a turn-bound expiry (d spawns twice); go direct on plain `Unavailable` (e spawns twice); ignore the budget (f spawns) |
+| `test_env_window_thread.py` | process | linux, macos-local | a worker thread started before `connect` polls `os.environ` for a planted `DATABRICKS_HOST` and `HTTPS_PROXY` every 1 ms; the test asserts the thread saw both absent at least once inside the window and present after it, which is the documented cost, and that the window lasted under the connect bound; the worker's log line lists the thread names at window entry; the worker's Connect builder and MLflow URI received the profile argument, not `None` | permanent reduction (both absent after the window); drop the thread-name log line; build the session without `.profile(p)` |
 | `test_fake_cli_contract.py` | process | linux, macos-local | kept beside crewkit's `test_fake_contract`, because the two suites are in different repositories and the agent's fake also plays mid-turn, EOF-deaf and error-status roles crewkit's doesn't; the fake's initialize answer carries every key the real CLI's answer carries that the SDK reads (keys recorded from CLI 2.1.326, prompt-free), `hook_on_failure_supported: true` among them; a connect with the agent's hook succeeds against it | drop `hook_on_failure_supported` from the fake (the connect fails, and the refusal tests would pass for the wrong reason) |
-| `test_launchd_job.py` | integration | macos-local | a throwaway label in a temp dir, as `scratch/r5/out.md`: (a) `StartInterval` 60, a job sleeping 150 s: over 5 minutes no two instances; (b) the real worker module under the label with an EOF-deaf fake CLI and an injected 2 s deadline: after the worker's `faulthandler` exit the fake is gone within 3 s; (c) the same label's plist from `install` with `StartCalendarInterval` set to the next minute: one start; every label booted out and every plist deleted in `finally` | `AbandonProcessGroup` true in the plist (b's fake survives, as the control measured) |
-| `test_isolation_live.py` | integration | macos-local | real bundled CLI through crewkit on `gateway`, one Haiku call: the init frame lists the three tools and MCP `ws` only; `memory_paths` under the agent's cwd slug or empty; no new file under the owner's `~/.claude/projects/<repo slug>/`, nor under the agent cwd's slug | drop `strict_mcp_config` (connectors return); set `cwd` to the repo |
-| `test_route_live.py` | integration | macos-local | real CLI, `CREW_GATEWAY_SERVICE` set to a service that doesn't exist: crewkit raises `gateway_service_unknown` before any spawn, the worker falls back to `plan`, one Haiku turn, run row route `direct_fallback`; a second leg with the real service: route `gateway` (its usage row is the soak query's to find, not this test's) | drop the fallback (the first leg writes all-hold); record route from `CREW_LLM_BACKEND` |
-| `test_agent_runs_table.py` | integration | macos-local | real Delta on `dev`: a second `MERGE` of a `run_id` is a no-op; an unknown `outcome` or `route` is rejected; `UPDATE` fails on the append-only table | drop the `outcome` CHECK; drop the `route` CHECK |
+| `test_token_scan.py` | process | linux, macos-local | four hours with the canary as the profile's token, the worker logging at `DEBUG`: (a) the relayed read answers `direct`, the hour goes direct; (b) the fake returns the bearer shape on the gateway route (`auth_refused`); (c) the relayed read answers 401 with the request echoed in its body; (d) the injected 2 s deadline fires while the main thread blocks after the token fetch. Then every byte of `agent.log`, `runs.jsonl` (the `error` field of each line is the `agent_runs.error` value), each `deadline-*.txt`, and a local MLflow file store the test pointed the worker at is scanned for the canary, its signature segment and its last 16 characters: none found. Control in the same test: the fake child's own record of `ANTHROPIC_CUSTOM_HEADERS` (a sha256, written by the fake) equals the canary header's, so the token did reach the child and the scan isn't vacuous | log `options.env` at `DEBUG` in the worker; put `repr(err)` with its chained cause into `error`; tag the run's span with the verdict and the child env (each turns the scan red); the fake writing no hash (the control fails) |
+| `test_launchd_job.py` | integration | macos-local | a throwaway label in a temp dir, as `scratch/r5/out.md`: (a) `StartInterval` 60, a job sleeping 150 s: over 5 minutes no two instances; (b) the real worker module under the label with an EOF-deaf fake CLI and an injected 2 s deadline: after the worker's `faulthandler` exit the fake is gone within 3 s; (c) the same label's plist from `install` with `StartCalendarInterval` set to the next minute: one start; (d) `StartInterval` 60, the worker on a clean fake hour with a non-daemon thread blocked after its run row: a second start within 130 s, so a stuck thread doesn't take the next hour; every label booted out and every plist deleted in `finally` | `AbandonProcessGroup` true in the plist (b's fake survives, as the control measured); cancel the deadline and return at the end of `main` (d sees one start) |
+| `test_isolation_live.py` | integration | macos-local | real bundled CLI through crewkit on `databricks-gateway`, one Haiku call: the init frame lists the three tools and MCP `ws` only; `memory_paths` under the agent's cwd slug or empty; no new file under the owner's `~/.claude/projects/<repo slug>/`, nor under the agent cwd's slug | drop `strict_mcp_config` (connectors return); set `cwd` to the repo |
+| `test_route_live.py` | integration | macos-local | real CLI, `CREW_DATABRICKS_SERVICE` set to a service that doesn't exist: crewkit raises `databricks_gateway_service_unknown` before any spawn, the worker goes direct, one Haiku turn, run row route `direct_fallback`; a second leg with `workspace.default.claude_subscription`: route `databricks-gateway`; on both, the trace fetched back with `mlflow.get_trace` and the run's row hold neither the gateway token the test fetched for itself nor its last 16 characters (its usage row is the soak query's to find, not this test's) | drop the direct path (the first leg writes all-hold); record route from `CREW_LLM_ROUTE`; tag the span with crewkit's child env |
+| `test_agent_runs_table.py` | integration | macos-local | real Delta on `dev`: a second `MERGE` of a `run_id` is a no-op; an unknown `outcome` or `route` (round 5's `gateway` among them) is rejected; `UPDATE` fails on the append-only table | drop the `outcome` CHECK; drop the `route` CHECK |
 | `test_hour_end_to_end.py` | integration | macos-local | clean fixture hour on `dev`, real Haiku on the hourly route, reader unpatched: at least one row is non-hold with a model rationale; no rationale names an action other than its row's; one run row with its route; a trace id and `llm_route` on each row | bind every date as `llm_incomplete` (all-hold passes nothing here) |
 | `test_merge_source.py` | integration | macos-local | `dev` Delta, no model: a stub explainer submits for every date while the in-memory reader is patched to report `buy` where `gold.signal` says `sell`; every written `signal_action` is `sell` and every `action` is `sell` or `hold` | source `signal_action` from the in-memory row (a `VALUES` source in place of `gold.signal`) |
+| `test_agent_identity.py` | integration | macos-local | as `WEATHER_SIGNAL_PROFILE` on `dev`, skipped with the recorded reason when stage 5 fell back: `current_user()` is the principal's application id; the three functions answer; a `MERGE` into `recommendations` and into `agent_runs` succeeds; `INSERT` into `gold.signal`, `UPDATE` of `guard_state`, and `ALTER TABLE ... UNSET TBLPROPERTIES` on `recommendations` each fail with a permission error; the run row's `writer` is the principal | grant the principal `MODIFY` on `gold.signal` (the second assertion goes green where it must fail); run Connect on the `weather-signal` profile |
 | `evals/agent/run_eval.py` | eval | macos-local | twelve fixture hours, the code scorers and the open-weight judge, through `bar.verdict` | none: a measurement, kept as the stage 5 exit; its arithmetic is `test_bar.py` |
 
 The foundation's `test_recommendations_table.py` holds the table's half of A1 (sell flipped to buy
@@ -778,25 +974,28 @@ record which test went red, and revert, under `evidence/<date>/agent/`.
     uv sync --locked --all-groups
     uv run ruff check . && uv run ruff format --check . && uv run mypy
     uv run pytest -q tests/unit/agent tests/contract/agent tests/process/agent
-    export CREW_GATEWAY_PROFILE=weather-signal CREW_GATEWAY_SERVICE=workspace.default.claude_subscription
-    CREW_LLM_BACKEND=gateway DATABRICKS_CONFIG_PROFILE=weather-signal uv run pytest -q tests/integration/agent   # 4 Haiku turns: isolation 1, route 2, end to end 1; launchd test 5 min, no model
-    CREW_LLM_BACKEND=gateway uv run python -m weather_signal.agent run --as-of 2026-11-18T14:30Z --dry-run    # no writes, 1 turn
-    CREW_LLM_BACKEND=gateway DATABRICKS_CONFIG_PROFILE=weather-signal uv run python evals/agent/run_eval.py     # 36 Haiku turns, 72 on a rerun
+    export CREW_LLM_BACKEND=plan CREW_LLM_ROUTE=databricks-gateway CREW_DATABRICKS_PROFILE=weather-signal
+    export CREW_DATABRICKS_SERVICE=workspace.default.claude_subscription WEATHER_SIGNAL_PROFILE=weather-signal-agent   # tests and eval never use the agent's service
+    uv run pytest -q tests/integration/agent   # 4 Haiku turns: isolation 1, route 2, end to end 1; launchd test 7 min, no model
+    uv run python -m weather_signal.agent run --as-of 2026-11-18T14:30Z --dry-run    # no writes, 1 turn
+    uv run python evals/agent/run_eval.py     # 36 Haiku turns, 72 on a rerun
     uv run python -m weather_signal.agent install                                                          # prints only
     launchctl kickstart -p gui/$(id -u)/dev.weather-signal.agent                                           # owner's word first
     uv run --project ~/Developer/crews/developercrew developer gates all --profile python --dir . --base main
 
-Stage 5 exits on the evaluation bar, one run under launchd with outcome `ok` and route `gateway`, a
-trace in the workspace, and a forced stale input giving `hold`. Stage 6 exits on 48 consecutive
-`agent_runs` rows with outcome `ok` or `partial`, the p50 and p95 of each step, the count of
-`direct_fallback` hours by `gateway_failure` code, and every `gateway` hour matched to a
+Stage 5 exits on the evaluation bar, the identity record, one run under launchd with outcome `ok` and
+route `databricks-gateway`, a trace in the workspace, and a forced stale input giving `hold`. Stage 6
+exits on 48 consecutive `agent_runs` rows with outcome `ok` or `partial`, the p50 and p95 of each
+step, the count of `direct_fallback` hours by `fallback_reason`, and every `databricks-gateway` hour
+matched to a
 `system.ai_gateway.usage` row with `relayed = true`:
 
     SELECT r.run_id, r.started_at, u.event_time, u.invocation_metadata.relayed
     FROM gold.agent_runs r LEFT JOIN system.ai_gateway.usage u
-      ON u.service_name = r.gateway_service
+      ON u.service_name = 'workspace.default.weather_signal_agent'
+     AND u.service_name = r.databricks_service
      AND u.event_time BETWEEN r.started_at AND r.finished_at
-    WHERE r.route = 'gateway';   -- read over Databricks Connect serverless; the warehouse stalled
+    WHERE r.route = 'databricks-gateway';   -- a NULL u.event_time fails the soak; over Connect serverless
 
 ## Design note for the product
 
@@ -805,9 +1004,12 @@ tools, explains each call, and may soften one to hold when an input is stale, im
 inconsistent. It has no way to name an action. The agent's code binds no action either, because
 the database writes the signal's own action from the signal table. The agent runs hourly on the
 owner's Mac under launchd, isolated from his Claude Code setup, and a run that overruns dumps where it
-was stuck and ends with every process it started. It reaches Claude through the Databricks AI Gateway,
-so each call is logged in the workspace, and falls back to the subscription directly when the gateway
-fails before anything was explained. Either way crewkit has first checked which account the CLI will
+was stuck and ends with every process it started, whatever threads are still alive. It reaches Claude
+through the Databricks AI Gateway on a provider service of its own, so each call is logged in the
+workspace and matched to its hour, and goes to the subscription directly only when a gateway check
+fails before anything is sent. It reads and writes the data as its own principal. Databricks
+documents the subscription provider service for a developer running `ug claude`; this unattended use
+works, as measured, and is not documented. Either way crewkit has first checked which account the CLI will
 bill: the owner's subscription here, or an API key anywhere else.
 
 ## What changes in `../../PLAN.md`
@@ -817,24 +1019,27 @@ bill: the owner's subscription here, or an API key anywhere else.
    (crewkit 0.15.0, one release). The langchain slug is shelved.
 2. "The runtime agent: Databricks-native, on Claude" and the Architecture diagram's "hourly Lakeflow
    job ── agent": the agent runs on the Mac under launchd at :40, one process, reaching Claude
-   through the Unity AI Gateway with the direct subscription as fallback. The Lakeflow job with a
-   secret-scope key is the named move path.
+   through the Unity AI Gateway on `workspace.default.weather_signal_agent`, going direct only when a
+   pre-check fails before the prompt. The named move path is a Lakeflow job as the agent's principal
+   on an API-key provider service, which needs crewkit's `route_not_built:api` built.
 3. Decision 5 ("LangGraph inside the MLflow wrapper"): now the Agent SDK with in-process tools,
    traced by `mlflow.anthropic.autolog()` and the run's own span. LangGraph is no longer shown.
 4. Decision 6 ("an open-weight Databricks model for now"): Haiku through crewkit from the start; the
    open-weight endpoint becomes the evaluation judge.
-5. Auth: add "Both: subscription on the owner's Mac, through the gateway (`CREW_LLM_BACKEND=gateway`,
-   service `workspace.default.claude_subscription`) and directly on fallback; an `ANTHROPIC_API_KEY`
-   path documented for anyone else", and the README paragraphs from the crewkit plan.
+5. Auth: add "Both: subscription on the owner's Mac, through the gateway (`CREW_LLM_BACKEND=plan`,
+   `CREW_LLM_ROUTE=databricks-gateway`, service `workspace.default.weather_signal_agent`) and directly
+   when a pre-check fails; an `ANTHROPIC_API_KEY` path documented for anyone else", and the README
+   paragraphs from the crewkit plan.
 6. "crewkit as the harness": crewkit is the delivery harness and also supplies the agent's auth call.
    That makes crewkit's visibility a dependency of stage 9, not only of the crew.
 7. Stage 5: the exit gains the evaluation bar, the launchd run and the trace. Its slug list gains
    `crewkit-agent-sdk-auth` ahead of the agent build.
 8. Cost: $0 beyond the subscription on this Mac; the hourly agent draws on the subscription's usage
    limits, and a limit hit writes `hold`. On `api`, `max_budget_usd` caps each run.
-9. Risks: the terms reading above, the undocumented `account` field pinned to the CLI version, and the
-   provider service's relayed mode, which the gateway findings got from the API's errors rather than
-   the docs.
+9. Risks: the terms reading above; `apiProvider`, undocumented, pinned to the CLI version; and the
+   provider service's relayed mode, documented only for `ug claude`, used here unattended through an
+   SDK child (measured, not documented), with its endpoint and `relayed` field taken from the API's
+   errors rather than the docs.
 11. The foundation's `MERGE` (foundation plan, "The contract with the local agent"): drop the
     `:confidence` parameter and write `s.confidence`; `LEAST(:confidence, s.confidence)` with the
     agent binding 1.0 is a no-op (review r2 simplify 1). A foundation change, listed here because this
@@ -843,10 +1048,17 @@ bill: the owner's subscription here, or an API key anywhere else.
     the table is defined here and created by the same `setup` task. The experiment moves into the
     bundle's `experiments` resource.
 12. The foundation's `MERGE` and `gold.recommendations`: a new column `llm_route STRING` with CHECK in
-    (`gateway`, `direct_fallback`, `none`), bound as `:llm_route`. A foundation change, listed here
+    (`databricks-gateway`, `direct_fallback`, `none`), bound as `:llm_route`. A foundation change, listed here
     because this plan needs it; until it lands the route is in `agent_runs` only.
 13. Decision 6's judge: `system.ai.gpt-oss-120b`, since `databricks-gpt-oss-120b` now refuses (gateway
     findings, step 5).
+14. Identity: a second service principal, `weather-signal-agent`, beside the foundation's runner, with
+    `USE CATALOG`, `USE SCHEMA`, `SELECT` on `gold`, `EXECUTE` on the three functions, `MODIFY` on
+    `gold.recommendations` and `gold.agent_runs`, and `CAN_EDIT` on `/Shared/weather-signal-agent`,
+    in the bundle; the foundation's identity table gains its row. The provider service
+    `workspace.default.weather_signal_agent` (created 2026-11-17, kept) is named in the plan's
+    gateway section beside `claude_subscription`. If stage 5 records a fallback identity, the README
+    names the gap.
 
 ## What this plan could not cite
 
@@ -854,7 +1066,10 @@ No `context.md` and no parity items exist for this slug, so nothing cites them b
 following are read from docs or source and were not run: the hook's `on_failure`; the read-only
 annotation's batching effect; `CLAUDE_CODE_SKIP_PROMPT_HISTORY` on a prompted session;
 `trace_location` and production monitoring on Free Edition; the judge URI form; both keychain items
-under launchd; `StartCalendarInterval`; a full-size turn through the gateway.
+under launchd; the `Minute: 40` calendar entry itself; a full-size turn through the gateway; the
+second principal's grants on this workspace (the foundation measured a second principal on Free
+Edition, not this one's grants); the agent service's first usage row (not there 15 minutes after the call); and
+the relayed provider service as a supported shape for an SDK child (the docs name `ug claude`).
 
 ## Item map
 
@@ -864,8 +1079,8 @@ under launchd; `StartCalendarInterval`; a full-size turn through the gateway.
 | must_fix 2 | review, reproduced | r5: the deadline is `faulthandler` in the worker (stack written, `_exit(1)`), launchd kills the group; sync calls bounded by it; MLflow upload in a joined thread | `test_deadline.py` (Python-level handler; `exit=False`); `test_launchd_job.py` (`AbandonProcessGroup` true) |
 | must_fix 3 | review, reproduced | A8 names `ProcessError` mid-turn and `CLIConnectionError` after; the test covers both legs | `test_child_killed.py` (catch only either one) |
 | must_fix 4 | review, reproduced | turn bound injectable; `pgrep` inside the live worker; mutation is the bare client; the `async with` variant named as not distinguishable | `test_turn_bound.py` (bare client, no `disconnect`) |
-| must_fix 5 | review, reproduced | the `api` path designed and gated in crewkit, both directions; the agent pins `gateway` with a `plan` fallback | crewkit `test_check_api`, `test_key_handoff`; here `test_launchd_plist.py` (pin `plan`) |
-| C1 | review, reproduced | plist pins a backend by name (r5: `gateway`) | `test_launchd_plist.py`; crewkit `test_resolve` |
+| must_fix 5 | review, reproduced | the `api` path designed and gated in crewkit, both directions; r6: the agent pins `plan` on route `databricks-gateway`, direct only on a pre-check failure | crewkit `test_check_api`, `test_key_handoff`; here `test_launchd_plist.py` (pin `plan`) |
+| C1 | review, reproduced | plist pins a backend by name (r6: `plan`, with `CREW_LLM_ROUTE=databricks-gateway`) | `test_launchd_plist.py`; crewkit `test_resolve` |
 | C2 | review, reproduced | allowlist env in crewkit, scoped to the child's spawn since r4; no `keep_env` | crewkit `test_child_env`, `test_child_sees_allowlist` |
 | C3 | review, reproduced | crewkit `check()` verdict, exact shapes | crewkit `test_check_plan`, `test_check_api` |
 | C4 | review, reproduced | client only after the gate; A3 marked detect-only | `test_refusal_writes_run.py` (bare client); crewkit `test_gate_before_prompt` |
@@ -873,7 +1088,7 @@ under launchd; `StartCalendarInterval`; a full-size turn through the gateway.
 | C6 | review, reproduced | crewkit raises `Exception` subclasses; the worker catches `AgentSdkError` and still writes rows and the run row; the agent owns `options()` and `test_options` | `test_refusal_writes_run.py` (catch only `Unavailable`); `test_options.py` |
 | C7 | review, reproduced | `cli_version` in the verdict and in `agent_runs`; SDK pinned exactly | crewkit `test_check_version`, `test_live_account` |
 | framing 1 | framing | A2 restated (r3: as the measured account report, billing expected); full note and Commercial Terms quoted; `account` marked undocumented and pinned | crewkit `test_live_account` |
-| framing 2 | framing | one crewkit call; plist pins `gateway`, fallback names `plan`; README paragraphs; crewkit visibility named for stage 9; secret scope named as the move path | `test_refusal_writes_run.py`; `test_launchd_plist.py` |
+| framing 2 | framing | one crewkit call; plist pins `plan` and the route, the direct leg names `route="direct"`; README paragraphs; crewkit visibility named for stage 9; secret scope named as the move path | `test_refusal_writes_run.py`; `test_launchd_plist.py` |
 | framing 3 | framing | `CLAUDE_CODE_SKIP_PROMPT_HISTORY` set by crewkit after the reduction; agent-owned `cwd` | `test_isolation_live.py` (cwd to the repo); `test_options.py` |
 | framing 4 | framing | `max_budget_usd=0.05`; `error_max_budget_usd` in A7; `client_app` set | `test_options.py`; `test_fill.py` |
 | framing 5 | framing | matcherless `PreToolUse` deny hook, `on_failure="block"` | `test_hook.py` (allow by `mcp__` prefix); `test_options.py` (drop the hook) |
@@ -920,7 +1135,7 @@ under launchd; `StartCalendarInterval`; a full-size turn through the gateway.
 | r3 simplify 1 | review r3 | taken in crewkit: `auth_conflict` dropped | crewkit `test_check_plan` |
 | r3 simplify 2 | review r3 | not taken: the two fakes live in different repositories and the agent's fake plays roles crewkit's doesn't; each suite pins its own | `test_fake_cli_contract.py` |
 | r3 simplify 3 | review r3 | r5: moot; no supervisor deadline, no SIGTERM step | none |
-| owner 2026-11-17 | decisions.md | `plan` by name only in public crewkit; the plist pins `gateway`, the fallback names `plan`; `plan_not_pinned` recorded as `auth_refused`; no `keep_env` | crewkit `test_resolve`, `test_resolve_gateway`; `test_refusal_writes_run.py` |
+| owner 2026-11-17 | decisions.md | `plan` by name only in public crewkit; the plist pins `plan` and route `databricks-gateway`, the direct leg names `route="direct"`; `plan_not_pinned` recorded as `auth_refused`; no `keep_env` | crewkit `test_resolve`, `test_resolve_gateway`; `test_refusal_writes_run.py` |
 | foundation | its round 2 | `as_of = HH:30`, poll to :55, no rows without a signal, `agent_runs` owned here | `test_hour_end_to_end.py`; `test_agent_runs_table.py` |
 | r4 must_fix 1 | review r4, repro r4 (reproduced, darwin) | `killpg` on a zombie-only group: removed with the supervisor; the worker signals nothing and launchd kills the group | `test_launchd_job.py` leg b; `test_deadline.py` (a worker with no child exits 1 and the reconciliation still records it) |
 | r4 must_fix 2 | review r4, repro r4 (reproduced, linux in Docker and darwin) | unbounded `waitid` and `NOTE_EXIT` after exit returning `EV_ERROR`: both removed with the supervisor; the deadline is a timer in the worker, the same code on linux and darwin | `test_deadline.py` on both legs |
@@ -934,6 +1149,22 @@ under launchd; `StartCalendarInterval`; a full-size turn through the gateway.
 | r4 sf7 | review r4 | the non-leader branch is gone; outside launchd a mid-turn child can outlive the worker by up to 31 s, stated | none: "What this does not do" |
 | r4 simplify 1, 2 | review r4 | taken further: no supervisor | none |
 | repro r4 note | repro r4 "For the Lead" | weighed first, as the brief asked: supervisor, lock and pipe dropped; `SIGALRM` replaced by `faulthandler` (same reach, measured, plus a record); stdin EOF kept as the outside-launchd fallback only | `test_deadline.py`; `test_launchd_job.py` |
-| owner gateway | decisions.md, "Gateway first, direct fallback" | `CREW_LLM_BACKEND=gateway` in the plist; fallback to `plan` on the listed gateway failures with nothing submitted; route on `agent_runs` and each recommendation row; usage-row match in the soak | `test_route.py`; `test_fallback.py`; `test_route_live.py`; `test_merge_params.py` (`llm_route` from the env) |
-| owner gateway budget | brief r5 | budget table at 8.4 s per model call: gateway turn 150 s, fallback turn computed, soft 1200 s, hard 1260 s | `test_budget.py` (fixed fallback turn; no 30 s floor) |
+| owner gateway | decisions.md, "Gateway first, direct fallback" | r6: route `databricks-gateway` in the plist; direct only on a pre-check failure (owner, r6); route on `agent_runs` and each recommendation row; usage-row match in the soak on the agent's own service | `test_route.py`; `test_fallback.py`; `test_route_live.py`; `test_merge_params.py` (`llm_route` from the env) |
+| owner gateway budget | brief r5 | r6: each turn sized at its connect from what is left, `min(cap, 1200 - E - pre - 75)`, skipped under 30 s; soft 1200 s, hard 1260 s | `test_budget.py` (fixed 150 s; omit `pre`; no 30 s floor) |
+| r5 must_fix 1 | review r5, repro r5 (reproduced) | the deadline is never cancelled; `main` ends with `logging.shutdown()`, `runs.jsonl` synced, deadline file deleted, `os._exit(rc)`; measured rc 0 at 0.69 s against a hang past 15 s (`scratch/r6/out.md`) | `test_deadline.py` leg c (cancel and return: hangs past 10 s; `sys.exit` with the timer armed: rc 1 at the deadline); `test_launchd_job.py` leg d (cancel and return: one start) |
+| r5 must_fix 2 | review r5, repro r5 (reproduced) | the status list is gone; direct only on `DatabricksGatewayUnavailable` before any spawn; a sent prompt's outcome stands with `api_error_status` and route recorded; the CLI's retries live inside the turn bound, close during backoff measured 0.56 s | `test_route.py` (round 5's status list; fall back on `Unavailable` or expiry); `test_fallback.py` legs c, d, e |
+| r5 sf1 | review r5 | the token is readable in the CLI child's environment by the owner's user (`ps -E`, review r5's measurement), stated in "does not do" and crewkit's plan | none: a claim corrected |
+| r5 sf2 | review r5 | a canary token through four failure hours; `agent.log`, `runs.jsonl`, the `error` field, deadline files and a local MLflow store scanned; a positive control in the fake; `error` never takes a `repr` or chained cause | `test_token_scan.py` (log `options.env`; `repr(err)` in `error`; env on the span); `test_route_live.py` (trace leg) |
+| r5 sf3 | review r5 | budget overruns 1305 s and 1204 s fixed by sizing each turn at its connect; worked cases in "Budget" | `test_budget.py` |
+| r5 sf4 | review r5 | 401 to 404 no longer go direct after the prompt; the whole status list is dropped | `test_route.py` |
+| r5 nit | review r5 | `started` line before the deadline is armed | `test_deadline.py` leg d (arm first) |
+| owner fallback | decisions.md, 2026-11-17 r6 | "Fall back only before the prompt": `wants_fallback` true only for crewkit's pre-check exception | `test_route.py`; `test_fallback.py` |
+| owner route | decisions.md, 2026-11-17 r6 | `CREW_LLM_BACKEND=plan` with `CREW_LLM_ROUTE=databricks-gateway`; no `gateway` backend | `test_launchd_plist.py`; crewkit `test_resolve_route` |
+| owner principal | decisions.md, 2026-11-17 r6 | data and MLflow as `weather-signal-agent`, gateway token the owner's; stage 5 records the attempt; fallback to one principal with the README naming the gap; change 14 | `test_agent_identity.py` (grant `MODIFY` on `gold.signal`; Connect on the owner's profile); `test_tracing_optional.py` (bare `databricks` URI) |
+| framing r2 G1 | framing r2, change 1 | "Identity, per surface": Connect and MLflow as the principal's profile, the gateway token the owner's; `MODIFY` on `gold.agent_runs` in change 14; keyring sentence corrected for M2M; the pair pinned in the plist | `test_launchd_plist.py` (set `DATABRICKS_CONFIG_PROFILE`); `test_agent_identity.py` |
+| framing r2 G2 | framing r2, change 2 | agent-only provider service `workspace.default.weather_signal_agent`, created 2026-11-17 and kept; tests and the eval set `claude_subscription`, so their calls can't land in the soak's join whenever they run; soak joins on the agent's service | `test_launchd_plist.py` (service `claude_subscription`) |
+| framing r2 G3 | framing r2, change 3 | relayed mode stated as documented for `ug claude` and measured, not documented, here, endpoint and `relayed` field from API errors, under "does not do", Risks (change 9) and the design note; move path restated as a principal-run job on an API-key provider service, needing crewkit's `route_not_built:api` built | crewkit `test_resolve_route` (`route_not_built:api`) |
+| framing r2 G4 | framing r2 | `set_active_model` not taken: the run's span carries `agent_version` and `prompt_sha`, which the eval reads; a logged model adds a registry step for one local process | none |
+| framing r2 change 4 | framing r2 | the `account` line corrected: documented in the TypeScript reference (`AccountInfo`), `apiProvider` undocumented | none: text |
+| crewkit framing r2 names | crewkit framing r2 | Databricks-only names: `CREW_DATABRICKS_*`, `DatabricksGatewayUnavailable`, `databricks_gateway_*` codes, `databricks_service`, route `databricks-gateway` | crewkit `test_resolve_route`, `test_databricks_preflight` |
 | gateway judge | gateway findings step 5 | judge on `system.ai.gpt-oss-120b`; the old endpoint name refuses | `evals/agent/run_eval.py` |
