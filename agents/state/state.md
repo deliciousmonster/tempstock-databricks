@@ -18,7 +18,7 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 
 - Build: weather-signal foundation (developer-engineer-python, build_change) in worktree ~/Developer/databricks/weather-signal-foundation, branch `foundation` of the new repo ~/Developer/databricks/weather-signal. Dev deploy with schedules paused; going live is the owner's act.
 - Parity: crewkit 0.15.0 (developer-maintainer) on `usage-hook` 9196bcd vs v0.14.2. developercrew A pushed (3e9b024); employmentcrew A (4c10aa7) local, waits on the owner.
-- Build: crewkit-agent-sdk-auth as crewkit 0.16.0 (developer-engineer-python, build_change), worktree ~/Developer/crews/crewkit-agent-sdk, branch `agent-sdk` off 67046e1; rebases onto tagged 0.15.0 later.
+- crewkit-agent-sdk-auth built as crewkit 0.16.0: `agent-sdk` 9746392 on 9196bcd (0.15.0), local; 266 OK (Lead rerun); direct and gateway Haiku calls passed. Parity 0.16.0 after 0.15.0 is tagged.
 - Held: weather-signal agent build, until the foundation build lands its tables and functions.
 
 ## Status
@@ -28,7 +28,7 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 | Plan | `targets/weather-signal/PLAN.md`; decisions through 2026-11-17 | Fold in agent and foundation designs |
 | Stage 1: workspace and access | Done: Free Edition, CLI, Databricks Connect measured | — |
 | weather-signal foundation | Design done (r6 review clean, framing r3 sound); build running | Gates, then you take it live |
-| weather-signal agent + crewkit-agent-sdk-auth | Design done (r6 clean, framing r3 sound); crewkit 0.16.0 build running; agent build waits on foundation | Build agent |
+| weather-signal agent + crewkit-agent-sdk-auth | Design done; crewkit 0.16.0 built locally (9746392, 266 OK); agent build waits on foundation | Parity 0.16.0; build agent |
 | Unity Gateway | Works on Free Edition: Haiku via `workspace.default.claude_subscription`, logged relayed in `system.ai_gateway.usage` (measured). Owner: gateway first, direct fallback | In agent round 5 |
 | crewkit-usage-hook | v0.14.2 released; developercrew on it (pushed); 0.15.0 passes from the tag; parity 0.15.0 running | You tag 0.15.0; employmentcrew A |
 | crewkit-plan-langchain | Shelved (owner chose the Agent SDK) | — |
