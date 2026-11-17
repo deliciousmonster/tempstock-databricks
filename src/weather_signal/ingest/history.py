@@ -52,12 +52,9 @@ def _targets(path: Path) -> dict[str, dict[str, dict[str, Any]]]:
 
 
 def load(path: Path, target: str = "") -> dict[str, TickerState]:
-    """A target's state; a new target adopts the old file's backoffs, never its landings."""
+    """A target's state; a new target adopts the old file's, whose landings carry no path to trust."""
     every = _targets(path)
-    own = every.get(target)
-    if own is None:
-        old = every.get("untargeted", {})
-        own = {k: v for k, v in old.items() if v.get("status") != "landed"}
+    own = every.get(target, every.get("untargeted", {}))
     return {k: TickerState(**v) for k, v in own.items()}
 
 
