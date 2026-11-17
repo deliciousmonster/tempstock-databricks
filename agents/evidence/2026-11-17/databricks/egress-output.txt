@@ -1,0 +1,1 @@
+{"open-meteo forecast": "HTTP 200, 826 bytes", "open-meteo archive": "HTTP 200, 309 bytes", "yahoo chart": "HTTP 200, 1722 bytes", "anthropic api": "HTTP 401 (reachable)"}

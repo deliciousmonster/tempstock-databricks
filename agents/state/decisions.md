@@ -15,3 +15,9 @@ words where they gave them.
 - crewkit: "Make crewkit public". The visibility change waits on the owner naming that act.
 - Open-Meteo: "Free Open-Meteo tier, credited".
 - Agent framework: "Write the agent on LangGraph" (inside the MLflow wrapper).
+
+## Owner decisions of 2026-11-17 (later)
+
+- Workspace: signed up directly with Databricks ("no aws- use databricks cloud directly"), replacing the paid-trial-on-AWS choice. Workspace host https://dbc-7e43cec9-2c0f.cloud.databricks.com; CLI profile `weather-signal`.
+- AWS: not used. The AWS account and its Agent Toolkit setup are dropped.
+- Model: "Haiku 5.5 hourly, Sonnet on demand".

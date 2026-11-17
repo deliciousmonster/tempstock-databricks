@@ -20,5 +20,6 @@ tools and managed MCP for the hourly runtime.
 | crewkit evaluation | Done, in PLAN.md | — |
 | Plan | Accepted with owner decisions | Framing review once code is near |
 | Owner decisions | Recorded 2026-11-17: paid trial, Yahoo adapter, crewkit public, free Open-Meteo credited, LangGraph | — |
-| Stage 1: workspace and access | Blocked on a paid Databricks trial | Owner creates it, then `databricks auth login` |
+| Stage 1: workspace and access | CLI connected; egress to Open-Meteo, Yahoo, Anthropic measured open; no Claude endpoint on the trial | Owner picks the Claude route |
+| Cost estimate | In PLAN.md: about $150/month steady, $270-500 first month (list, estimated) | Soak replaces with billed numbers |
 | crewkit visibility | Public on owner's word | Owner names the act |

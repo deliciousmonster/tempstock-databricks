@@ -1,0 +1,64 @@
+{
+  "cleanup_duration": 0,
+  "creator_user_name": "jaxonrepp@gmail.com",
+  "effective_performance_target": "PERFORMANCE_OPTIMIZED",
+  "end_time": 1794935728307,
+  "execution_duration": 14000,
+  "job_id": 449287593828345,
+  "job_run_id": 302387831314478,
+  "number_in_job": 302387831314478,
+  "run_duration": 17974,
+  "run_id": 302387831314478,
+  "run_name": "weather-signal egress probe",
+  "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/449287593828345/run/302387831314478",
+  "run_type": "SUBMIT_RUN",
+  "setup_duration": 3000,
+  "start_time": 1794935710333,
+  "state": {
+    "life_cycle_state": "TERMINATED",
+    "result_state": "SUCCESS",
+    "state_message": "",
+    "user_cancelled_or_timedout": false
+  },
+  "status": {
+    "state": "TERMINATED",
+    "termination_details": {
+      "code": "SUCCESS",
+      "message": "",
+      "type": "SUCCESS"
+    }
+  },
+  "tasks": [
+    {
+      "attempt_number": 0,
+      "cleanup_duration": 0,
+      "effective_performance_target": "PERFORMANCE_OPTIMIZED",
+      "end_time": 1794935727902,
+      "environment_key": "default",
+      "execution_duration": 14000,
+      "run_id": 526533402622860,
+      "run_if": "ALL_SUCCESS",
+      "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/449287593828345/run/526533402622860",
+      "setup_duration": 3000,
+      "spark_python_task": {
+        "python_file": "/Workspace/Users/jaxonrepp@gmail.com/weather-signal/probes/egress_probe.py"
+      },
+      "start_time": 1794935710361,
+      "state": {
+        "life_cycle_state": "TERMINATED",
+        "result_state": "SUCCESS",
+        "state_message": "",
+        "user_cancelled_or_timedout": false
+      },
+      "status": {
+        "state": "TERMINATED",
+        "termination_details": {
+          "code": "SUCCESS",
+          "message": "",
+          "type": "SUCCESS"
+        }
+      },
+      "task_key": "probe"
+    }
+  ]
+}

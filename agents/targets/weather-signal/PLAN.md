@@ -204,7 +204,7 @@ Stages 3 and 4 depend on 1; 5 on 4; 6 and 7 on 5; 8 can run beside 3 to 7; 9 fol
 
 ## Cost
 
-Expect about **$200 a month** to run the demo once it's built, and **$300 to $550** for the first
+Expect about **$150 a month** to run the demo once it's built, and **$270 to $500** for the first
 month, which carries the build. The 14-day trial credits come off the first month; Databricks
 doesn't state the credit amount on its trial page, so I haven't counted them. These are list prices
 read from databricks.com on 2026-11-17 for AWS Premium in US East (N. Virginia); the page didn't
@@ -214,24 +214,21 @@ my estimates, not measurements; stage 6's soak replaces them with the billing ta
 | Item | Rate (list) | Assumed use per month | Estimate |
 |---|---|---|---|
 | Hourly job: ingest, transform, score | serverless jobs and pipelines $0.35/DBU | 720 runs at 0.15 to 0.35 DBU | $40 to $90 |
-| Claude for the agent | Sonnet 5.5 at 28.6 / 142.9 DBU per M tokens in/out, $0.07/DBU, so $2 / $10 per M | 720 runs, about 25k in and 2k out each | about $50 |
+| Claude for the agent | Haiku 5.5 at 1.43 / 7.14 DBU per M tokens in/out, $0.07/DBU, so $0.10 / $0.50 per M; Sonnet 5.5 $2 / $10 on demand | 720 runs, about 25k in and 2k out each, plus Sonnet explanations | $5 to $15 |
 | Databricks App (Medium, 0.5 DBU/h) | $0.75/DBU, so $0.375/h | started for demos, about 60 h | about $25 |
 | SQL warehouse (2X-Small serverless, 4 DBU/h) | $0.70/DBU, so $2.80/h | woken by the app and ad hoc queries, about 15 h | about $40 |
 | Agent serving endpoint, scale to zero | $0.07/DBU | demos and evaluation runs | $10 to $20 |
-| AWS itself | S3 and data transfer only, on a serverless workspace | small | under $5 |
-| **Steady state** | | | **about $165 to $230** |
+| Storage | the serverless workspace's default storage, a few GB | small | under $5 |
+| **Steady state** | | | **about $120 to $195** |
 | Build (stages 1 to 9), once | notebooks, backfills, evaluation sweeps, the warehouse during development | | $150 to $300 |
 
 What moves the number:
 
 - Leaving the app up all month adds about $250; it stops between demos, and the bundle's `dev`
   target keeps it stopped.
-- Running the hourly agent on Haiku 5.5 ($0.10 / $0.50 per M tokens) cuts the Claude line to about
-  $3, with Sonnet reserved for the explanation a viewer asks for. That's a reasonable default.
-- A classic workspace in this AWS account, instead of serverless, adds a NAT gateway (about $33 a
-  month before data) and EC2 for every cluster. The plan uses serverless.
-- Billing through the AWS Marketplace puts the charges on the AWS bill; signing up directly puts
-  them on a card with Databricks. The total is the same.
+- Running every hourly call on Sonnet 5.5 instead of Haiku adds about $45.
+- A classic workspace in an AWS account, instead of serverless, would add a NAT gateway (about $33
+  a month before data) and EC2 for every cluster. The plan uses serverless and no AWS account.
 
 Trials started with a personal email restrict outbound network access, cap serverless at 50 DBU an
 hour, and allow one SQL warehouse (Databricks' trial page, read 2026-11-17). Signing up with a
@@ -253,9 +250,15 @@ matters here, since the hourly job calls Open-Meteo and Yahoo.
 
 The owner answered on 2026-11-17; `agents/state/decisions.md` keeps the wording.
 
-1. Workspace: a paid trial on a cloud account. Stage 1 waits on the owner creating it.
+1. Workspace: a direct Databricks signup (serverless, trial), no AWS account in the path. Host
+   `dbc-7e43cec9-2c0f.cloud.databricks.com`, CLI profile `weather-signal`.
 2. Prices: Yahoo's chart endpoint, behind an adapter.
 3. crewkit: made public, so a reviewer installs the full crew. Flipping the repository's visibility
    is an outbound act the Lead does only when the owner names it, at stage 10 or sooner on his word.
 4. Open-Meteo: the free tier, credited under CC-BY in the README and the UI.
 5. Agent: written on LangGraph inside the MLflow wrapper.
+6. Model: Haiku 5.5 for the hourly run, Sonnet 5.5 for an explanation a viewer asks for.
+
+The trial was opened with a personal address, so Databricks' trial limits apply until a payment
+method is added: outbound network access is restricted, and stage 1 tests whether Open-Meteo and
+Yahoo are reachable from a job.
