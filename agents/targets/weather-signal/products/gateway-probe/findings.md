@@ -37,3 +37,9 @@ Created: `workspace.default.claude_subscription` only (kept). Scratch under the 
 
 ## Consequence for the hourly agent
 Expected, not measured: a headless hourly run needs the owner's Claude OAuth token on whatever machine runs it, and it bills the owner's subscription limits; the gateway adds the Databricks token and the usage row. The Anthropic note the owner already recorded for plan mode applies here too. The open-weight route works today without any Claude credential but is not Claude.
+
+## Step 4 closed by the Lead (measured, 2026-11-17)
+The SQL warehouse was still STARTING, so the Lead ran the statement over Databricks Connect serverless (`databricks-connect` 17, profile weather-signal). `system.ai_gateway.usage` returned 2 rows for the day:
+- 12:02:58 `workspace.default.claude_subscription`, `claude-haiku-4-5`, USER/OAUTH, 22,046 in / 41 out, `invocation_metadata.relayed = true`, 200.
+- 12:03:26 `system.ai.gpt-oss-120b`, USER/OAUTH, 108 in / 26 out, relayed false, 200.
+The Haiku call went through the gateway on the subscription. The owner can read the usage table as workspace admin on Free Edition.
