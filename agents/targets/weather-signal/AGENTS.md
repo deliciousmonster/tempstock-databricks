@@ -10,5 +10,6 @@ calls, an API and UI over them, and the Claude Code crew that delivers it. Produ
 
 ## State
 
-Plan proposed 2026-11-17. Waiting on the owner's decisions (PLAN.md, last section). Stage 1,
-workspace and access, is next once a Databricks workspace exists; none is configured on this Mac.
+Plan accepted 2026-11-17 with the owner's decisions. Workspace: Databricks Free Edition, profile
+`weather-signal`; stage 1 done. Agent runs on the Mac via crewkit's plan backend. Stage 2 design for
+the foundation slice is running into `products/foundation/plan.md`. Cost: $0 beyond the Claude plan.

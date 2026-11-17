@@ -236,37 +236,24 @@ Pushing the crewkit change and tagging a release are outbound acts that wait on 
 
 ## Cost
 
-Expect about **$150 a month** to run the demo once it's built, and **$250 to $500** for the first
-month, which carries the build. The 14-day trial credits come off the first month; Databricks
-doesn't state the credit amount on its trial page, so I haven't counted them. These are list prices
-read from databricks.com on 2026-11-17 for AWS Premium in US East (N. Virginia); the page didn't
-offer Ohio (`us-east-2`), which I expect to match but haven't confirmed. DBUs consumed per run are
-my estimates, not measurements; stage 6's soak replaces them with the billing table's numbers.
+**$0** beyond the owner's Claude subscription. The workspace runs on Databricks Free Edition (owner,
+2026-11-17), which has no charge, and the agent's Claude calls go through the plan. The price is
+paid in limits instead, from Databricks' Free Edition page (read 2026-11-17), and the design works
+inside them:
 
-| Item | Rate (list) | Assumed use per month | Estimate |
-|---|---|---|---|
-| Hourly job: ingest, transform, score | serverless jobs and pipelines $0.35/DBU | 720 runs at 0.15 to 0.35 DBU | $40 to $90 |
-| Claude for the agent | the owner's Claude plan through `claude -p`; no per-token charge | 720 runs a month, counted against the plan's usage limits | $0 extra |
-| Databricks App (Medium, 0.5 DBU/h) | $0.75/DBU, so $0.375/h | started for demos, about 60 h | about $25 |
-| SQL warehouse (2X-Small serverless, 4 DBU/h) | $0.70/DBU, so $2.80/h | woken by the app and ad hoc queries, about 15 h | about $40 |
-| Agent serving endpoint, scale to zero | $0.07/DBU | demos and evaluation runs | $10 to $20 |
-| Storage | the serverless workspace's default storage, a few GB | small | under $5 |
-| **Steady state** | | | **about $115 to $180** |
-| Build (stages 1 to 9), once | notebooks, backfills, evaluation sweeps, the warehouse during development | | $150 to $300 |
+| Limit | Effect on the demo | Design response |
+|---|---|---|
+| Fair-usage quota; past it, compute stops for the rest of the day | 720 hourly runs a month could trip it | keep the hourly job small (incremental pulls, no full recompute), log its runtime per run, and alert when a day's total climbs |
+| Outbound internet limited to trusted domains | the docs say ingestion may be blocked | a job reached Open-Meteo, Yahoo and api.anthropic.com twice on 2026-11-17, measured; the Mac carries a fallback that pulls and lands raw files in a UC volume |
+| One SQL warehouse, 2X-Small | enough for the app and ad hoc queries | the app reads through it; nothing else holds it |
+| Up to 5 concurrent job tasks; one active pipeline per type | fine for one hourly job | one job, tasks in sequence |
+| Up to 3 apps, each stopping 24 h after start | the UI goes dark daily | the Mac restarts it with `databricks apps start` once a day |
+| No Claude endpoints | expected; the agent runs on the Mac anyway | none needed |
+| Commercial use not permitted | a personal job-application demo isn't commercial on its face | noted; the same applies to Open-Meteo's free tier |
 
-What moves the number:
-
-- Leaving the app up all month adds about $250; it stops between demos, and the bundle's `dev`
-  target keeps it stopped.
-- If the agent later moves into a Databricks job on Claude endpoints, Haiku 5.5 adds about $3 a
-  month and Sonnet 5.5 about $50.
-- A classic workspace in an AWS account, instead of serverless, would add a NAT gateway (about $33
-  a month before data) and EC2 for every cluster. The plan uses serverless and no AWS account.
-
-Trials started with a personal email restrict outbound network access, cap serverless at 50 DBU an
-hour, and allow one SQL warehouse (Databricks' trial page, read 2026-11-17). Signing up with a
-business address avoids the restrictions, and so does adding a payment method. Outbound access
-matters here, since the hourly job calls Open-Meteo and Yahoo.
+If the demo ever moves to a paid workspace, the earlier list-price estimate holds: about $115 to $180
+a month steady, mostly the hourly job ($40 to $90), the warehouse (about $40) and the app (about $25
+for 60 hours of demos), at AWS Premium list rates read on 2026-11-17.
 
 ## Risks
 
@@ -275,15 +262,14 @@ matters here, since the hourly job calls Open-Meteo and Yahoo.
 - Yahoo can change or block the endpoint without notice. Ingestion keeps the raw pulls so the demo
   survives an outage, and the source sits behind one adapter so a licensed feed can replace it.
 - I suspect the thesis fails its test. This plan treats that as a result, not a setback.
-- Cost runs over the estimate above if the app or the warehouse is left running. The bundle's
-  `dev` target pauses the schedule, the app has a documented stop, and stage 1 sets a budget alert
-  in the Databricks account.
+- The fair-usage quota is unpublished, so a day's compute can stop without warning. The hourly job
+  logs its runtime, the Mac's fallback keeps raw pulls landing, and the next run backfills the gap.
 
 ## Decisions for the owner
 
 The owner answered on 2026-11-17; `agents/state/decisions.md` keeps the wording.
 
-1. Workspace: a direct Databricks signup (serverless, trial), no AWS account in the path. Host
+1. Workspace: Databricks Free Edition (serverless), no AWS account in the path, no Databricks cost. Host
    `dbc-7e43cec9-2c0f.cloud.databricks.com`, CLI profile `weather-signal`.
 2. Prices: Yahoo's chart endpoint, behind an adapter.
 3. crewkit: made public, so a reviewer installs the full crew. Flipping the repository's visibility
