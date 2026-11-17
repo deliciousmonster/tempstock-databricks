@@ -47,3 +47,4 @@ words where they gave them.
 - Stop hook: "Install it, I'll check the line" (2026-11-17). Lead ran `developer install`: one Stop entry added to ~/.claude/settings.json (backup settings.json.bak-20261117-144132-129723); the owner restarts Claude Code and checks the line for V-int.
 - employmentcrew: "Land and push both" (2026-11-17). Lead fast-forwarded main dbddcd4..f76fd69 (A + B, pin v0.15.0), 343 OK, pushed through scripts/push.sh.
 - UI and history: "yes, start the UI design and load the history" (2026-11-17). UI design (dashboard, App, fallback) started; history loads into dev with schedules paused, Open-Meteo paced across days by its free limits.
+- crewkit 0.16.0: "Land, tag and push 0.16.0" (2026-11-17). Done by the Lead: main fast-forwarded 423704f..6a480b4, annotated tag v0.16.0, pushed through scripts/push.sh.

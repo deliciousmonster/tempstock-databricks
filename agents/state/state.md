@@ -31,7 +31,7 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 | Plan | `targets/weather-signal/PLAN.md`; decisions through 2026-11-17 | Fold in agent and foundation designs |
 | Stage 1: workspace and access | Done: Free Edition, CLI, Databricks Connect measured | — |
 | weather-signal foundation | Built (8 local commits, 224 tests, gates pass); dev deployed, jobs paused; break review running | Fix must-fixes, then you take it live |
-| weather-signal agent + crewkit-agent-sdk-auth | Agent build running; crewkit 0.16.0 at 258ef9b, parity running | You tag 0.16.0 |
+| weather-signal agent + crewkit-agent-sdk-auth | crewkit v0.16.0 released (main 6a480b4, pushed); agent build running, moves its pin to the tag | Review agent build |
 | Unity Gateway | Works on Free Edition: Haiku via `workspace.default.claude_subscription`, logged relayed in `system.ai_gateway.usage` (measured). Owner: gateway first, direct fallback | In agent round 5 |
 | crewkit-usage-hook | v0.14.2, v0.15.0 released; both crews on v0.15.0, pushed; hook installed | V-int (you restart), then commit C |
 | weather-signal UI | Design round 1 running; history load blocked on a missing backfill send path, being built | Design review |
