@@ -14,6 +14,7 @@ inputs:
   - targets/weather-signal/products/agent/review-design.md ("crewkit contract", C1 to C7)
   - targets/weather-signal/products/agent/repro-round1.md (C1 to C7 reproduced)
   - targets/weather-signal/products/agent/framing.md (F-a, F-b)
+  - targets/weather-signal/products/agent/review-design-r2.md, repro-round2.md (M2, should_fix 1 and 10)
   - targets/weather-signal/products/agent/scratch/ (spike, run-*.log) and scratch/probe2/out.txt
 caller: targets/weather-signal/products/agent/plan.md
 context_brief: none written for this slug
@@ -50,7 +51,9 @@ of a v0.14.1 defect (a `Session` pooled after the `_unread` retry) stays open an
 crewkit resolved, in both directions, and only after that check.** `plan` admits only the Claude
 subscription sign-in; `api` admits only an `ANTHROPIC_API_KEY` the caller's run supplied. Missing,
 malformed, unexpected or late answers refuse. The client object does not reach the caller before the
-check passes, so no caller code path can send a frame first.
+check passes, so no caller code path can send a frame first. What the gate measures is the report; that the
+account billed is the account reported is expected, not measured, and overage is off on the owner's
+sign-in, so an over-limit hour's billing has not been seen (review r2 sf4).
 
 Two supporting rules:
 
@@ -83,11 +86,19 @@ CLI 2.1.326. `email` and `organization` values are never recorded.
 | `CLAUDE_CODE_USE_FOUNDRY=1` | `apiProvider: foundry` only | probe2 |
 | `CLAUDE_CODE_USE_ANTHROPIC_AWS=1` | `apiProvider: anthropicAws` only | probe2 |
 | `CLAUDE_CONFIG_DIR=<empty dir>` | `apiProvider`, `tokenSource`, no `subscriptionType` | reviewer |
+| no sign-in (fresh empty `HOME`), key through `options.env` | `apiKeySource: ANTHROPIC_API_KEY`, `apiProvider: firstParty`, `tokenSource: "none"` | review r2 (4 of 4), repro r2 (3 of 3) |
+| no sign-in (fresh empty `HOME`), no key | `apiProvider: firstParty`, `tokenSource: "none"` | review r2, repro r2 |
 | `ANTHROPIC_BASE_URL=http://127.0.0.1:9` | identical to clean | reviewer |
 
 On this Mac, an API key run still reports `tokenSource: claude.ai`, because the sign-in exists and
-the key takes precedence over it. On a machine with no sign-in that key is expected to be absent;
-not measured. The init frame is read only after a prompt is sent (repro C4: 15 s of
+the key takes precedence over it. On a machine with no sign-in, `tokenSource` is present with the
+string `"none"`; round 2 expected it absent and its `api` rule refused the shape (repro r2, M2).
+
+`get_server_info()` also carries a top-level `auth_conflict` (probe3, 2 of 2 each route, zero
+prompts): absent on the subscription route, and under a key on this signed-in Mac an object
+`{api_key_source: "ANTHROPIC_API_KEY", token_source: <9-character string>}`, with the CLI warning on
+stderr that the key takes precedence over the claude.ai login. Not probed on a machine with no
+sign-in, where there is no login to conflict with. The init frame is read only after a prompt is sent (repro C4: 15 s of
 `receive_messages()` after `get_server_info()` yielded 0 frames), so it can't gate.
 
 Read from crewkit at `50bc13b`: `llm.backend()` returns a string and raises `SystemExit` on a bad
@@ -169,8 +180,15 @@ set so a CLI that adds or drops a key refuses until the shape is recorded:
 
 | Backend | Allowed only when | Refusal codes |
 |---|---|---|
-| `plan` | keys exactly `{apiProvider, email, organization, subscriptionType}`; `apiProvider == "firstParty"`; `subscriptionType` a non-empty string | `account_missing`, `account_shape`, `provider:<value>`, `not_subscription`, `api_key_present`, `token_present` |
-| `api` | keys exactly `{apiKeySource, apiProvider}` or `{apiKeySource, apiProvider, tokenSource}`; `apiKeySource == "ANTHROPIC_API_KEY"`; `apiProvider == "firstParty"`; `tokenSource`, if present, `== "claude.ai"` | `account_missing`, `account_shape`, `provider:<value>`, `subscription_in_api_mode`, `token_present` |
+| `plan` | keys exactly `{apiProvider, email, organization, subscriptionType}`; `apiProvider == "firstParty"`; `subscriptionType` a non-empty string; no top-level `auth_conflict` | `account_missing`, `account_shape`, `provider:<value>`, `not_subscription`, `api_key_present`, `token_present`, `auth_conflict` |
+| `api` | keys exactly `{apiKeySource, apiProvider}` or `{apiKeySource, apiProvider, tokenSource}`; `apiKeySource == "ANTHROPIC_API_KEY"`; `apiProvider == "firstParty"`; `tokenSource`, if present, one of `"claude.ai"` (signed-in machine) or `"none"` (no sign-in) | `account_missing`, `account_shape`, `provider:<value>`, `subscription_in_api_mode`, `token_present` |
+
+The no-sign-in shape without a key, `{apiProvider, tokenSource: "none"}`, refuses in `plan` on
+`account_shape` (no `subscriptionType`) and in `api` on `account_shape` (no `apiKeySource`). A bearer
+token reports `tokenSource: ANTHROPIC_AUTH_TOKEN` and refuses in both. `auth_conflict` is a second,
+independent `plan` discriminator: a key that slipped past the env reduction shows there even if the
+account block changed shape. In `api` it is recorded in the verdict and not gated, since on a machine
+with no sign-in it is expected absent, not measured.
 | either | `cli_version` a non-empty string | `cli_version_unknown` |
 
 The `account` block is not in the SDK's documented contract: the Python reference describes
@@ -242,7 +260,9 @@ Tests are `unittest`, as the suite is. No CI exists; every leg is local darwin, 
 (`uv run --extra agent-sdk python -m unittest tests.test_agent_sdk_process`) and uses a fake CLI
 passed as `cli_path`: a script of about 30 lines written for this suite (the reviewer's 16-line
 `scratch/repro/fakecli.py` shows the protocol) that answers initialize with the account JSON named
-by `FAKE_ACCOUNT`, writes every frame it receives and its own environment's names to `FAKE_LOG`, and
+by `FAKE_ACCOUNT` and with `hook_on_failure_supported: true`, which the real CLI 2.1.326 reports and
+without which a caller's `HookMatcher(on_failure="block")` fails the connect with
+`CLIConnectionError` (review r2 sf1), writes every frame it receives and its own environment's names to `FAKE_LOG`, and
 can hang or exit on cue. The live file runs only with `CREWKIT_LIVE=1`, sends no prompt, and spends
 nothing. Each test fails on `50bc13b` because `crewkit.agent_sdk` doesn't exist.
 
@@ -250,8 +270,9 @@ nothing. Each test fails on `50bc13b` because `crewkit.agent_sdk` doesn't exist.
 |---|---|---|---|
 | `test_resolve` | unit | `auto` with an env key gives `api`, with a key file gives `api` (the hazard, recorded); pinned `plan` with both gives `plan`; `backend()` and `resolve()` agree on every pair | ignore the pin in `_pick` |
 | `test_resolve_error` | unit | a bad value raises `Refused`, an `Exception`; `except Exception` in the test catches it | raise `SystemExit` as `backend()` does |
-| `test_check_plan` | unit | every recorded 2.1.326 fixture: only the subscription shape allows; API key, bearer, key and token, Bedrock, Vertex, Foundry, Claude Platform on AWS, empty config dir all refuse with their codes; `None`, `{}`, a list, `subscriptionType: ""` and one unknown extra key refuse | test `apiProvider == "firstParty"` alone; match keys as a subset |
-| `test_check_api` | unit | the API key shape with and without `tokenSource: claude.ai` allows; the subscription shape refuses with `subscription_in_api_mode`; key and token refuses | accept the subscription shape in `api` (the reverse direction); accept any `tokenSource` |
+| `test_check_plan` | unit | every recorded 2.1.326 fixture: only the subscription shape allows; API key, bearer, key and token, Bedrock, Vertex, Foundry, Claude Platform on AWS, empty config dir all refuse with their codes; the no-sign-in shapes, with and without a key, refuse on `account_shape`; the subscription shape with an `auth_conflict` beside it refuses `auth_conflict`; `None`, `{}`, a list, `subscriptionType: ""` and one unknown extra key refuse | test `apiProvider == "firstParty"` alone; match keys as a subset; drop the `auth_conflict` check |
+| `test_check_api` | unit | the API key shape with no `tokenSource`, with `tokenSource: claude.ai` and with `tokenSource: "none"` (the no-sign-in fixture from repro r2) allows; the subscription shape refuses with `subscription_in_api_mode`; key and token refuses `token_present`; `tokenSource: ""` and `tokenSource: "None"` refuse | round 2's rule, `"claude.ai"` only (the no-sign-in fixture fails); accept the subscription shape in `api`; accept any `tokenSource` |
+| `test_fake_contract` | process | the fake's initialize answer holds every key, other than `account`, that a recorded 2.1.326 answer holds and the SDK reads, `hook_on_failure_supported: true` among them; a connect with an `on_failure="block"` hook succeeds against it | drop `hook_on_failure_supported` from the fake (the connect fails with `CLIConnectionError`, so the gate tests would pass on the wrong error) |
 | `test_check_version` | unit | `cli_version` `None`, `""` or an int refuses; the verdict carries the string | default a missing version to `"unknown"` and allow |
 | `test_child_env` | unit | `os.environ` loaded from a recorded name list (every variable name of a configured interactive shell on this Mac, plus every provider name in the quickstart): after the reduction, the names left equal a literal expected set written in the test, not computed from the module | today's `_env()` blocklist; drop `CLAUDE_CONFIG_DIR` by adding it to the allowlist |
 | `test_keep_env_forbidden` | unit | `keep_env=["ANTHROPIC_BASE_URL"]`, `["CLAUDE_CONFIG_DIR"]`, `["HTTPS_PROXY"]` each refuse | drop the `keep_env` check |
@@ -306,12 +327,16 @@ can log, and nothing is sent.
 | C1 | review, reproduced | `auto` kept, hazard recorded; caller pins `plan`; `_pick` shared by `backend()` and `resolve()` | `test_resolve` (ignore the pin) |
 | C2 | review, reproduced | allowlist reduction of `os.environ` with `keep_env`; forbidden list including `CLAUDE_CONFIG_DIR`, `ANTHROPIC_BASE_URL`, proxies | `test_child_env` (today's blocklist); `test_keep_env_forbidden`; `test_child_sees_allowlist` (skip the reduction) |
 | C3 | review, reproduced | `check()` returns a `Verdict`, exact key sets, both directions, total | `test_check_plan` (provider alone; subset match); `test_check_api` (subscription accepted in `api`) |
+| M2 (r2) | review r2, reproduced | `api` admits `tokenSource: "none"`; the no-sign-in shapes recorded as fixtures; `plan` still refuses the no-sign-in shape on `account_shape` | `test_check_api` (round 2's `"claude.ai"`-only rule); `test_check_plan` (no-sign-in fixture) |
+| r2 sf1 | review r2 | fake CLI reports `hook_on_failure_supported: true`; its initialize keys pinned to a recorded answer | `test_fake_contract` (drop the field) |
+| r2 sf10 | review r2 | top-level `auth_conflict` refused in `plan`, recorded in `api` (probe3: absent on the subscription, present under a key) | `test_check_plan` (drop the check) |
+| r2 sf4 | review r2 | the invariant's billing half marked expected: overage is off on the owner's sign-in, so what an over-limit hour bills is unmeasured | none: a claim corrected |
 | C4 | review, reproduced | client yielded only after the gate; init frame named detect-only | `test_gate_before_prompt` (yield before `check`); `test_gate_reverse` |
 | C5 | review, reproduced | key read at use, empty refused, removed from `os.environ`, handed through `options.env` | `test_key_handoff` (write into `os.environ`; drop empty check) |
 | C6 | review, reproduced | SDK path exists as `connect`; crewkit owns the five isolation refusals, the caller owns its options; every error an `Exception` | `test_options_refused`; `test_resolve_error` (`SystemExit`); `test_cli_exits` |
 | C7 | review, reproduced | `cli_version` in every verdict, refusal when unknown; fixtures per version; live re-record test | `test_check_version`; `test_live_account` (loosen the shape rule) |
 | must_fix 5 | agent review, reproduced | the `api` path is designed and gated; empty key refused | `test_check_api`; `test_key_handoff` |
-| framing F-a | agent framing | invariant restated as "bills exactly the resolved backend"; `account` marked undocumented; full note quoted | `test_live_account` |
+| framing F-a | agent framing | invariant restated (r3: the measured account report; billing expected); `account` marked undocumented; full note quoted | `test_live_account` |
 | framing F-b | agent framing | one narrow call; key child-only; secret scope named as the move path, not built; README paragraph; visibility named as a dependency | `test_key_handoff` |
 | framing F-c | agent framing | `CLAUDE_CODE_SKIP_PROMPT_HISTORY` set in the child env | `test_child_sees_allowlist` (omit it) |
 | framing F-d | agent framing | `max_budget_usd` required in `api` | `test_options_refused` (drop the check) |

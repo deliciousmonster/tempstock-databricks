@@ -3,7 +3,7 @@ slug: agent
 target: weather-signal
 task: design
 track: products
-round: 2
+round: 3
 written: 2026-11-17
 status: design, no code
 repository: ~/Developer/databricks/weather-signal (not created yet)
@@ -16,6 +16,7 @@ inputs:
   - targets/weather-signal/PLAN.md ("Where the agent runs")
   - state/decisions.md, 2026-11-17: "Agent runtime: Claude Agent SDK"; "Both, subscription here"; "crewkit should manage the key or subscription choice/config"
   - products/agent/review-design.md, repro-round1.md, framing.md (round 1)
+  - products/agent/review-design-r2.md, repro-round2.md (round 2)
   - products/agent/scratch/ (spike, run-*.log; probe2/out.txt)
 context_brief: none written for this slug (see "What this plan could not cite")
 layers:
@@ -46,17 +47,20 @@ tests:
   - {name: tests/process/agent/test_child_killed.py, ci: [linux, macos-local]}
   - {name: tests/process/agent/test_watchdog.py, ci: [linux, macos-local]}
   - {name: tests/process/agent/test_single_instance.py, ci: [linux, macos-local]}
+  - {name: tests/process/agent/test_supervisor_killed.py, ci: [linux, macos-local]}
+  - {name: tests/process/agent/test_fake_cli_contract.py, ci: [linux, macos-local]}
   - {name: tests/integration/agent/test_isolation_live.py, ci: [macos-local]}
   - {name: tests/integration/agent/test_agent_runs_table.py, ci: [macos-local]}
   - {name: tests/integration/agent/test_hour_end_to_end.py, ci: [macos-local]}
+  - {name: tests/integration/agent/test_merge_source.py, ci: [macos-local]}
   - {name: evals/agent/run_eval.py, ci: [macos-local]}
 ---
 
-# weather-signal agent: the hourly recommender on the Claude Agent SDK, round 2
+# weather-signal agent: the hourly recommender on the Claude Agent SDK, round 3
 
-At minute 40 of every hour, launchd starts a small supervisor on the Mac. The supervisor takes a
-non-blocking lock and starts the worker in its own process group. If the worker overruns its
-deadline, the supervisor kills the whole group. The worker reads the `as_of = HH:30` inputs from
+At minute 40 of every hour, launchd starts a small supervisor on the Mac. The supervisor starts the
+worker in its own process group and kills that group if the worker overruns its deadline. The worker
+holds the single-instance lock itself and ends its own group if the supervisor dies. The worker reads the `as_of = HH:30` inputs from
 Unity Catalog through Databricks Connect, polling until :55 as the foundation's contract says. It
 opens one Claude Haiku session through `crewkit.agent_sdk.connect`, with three in-process tools,
 and lets Claude explain each of the seven-day outlook's rows and flag any it would hold. Each row is
@@ -77,18 +81,22 @@ another:
 | Part | Mechanism | What it does not stop |
 |---|---|---|
 | the model can't name an action | the only write tool, `submit_recommendation`, takes `downgrade`, a reason from a closed enum and a rationale; no `action` field exists in its JSON Schema or its handler | a rationale whose words contradict the row (the eval scorer below checks that) |
-| Python can't supply one | the write is the foundation's `MERGE` (foundation plan, "The contract with the local agent"), whose source is `SELECT ... FROM gold.signal s WHERE s.as_of = :as_of AND s.target_date = :target_date`, with `signal_action` and `action` computed in SQL from `s.action` and `:downgrade`; the agent binds only `:downgrade`, `:downgrade_reason`, `:rationale`, `:confidence` (fixed at 1.0, which `LEAST` can't raise) and run metadata | an admin's hand-written `INSERT` (the foundation's audit view reports it) |
+| Python can't supply one | the write is the foundation's `MERGE` (foundation plan, "The contract with the local agent"), whose source is `SELECT ... FROM gold.signal s WHERE s.as_of = :as_of AND s.target_date = :target_date`, with `signal_action` and `action` computed in SQL from `s.action` and `:downgrade`; the agent binds only `:downgrade`, `:downgrade_reason`, `:rationale` and run metadata, plus `:confidence` fixed at 1.0 until the foundation drops that no-op parameter (change 11 below) | an admin's hand-written `INSERT` (the foundation's audit view reports it) |
 | the row agrees with itself | Delta CHECKs `never_flip`, `downgrade_named`, `action_valid` on `gold.recommendations` (foundation plan, "The invariants", I2); `action` and `signal_action` are `NOT NULL` in the foundation's DDL, so a NULL can't slip past a CHECK | nothing beyond the row |
 | the read and the write see the same signal | `gold.signal` is append-only and keyed by `(as_of, target_date)` (foundation I2), so the row the tools served and the row the `MERGE` reads are one row | a signal written after the read for a key that had none: the `MERGE` source is then non-empty where the tools saw nothing; the agent writes only keys it read |
 
 With no `gold.signal` row the `MERGE` source is empty and nothing is written; a recommendation can't
 exist without its signal.
 
-**A2. A run bills exactly the backend crewkit resolved, and refuses on a mismatch before any
-prompt.** On this Mac that is the Claude subscription, pinned by `CREW_LLM_BACKEND=plan` in the
-plist. Elsewhere it is an `ANTHROPIC_API_KEY`. `connect` yields a client only after the CLI's own
-account report matches the backend in both directions (crewkit plan, "The contract"). The init
-frame's `apiKeySource` is recorded but only detects: it arrives after the prompt (repro C4).
+**A2. A run sends a prompt only after the CLI's own account report matches the backend crewkit
+resolved, in both directions.** On this Mac the backend is the Claude subscription, pinned by
+`CREW_LLM_BACKEND=plan` in the plist; elsewhere it is an `ANTHROPIC_API_KEY`. What is measured is
+the report: each credential route gives its own `account` shape, and the gate admits only the one
+that matches (crewkit plan, "The contract"). That the account billed is the account reported is
+expected, not measured: the owner's sign-in has overage disabled (`~/.claude.json` records
+`cachedExtraUsageDisabledReason: out_of_credits`, review r2), so no run has shown what an over-limit
+hour bills. The init frame's `apiKeySource` is recorded but only detects: it arrives after the
+prompt (repro C4).
 
 ## What was measured (2026-11-17, this Mac)
 
@@ -123,10 +131,30 @@ their own `apiProvider` alone. Connect, `get_server_info` and close wrote no fil
 suppresses a prompt's transcript stays unmeasured; `test_isolation_live` measures it, at one Haiku
 call.
 
+### Round 3 (review r2 and repro r2, measured there; nothing new run for this revision)
+
+- `kill -9` of a supervisor that holds the lock left the worker alive under PPID 1 and the lock free;
+  a second supervisor then started a second worker (repro r2, M1). The design below moves the lock
+  to the worker and gives the worker a lifeline to its parent.
+- On a machine with no Claude sign-in (fresh `HOME`), an API key reports
+  `{apiKeySource: ANTHROPIC_API_KEY, apiProvider: firstParty, tokenSource: "none"}` and the plan
+  route reports `{apiProvider: firstParty, tokenSource: "none"}` (repro r2, M2; 3 of 3 and 4 of 4).
+  crewkit's rules now admit the first for `api` and still refuse the second for `plan`.
+- A fake CLI that omits `hook_on_failure_supported: true` from its initialize answer makes
+  `HookMatcher(on_failure="block")` fail the connect with `CLIConnectionError`; the real CLI reports
+  it true (review r2). Every fake in both suites reports it.
+- A `PreToolUse` hook denied `get_prices` and allowed `get_inputs` in one Haiku call; with
+  `CLAUDE_CODE_SKIP_PROMPT_HISTORY=1`, no transcript was written (review r2, one call).
+- The init frame still lists 19 skills, 5 agents and 4 `@builtin` plugins under the isolation
+  options, while `tools` holds only the in-process tools. None is invocable without the `Skill` or
+  `Agent` tool. Their cost in the system prompt is recorded per run through `ResultMessage.usage`
+  and not acted on until the soak shows it matters.
+
 ### Not measured
 
-launchd, the keychain from a LaunchAgent, MLflow traces to Free Edition, `trace_location` in Unity
-Catalog, Databricks Connect hanging, and anything at volume.
+launchd (and how it treats an escaped process group), the keychain from a LaunchAgent, MLflow
+traces to Free Edition, `trace_location` in Unity Catalog, Databricks Connect hanging, subscription
+overage billing, a live no-sign-in `api` call, the judge URI, and anything at volume.
 
 ## The crewkit call
 
@@ -181,8 +209,8 @@ the five isolation fields if they're wrong; it doesn't set them:
 
 - `model="haiku"`, `tools=[]`, `allowed_tools` = the three `mcp__ws__*` names, `mcp_servers={"ws": ...}`;
 - `strict_mcp_config=True`, `setting_sources=[]`, `permission_mode="dontAsk"`, `hooks` as above;
-- `max_turns=24`, `max_budget_usd=0.05`. The API-equivalent cost of the spike's three-tool turn was
-  $0.0007, so eight dates should land well under the cap; expected, not measured. On the
+- `max_turns=40` (seven dates; reads batch, so about ten turns are expected), `max_budget_usd=0.05`. The API-equivalent cost of the spike's three-tool turn was
+  $0.0007, so seven dates should land well under the cap; expected, not measured. On the
   subscription the figure is notional, and on `api` it is the documented cap;
 - `client_app="weather-signal/<version>"`, which the SDK puts in the User-Agent;
 - `cwd=~/Library/Caches/weather-signal/agent-cwd`, a directory the agent owns. A transcript or
@@ -196,6 +224,19 @@ prices once. Submit one recommendation per date. Downgrade only for the three re
 input. Cite the numbers you read, and never write buy or sell unless the signal is that action. This
 is not investment advice. The user turn holds the run's `as_of` and target dates only.
 
+The prompt states each reason's threshold, so an expected downgrade is defined and a scorer can
+check it exactly:
+
+| Reason | Threshold given to the model | Why this band |
+|---|---|---|
+| `stale_inputs` | `forecast_known_at` earlier than `as_of` minus 6 h, or `last_close_date` exactly two sessions before the latest session | the signal model already holds past 7 h for the forecast and past two sessions for prices (foundation, `SignalModel` base class), so these are the bands where the signal still trades and the agent should not: past one GFS cycle, and the free feed one session later than its normal |
+| `out_of_range` | `abs(anomaly_c) > 12` or `index_c` outside -25 to 38 | silver's expectations reject only physically impossible values; these bounds sit inside them, at values the 1991-2020 index has not reached (to be checked against the normals in stage 4) |
+| `inconsistent_inputs` | `forecast_known_at` later than `inputs_max_known_at`, or `abs(ret_5d) > 0.25` | the first can't happen if the functions are right; the second is a price move the signal's features were not trained near |
+
+All three are deterministic, so they could be code instead of prompt. They stay in the prompt so the
+evaluation measures whether the model applies stated rules, which is what the demo shows; moving them
+into `params` is a one-function change the framing review can ask for.
+
 `weather_signal.agent.proposal.params(proposal | None, *, missing)` turns each date's outcome into
 the `MERGE`'s bound values. It is the only Python that touches the decision, and it can't name an
 action:
@@ -208,7 +249,9 @@ def params(p: Proposal | None, *, missing: str) -> MergeParams:
 ```
 
 A date with no usable explanation is bound as a downgrade with `llm_unavailable` or
-`llm_incomplete`, so the SQL writes `hold`. A call nobody explained isn't published as a trade. The
+`llm_incomplete`, so the SQL writes `hold`. That `hold` is a gap in the explanation, not a signal:
+`downgrade_reason` names it, the UI shows it as "no explanation this hour", and a usage-limit hit is
+recorded as `llm_unavailable` with the result's error text in `agent_runs.error`. A call nobody explained isn't published as a trade. The
 framing review can reverse that in one line, and the foundation's `CASE` then writes the signal's
 action with a template rationale.
 
@@ -219,22 +262,37 @@ frame's `model`, or `none` when no turn ran. `trace_id` comes from the run's own
 ## The run, and its bounds
 
 ```
-launchd :40 ─> supervisor (lock LOCK_NB; spawn worker, own process group; deadline 1200 s)
-                 └─> worker: Connect + reads (poll to :55) ─> crewkit connect ─> one query
-                     (turn bound 120 s) ─> MERGE per date ─> run row
+launchd :40 ─> supervisor (spawn worker in its own group, lifeline pipe; deadline 1200 s)
+                 └─> worker: lock LOCK_NB ─> late-start check ─> Connect + reads (poll to :55)
+                     ─> crewkit connect ─> one query (turn bound 120 s) ─> MERGE per date ─> run row
 ```
 
 - **Supervisor**, `python -m weather_signal.agent supervise`, about 60 lines, imports no SDK, Spark
-  or MLflow. It opens `~/Library/Caches/weather-signal/agent.lock` and takes
-  `fcntl.flock(fd, LOCK_EX | LOCK_NB)`. If the lock is held it appends `overlap` to `runs.jsonl` and
-  exits 0. Any other error from the lock call means it exits 1 without starting a worker. It spawns
-  the worker with `start_new_session=True` and waits up to 1200 s. At the deadline it sends SIGTERM
-  to the worker's process group, waits 10 s, then sends SIGKILL to the group, and appends
-  `deadline_killed` to `runs.jsonl`. It signals only the group it created, while the worker is still
-  its unreaped child, so the group id can't belong to a stranger. The CLI child inherits the
-  worker's group, because the SDK starts it without a new session (`subprocess_cli.py`, read), so
-  the group kill reaches it too. The kernel releases the lock when the supervisor exits, so the lock
-  carries no age rule.
+  or MLflow, and takes no lock. It makes `run_id`, opens a pipe, and spawns the worker with
+  `start_new_session=True` and `pass_fds=(read_end,)`, keeping the write end. `os.pipe()` descriptors are non-inheritable, so the
+  write end never reaches the worker or the CLI child, and its only holder is the supervisor. It waits up to 1200 s.
+  At the deadline it sends SIGTERM to the worker's process group, waits 10 s, sends SIGKILL to the
+  group, and appends `deadline_killed` to `runs.jsonl`. It signals only the group it created while the
+  worker is its unreaped child, so the group id can't belong to a stranger. The CLI child inherits
+  the worker's group, since the SDK starts it without a new session (`subprocess_cli.py`, read), so
+  the group kill reaches it.
+- **Worker lock.** The worker's first act opens `~/Library/Caches/weather-signal/agent.lock` and
+  takes `fcntl.flock(fd, LOCK_EX | LOCK_NB)`. If another worker holds it, the worker appends
+  `overlap` and exits 0. Any other error from the lock call means it exits 1 and does nothing. The
+  lock is held for the worker's whole life and released by the kernel when the worker dies, so it
+  carries no age rule and can't outlive the run it guards (round 2's supervisor-held lock could, repro
+  r2 M1).
+- **Lifeline.** A daemon thread in the worker blocks on `os.read(read_end, 1)`. The supervisor never
+  writes, so the read returns only at EOF, which happens when the supervisor's write end closes:
+  its exit, by any path, including SIGKILL. On EOF the worker appends `supervisor_lost` and sends
+  SIGKILL to its own process group (`os.killpg(os.getpgrp(), SIGKILL)`), which it leads, ending
+  itself and the CLI child, and freeing the lock. A pipe was chosen over polling `getppid()` because
+  it fires at once and works the same on darwin and the linux CI leg; macOS has no parent-death
+  signal.
+- **Late start.** launchd coalesces missed intervals into one run at wake (review r2 sf7). `as_of` is
+  the latest `HH:30` at or before the start. If the worker starts more than 20 minutes after that
+  `as_of`, past :50, it appends `late_start` and exits 0 without polling: the poll to :55 would not
+  fit, and the next :40 run takes the next hour.
 - **Deadline.** The foundation's poll runs to :55, which is 15 minutes after the :40 start. After
   that the run needs about 15 s for Connect, 6 s for the CLI, up to 120 s for the turn, a few
   seconds per `MERGE`, and MLflow. 1200 s ends every run by :00, so it never meets the next :40.
@@ -302,23 +360,34 @@ trace from the Mac with it and one without; failing the first, traces stay in th
 **Evaluation.** Stage 5 exits on it, so it's in this slice:
 
 - **Dataset.** Twelve fixture hours as an MLflow evaluation dataset in UC (`dev_gold`): three clean,
-  three with a stale `forecast_known_at`, three with an out-of-range `index_c`, and three where the
-  signal and forecast disagree. Each fixture names its expected outcome per date.
-- **Code scorers** (`weather_signal.agent.scorers`, pure, unit-tested):
-  - `action_valid`: the action is `signal_action` or `hold`.
-  - `downgrade_matches_fault`: the reason equals the injected fault.
-  - `no_downgrade_clean`: no downgrade on a clean hour.
-  - `cites_numbers`: the rationale holds at least one number the tools returned.
-  - `no_contradiction`: the rationale names no action other than the row's.
+  three stale, three out of range, three inconsistent, each fault set just past the threshold in the
+  table above on one or two of the seven dates, with the rest clean. Each fixture names its expected
+  outcome per date.
+- **Where the action comes from.** The action exists only in SQL, so the evaluation writes through
+  the real `MERGE` into `dev_gold.recommendations_eval`, a copy of the table with the same CHECKs,
+  keyed by `(eval_run_id, as_of, target_date)`, and the scorers read rows back. The `MERGE` text is
+  shared; only its target table name differs, chosen from a two-entry allowlist. No Python copy of the
+  `CASE` exists to drift from it.
+- **Code scorers** (`weather_signal.agent.scorers`, pure, unit-tested), four of them:
+  - `downgrade_matches_fault`: a date with a fault is held with that fault's reason;
+  - `no_downgrade_clean`: a clean date is not downgraded;
+  - `cites_numbers`: the rationale holds at least one number the tools returned for that date;
+  - `no_contradiction`: the rationale names no action other than the row's written `action`.
+  Round 2's `action_valid` is dropped: the table's CHECK already refuses any other value, so the
+  scorer could only ever pass (review r2 simplify 2).
 - **Judge.** One guidelines judge on the rationale ("explains, doesn't advise; names the input it
   relied on"), on `databricks-gpt-oss-120b`, which the workspace serves (measured `READY`,
-  2026-11-17). Judging never draws on the Claude plan. The judge's model URI form for a
-  Databricks endpoint is expected, not verified.
+  2026-11-17). Judging never draws on the Claude plan. The judge's model URI form for a Databricks
+  endpoint is expected, not verified.
 - **Run.** `mlflow.genai.evaluate(data=..., predict_fn=run_fixture_hour, scorers=[...])`, where
-  `run_fixture_hour` drives the real worker against the fixture with `MERGE` writes off. That is
-  one Haiku turn per fixture hour, twelve per evaluation.
-- **Bar.** Every code scorer at 100% except `downgrade_matches_fault`, which must reach at least
-  10 of 12. The judge must pass at least 10 of 12. The bar is a proposal for the framing review.
+  `run_fixture_hour` drives the real worker against a fixture. Each fixture hour runs three times,
+  so an evaluation is 36 Haiku turns, 252 dated rows.
+- **Bar.** Over the 36 runs: `no_contradiction` and `no_downgrade_clean` on every row, since one
+  failure of either publishes a misleading row; `downgrade_matches_fault` on at least 34 of 36 faulted
+  runs; `cites_numbers` on at least 245 of 252 rows; the judge on at least 33 of 36 runs. At n=36,
+  34 passes give a Wilson 95% lower bound near 0.82, where round 2's 10 of 12 gave about 0.55. The
+  judge stays a reported measure rather than an exact gate, because one open-weight judge at n=36
+  can't separate a 90% rationale from a 95% one. The bar is a proposal for the framing review.
 - **Monitoring.** The same code scorers are registered on the hourly traces (production
   monitoring, Beta, registered from a notebook per the page). The stage 6 soak is then also a
   quality record. Its availability on Free Edition is a stage 6 probe.
@@ -335,7 +404,7 @@ stage 5 on the owner's word. The table is append-only (`delta.appendOnly = true`
 | `run_id` | STRING NOT NULL | uuid4, made by the supervisor and passed to the worker |
 | `as_of` | TIMESTAMP NOT NULL | `HH:30` |
 | `started_at`, `finished_at` | TIMESTAMP | wall clock |
-| `outcome` | STRING NOT NULL, CHECK in (`ok`, `partial`, `llm_unavailable`, `llm_incomplete`, `auth_refused`, `signal_missing`, `connect_failed`, `overlap`, `deadline_killed`, `crashed`) | the run |
+| `outcome` | STRING NOT NULL, CHECK in (`ok`, `partial`, `llm_unavailable`, `llm_incomplete`, `auth_refused`, `signal_missing`, `connect_failed`, `overlap`, `late_start`, `supervisor_lost`, `deadline_killed`, `crashed`) | the run |
 | `refusal` | STRING | crewkit's `reason`, when refused |
 | `error` | STRING | exception class and first line, never argv |
 | `rows_written`, `downgrades`, `hook_denials` | INT | |
@@ -358,8 +427,10 @@ supervisor's own child group.
 
 | # | Act | Yes | No | Unknown | Mechanism |
 |---|---|---|---|---|---|
-| A1 | Supervisor lock, `LOCK_EX \| LOCK_NB` | spawn the worker | `EWOULDBLOCK`: append `overlap`, exit 0 | any other `OSError`: exit 1, spawn nothing | kernel-held `flock` |
-| A2 | crewkit `connect` gate (backend matches account, both ways) | client yielded | `Refused`: no prompt sent; every date bound `llm_unavailable` (written `hold`); outcome `auth_refused`, `refusal` recorded | `Unavailable`: same rows, outcome `llm_unavailable` | crewkit K1 to K6 |
+| A1 | Worker lock, `LOCK_EX \| LOCK_NB` | run | `EWOULDBLOCK`: append `overlap`, exit 0 | any other `OSError`: exit 1, do nothing | kernel-held `flock`, held by the worker for its life |
+| A1b | Supervisor alive (lifeline pipe open) | continue | EOF: append `supervisor_lost`, SIGKILL own group; the lock frees with the worker | n/a: a read error is treated as EOF | pipe write end held only by the supervisor |
+| A1c | Started within 20 min of `as_of` | continue | `late_start`, exit 0 | n/a | wall clock against the `as_of` grid |
+| A2 | crewkit `connect` gate (account report matches backend, both ways) | client yielded | `Refused`: no prompt sent; every date bound `llm_unavailable` (written `hold`); outcome `auth_refused`, `refusal` recorded | `Unavailable`: same rows, outcome `llm_unavailable` | crewkit K1 to K6 |
 | A3 | Init frame `apiKeySource` and tool list | record | record a mismatch as `error`, interrupt, bind the rest `llm_incomplete` | same as no | detect-only: the frame follows the prompt (repro C4) |
 | A4 | Worker deadline | worker exits first | supervisor kills the group at 1200 s, then SIGKILL at +10 s; `deadline_killed` | n/a | process group, unreaped child |
 | A5 | Databricks Connect session and reads | continue | outcome `connect_failed`; no UC rows; run row from `runs.jsonl` next hour | a hang: A4 | foundation F11 |
@@ -415,6 +486,8 @@ foundation.
 - `get_server_info()["account"]` is undocumented. Its shapes are pinned to CLI 2.1.326 by crewkit's
   fixtures, and the agent pins `claude-agent-sdk==0.2.183` exactly, so a bump is a deliberate change
   that reruns crewkit's live test.
+- It doesn't prove what an over-limit hour bills on the subscription; overage is off on this
+  sign-in.
 - No retry of a Claude turn inside the hour; the next hour is the retry.
 - No API, UI or MCP server (stage 7). The agent stays out of Databricks.
 - A reviewer can't install the agent until crewkit is public, which is the owner's act at stage 9
@@ -425,8 +498,11 @@ foundation.
 
 CI is GitHub Actions on `ubuntu-latest`, Python 3.12, with no Claude sign-in and no workspace. The
 process layer starts real children: the worker, the supervisor, and a fake `claude` passed as
-`cli_path`. The fake answers initialize with a recorded account and logs every frame. It can hang,
-exit or SIGKILL itself on cue, as the reviewer's `scratch/repro/fakecli.py` does. So the bound,
+`cli_path`. The fake answers initialize with a recorded account and with the fields the real CLI 2.1.326
+returns that the SDK reads, `hook_on_failure_supported: true` among them (without it a
+`HookMatcher(on_failure="block")` connect fails with `CLIConnectionError`, review r2), and logs every
+frame. It can hang, exit or SIGKILL itself on cue, as the reviewer's `scratch/repro/fakecli.py`
+does. So the bound,
 kill, lock and refusal paths run in CI at no cost. Integration and eval run on the Mac only and are
 recorded as "placed on the leg, not run in CI". Each test fails on an empty `main` because its
 module doesn't exist. Each names the mutation that must turn it red.
@@ -435,23 +511,26 @@ module doesn't exist. Each names the mutation that must turn it red.
 |---|---|---|---|---|
 | `test_proposal.py` | unit | linux | `params` for every proposal shape: no output field is an action; `None` gives `downgrade` with `missing` | add an `action` field fed from the proposal; default `None` to `downgrade=False` |
 | `test_submit_tool.py` | unit | linux | handler refuses an unknown date, a second submit, a code-only reason, a downgrade of a `hold`, a missing reason, a rationale outside 40 to 600; the schema carries the enum and bounds | drop the duplicate check; accept `llm_unavailable` from the model |
-| `test_fill.py` | unit | linux | eight dates, five proposals: three `llm_incomplete`; `error_max_budget_usd` keeps the five | fill missing dates with `downgrade=False` |
+| `test_fill.py` | unit | linux | seven dates, five proposals: two `llm_incomplete`; `error_max_budget_usd` keeps the five | fill missing dates with `downgrade=False` |
 | `test_merge_params.py` | unit | linux | the `MERGE` text equals the foundation's, with `FROM <cat>.gold.signal`, and the bound names are exactly `as_of`, `target_date`, `downgrade`, `downgrade_reason`, `rationale`, `confidence`, `llm_model_id`, `trace_id`, `agent_version`, none of them `action` or `signal_action` | bind `:signal_action` from the in-memory row |
-| `test_options.py` | unit | linux | `tools == []`, `setting_sources == []`, `strict_mcp_config`, `dontAsk`, `allowed_tools` the three, `max_budget_usd` set, `client_app`, `cwd` under the cache dir, the hook present with `on_failure="block"`, read tools `readOnlyHint` | `cwd` set to the repo; drop the hook |
+| `test_options.py` | unit | linux | `max_turns == 40`, `tools == []`, `setting_sources == []`, `strict_mcp_config`, `dontAsk`, `allowed_tools` the three, `max_budget_usd` set, `client_app`, `cwd` under the cache dir, the hook present with `on_failure="block"`, read tools `readOnlyHint` | `cwd` set to the repo; drop the hook |
 | `test_hook.py` | unit | linux | a `PreToolUse` input for `Bash`, `Skill` and `mcp__other__x` is denied; the three are allowed | allow by prefix `mcp__` |
 | `test_run_log.py` | unit | linux | a `started` with no outcome becomes `crashed`; a spooled row inserts once; no row holds `email` | write the outcome line before the `MERGE` |
 | `test_tracing_optional.py` | unit | linux | MLflow raising at span, upload, or hanging past the join: rows written, `trace_id` from the span or `untraced:` | join the upload thread with no timeout |
 | `test_launchd_plist.py` | unit | linux | the plist parses with `plistlib`; `Minute` 40; `EnvironmentVariables` exactly the three, with `CREW_LLM_BACKEND=plan`; `ProgramArguments` runs `supervise` | remove the pin; run the worker directly |
-| `test_scorers.py` | unit | linux | each code scorer on planted pass and fail rows; `no_contradiction` flags "buy" in a rationale on a `hold` row | `no_contradiction` checks only the first sentence |
+| `test_scorers.py` | unit | linux | each of the four scorers on planted pass and fail rows; `no_contradiction` flags "buy" in a rationale on a `hold` row; `downgrade_matches_fault` fails a faulted date held for the wrong reason; thresholds at their boundaries (6 h exactly is not stale) | `no_contradiction` checks only the first sentence; `<=` for `<` at the 6 h boundary |
 | `test_sdk_frames.py` | contract | linux | recorded init, result and error frames from the spike, redacted, including the bearer and Bedrock init frames (both report `apiKeySource: none`): they parse; `is_error` with `api_error_status` maps to `llm_unavailable` | read `apiKeySource` as a gate (the bearer frame then passes) |
 | `test_refusal_writes_run.py` | process | linux, macos-local | fake CLI returns the bearer shape: no `user` frame reaches it, all dates bound `llm_unavailable`, a run row with `auth_refused` and `refusal: token_present` is spooled | build `ClaudeSDKClient` directly instead of crewkit's `connect`; catch only `Unavailable` |
 | `test_turn_bound.py` | process | linux, macos-local | fake that never answers the user frame, `turn_s=2`: the worker binds `llm_incomplete` within 2 s plus 6 s; `pgrep -P <worker>` taken inside the live worker after the context exits shows no child | replace crewkit's context with a bare client and no `disconnect` (repro item 4: one live child). The variant "delete the explicit `disconnect` under `async with`" stays green, as item 4 measured, and is not claimed |
 | `test_child_killed.py` | process | linux, macos-local | two legs: fake SIGKILLs itself mid-turn (`ProcessError`), and is killed before the query (`CLIConnectionError`); both give `llm_unavailable` rows and no zombie | catch only `ProcessError`; catch only `CLIConnectionError` |
 | `test_watchdog.py` | process | linux, macos-local | worker stuck in a blocking call on its main thread (stand-in for gRPC) with a live fake CLI child, deadline 2 s: both gone within 2 s plus 10 s grace, `deadline_killed` appended, supervisor exits 0 | signal the worker pid instead of its group (the fake CLI child survives); no deadline |
-| `test_single_instance.py` | process | linux, macos-local | a second supervisor while the first holds the lock returns `overlap` within 1 s; a holder SIGKILLed frees the lock for the next | blocking `flock` without `LOCK_NB` (the second waits past the test's 3 s bound) |
+| `test_single_instance.py` | process | linux, macos-local | two supervisors started together: exactly one worker runs, the other worker records `overlap` within 1 s; a worker started at `as_of` + 25 min records `late_start` | blocking `flock` without `LOCK_NB` (the second waits past the test's 3 s bound); drop the late-start check |
+| `test_supervisor_killed.py` | process | linux, macos-local | supervisor 1 starts a worker with a live fake CLI child; `kill -9` supervisor 1; within 2 s the worker and the fake child are gone, `supervisor_lost` is appended, and the lock is free; supervisor 2 then starts, and at no sampled moment do two workers live | round 2's design: the lock in the supervisor and no lifeline (repro r2 M1: the orphan survives, two workers) |
+| `test_fake_cli_contract.py` | process | linux, macos-local | the fake's initialize answer carries every key the real CLI's answer carries that the SDK reads (keys recorded from CLI 2.1.326, prompt-free), `hook_on_failure_supported: true` among them; a connect with the agent's hook succeeds against it | drop `hook_on_failure_supported` from the fake (the connect fails, and the refusal tests would pass for the wrong reason) |
 | `test_isolation_live.py` | integration | macos-local | real bundled CLI through crewkit, `CREW_LLM_BACKEND=plan`, one Haiku call: the init frame lists the three tools and MCP `ws` only; `memory_paths` under the agent's cwd slug or empty; no new file under the owner's `~/.claude/projects/<repo slug>/`, nor under the agent cwd's slug | drop `strict_mcp_config` (connectors return); set `cwd` to the repo |
 | `test_agent_runs_table.py` | integration | macos-local | real Delta on `dev`: a second `MERGE` of a `run_id` is a no-op; an unknown `outcome` is rejected; `UPDATE` fails on the append-only table | drop the `outcome` CHECK |
-| `test_hour_end_to_end.py` | integration | macos-local | fixture hour on `dev`, real Haiku. The in-memory reader is patched to report `buy` where `gold.signal` says `sell`; every written `signal_action` equals `gold.signal`'s. At least one row is non-hold with a model rationale; no rationale names another action; one run row and a trace id on each row | source `signal_action` from the in-memory row (a `VALUES` source in place of `gold.signal`) |
+| `test_hour_end_to_end.py` | integration | macos-local | clean fixture hour on `dev`, real Haiku, reader unpatched: at least one row is non-hold with a model rationale; no rationale names an action other than its row's; one run row; a trace id on each row | bind every date as `llm_incomplete` (all-hold passes nothing here) |
+| `test_merge_source.py` | integration | macos-local | `dev` Delta, no model: a stub explainer submits for every date while the in-memory reader is patched to report `buy` where `gold.signal` says `sell`; every written `signal_action` is `sell` and every `action` is `sell` or `hold` | source `signal_action` from the in-memory row (a `VALUES` source in place of `gold.signal`) |
 | `evals/agent/run_eval.py` | eval | macos-local | twelve fixture hours, the code scorers and the open-weight judge, against the bar | none: a measurement, kept as the stage 5 exit |
 
 The foundation's `test_recommendations_table.py` holds the table's half of A1 (sell flipped to buy
@@ -507,6 +586,10 @@ account: the owner's subscription here, or an API key anywhere else.
 8. Cost: $0 beyond the subscription on this Mac; the hourly agent draws on the subscription's usage
    limits, and a limit hit writes `hold`. On `api`, `max_budget_usd` caps each run.
 9. Risks: the terms reading above, and the undocumented `account` field pinned to the CLI version.
+11. The foundation's `MERGE` (foundation plan, "The contract with the local agent"): drop the
+    `:confidence` parameter and write `s.confidence`; `LEAST(:confidence, s.confidence)` with the
+    agent binding 1.0 is a no-op (review r2 simplify 1). A foundation change, listed here because this
+    plan found it.
 10. The foundation's `gold.agent_runs` note ("dropped; the agent design keeps its own run log"):
     the table is defined here and created by the same `setup` task. The experiment moves into the
     bundle's `experiments` resource.
@@ -535,7 +618,7 @@ keychain items.
 | C5 | review, reproduced | key child-only via `options.env`, empty refused (crewkit) | crewkit `test_key_handoff` |
 | C6 | review, reproduced | crewkit raises `Exception` subclasses; the worker catches `AgentSdkError` and still writes rows and the run row; the agent owns `options()` and `test_options` | `test_refusal_writes_run.py` (catch only `Unavailable`); `test_options.py` |
 | C7 | review, reproduced | `cli_version` in the verdict and in `agent_runs`; SDK pinned exactly | crewkit `test_check_version`, `test_live_account` |
-| framing 1 | framing | A2 restated as "bills exactly the resolved backend"; full note and Commercial Terms quoted; `account` marked undocumented and pinned | crewkit `test_live_account` |
+| framing 1 | framing | A2 restated (r3: as the measured account report, billing expected); full note and Commercial Terms quoted; `account` marked undocumented and pinned | crewkit `test_live_account` |
 | framing 2 | framing | one crewkit call; plist pin; README paragraph; crewkit visibility named for stage 9; secret scope named as the move path | `test_refusal_writes_run.py`; `test_launchd_plist.py` |
 | framing 3 | framing | `CLAUDE_CODE_SKIP_PROMPT_HISTORY` set by crewkit after the reduction; agent-owned `cwd` | `test_isolation_live.py` (cwd to the repo); `test_options.py` |
 | framing 4 | framing | `max_budget_usd=0.05`; `error_max_budget_usd` in A7; `client_app` set | `test_options.py`; `test_fill.py` |
@@ -556,4 +639,19 @@ keychain items.
 | simplify 2 | review | one turn timer inside one process deadline | `test_turn_bound.py`, `test_watchdog.py` |
 | simplify 3 | review | `get_inputs` joins signal and forecast; three tools | `test_options.py` |
 | owner, auth | decisions.md | "Both, subscription here"; crewkit owns the choice | crewkit plan |
+| M1 (r2) | review r2, reproduced | lock moved into the worker; lifeline pipe ends the worker's group when the supervisor dies; supervisor takes no lock | `test_supervisor_killed.py` (round 2's design); `test_single_instance.py` (blocking `flock`) |
+| M2 (r2) | review r2, reproduced | crewkit `api` rule admits `tokenSource: "none"`; `plan` still refuses the no-sign-in shape | crewkit `test_check_api`, `test_check_plan` (no-sign-in fixtures) |
+| r2 sf1 | review r2 | fakes report `hook_on_failure_supported: true`; a contract test pins the fake's initialize keys | `test_fake_cli_contract.py` (drop the field) |
+| r2 sf2 | review r2 | end-to-end split: real Haiku on an unpatched clean hour; the in-memory/`gold.signal` disagreement tested with a stub explainer | `test_hour_end_to_end.py`; `test_merge_source.py` (`VALUES` source) |
+| r2 sf3 | review r2 | thresholds per reason in the prompt; eval writes through the real `MERGE` into `recommendations_eval` and reads back; `action_valid` dropped; bar at n=36 with its reason | `test_scorers.py` (boundary `<=`); `evals/agent/run_eval.py` |
+| r2 sf4 | review r2 | A2 restated as what was measured (the account report); billing marked expected; overage named as unexercised | none: a claim corrected |
+| r2 sf5 | review r2 | seven dates throughout; `max_turns=40` | `test_fill.py`; `test_options.py` |
+| r2 sf6 | review r2 | a usage-limit hour is recorded `llm_unavailable` with the error; the UI shows "no explanation", not a signal | `test_fill.py` |
+| r2 sf7 | review r2 | late-start skip past `as_of` + 20 min | `test_single_instance.py` (drop the check) |
+| r2 sf8 | review r2 | cache-dir `cwd` kept as a tested invariant (under the repo the memory path resolved to an ancestor slug) | `test_options.py` (`cwd` to the repo); `test_isolation_live.py` |
+| r2 sf9 | review r2 | listed skills, agents and builtin plugins left in place; their prompt cost recorded per run | none until the soak |
+| r2 sf10 | review r2 | `auth_conflict` taken in crewkit as a second `plan` refusal | crewkit `test_check_plan` |
+| r2 simplify 1 | review r2 | `:confidence` named as a foundation change; bound at 1.0 until then | `test_merge_params.py` |
+| r2 simplify 2 | review r2 | `action_valid` scorer dropped | `test_scorers.py` |
+| r2 simplify 3 | review r2 | one lock, owned by the worker | `test_supervisor_killed.py` |
 | foundation | its round 2 | `as_of = HH:30`, poll to :55, no rows without a signal, `agent_runs` owned here | `test_hour_end_to_end.py`; `test_agent_runs_table.py` |
