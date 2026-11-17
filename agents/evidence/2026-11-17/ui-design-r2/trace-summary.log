@@ -1,0 +1,12 @@
+2026/11/17 15:35:47 INFO mlflow.agent.hint: Load the `mlflow-trace-instrumentation` skill at /Users/jrepp/Developer/databricks/weather-signal-foundation/.venv/lib/python3.12/site-packages/mlflow/assistant/skills/mlflow-trace-instrumentation/SKILL.md before writing any tracing code; it ships with this MLflow install. Set MLFLOW_DISABLE_AGENT_HINT=1 to silence this.
+2026/11/17 15:35:50 INFO mlflow.tracking.fluent: Experiment with name '/Shared/review-ui-r2-exp' does not exist. Creating a new experiment.
+[1;38;5;208mIf you are using MLflow Tracing, consider storing your traces in Unity Catalog for unlimited storage (no 100,000 trace limit), fine-grained access controls, and queryability from notebooks, SQL, and dashboards. [94mLearn more: https://docs.databricks.com/aws/en/mlflow3/genai/tracing/trace-unity-catalog[0m
+  df = mlflow.search_traces(experiment_ids=[exp.experiment_id], return_type="list")
+experiment_id 1783123830776382 trace_id tr-c7c4e86081cbae6745e0273becb1e7dc span_id b886fa90f72559c5
+search_traces n 1 8.1s
+ span hourly_run UNKNOWN None 228 ms
+ span read_inputs TOOL ['as_of'] 55 ms
+ span explain_date TOOL ['note', 'target_date'] 55 ms
+ span submit_recommendation TOOL ['downgrade', 'rationale', 'target_date'] 55 ms
+info tr-c7c4e86081cbae6745e0273becb1e7dc 227
+2026/11/17 15:36:17 INFO mlflow.tracing.export.async_export_queue: Flushing the async trace logging queue before program exit. This may take a while...
