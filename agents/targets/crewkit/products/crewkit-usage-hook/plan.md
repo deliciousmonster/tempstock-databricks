@@ -4,8 +4,8 @@ target: crewkit
 task: design
 track: products
 written: 2026-11-17
-round: 7 (rounds 1 to 6 at scratch/plan-r1.md to plan-r6.md); round 7 answers framing-r3.md C1 to C4, all on how it ships
-answers: framing.md (changes 1 to 11), framing-r2.md (R1 to R5), framing-r3.md (C1 to C4), review-design.md (M1, M2, should_fix 1 to 11), review-design-r2.md (R2-M1, R2-S1 to R2-S5), review-design-r3.md (R3-M1, R3-M2, S1 to S7), review-design-r4.md (S-A to S-G), repro-round1.md to repro-round3.md
+round: 8 (rounds 1 to 7 at scratch/plan-r1.md to plan-r7.md); round 8 answers framing-r4.md D1 and its clause on the installed clone
+answers: framing.md (changes 1 to 11), framing-r2.md (R1 to R5), framing-r3.md (C1 to C4), framing-r4.md (D1), review-design.md (M1, M2, should_fix 1 to 11), review-design-r2.md (R2-M1, R2-S1 to R2-S5), review-design-r3.md (R3-M1, R3-M2, S1 to S7), review-design-r4.md (S-A to S-G), repro-round1.md to repro-round3.md
 status: design, no code
 repository: ~/Developer/crews/crewkit
 base: 50bc13b (tag v0.14.1, main), read 2026-11-17
@@ -118,6 +118,8 @@ seen; a third commit in each crew (C, after the hook commit B) then drops it.
 | F3-C1: where 0.14.2 lands | Release: tagged on `main`, `main` merged into `usage-hook` before 0.15.0, as 0.11.2 before 0.12.0; next-free-patch rule; front matter `release` | none (history) |
 | F3-C2: `nanos` on `by_key` rows | Keys and `by_key` bullets | R6 |
 | F3-C3: the crews take 0.14.2 | Crew commit A pins `v0.14.2` with `--session` and `nanos` sums, ahead of commit B's hook | C3, C4 |
+| F4-D1: each release its own gates, control and parity | Release item 1 waits on `parity-0.14.2.md`; Verification split per release, 0.14.2 on base 50bc13b, 0.15.0 on base v0.14.2 | as listed per release |
+| F4 clause: which clone gets the editable install | Crew bullets and Verification: the crew's usage-hook worktree, never the clone `crew-path` names | none |
 | F3-C4: no path pin committed in a crew | Crews tested by an uncommitted editable install; commits only with the tag pin, after the owner tags | none (commit shape) |
 
 ## The invariant
@@ -381,7 +383,8 @@ imports (checked by the Reviewer, review-design S3).
   the Stop entry; C1, C2. The Lead's typed line stays.
 - No crew commit carries a path pin or a `uv.lock` resolved from one. Before the tags exist, each
   crew's worktree is tested uncommitted: the crewkit worktree installed editable into that crew
-  worktree's own `.venv` (`uv pip install -e <crewkit worktree>`), suites run with `uv run --no-sync`,
+  worktree's own `.venv`, never into the clone `~/.config/<crew>/crew-path` names, whose `.venv` runs
+  every live session's installed hooks (`uv pip install -e <crewkit worktree>`), suites run with `uv run --no-sync`,
   `pyproject.toml` and `uv.lock` left at the base pin. A committed path to a local worktree would break
   `uv run` in every other clone and, through the launcher, every installed skill that syncs from it.
 - V-int, after commit B and before commit C: one interactive `/developer` reply in the terminal, and in the remote
@@ -412,7 +415,8 @@ feature branch (`70be1f0`), then 0.12.0. A patch that exists only on a feature b
    `session_path`), R1 to R6, version 0.14.2, `uv.lock` relocked with `uv lock` at the pinned uv, and
    the README's `crewkit.usage` section: nested agents, one `seen` per report, `nanos`, `session_path`,
    figures that rise and fall. It goes first because it corrects the figure the Lead types today and
-   does not wait on V-int or parity, and the crews' commit A takes it. Built on a branch `usage-report`
+   does not wait on V-int or this slug's hook, and the crews' commit A takes it. It does wait on its
+   own gates, control and parity review (`parity-0.14.2.md`), as any release does. Built on a branch `usage-report`
    off `main` in its own worktree; the owner lands it on `main` and tags it there through
    `scripts/push.sh`. If `main`'s newest tag is past 0.14.1 by then, the commit is re-versioned to the
    next free patch above it before landing.
@@ -636,24 +640,40 @@ it, not run there. L1 needs the owner's allowance for two invocations per run.
 
 ## Verification
 
+Each release is verified on its own, with its own gates, control and parity review, so each
+`parity-<version>.md` and its `parityPatchId` cover only that release's diff.
+
 ```sh
-cd <worktree>                                    # a worktree of ~/Developer/crews/crewkit off 50bc13b
-uv run python -m unittest discover -s tests      # core leg: U*, R*, P*, the existing suite
-CREWKIT_LIVE=1 uv run python -m unittest tests.test_stopline_live    # L1, two invocations
+# 0.14.2: branch usage-report, worktree ~/Developer/crews/crewkit-usage-report, base 50bc13b.
+# Tests: R1 to R6, U1c's report half, and the existing suite.
+cd ~/Developer/crews/crewkit-usage-report
+uv run python -m unittest discover -s tests
 uv run --project ~/Developer/crews/developercrew developer gates all --profile python --dir . --base 50bc13b
 uv run --project ~/Developer/crews/developercrew developer gates fails-on-base --repo . --base 50bc13b \
-  --head <branch> --test-cmd "uv run python -m unittest {file}"
-uv run --project ~/Developer/crews/developercrew developer gates test-layers --repo . --base 50bc13b \
+  --head usage-report --test-cmd "uv run python -m unittest {file}"
+# Control: the wheel in a scratch venv; revert usage.py's closure, key, newline split, shared seen,
+# nanos and by_key in site-packages; R1 to R6 each fail. Then parity review -> parity-0.14.2.md.
+uv build && uv venv <lane scratch>/v142 && <lane scratch>/v142/bin/pip install dist/crewkit-0.14.2-*.whl
+
+# 0.15.0: branch usage-hook, worktree ~/Developer/crews/crewkit-usage-hook, base the v0.14.2 commit on main
+# once main is merged in (until then usage-report's head, rerun against the tag when it exists).
+cd ~/Developer/crews/crewkit-usage-hook
+uv run python -m unittest discover -s tests      # U*, P*, D*, and everything above
+CREWKIT_LIVE=1 uv run python -m unittest tests.test_stopline_live    # L1, two invocations
+uv run --project ~/Developer/crews/developercrew developer gates all --profile python --dir . --base v0.14.2
+uv run --project ~/Developer/crews/developercrew developer gates fails-on-base --repo . --base v0.14.2 \
+  --head usage-hook --test-cmd "uv run python -m unittest {file}"
+uv run --project ~/Developer/crews/developercrew developer gates test-layers --repo . --base v0.14.2 \
   --plan ~/Developer/databricks/agents/targets/crewkit/products/crewkit-usage-hook/plan.md
-# Control against the built artifact: install the wheel into a scratch venv, delete stopline.py and revert
-# usage.py's closure, key and cycle_usd in site-packages, rerun P* and R*; each must fail.
-uv build && uv venv <lane scratch>/v && <lane scratch>/v/bin/pip install dist/crewkit-*.whl
+# Control: the wheel in a scratch venv; delete stopline.py and the doctor row in site-packages;
+# U*, P*, D1, D2 each fail. Then parity review -> parity-0.15.0.md.
+uv build && uv venv <lane scratch>/v150 && <lane scratch>/v150/bin/pip install dist/crewkit-0.15.0-*.whl
 # Real transcripts, read-only on ~/.claude/projects, never fixtures: the fixed report against
 # scratch/repro/m1c.py's de-duplicated, nested totals on ffe2a3517ecc and 1df6781ddb1a (equal), and the
 # hook's own first and next Stop times on the three sessions of the Speed table, skills developer and employ.
 ~/Developer/crews/developercrew/.venv/bin/python -I scratch/repro/m1c.py ffe2a3517ecc 1df6781ddb1a
-# Crews, before any tag: in each crew worktree, uncommitted, `uv pip install -e <crewkit worktree>` into
-# its own .venv, then `uv run --no-sync python -m unittest discover -s tests` (or the crew's runner):
+# Crews, before any tag: in each crew's usage-hook worktree (never the clone ~/.config/<crew>/crew-path
+# names), uncommitted, `uv pip install -e <crewkit worktree>` into that worktree's own .venv, then `uv run --no-sync python -m unittest discover -s tests` (or the crew's runner):
 # the full suite, not only C1 to C4. Again from the tag pin when commits A and B are made.
 ```
 
