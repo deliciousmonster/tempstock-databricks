@@ -111,3 +111,26 @@ def test_append_only_is_required_by_name():
     cat = world()
     props = {k: v for k, v in cat.properties(SIG).items() if k != "delta.appendOnly"}
     assert any("appendOnly" in p for p in state_problems(spec, props, 0))
+
+
+def test_rerun_after_a_drop_records_an_incident_and_creates_nothing():
+    """Review M2: a dropped guarded table is a replacement, never a fresh baseline."""
+    cat = world()
+    original = cat.table_id(RECS)
+    cat.drop(RECS)
+    with pytest.raises(RepairRefused, match="replaced"):
+        setup.run(cat, N)
+    assert RECS not in cat.tables
+    row = cat.guard[RECS]
+    assert row.open_incident and row.table_id == original
+    assert [i.kind for i in cat.incidents(original)] == ["replaced"]
+
+
+def test_rerun_after_drop_and_recreate_keeps_the_old_id():
+    cat = world()
+    original = cat.table_id(RECS)
+    cat.drop(RECS)
+    cat.create(RECS, {})
+    with pytest.raises(RepairRefused):
+        setup.reconcile(cat, SPECS[RECS])
+    assert cat.guard[RECS].table_id == original and cat.guard[RECS].open_incident

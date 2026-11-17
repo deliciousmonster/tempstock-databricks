@@ -279,3 +279,11 @@ def test_commit_between_history_read_and_cursor_write():
     assert o.kind == "pass" and cat.guard[SIG].checked_version == read_upto
     cat.history = real
     _fails(cat)
+
+
+def test_a_missing_guard_state_is_unknown_not_a_traceback():
+    """Review S3: a missing ops table is the guard's unknown, and writers hold."""
+    cat = world()
+    cat.missing.add("ops.guard_state")
+    out = check.run(cat, SPECS.values(), NOW, "pre", NOW, lambda m: None)
+    assert [o.kind for o in out] == ["unknown"]

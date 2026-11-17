@@ -127,3 +127,67 @@ def test_adopt_id_refuses_while_state_fails():
     _guard(cat)
     with pytest.raises(repair.RepairRefused):
         repair.adopt_id(cat, SPEC)
+
+
+def _replaced_by(tamper):
+    cat = world()
+    cat.insert(RECS, [rec_row(1)])
+    _guard(cat)
+    original = cat.table_id(RECS)
+    tamper(cat)
+    _guard(cat)
+    assert cat.guard[RECS].open_incident
+    return cat, original
+
+
+def test_rename_away_refuses_with_the_rename_back_and_changes_nothing():
+    """Review M5: no traceback; the operator is told to rename the original back."""
+    cat, original = _replaced_by(lambda c: c.rename(RECS, f"{RECS}_moved"))
+    with pytest.raises(repair.RepairRefused, match="RENAME TO"):
+        repair.repair(cat, SPEC, NOW)
+    assert cat.table_id(f"{RECS}_moved") == original and RECS not in cat.tables
+    assert cat.guard[RECS].open_incident
+
+
+def test_the_original_renamed_back_closes_without_moving_the_cursor():
+    cat, original = _replaced_by(lambda c: c.rename(RECS, f"{RECS}_moved"))
+    cursor = cat.guard[RECS].checked_version
+    cat.rename(f"{RECS}_moved", RECS)
+    assert repair.repair(cat, SPEC, NOW) == "repaired"
+    row = cat.guard[RECS]
+    assert (row.table_id, row.open_incident, row.checked_version) == (original, False, cursor)
+
+
+def test_a_drop_alone_is_undropped():
+    cat, original = _replaced_by(lambda c: c.drop(RECS))
+    assert repair.repair(cat, SPEC, NOW) == "repaired"
+    assert cat.table_id(RECS) == original and _same(cat.rows(RECS), [rec_row(1)])
+
+
+def _swap(cat):
+    cat.rename(RECS, f"{RECS}_orig")
+    cat.create(RECS, {})
+
+
+def test_failed_undrop_puts_the_replacement_back():
+    """Review S2: the live name is never left empty."""
+    cat, original = _replaced_by(_swap)
+    replacement = cat.table_id(RECS)
+    with pytest.raises(repair.RepairRefused, match="UNDROP"):
+        repair.repair(cat, SPEC, NOW)
+    assert cat.table_id(RECS) == replacement and cat.guard[RECS].open_incident
+
+
+def test_an_undropped_stranger_is_not_adopted():
+    """Review S2 (s2b): UNDROP restores the newest drop by name, which may be another table."""
+    cat, original = _replaced_by(_swap)
+    replacement = cat.table_id(RECS)
+    cat.create("stale", {})
+    stranger = cat.table_id("stale")
+    cat.drop("stale")
+    cat.dropped[RECS] = cat.dropped.pop("stale")
+    with pytest.raises(repair.RepairRefused, match="not the guarded table"):
+        repair.repair(cat, SPEC, NOW)
+    assert cat.table_id(RECS) == replacement
+    assert stranger not in {cat.guard[RECS].table_id, cat.table_id(RECS)}
+    assert cat.guard[RECS].open_incident and cat.guard[RECS].table_id == original

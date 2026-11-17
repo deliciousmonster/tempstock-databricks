@@ -59,6 +59,7 @@ class FakeCatalog:
         self.act_rows: dict[str, list[Act]] = {}
         self.log: list[str] = []
         self.unreadable: set[str] = set()
+        self.missing: set[str] = set()
         self.restore_fails = False
 
     # helpers for tests ------------------------------------------------------------------------
@@ -182,10 +183,14 @@ class FakeCatalog:
         self.commit(table, "WRITE", {"mode": "Append"}, rows=self.rows(table) + list(rows))
 
     def rename(self, table: str, new_name: str) -> None:
-        self.tables[new_name] = self.tables.pop(table)
+        self.tables[new_name] = self._t(table)
+        del self.tables[table]
         self.log.append(f"RENAME {table} {new_name}")
 
     def undrop(self, table: str) -> None:
+        """Like UNDROP: the most recent drop under the name, or an error that is not NotFound."""
+        if table not in self.dropped:
+            raise Unreadable(f"UNDROP_TABLE_NOT_FOUND {table}")
         self.tables[table] = self.dropped.pop(table)
         self.log.append(f"UNDROP {table}")
 
@@ -196,6 +201,8 @@ class FakeCatalog:
     def guard_rows(self) -> list[GuardRow]:
         if "ops.guard_state" in self.unreadable:
             raise Unreadable("ops.guard_state")
+        if "ops.guard_state" in self.missing:
+            raise NotFound("ops.guard_state")
         return [replace(r) for r in self.guard.values()]
 
     def put_guard_row(self, row: GuardRow) -> None:
