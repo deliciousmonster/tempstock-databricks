@@ -4,17 +4,17 @@ target: crewkit
 task: design
 track: products
 written: 2026-11-17
-round: 6 (rounds 1 to 5 at scratch/plan-r1.md to plan-r5.md); round 6 answers framing-r2.md R1 to R5
-answers: framing.md (changes 1 to 11), framing-r2.md (R1 to R5), review-design.md (M1, M2, should_fix 1 to 11), review-design-r2.md (R2-M1, R2-S1 to R2-S5), review-design-r3.md (R3-M1, R3-M2, S1 to S7), review-design-r4.md (S-A to S-G), repro-round1.md to repro-round3.md
+round: 7 (rounds 1 to 6 at scratch/plan-r1.md to plan-r6.md); round 7 answers framing-r3.md C1 to C4, all on how it ships
+answers: framing.md (changes 1 to 11), framing-r2.md (R1 to R5), framing-r3.md (C1 to C4), review-design.md (M1, M2, should_fix 1 to 11), review-design-r2.md (R2-M1, R2-S1 to R2-S5), review-design-r3.md (R3-M1, R3-M2, S1 to S7), review-design-r4.md (S-A to S-G), repro-round1.md to repro-round3.md
 status: design, no code
 repository: ~/Developer/crews/crewkit
 base: 50bc13b (tag v0.14.1, main), read 2026-11-17
-release: two crewkit commits on the branch, each a release in crewkit's form. First `crewkit 0.14.2: usage counts nested agents and each call once` (the `report` fix and `session_path`), taggable alone. Then `crewkit 0.15.0: the cycle's usage line printed by a Stop hook`, tagged when this slug clears parity; 0.15.0 if it tags first, else the next free minor. Not bundled with crewkit-agent-sdk-auth or crewkit-plan-langchain. Tags and pushes go through scripts/push.sh, an outbound act the owner names; the build makes local commits only (see Release).
+release: two crewkit commits, each a release in crewkit's form. First `crewkit 0.14.2: usage counts nested agents and each call once` (the `report` fix and `session_path`), landed and tagged on main, which is merged into usage-hook before the second; the next free patch above main's newest tag if main has moved past 0.14.1. Then `crewkit 0.15.0: the cycle's usage line printed by a Stop hook`, tagged when this slug clears parity; 0.15.0 if it tags first, else the next free minor. Not bundled with crewkit-agent-sdk-auth or crewkit-plan-langchain. Tags and pushes go through scripts/push.sh, an outbound act the owner names; the build makes local commits only (see Release).
 python: ">=3.11 (crewkit's floor); standard library only, like spec.py and guard.py"
 route: settings (`[[tool.crewkit.hooks]]`, event Stop); the skill-frontmatter route failed FM2 (repro-round2.md)
 also_changes:
-  - ~/Developer/crews/developercrew at cb036c5 (pyproject Stop hook, tag bump, `usage --session`; Lead text in a second commit)
-  - ~/Developer/crews/employmentcrew at dbddcd4 (pyproject Stop hook, tag bump; Lead text and decisions.md in a second commit)
+  - ~/Developer/crews/developercrew at cb036c5 (commit A: pin v0.14.2, `usage --session`, `nanos` sums; commit B: pin v0.15.0, Stop hook; commit C: Lead text. Each made only once its tag exists; no path pin committed)
+  - ~/Developer/crews/employmentcrew at dbddcd4 (commit A: pin v0.14.2, `--session` through `session_path`; commit B: pin v0.15.0, Stop hook; commit C: Lead text and decisions.md)
 inputs:
   - owner's ask, 2026-11-17: the end-of-reply usage line computed fresh by the harness after every Lead reply
   - Claude Code hooks reference, code.claude.com/docs/en/hooks, read 2026-11-17
@@ -57,7 +57,7 @@ launcher's `uv run` syncs `.venv` first and so repairs the common breakage befor
 `usage.report` is fixed in the same change, since `developer usage --line` and `employmentcrew usage`
 share its counting gaps, and gains selection by session id so both commands stop guessing the session
 by mtime. The Lead keeps typing the line until one interactive render of the hook's line has been
-seen; a second commit in each crew then drops it.
+seen; a third commit in each crew (C, after the hook commit B) then drops it.
 
 ## Item map
 
@@ -115,6 +115,10 @@ seen; a second commit in each crew then drops it.
 | F2-R4: release commit | Release section; front matter `release`; the `report` fix as 0.14.2 first | none (commit shape) |
 | F2-R5: state size and rewrite time | Speed table row, measured on the 323 MB session; `seen` left unbounded | none (measured, `statesize.py`) |
 | F2 settings note: crews pinned below the new minor | Release note sentence | none |
+| F3-C1: where 0.14.2 lands | Release: tagged on `main`, `main` merged into `usage-hook` before 0.15.0, as 0.11.2 before 0.12.0; next-free-patch rule; front matter `release` | none (history) |
+| F3-C2: `nanos` on `by_key` rows | Keys and `by_key` bullets | R6 |
+| F3-C3: the crews take 0.14.2 | Crew commit A pins `v0.14.2` with `--session` and `nanos` sums, ahead of commit B's hook | C3, C4 |
+| F3-C4: no path pin committed in a crew | Crews tested by an uncommitted editable install; commits only with the tag pin, after the owner tags | none (commit shape) |
 
 ## The invariant
 
@@ -236,7 +240,7 @@ nested or forked agent and passed against a hand-applied copy of the round-2 rul
 - **Keys.** Every key `walk` and `report` return today stays, with its type: `usd` is a float rounded to
   four places at every level (`lead`, each agent, `total`, `lead_usd`, `agents_usd`), `models` holds
   floats. One key is added: `nanos`, an `int` of nano-dollars, in each `walk` result (so in `lead` and in
-  each agent) and in `total`; each level's `usd` equals `cycle_usd(nanos)` of that level. Nothing is
+  each agent), in `total`, and in each row `by_key` returns; each level's `usd` equals `cycle_usd(nanos)` of that level. Nothing is
   renamed or removed. employmentcrew's `--save` writes each turn dict, so its journal lines gain
   `nanos` in `lead` and in each agent; readers that ignore unknown keys are unaffected.
 - **What one `seen` spans.** One `seen` per `report` call, shared by every window it picks, visited in
@@ -245,9 +249,10 @@ nested or forked agent and passed against a hand-applied copy of the round-2 rul
   fork replays from before that window counts once there. `"all"` picks every turn, so `seen` spans
   the session: a fork in turn 2 replaying a turn-1 call counts in turn 1 only. So `report(s, "all")`'s
   total can be below the sum of `report(s, n)` over each `n`, and the gap is replayed calls.
-- **`by_key`.** Sums each agent's `nanos` and sets `usd = cycle_usd(nanos)` per key, so a ticket's figure
-  and a cycle line over the same calls print the same cents. developercrew's `data` sums
-  `r["total"]["nanos"]` and the keyed rows' `nanos` the same way, in the crew's first commit.
+- **`by_key`.** Each row is `{"tokens", "usd", "nanos", "agents", "unpriced"}`: it sums each agent's
+  `nanos` into the row's `nanos` and sets `usd = cycle_usd(nanos)`, so a ticket's figure and a cycle line
+  over the same calls print the same cents. developercrew's `data` sums `r["total"]["nanos"]` and the
+  keyed rows' `nanos` the same way, in the crew's commit A.
 - **Direction.** Totals rise on sessions with nested agents (depth 2 now selected) and fall where a
   per-file `seen` used to count a fork's replayed calls twice. A per-agent or per-ticket figure can
   fall, since a call a fork replays from its parent is counted where it is first visited, the Lead's
@@ -369,15 +374,24 @@ imports (checked by the Reviewer, review-design S3).
   employmentcrew's `main` keeps its `--session` and resolves it through the same helper. Both SKILL.md
   passages that run them pass `--session ${CLAUDE_SESSION_ID}`; that the substitution reaches these
   passages is expected from the skills reference, not measured.
-- First commit in each crew: the hook, the tag bump, `--session`. The Lead's typed line stays.
-- V-int, before the second commit: one interactive `/developer` reply in the terminal, and in the remote
+- Commit A in each crew, made once `v0.14.2` is tagged: the pin moves to `v0.14.2` with `uv.lock`,
+  `--session` through `usage.session_path`, and in developercrew `data`'s `nanos` sums; C3, C4. The
+  corrected figure and `--session` reach the crews here, without waiting on the hook.
+- Commit B in each crew, made once `v0.15.0` is tagged: the pin moves to `v0.15.0` with `uv.lock`, and
+  the Stop entry; C1, C2. The Lead's typed line stays.
+- No crew commit carries a path pin or a `uv.lock` resolved from one. Before the tags exist, each
+  crew's worktree is tested uncommitted: the crewkit worktree installed editable into that crew
+  worktree's own `.venv` (`uv pip install -e <crewkit worktree>`), suites run with `uv run --no-sync`,
+  `pyproject.toml` and `uv.lock` left at the base pin. A committed path to a local worktree would break
+  `uv run` in every other clone and, through the launcher, every installed skill that syncs from it.
+- V-int, after commit B and before commit C: one interactive `/developer` reply in the terminal, and in the remote
   session view if the owner reads replies there, shows the hook's line; recorded with the Claude Code
   version and a screenshot path in the evidence folder.
-- Second commit, developercrew: SKILL.md Reporting says the harness prints the cycle's line after each
+- Commit C, developercrew: SKILL.md Reporting says the harness prints the cycle's line after each
   reply and the Lead does not type it; `developer usage --line --session ${CLAUDE_SESSION_ID}` prints it
   on demand. The `lead` backstory in `config/agents.yaml` drops "and each cycle ends with the cycle's
   usage line"; `lead.md` is re-rendered.
-- Second commit, employmentcrew: "Every cycle ends with its tokens and API price" is rewritten the same
+- Commit C, employmentcrew: "Every cycle ends with its tokens and API price" is rewritten the same
   way and step 2 drops "end with the token line below". The line now prints after every reply, survey
   questions included, superseding the 2026-11-04 rule that it comes once the cycle is complete; that
   goes into the workspace's `decisions.md` under the owner's 2026-11-17 ask. The journal line
@@ -387,16 +401,24 @@ imports (checked by the Reviewer, review-design S3).
 
 crewkit ships one commit per release, titled `crewkit X.Y.Z: <what changed>`, carrying the
 `pyproject.toml` version, `uv.lock`, README, code and tests together (`edb5356` for 0.14.0; `50bc13b`
-for 0.14.1, a usage defect shipped alone). The branch carries two such commits.
+for 0.14.1, a usage defect shipped alone). This change is two such commits, ordered on crewkit's
+history as 0.11.2 went before 0.12.0: 0.11.2 tagged on `main` (`ada919d`), `main` merged into the
+feature branch (`70be1f0`), then 0.12.0. A patch that exists only on a feature branch would lose to any
+0.15.0 another slug tags off `main`, since `crewkit update` ranks tags by version alone (`update.py`
+`_version`, `newer_tag`, at 50bc13b, read by framing-r3).
 
 1. `crewkit 0.14.2: usage counts nested agents and each call once`. `usage.py` (closure, call key,
    newline split, `_tally`, the shared `seen`, `nanos` and `cycle_usd`, `by_key` in integers,
    `session_path`), R1 to R6, version 0.14.2, `uv.lock` relocked with `uv lock` at the pinned uv, and
    the README's `crewkit.usage` section: nested agents, one `seen` per report, `nanos`, `session_path`,
    figures that rise and fall. It goes first because it corrects the figure the Lead types today and
-   does not wait on V-int or parity; on the 0.14.1 precedent it can tag alone, and the crews' `--session`
-   needs only it.
-2. `crewkit 0.15.0: the cycle's usage line printed by a Stop hook`. `stopline.py`,
+   does not wait on V-int or parity, and the crews' commit A takes it. Built on a branch `usage-report`
+   off `main` in its own worktree; the owner lands it on `main` and tags it there through
+   `scripts/push.sh`. If `main`'s newest tag is past 0.14.1 by then, the commit is re-versioned to the
+   next free patch above it before landing.
+2. `crewkit 0.15.0: the cycle's usage line printed by a Stop hook`, on `usage-hook`, cut after `main`
+   (holding the tagged patch) is merged into `usage-hook`; until then `usage-hook` builds on
+   `usage-report`'s commit. `stopline.py`,
    `spec.installed_skills()` and `_read_others` through it, the doctor row, the U, P, D and L tests,
    version 0.15.0 and `uv.lock`, and three README edits: the design note under "Token use and API
    price"; the `install` paragraph's list of doctor's checks gains the soft stopline row and says
@@ -406,9 +428,9 @@ for 0.14.1, a usage defect shipped alone). The branch carries two such commits.
    and `others` silences a crew only for crews both on 0.15.0 or later.
 
 Tags `v0.14.2` and `v0.15.0` and the push go through `scripts/push.sh`, an outbound act the owner
-names. The build makes both commits locally under the recorded author and stops there; the crews'
-first commits pin the crewkit worktree by path for testing only and are re-pinned to the tag when the
-owner tags.
+names. The build makes both crewkit commits locally under the recorded author and stops there. The
+crews' commits A and B wait for their tags (see the crews' bullets above); until then their changes
+stay uncommitted in the crews' worktrees, tested against the crewkit worktree by an editable install.
 
 ## Failure semantics
 
@@ -581,7 +603,7 @@ installed; P5 also runs once with `XDG_CACHE_HOME` set.
 | R3 | unit | `session_path` finds `<id>.jsonl` under a temporary `HOME`; `../x` and an id with `/` return `None` | Skip the id pattern |
 | R4 | unit | `usage.rows` on U1's fixture keeps the U+2028 usage row whole and `report` counts it | `splitlines()` (the row's halves fail to parse) |
 | R5 | unit | A two-turn session whose turn-2 fork replays one turn-1 call: `report(s, "all")` counts it once, in turn 1, and the fork's row omits it (constants in the test); `report(s, 2)` counts it in turn 2; every level's `usd` is a float equal to `cycle_usd` of its `nanos`; the key set of each level equals 50bc13b's plus `nanos` | A fresh `seen` per turn under `"all"` (counted twice); or drop `usd` for `nanos` |
-| R6 | unit | U1b's ten calls in agent files labelled `Build: ABC-1`, in a grouping fixed in the test and chosen at build time so that the base's `round(k["usd"] + a["usd"], 4)` prints other cents: `by_key`'s `usd_text` equals the cycle `line()`'s, `$0.40` | Sum rounded floats per agent, as at 50bc13b |
+| R6 | unit | U1b's ten calls in agent files labelled `Build: ABC-1`, in a grouping fixed in the test and chosen at build time so that the base's `round(k["usd"] + a["usd"], 4)` prints other cents: the row's `nanos` is an `int` equal to the cycle's `total["nanos"]`, and `by_key`'s `usd_text` equals the cycle `line()`'s, `$0.40` | Sum rounded floats per agent, as at 50bc13b; or leave `nanos` off the row (`KeyError`) |
 | P1 | process, `tests/test_stopline_process.py` | `python -I -m crewkit.stopline developer` with garbage stdin, `{}`, a missing transcript: exit 0, stdout and stderr empty | Remove the outer `except BaseException` |
 | P2 | process | `COMMAND`, filled with a fixture crew whose `.venv/bin/python` is the wrapper, run through `sh -c` from a cwd holding a planted `crewkit/__init__.py` that writes a marker, with stdin a Stop event on U1's fixture: stdout is the expected line (the real module ran) and no marker | Drop `-I` (the marker appears); make the wrapper a symlink (no line, so the test fails rather than passing silently) |
 | P3 | process | A marker string in a prompt, a tool input, a tool result and `last_assistant_message`: absent from stdout, stderr and the state file's bytes | Store `usage.prompt(r)` in state, or let an exception's text print |
@@ -601,7 +623,7 @@ installed; P5 also runs once with `XDG_CACHE_HOME` set.
 | C2 | process, employmentcrew `tests/test_install.py` | Same with `employ` | Same |
 | C3 | process, developercrew `tests/test_usage.py` | `usage --line --session <older id>` prints the older session's figure while a newer session sits in the folder | Ignore `--session` (mtime pick) |
 | C4 | process, employmentcrew `tests/test_usage.py` | `usage --session <older id> --turn cycle --line` resolves through `usage.session_path` and prints the older session's figure | Resolve through the folder glob |
-| V-int | manual, before the crews' second commit | An interactive `/developer` reply in the terminal (and the remote view if used) shows the line | The crews' second commit waits |
+| V-int | manual, after crew commit B, before commit C | An interactive `/developer` reply in the terminal (and the remote view if used) shows the line | Commit C waits |
 
 The crews' C1 and C2 already read a real clone, whose `.venv/bin/python` is the venv's own; they
 need no wrapper.
@@ -630,7 +652,9 @@ uv build && uv venv <lane scratch>/v && <lane scratch>/v/bin/pip install dist/cr
 # scratch/repro/m1c.py's de-duplicated, nested totals on ffe2a3517ecc and 1df6781ddb1a (equal), and the
 # hook's own first and next Stop times on the three sessions of the Speed table, skills developer and employ.
 ~/Developer/crews/developercrew/.venv/bin/python -I scratch/repro/m1c.py ffe2a3517ecc 1df6781ddb1a
-# Crews, after the tag bump: each crew's full suite, not only C1 to C4.
+# Crews, before any tag: in each crew worktree, uncommitted, `uv pip install -e <crewkit worktree>` into
+# its own .venv, then `uv run --no-sync python -m unittest discover -s tests` (or the crew's runner):
+# the full suite, not only C1 to C4. Again from the tag pin when commits A and B are made.
 ```
 
 ## Evidence
