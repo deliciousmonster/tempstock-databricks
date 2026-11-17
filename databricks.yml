@@ -1,0 +1,69 @@
+# The weather-signal bundle. `dev` deploys with every schedule paused; going live on `prod` is the owner's act.
+bundle:
+  name: weather-signal
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog; `workspace` unless `CREATE CATALOG weather_signal` succeeded.
+    default: workspace
+  schema_prefix:
+    description: Prefix of the schema, job and pipeline names; `dev_` in dev, empty in prod.
+    default: ""
+  runner:
+    description: Application id of the job principal `weather-signal-runner` (created 2026-11-17).
+    default: 1b895fd1-ff55-476c-80dc-d420fa2f3fd4
+  owner:
+    description: The owner's user name, who keeps MANAGE on the secret scope and is notified.
+    default: ${workspace.current_user.userName}
+  secret_scope:
+    description: Secret scope holding `alphavantage-api-key`.
+    default: weather-signal
+  p_hours:
+    description: Forecast publication delay P in whole hours (provisional 30 until 72 envelopes are measured).
+    default: "30"
+
+artifacts:
+  weather_signal:
+    type: whl
+    build: uv build --wheel
+    path: .
+
+workspace:
+  root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+
+targets:
+  dev:
+    # No `mode: development`: it requires the user name in the prefix, and the plan names dev_ schemas.
+    default: true
+    workspace:
+      profile: weather-signal
+    presets:
+      trigger_pause_status: PAUSED
+      jobs_max_concurrent_runs: 1
+    variables:
+      schema_prefix: "dev_"
+      secret_scope: weather-signal-dev
+
+  prod:
+    mode: production
+    workspace:
+      profile: weather-signal
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/prod
+    run_as:
+      service_principal_name: ${var.runner}
+    permissions:
+      - user_name: ${var.owner}
+        level: CAN_MANAGE
+    resources:
+      schemas:
+        bronze: {lifecycle: {prevent_destroy: true}}
+        silver: {lifecycle: {prevent_destroy: true}}
+        gold: {lifecycle: {prevent_destroy: true}}
+        ops: {lifecycle: {prevent_destroy: true}}
+      volumes:
+        raw: {lifecycle: {prevent_destroy: true}}
+        ledger: {lifecycle: {prevent_destroy: true}}
+        seed: {lifecycle: {prevent_destroy: true}}
