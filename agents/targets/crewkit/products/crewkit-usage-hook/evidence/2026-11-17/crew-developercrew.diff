@@ -1,0 +1,111 @@
+diff --git a/pyproject.toml b/pyproject.toml
+index a284066..10a60bc 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -46,6 +46,10 @@ command = "{crew_path}/.venv/bin/python {crew_path}/src/developercrew/tools/guar
+ event = "SubagentStop"
+ command = "{crew_path}/.venv/bin/python {crew_path}/src/developercrew/tools/guard.py stop"
+ 
++[[tool.crewkit.hooks]]
++event = "Stop"
++command = "{crew_path}/.venv/bin/python -I -m crewkit.stopline developer || true"
++
+ [tool.crewai]
+ type = "crew"
+ project_id = "e91ae682-ebfc-4fc2-8cc8-5acd38f035d6"
+diff --git a/src/developercrew/tools/usage.py b/src/developercrew/tools/usage.py
+index c29cc26..0e253e7 100644
+--- a/src/developercrew/tools/usage.py
++++ b/src/developercrew/tools/usage.py
+@@ -29,10 +29,12 @@ def tickets(folder: Path, since: date | None = None, key: str = usage.TICKET) ->
+     """Per-ticket rows and the totals across the folder's sessions."""
+     reps = [usage.report(s, "all", top=0) for s in sessions(folder, since)]
+     rows = usage.by_key(reps, pattern=key)
+-    every = {"tokens": sum(r["total"]["tokens"] for r in reps), "usd": round(sum(r["total"]["usd"] for r in reps), 4),
++    every = {"tokens": sum(r["total"]["tokens"] for r in reps), "nanos": sum(r["total"]["nanos"] for r in reps),
+              "unpriced": sum(r["total"]["unpriced"] for r in reps)}
+-    keyed = {"tokens": sum(r["tokens"] for r in rows.values()), "usd": round(sum(r["usd"] for r in rows.values()), 4),
++    keyed = {"tokens": sum(r["tokens"] for r in rows.values()), "nanos": sum(r["nanos"] for r in rows.values()),
+              "agents": sum(r["agents"] for r in rows.values())}
++    for t in (every, keyed):  # summed in nano-dollars, so the total's cents match its rows' and the cycle line's
++        t["usd"] = usage.cycle_usd(t["nanos"])
+     return {"folder": str(folder), "sessions": len(reps), "tickets": rows, "total": keyed, "all": every}
+ 
+ 
+@@ -61,14 +63,16 @@ def table(data: dict) -> str:
+               help="The pattern a ticket key matches, such as 'YTC-\\d+' for one Linear team.")
+ @click.option("--ticket", help="Print one ticket's line, for the report that closes it.")
+ @click.option("--line", "cycle", is_flag=True, help="Print the current /developer cycle's total line.")
++@click.option("--session", help="With --line, the session id to read instead of the newest.")
+ @click.option("--json", "as_json", is_flag=True, help="Print JSON.")
+-def cli(start, since, key, ticket, cycle, as_json):
++def cli(start, since, key, ticket, cycle, session, as_json):
+     """Tokens and API list price per Linear ticket across a folder's Claude Code sessions."""
+     folder = folder_of(start)
+     if cycle:
+-        found = usage.sessions(folder)
+-        if not found:
+-            raise click.ClickException(f"no Claude Code session under {usage.project_dir(folder)}")
++        found = [usage.session_path(session)] if session else usage.sessions(folder)
++        if not found or found[-1] is None:
++            raise click.ClickException(f"no Claude Code session {session}" if session
++                                       else f"no Claude Code session under {usage.project_dir(folder)}")
+         rep = usage.report(found[-1], "cycle", top=0, command="/developer")
+         click.echo(json.dumps(rep["total"], indent=1) if as_json else usage.line(rep))
+         return
+diff --git a/tests/test_install.py b/tests/test_install.py
+index 6cab4e6..0879c3a 100644
+--- a/tests/test_install.py
++++ b/tests/test_install.py
+@@ -42,5 +42,19 @@ class Install(unittest.TestCase):
+         self.assertEqual(json.loads(settings.read_text()), mine)
+ 
+ 
++
++class StopHook(unittest.TestCase):
++    """C1: the crew declares crewkit's stop line once, in crewkit's form, and only in pyproject.toml."""
++
++    def test_c1_one_stop_hook_in_crewkits_form_and_none_in_the_skill(self):
++        import tomllib
++        from crewkit import stopline
++        hooks = tomllib.loads((ROOT / "pyproject.toml").read_text())["tool"]["crewkit"]["hooks"]
++        stops = [h for h in hooks if h["event"] == "Stop"]
++        self.assertEqual(stops, [{"event": "Stop", "command": stopline.COMMAND.replace("{skill}", "developer")}])
++        front = (ROOT / "skills/developer/SKILL.md").read_text().split("---")[1]
++        self.assertNotIn("hooks", front)
++
++
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_usage.py b/tests/test_usage.py
+index 11f981e..ff0a21f 100644
+--- a/tests/test_usage.py
++++ b/tests/test_usage.py
+@@ -60,9 +60,9 @@ class Usage(unittest.TestCase):
+         code, out = invoke(cli, "--dir", self.repo, "--json")
+         self.assertEqual(code, 0, out)
+         data = json.loads("\n".join(out))
+-        self.assertEqual(data["tickets"]["YTC-1"], {"tokens": 16_500, "usd": 0.0675, "agents": 2, "unpriced": 0})
++        self.assertEqual(data["tickets"]["YTC-1"], {"tokens": 16_500, "usd": 0.0675, "nanos": 67_500_000, "agents": 2, "unpriced": 0})
+         self.assertEqual(data["tickets"]["YTC-22"]["tokens"], 20_000)
+-        self.assertEqual(data["total"], {"tokens": 36_500, "usd": 0.1275, "agents": 3})
++        self.assertEqual(data["total"], {"tokens": 36_500, "nanos": 127_500_000, "usd": 0.1275, "agents": 3})
+         self.assertEqual(data["all"]["tokens"], 36_500 + 3_000 + 2_100)
+ 
+     def test_the_table_has_a_row_per_ticket_and_a_total(self):
+@@ -83,6 +83,15 @@ class Usage(unittest.TestCase):
+         self.assertEqual(code, 0, out)
+         self.assertEqual(out, ["Tokens this cycle: 41.6k · API price: $0.14"])
+ 
++    def test_c3_session_names_an_older_session_over_the_newest(self):
++        older = ck.project_dir(self.repo) / "s0.jsonl"
++        write(older, [{"type": "user", "message": {"content": "/developer"}}, call("old-1", 1_000_000, 0)])
++        os.utime(older, (1, 1))
++        self.assertEqual(invoke(cli, "--dir", self.repo, "--line")[1], ["Tokens this cycle: 41.6k · API price: $0.14"])
++        code, out = invoke(cli, "--dir", self.repo, "--line", "--session", "s0")
++        self.assertEqual((code, out), (0, ["Tokens this cycle: 1,000.0k · API price: $3.00"]))
++        self.assertNotEqual(invoke(cli, "--dir", self.repo, "--line", "--session", "../s0")[0], 0)
++
+     def test_key_narrows_the_tickets_to_one_team(self):
+         code, out = invoke(cli, "--dir", self.repo, "--key", r"YTC-\d{2}\b", "--json")
+         self.assertEqual(list(json.loads("\n".join(out))["tickets"]), ["YTC-22"])

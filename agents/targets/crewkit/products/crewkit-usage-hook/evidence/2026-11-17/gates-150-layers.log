@@ -1,0 +1,4 @@
+unit (tests/test_stopline.py, tests/test_usage.py): tests/test_stopline.py
+process (tests/test_stopline_process.py, tests/test_spec.py): tests/test_spec.py, tests/test_stopline_process.py
+live (tests/test_stopline_live.py): tests/test_stopline_live.py
+test-layers on 3 layers against 67046e1: pass

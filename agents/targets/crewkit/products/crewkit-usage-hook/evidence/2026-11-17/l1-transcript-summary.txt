@@ -1,0 +1,20 @@
+user <command-message>probecycle</command-message> <com
+attachment None {"parentUuid": "0d5073e4-0732-4baf-82cb-74a28d26b42a", "isSidechain": false, "attachment": {"type": "skill_listing", "content": "- probecycle: Reply with one short word.\n- dataviz: Use this skill whenever you are about 
+attachment None {"parentUuid": "298e3517-8ba0-4631-9053-efbed1cb8774", "isSidechain": false, "attachment": {"type": "prompt_snapshot", "systemPrompt": ["\nYou are an agent working with the user toward their goals, using your own judgmen
+api-request-shape None {"type": "api-request-shape", "sessionId": "cd4b45de-6731-41d8-9ff3-2e485c86b1dc", "shapeHash": "a4c9ad1e1a978d640132fc7e31d99b47c634398df5d76442f9966d468a2694cb", "timestamp": "2026-11-17T20:32:59.750Z", "version": "2.1
+api-request-blob None {"type": "api-request-blob", "sessionId": "cd4b45de-6731-41d8-9ff3-2e485c86b1dc", "hash": "9b0e2225645dc5a7518d2716554027883cd15d89f99763f4d157a48db1792148", "message": {"role": "system", "content": [{"type": "text", "te
+assistant claude-haiku-5-5 msg_011Ch98vYSVRhjiTX361X34W ['ok']
+attachment None {"parentUuid": "ab8d34dc-5c7b-44df-a07d-7e32e8d323da", "isSidechain": false, "attachment": {"type": "prompt_snapshot", "systemPrompt": ["\nYou are an agent working with the user toward their goals, using your own judgmen
+attachment None {"parentUuid": "9a7de55d-c802-4c6a-833c-fe91c9adb0f4", "isSidechain": false, "attachment": {"type": "hook_success", "hookName": "Stop", "toolUseID": "8b41debd-b2be-40c1-b81e-fa9e72b4a4aa", "hookEvent": "Stop", "content":
+attachment None {"parentUuid": "e74ab2e0-5578-4bdf-bde8-a0131d15a677", "isSidechain": false, "attachment": {"type": "hook_system_message", "content": "Tokens this cycle: 18.3k \u00b7 API price: $0.00", "hookName": "Stop", "toolUseID": "
+system stop_hook_summary {"parentUuid": "444d6f7d-42bc-4e47-9409-b5b1193299ab", "isSidechain": false, "type": "system", "subtype": "stop_hook_summary", "hookCount": 1, "hookInfos": [{"command": "/private/var/folders/dn/_4g755cj621f5rrntnfrh7z000
+user say ok again
+assistant claude-haiku-5-5 msg_011Ch98vcJv8ceQAm4WFjoCf ['ok']
+attachment None {"parentUuid": "aeb84d05-04ee-48f7-bc9f-6a4fbe820997", "isSidechain": false, "attachment": {"type": "hook_success", "hookName": "Stop", "toolUseID": "812754eb-cf2f-4633-8fa1-b3f6b9e19b79", "hookEvent": "Stop", "content":
+attachment None {"parentUuid": "5e268aca-2625-49b4-83c4-ed889cb576ea", "isSidechain": false, "attachment": {"type": "hook_system_message", "content": "Tokens this cycle: 37.2k \u00b7 API price: $0.00", "hookName": "Stop", "toolUseID": "
+system stop_hook_summary {"parentUuid": "10fdc08a-a54a-441d-9b0e-c8debff2c805", "isSidechain": false, "type": "system", "subtype": "stop_hook_summary", "hookCount": 1, "hookInfos": [{"command": "/private/var/folders/dn/_4g755cj621f5rrntnfrh7z000
+user say ok once more
+assistant claude-haiku-5-5 msg_011Ch98vmgy4bqepxsQi6PZD ['ok']
+attachment None {"parentUuid": "f608e5e2-e41b-4ed7-a60e-b655b6fef8a0", "isSidechain": false, "attachment": {"type": "hook_success", "hookName": "Stop", "toolUseID": "cd32ceb0-669f-4e83-9e9f-74104a598d47", "hookEvent": "Stop", "content":
+attachment None {"parentUuid": "c1cb17ea-19b5-473e-9d35-b47e79b5502b", "isSidechain": false, "attachment": {"type": "hook_system_message", "content": "Tokens this cycle: 56.1k \u00b7 API price: $0.00", "hookName": "Stop", "toolUseID": "
+system stop_hook_summary {"parentUuid": "d9d64e56-fb31-42e3-b3d3-ecdcfab8df7c", "isSidechain": false, "type": "system", "subtype": "stop_hook_summary", "hookCount": 1, "hookInfos": [{"command": "/private/var/folders/dn/_4g755cj621f5rrntnfrh7z000

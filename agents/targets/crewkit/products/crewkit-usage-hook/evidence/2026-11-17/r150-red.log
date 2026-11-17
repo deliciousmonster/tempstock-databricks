@@ -1,0 +1,9 @@
+# 0.15.0 tests against usage-report head 67046e1 (src from 67046e1, tests from the working tree)
+ERROR: test_stopline (unittest.loader._FailedTest.test_stopline)
+ERROR: test_stopline_live (unittest.loader._FailedTest.test_stopline_live)
+ERROR: test_stopline_process (unittest.loader._FailedTest.test_stopline_process)
+FAIL: test_d1_a_missing_venv_warns (test_spec.StoplineRow.test_d1_a_missing_venv_warns)
+FAIL: test_d1_ok_warn_and_absent (test_spec.StoplineRow.test_d1_ok_warn_and_absent)
+FAIL: test_d2_doctor_from_outside_the_launcher_and_install_print_the_row (test_spec.StoplineRow.test_d2_doctor_from_outside_the_launcher_and_install_print_the_row)
+Ran 202 tests in 14.015s
+FAILED (failures=3, errors=3, skipped=21)

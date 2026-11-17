@@ -1,0 +1,14 @@
+== built wheel, as built
+OK
+== built wheel, usage.py reverted to 50bc13b
+ERROR: test_r6_by_key_agrees_with_the_cycle_line
+ERROR: test_r1_depth_two_agent_counts
+ERROR: test_u1c_line_and_nanos_are_the_hand_worked_figures
+ERROR: test_r3_finds_the_one_transcript_and_refuses_paths
+FAIL: test_r5_all_counts_a_replayed_turn_one_call_once
+FAIL: test_r5_keys_stay_and_nanos_is_added
+FAIL: test_r2_fork_replays_from_inside_the_cycle_count_once
+FAIL: test_r4_a_row_holding_u2028_stays_whole
+FAIL: test_by_key_totals_agents_per_ticket
+Ran 18 tests in 3.970s
+FAILED

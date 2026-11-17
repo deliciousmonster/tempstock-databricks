@@ -9,12 +9,12 @@ answers: framing.md (changes 1 to 11), framing-r2.md (R1 to R5), framing-r3.md (
 status: design, no code
 repository: ~/Developer/crews/crewkit
 base: 50bc13b (tag v0.14.1, main), read 2026-11-17
-release: two crewkit commits, each a release in crewkit's form. First `crewkit 0.14.2: usage counts nested agents and each call once` (the `report` fix and `session_path`), landed and tagged on main, which is merged into usage-hook before the second; the next free patch above main's newest tag if main has moved past 0.14.1. Then `crewkit 0.15.0: the cycle's usage line printed by a Stop hook`, tagged when this slug clears parity; 0.15.0 if it tags first, else the next free minor. Not bundled with crewkit-agent-sdk-auth or crewkit-plan-langchain. Tags and pushes go through scripts/push.sh, an outbound act the owner names; the build makes local commits only (see Release).
+release: 'two crewkit commits, each a release in crewkit''s form. First `crewkit 0.14.2: usage counts nested agents and each call once` (the `report` fix and `session_path`), landed and tagged on main, which is merged into usage-hook before the second; the next free patch above main''s newest tag if main has moved past 0.14.1. Then `crewkit 0.15.0: the cycle''s usage line printed by a Stop hook`, tagged when this slug clears parity; 0.15.0 if it tags first, else the next free minor. Not bundled with crewkit-agent-sdk-auth or crewkit-plan-langchain. Tags and pushes go through scripts/push.sh, an outbound act the owner names; the build makes local commits only (see Release).'
 python: ">=3.11 (crewkit's floor); standard library only, like spec.py and guard.py"
 route: settings (`[[tool.crewkit.hooks]]`, event Stop); the skill-frontmatter route failed FM2 (repro-round2.md)
 also_changes:
-  - ~/Developer/crews/developercrew at cb036c5 (commit A: pin v0.14.2, `usage --session`, `nanos` sums; commit B: pin v0.15.0, Stop hook; commit C: Lead text. Each made only once its tag exists; no path pin committed)
-  - ~/Developer/crews/employmentcrew at dbddcd4 (commit A: pin v0.14.2, `--session` through `session_path`; commit B: pin v0.15.0, Stop hook; commit C: Lead text and decisions.md)
+  - '~/Developer/crews/developercrew at cb036c5 (commit A: pin v0.14.2, `usage --session`, `nanos` sums; commit B: pin v0.15.0, Stop hook; commit C: Lead text. Each made only once its tag exists; no path pin committed)'
+  - '~/Developer/crews/employmentcrew at dbddcd4 (commit A: pin v0.14.2, `--session` through `session_path`; commit B: pin v0.15.0, Stop hook; commit C: Lead text and decisions.md)'
 inputs:
   - owner's ask, 2026-11-17: the end-of-reply usage line computed fresh by the harness after every Lead reply
   - Claude Code hooks reference, code.claude.com/docs/en/hooks, read 2026-11-17

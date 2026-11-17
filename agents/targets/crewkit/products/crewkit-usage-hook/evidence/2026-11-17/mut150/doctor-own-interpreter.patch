@@ -1,0 +1,13 @@
+diff --git a/src/crewkit/spec.py b/src/crewkit/spec.py
+index 7c7a14d..2ea1d9d 100644
+--- a/src/crewkit/spec.py
++++ b/src/crewkit/spec.py
+@@ -91,7 +91,7 @@ def _stopline_row(spec: Spec, row) -> None:
+         return
+     py = spec.root / ".venv" / "bin" / "python"
+     try:
+-        r = subprocess.run([str(py), "-I", "-m", "crewkit.stopline", "--check"], capture_output=True, text=True,
++        r = subprocess.run([sys.executable, "-I", "-m", "crewkit.stopline", "--check"], capture_output=True, text=True,
+                            timeout=5, check=False)
+         ok = r.stdout.strip() == "stopline ok"
+     except (OSError, subprocess.TimeoutExpired):
