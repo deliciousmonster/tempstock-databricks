@@ -1,0 +1,12 @@
+== functions/workspace/review_ui_r2_s initialize
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"NOT_FOUND: Databricks managed MCP servers are not enabled. Please ensure that Public Preview for this feature is enabled."}}
+http=200 wall=0.52s
+== tools/list
+{"jsonrpc":"2.0","id":2,"error":{"code":-32602,"message":"NOT_FOUND: Databricks managed MCP servers are not enabled. Please ensure that Public Preview for this feature is enabled."}}
+http=200 wall=0.60s
+== tools/call
+{"jsonrpc":"2.0","id":3,"error":{"code":-32602,"message":"NOT_FOUND: Databricks managed MCP servers are not enabled. Please ensure that Public Preview for this feature is enabled."}}
+http=200 wall=0.51s
+== sql server tools/list
+{"jsonrpc":"2.0","id":2,"error":{"code":-32602,"message":"NOT_FOUND: Databricks managed MCP servers are not enabled. Please ensure that Public Preview for this feature is enabled."}}
+http=200 wall=0.52s
