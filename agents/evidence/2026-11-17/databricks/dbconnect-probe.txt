@@ -1,0 +1,2 @@
+Databricks Connect 17.x, Python 3.12 via uv, serverless, profile weather-signal, 2026-11-17:
+first query 15.1s (session start), sum over 1M rows 0.9s. current_catalog=workspace.
