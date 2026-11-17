@@ -16,12 +16,12 @@ Agent runtime: Claude Agent SDK on the Mac under launchd, on the Claude subscrip
 Each runs as the named `developer-<role>` agent type; its brief is the task's
 `developer render task <task>` entry plus the product's plan.md and latest review file.
 
-- Break: weather-signal foundation (developer-reviewer, break_change) on `foundation` 6ff283f (8 commits, local). Built: 224 tests (Lead rerun), gates pass, dev deploy with jobs PAUSED (Lead checked).
+- Foundation: r1 must-fixes M1-M5 + S1-S3 fixed (75ec6ea..8b5e2cd; Lead rerun 254 passed, gates pass). Engineer now fixing backfill known_at and redeploying dev; then break round 2.
 - crewkit-usage-hook: both crews on v0.15.0 and pushed (developercrew 6fdaabc, employmentcrew f76fd69); Stop hook installed for developercrew. V-int: the owner restarts Claude Code and checks the line; then commit C in each crew.
 - Parity: crewkit 0.16.0 (developer-maintainer) on `agent-sdk` 258ef9b vs v0.15.0.
 - Build: weather-signal agent (developer-engineer-python, build_change) in worktree ~/Developer/databricks/weather-signal-agent, branch `agent` off `foundation`; crewkit 0.16.0 by local path until tagged; no OAuth secret for the agent principal without the owner.
 
-- History load: blocked at 6ff283f (no backfill send path; Lead confirmed in cli.py). Foundation Engineer resumed to build `backfill` send mode and `history` (Yahoo) per plan; then DevOps reruns the load. Open-Meteo at the Driver's 7,000/day takes ~4 days.
+- History load (developer-devops): send path built (8b5e2cd); Open-Meteo backfill sending under 7,000/day, Yahoo history retried hourly at :20. Pipeline/score wait for the known_at fix.
 - UI design r1 written (targets/weather-signal/products/ui/plan.md); design review r1 (developer-reviewer) and framing (developer-maintainer) running.
 
 ## Status
@@ -30,7 +30,7 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 |---|---|---|
 | Plan | `targets/weather-signal/PLAN.md`; decisions through 2026-11-17 | Fold in agent and foundation designs |
 | Stage 1: workspace and access | Done: Free Edition, CLI, Databricks Connect measured | — |
-| weather-signal foundation | Built (8 local commits, 224 tests, gates pass); dev deployed, jobs paused; break review running | Fix must-fixes, then you take it live |
+| weather-signal foundation | r1 must-fixes fixed (254 tests, gates pass); known_at fix and dev redeploy in progress | Break round 2, then you take it live |
 | weather-signal agent + crewkit-agent-sdk-auth | crewkit v0.16.0 released (main 6a480b4, pushed); agent build running, moves its pin to the tag | Review agent build |
 | Unity Gateway | Works on Free Edition: Haiku via `workspace.default.claude_subscription`, logged relayed in `system.ai_gateway.usage` (measured). Owner: gateway first, direct fallback | In agent round 5 |
 | crewkit-usage-hook | v0.14.2, v0.15.0 released; both crews on v0.15.0, pushed; hook installed | V-int (you restart), then commit C |
