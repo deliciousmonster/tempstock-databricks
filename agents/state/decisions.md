@@ -43,3 +43,4 @@ words where they gave them.
 - crewkit gateway: "Separate route setting" (2026-11-17). CREW_LLM_BACKEND stays auto|api|plan; CREW_LLM_ROUTE=direct|databricks-gateway picks the path.
 - Agent identity: "Try a second principal, fall back to one" (2026-11-17). weather-signal-agent reads gold and modifies only recommendations and agent_runs; if Free Edition refuses, one principal and the README names the gap.
 - crewkit 0.14.2: "Land, tag and push 0.14.2" (2026-11-17). Done by the Lead: main fast-forwarded 50bc13b..8b6837f, annotated tag v0.14.2, pushed through scripts/push.sh as deliciousmonster. crewkit commits use the noreply author 2762604+deliciousmonster@users.noreply.github.com.
+- crewkit 0.15.0: "Land, tag and push 0.15.0" (2026-11-17). Done by the Lead: main fast-forwarded 8b6837f..423704f, annotated tag v0.15.0, pushed through scripts/push.sh.
