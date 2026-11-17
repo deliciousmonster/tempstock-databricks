@@ -107,8 +107,9 @@ Census metro populations (static seed)               ─┘          │
 - **Catalog.** One Unity Catalog catalog, `weather_signal`, with `bronze`, `silver` and `gold`
   schemas, a volume for raw pulls, and grants written in the bundle.
 - **Temperature index.** Fifty metro points, the largest US metros, weighted by population. One
-  Open-Meteo request carries all fifty coordinates, so a full forecast refresh is one call and the
-  backfill from 1990 is a few dozen; well inside the free limits.
+  Open-Meteo request carries all fifty coordinates, so a full forecast refresh is one request. The
+  backfill from 1990 costs about 20,000 weighted calls by Open-Meteo's cost headers (measured in
+  the foundation design), roughly three days at the free limits, so the Mac runs it.
 - **Ingestion.** Python tasks with retries, idempotent by date partition, writing raw responses to
   the volume with the request recorded; a declarative pipeline turns bronze into silver with
   expectations (no missing hours, temperatures within physical bounds, prices positive and on
