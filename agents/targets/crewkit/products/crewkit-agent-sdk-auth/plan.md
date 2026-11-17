@@ -3,12 +3,14 @@ slug: crewkit-agent-sdk-auth
 target: crewkit
 task: design
 track: products
+round: 5
 written: 2026-11-17
+previous: scratch/plan-r4.md (round 4)
 status: design, no code
 repository: ~/Developer/crews/crewkit
 base: 50bc13b (tag v0.14.1, main), read 2026-11-17
 release: 0.15.0, one release
-python: ">=3.11 (crewkit's floor); the new extra pins claude-agent-sdk==0.2.183, which bundles Claude Code 2.1.326, and names anyio"
+python: ">=3.11 (crewkit's floor); the agent-sdk extra pins claude-agent-sdk==0.2.183, which bundles Claude Code 2.1.326, and names anyio; the gateway extra adds databricks-sdk>=0.167.0, the version measured"
 inputs:
   - state/decisions.md, 2026-11-17: "Both, subscription here"; "crewkit should manage the key or subscription choice/config"
   - targets/weather-signal/products/agent/review-design.md ("crewkit contract", C1 to C7)
@@ -19,6 +21,9 @@ inputs:
   - targets/crewkit/products/crewkit-agent-sdk-auth/framing.md (changes 1 to 13)
   - state/decisions.md, 2026-11-17: "Ship it, opt-in, with the note"
   - targets/weather-signal/products/agent/scratch/ (spike, run-*.log) and scratch/probe2/out.txt
+  - state/decisions.md, 2026-11-17: "Gateway first, direct fallback" (Unity Gateway backend)
+  - targets/weather-signal/products/gateway-probe/findings.md (provider service, one Haiku call, usage row)
+  - targets/weather-signal/products/agent/scratch/r5/ (round 5 gateway probes, zero and two Haiku calls)
 caller: targets/weather-signal/products/agent/plan.md
 context_brief: none written for this slug
 layers:
@@ -30,7 +35,9 @@ layers:
     path: "tests/test_agent_sdk_live.py"
 tests:
   - {name: tests/test_agent_sdk_unit.py, ci: [macos-local]}
+  - {name: tests/test_agent_sdk_gateway_unit.py, ci: [macos-local]}
   - {name: tests/test_agent_sdk_process.py, ci: [macos-local]}
+  - {name: tests/test_agent_sdk_gateway_process.py, ci: [macos-local]}
   - {name: tests/test_agent_sdk_live.py, ci: [macos-local]}
 ---
 
@@ -44,8 +51,15 @@ the client only when the answer matches the resolved backend. Every refusal is a
 carrying a verdict, so the caller can still write its own record of the run. The weather-signal
 agent is the first caller; it owns its tools, prompt and hooks, and owns none of the auth logic.
 
-The subscription path is opt-in: `connect` runs on the Claude sign-in only under an explicit
-`CREW_LLM_BACKEND=plan`, and `auto` never picks it (owner, 2026-11-17, "Ship it, opt-in, with the
+Round 5 adds a third backend, `gateway`: the same Claude sign-in, relayed through a Databricks Unity
+AI Gateway model provider service, so each call also lands in the workspace's
+`system.ai_gateway.usage` table (owner, 2026-11-17, "Gateway first, direct fallback"). crewkit
+fetches the Databricks token, checks the provider service is in relayed mode before any prompt, and
+classifies a gateway failure; the caller decides whether to fall back to `plan`, because only it
+knows whether a prompt already produced work.
+
+The subscription paths are opt-in: `connect` runs on the Claude sign-in only under an explicit
+`CREW_LLM_BACKEND=plan` or `gateway`, and `auto` never picks either (owner, 2026-11-17, "Ship it, opt-in, with the
 note"). The README quotes Anthropic's note in full and scopes `plan` to the user's own use on their
 own machine.
 
@@ -57,13 +71,15 @@ of a v0.14.1 defect (a `Session` pooled after the `_unread` retry) stays open an
 
 **A prompt leaves through `connect` only when the CLI's own account report matches the backend
 crewkit resolved, in both directions, and only after that check.** `plan` admits only the Claude
-subscription sign-in; `api` admits only an `ANTHROPIC_API_KEY` the caller's run supplied. Missing,
+subscription sign-in; `api` admits only an `ANTHROPIC_API_KEY` the caller's run supplied; `gateway`
+admits only the subscription sign-in, and only after the named provider service has answered, in the
+same `connect`, that it is in relayed mode and serves models to this token (step 3g). Missing,
 malformed, unexpected or late answers refuse. The client object does not reach the caller before the
 check passes, so no caller code path can send a frame first. What the gate measures is the report; that the
 account billed is the account reported is expected, not measured, and overage is off on the owner's
 sign-in, so an over-limit hour's billing has not been seen (review r2 sf4).
 
-Two supporting rules:
+Three supporting rules:
 
 - **The key reaches only the child.** In `api`, the key is read at the point of use, refused when
   empty, removed from `os.environ` if it was there, and passed through `ClaudeAgentOptions.env`,
@@ -75,6 +91,10 @@ Two supporting rules:
   variables for the span of the SDK's `connect()` only, then restores every name except
   `ANTHROPIC_API_KEY`, which stays out of the parent for good. A redirected route (`ANTHROPIC_BASE_URL`) looks like the
   subscription to the gate (reviewer, measured), so the environment is the only defence against it.
+- **The Databricks token reaches only the child, in one header.** In `gateway`, the token is fetched
+  in-process at the point of use, held in a local, and placed in `options.env` as
+  `ANTHROPIC_CUSTOM_HEADERS`; never in `os.environ`, argv, a file, a log line, an exception or the
+  verdict. The base URL and the headers are built by crewkit alone; a caller can't pass either.
 
 ## What was measured (2026-11-17, this Mac, zero prompts unless stated)
 
@@ -134,11 +154,35 @@ Read from crewkit at `50bc13b`: `llm.backend()` returns a string and raises `Sys
 key file's stripped text into `os.environ`, and a whitespace-only file yields `''` (repro C5). There
 is no CI workflow; every leg is local darwin (`targets/crewkit/AGENTS.md`).
 
+### Round 5: the gateway route (measured 2026-11-17, darwin, Python 3.12, databricks-sdk 0.167.0)
+
+Scripts in `targets/weather-signal/products/agent/scratch/r5/`; each prints statuses, key names and
+timings, never the token. The provider service is `workspace.default.claude_subscription`, created by
+the gateway probe (`products/gateway-probe/findings.md`).
+
+| Probe | Result | Script |
+|---|---|---|
+| token fetch, `Config(profile="weather-signal").authenticate()` | `auth_type` `databricks-cli` (the SDK runs `databricks auth token` and reads its stdout; the token never enters argv); `Authorization: Bearer <JWT>`; 1.37 s cold, 0.0 s cached | `tok.py` |
+| token lifetime, read from the JWT's `exp` and `iat` | 3600 s lifetime; 3598 s left when read | `ttl.py` |
+| `GET /api/2.1/unity-catalog/model-provider-services/<name>` | 200 in 0.77 s; `config.anthropic` holds `relayed: {}` and no `direct`; a name that doesn't exist gives 404 | `pre.py` |
+| `GET /ai-gateway/anthropic/v1/models`, token plus `Databricks-Model-Provider-Service` | 200 in 0.65 s with a non-empty `data` for the real service; 200 with `data: []` for a service that doesn't exist; 401 for a bad token | `pre.py` |
+| account report, zero prompts, gateway env in `options.env` only | exactly the subscription shape `{apiProvider: firstParty, email, organization, subscriptionType}`, no `auth_conflict`, identical to the direct route's | `info.py` |
+| the same plus a dummy `ANTHROPIC_API_KEY` | the key shape `{apiKeySource, apiProvider, tokenSource}`, `auth_conflict` present | `info.py` |
+| two Haiku turns on one SDK client through the gateway | connect 0.87 s; turn 1 1.39 s wall, turn 2 1.09 s wall, both `success` | `turn.py` (2 Haiku calls) |
+| `ps -E -ww` on a same-user child carrying a planted variable | the variable did not appear (one run) | inline |
+
+So the account report can't tell the gateway route from the direct one; what makes a run `gateway`
+is the environment crewkit built and the provider service's answer before the prompt. Whether the two
+round 5 turns arrived at the gateway was not checked (their usage rows were not read); the probe's
+`claude -p` call was, with `invocation_metadata.relayed = true`. The probe's 8.4 s for one call was a
+cold `claude -p` with 22,036 cache-creation tokens and 1.8 s of API time; on a connected client a
+gateway turn took 1.1 to 1.4 s here (n=2).
+
 ## The contract
 
 ```python
 # crewkit/agent_sdk.py; imports claude_agent_sdk only inside connect()
-Backend = Literal["plan", "api"]
+Backend = Literal["plan", "api", "gateway"]
 
 @dataclass(frozen=True)
 class Verdict:
@@ -149,19 +193,32 @@ class Verdict:
     api_provider: str | None
     subscription: str | None    # the plan name; never email or organization
     account_keys: tuple[str, ...]  # sorted key names seen, never values; for account_shape reports
+    gateway_service: str | None    # the provider service name in gateway; None otherwise
+
+@dataclass(frozen=True)
+class Gateway:                  # read from CREW_GATEWAY_PROFILE and CREW_GATEWAY_SERVICE
+    profile: str                # a ~/.databrickscfg profile; its host gives the base URL
+    service: str                # "<catalog>.<schema>.<name>" of an Anthropic provider service
+    min_token_ttl_s: int = 600  # refuse a token that would expire inside the run
+    timeout_s: float = 10.0     # bounds the token fetch and each preflight GET
 
 class AgentSdkError(Exception):        # never SystemExit; carries no key and no argv
     reason: str
     verdict: Verdict | None
 class Refused(AgentSdkError): ...      # policy: the run must not reach the model
 class Unavailable(AgentSdkError): ...  # the CLI did not answer in time, or exited
+class GatewayUnavailable(Unavailable): ...  # gateway backend only, before any prompt; see K8 to K11
 
-def resolve(key_file: Path | None) -> Backend  # Refused("backend_invalid" | "plan_not_pinned")
+def gateway_failure(result: ResultMessage) -> str | None  # pure: a gateway code, or None
+
+def resolve(key_file: Path | None, *, backend: Backend | None = None) -> Backend
+    # Refused("backend_invalid" | "plan_not_pinned" | "gateway_unconfigured")
 def check(account: object, backend: Backend, cli_version: object) -> Verdict  # pure, total
 
 @asynccontextmanager
 async def connect(options: ClaudeAgentOptions, *, key_file: Path | None = None,
-                  keep_env: Sequence[str] = (), timeout_s: float = 30.0
+                  keep_env: Sequence[str] = (), timeout_s: float = 30.0,
+                  backend: Backend | None = None,
                   ) -> AsyncIterator[tuple[ClaudeSDKClient, Verdict]]: ...
 ```
 
@@ -175,6 +232,11 @@ async def connect(options: ClaudeAgentOptions, *, key_file: Path | None = None,
    path bills a subscription only under an explicit `CREW_LLM_BACKEND=plan` (owner, 2026-11-17).
    `llm.backend()` keeps `auto` falling to `plan` and its `SystemExit` for the CLI and the crews'
    CrewAI path, so neither crew changes behaviour on a bump. A bad value is `Refused("backend_invalid")`.
+   `gateway` is accepted by `resolve()` only: `llm.backend()` already rejects it with its `SystemExit`
+   and keeps doing so, since the `claude -p` path has no gateway. `gateway` with either
+   `CREW_GATEWAY_PROFILE` or `CREW_GATEWAY_SERVICE` unset is `Refused("gateway_unconfigured")`.
+   The `backend=` argument, when given, replaces `CREW_LLM_BACKEND` and counts as naming it; a caller
+   falls back from `gateway` with `connect(..., backend="plan")`.
 2. **Options.** Refuse (`Refused("options_unsafe:<field>")`) unless `options.tools` is a list (a
    preset or `None` brings back the built-ins), `setting_sources == []`, `strict_mcp_config` is true,
    `permission_mode == "dontAsk"`, `options.env` names nothing on the forbidden list, `settings` is
@@ -187,6 +249,27 @@ async def connect(options: ClaudeAgentOptions, *, key_file: Path | None = None,
 3. **Key (api only).** From `ANTHROPIC_API_KEY` if set, else `key_file.read_text()`, stripped. Empty
    or whitespace is `Refused("empty_key")`; neither present is `Refused("no_key")`. A read error is
    `Refused("key_unreadable")` with the errno name only.
+3g. **Gateway (gateway only), before any child starts.** Each step bounded by `Gateway.timeout_s`;
+   any failure raises `GatewayUnavailable(code)` and nothing is spawned.
+   - *Token.* `databricks.sdk.core.Config(profile=...).authenticate()["Authorization"]`, imported
+     here and nowhere else, run in a worker thread under `anyio.fail_after`. An exception or timeout
+     is `gateway_token`; a value that isn't `Bearer <JWT>` is `gateway_token`. The JWT's `exp` is read
+     without verification (the signature is the gateway's to check); under `min_token_ttl_s` left is
+     `gateway_token_short`. crewkit keeps no copy past `connect`: refresh is the Databricks SDK's and
+     CLI's (a refresh token in the OS keyring), and each `connect` fetches again. The CLI child reads
+     the header once at spawn, so a token must outlive the child; 600 s covers the agent's 150 s turn
+     with margin, against a 3600 s lifetime (measured).
+   - *Relayed.* `GET /api/2.1/unity-catalog/model-provider-services/<service>`: 200 with
+     `config.anthropic.relayed` present and `config.anthropic.direct` absent, else
+     `gateway_not_relayed` (a service switched to an API key would bill that key while the CLI still
+     reports the subscription; this read is the billing gate the account report can't be). 401 or 403
+     is `gateway_auth`, 404 `gateway_service_unknown`, a timeout or 5xx `gateway_unreachable`.
+   - *Serving.* `GET /ai-gateway/anthropic/v1/models` with the token and the service header: 200 with a
+     non-empty `data`, else `gateway_service_unknown` (measured: an unknown service answers 200 with
+     an empty list); 401 or 403 `gateway_auth`; timeout or 5xx `gateway_unreachable`.
+   The base URL is `<profile host>/ai-gateway/anthropic`. Both GETs use `urllib` with the token in a
+   header built in the call, and an `HTTPError` is re-raised as the code alone, so neither its URL nor
+   its headers can reach a traceback.
 4. **Environment.** `os.environ` is reduced to `HOME`, `USER`, `LOGNAME`, `PATH`, `TMPDIR`, `LANG`,
    `TZ` and the caller's `keep_env`. A `keep_env` name on the forbidden list is
    `Refused("keep_env_forbidden:<name>")`. Forbidden: any name starting `ANTHROPIC_`, `CLAUDE`,
@@ -198,7 +281,11 @@ async def connect(options: ClaudeAgentOptions, *, key_file: Path | None = None,
    environment. `keep_env` names what the child itself must inherit; the weather-signal agent passes
    none. Alternatives weighs this against a permanent reduction.
 5. **Child env.** `options` is copied with `env` set to `{"CLAUDE_CODE_SKIP_PROMPT_HISTORY": "1"}`
-   plus, in `api`, `{"ANTHROPIC_API_KEY": key}`. The variable skips prompt history and transcripts
+   plus, in `api`, `{"ANTHROPIC_API_KEY": key}`, and in `gateway`,
+   `{"ANTHROPIC_BASE_URL": <base URL>, "ANTHROPIC_CUSTOM_HEADERS": "X-Databricks-AI-Gateway-Token:
+   Bearer <token>\nDatabricks-Model-Provider-Service: <service>"}`, the form the probe's call used
+   (docs.databricks.com/aws/en/ai-gateway/coding-agent-claude). These names are on the forbidden list
+   for callers and set only here. The variable skips prompt history and transcripts
    (code.claude.com/docs/en/env-vars); review r2 measured no transcript written with it set, on one
    Haiku call.
 6. **Start.** `ClaudeSDKClient(options).connect()` under `anyio.fail_after(timeout_s)`. Timeout is
@@ -210,7 +297,9 @@ async def connect(options: ClaudeAgentOptions, *, key_file: Path | None = None,
    0.2.183), so it has no wait to bound. A `None` answer, or one without `account`, reaches `check`
    as `None` and refuses `account_missing`. Then
    `check(info.get("account"), backend, info.get("claude_code_version"))`. Not allowed: disconnect,
-   raise `Refused(verdict.reason, verdict)`.
+   raise `Refused(verdict.reason, verdict)`. `gateway` uses the `plan` rule unchanged: the relayed
+   route forwards the sign-in's own token, and it reports exactly the subscription shape (measured,
+   round 5); a key in the child turns it into the key shape, which the rule refuses.
 8. **Yield** `(client, verdict)`. On exit, `interrupt()` bounded at 5 s, then `disconnect()`, both
    in `finally`. The reviewer measured the pair close a timed-out turn in 0.71 s against 5.53 s for
    `disconnect()` alone (one run each).
@@ -222,6 +311,7 @@ set so a CLI that adds or drops a key refuses until the shape is recorded:
 |---|---|---|
 | `plan` | keys exactly `{apiProvider, email, organization, subscriptionType}`; `apiProvider == "firstParty"`; `subscriptionType` a non-empty string | `account_missing`, `account_shape`, `provider:<value>`, `not_subscription`, `api_key_present`, `token_present` |
 | `api` | keys exactly `{apiKeySource, apiProvider}` or `{apiKeySource, apiProvider, tokenSource}`; `apiKeySource == "ANTHROPIC_API_KEY"`; `apiProvider == "firstParty"`; `tokenSource`, if present, one of `"claude.ai"` (signed-in machine) or `"none"` (no sign-in) | `account_missing`, `account_shape`, `provider:<value>`, `subscription_in_api_mode`, `token_present` |
+| `gateway` | the `plan` rule, after step 3g passed | the `plan` codes |
 | either | `cli_version` a non-empty string | `cli_version_unknown` |
 
 The no-sign-in shape without a key, `{apiProvider, tokenSource: "none"}`, refuses in `plan` on
@@ -244,6 +334,23 @@ fixtures live under `tests/fixtures/accounts/2.1.326/`, re-recorded by the live 
 A version allowlist was weighed and set aside: the SDK ships the CLI often, and a release of crewkit
 per CLI patch would gate nothing the shape rule doesn't.
 
+### Gateway failure after the prompt, and the fallback
+
+`gateway_failure(result)` is pure and total. It returns a code only for a `ResultMessage` with
+`is_error` true and an `api_error_status` that the gateway answers itself or that means the gateway
+could not reach Anthropic: 401 and 403 (`gateway_auth`, a token or grant the preflight passed but the
+call refused), 404 (`gateway_service_unknown`), 502, 503 and 504 (`gateway_unreachable`). Everything
+else is `None`: success, 429 and 529 (a usage limit or overload on the subscription, which the
+direct route shares), 500 (can't tell whose), no status, and any exception. A `None` is not a gateway
+failure and never licenses a second call.
+
+crewkit does not fall back on its own. Before the prompt, `GatewayUnavailable` tells the caller that
+nothing was sent and nothing billed, so a fallback is a fresh `connect(..., backend="plan")`. After the
+prompt, only the caller knows whether the turn already produced work (the agent counts submitted
+dates), so the caller combines `gateway_failure` with its own count. A `Refused` from the gateway
+backend is never a gateway failure: the account shape, the options and the configuration are the
+same on the direct route and refuse the same way there.
+
 ## Failure semantics
 
 "Unknown" is a timeout, an exception or an answer that can't be read. It never sends a prompt.
@@ -258,10 +365,14 @@ per CLI patch would gate nothing the shape rule doesn't.
 | K5 | CLI starts and answers initialize | continue | exits: `Unavailable("cli_failed:...")` | timeout: `Unavailable("connect_timeout")`, child disconnected | `fail_after`, SDK close |
 | K4b | Environment restored | continue | n/a | a restore that raises is re-raised after the client is disconnected; the key stays removed | `finally` around the SDK's `connect()` |
 | K6 | Account matches backend | yield | `Refused(verdict)`, disconnected, no user frame sent | `None` or no `account`: `Refused("account_missing")` | `check` on a cached read, exact shape |
+| K8 | Databricks token fetched, `Bearer` JWT, `exp` at least `min_token_ttl_s` away (gateway) | continue | `GatewayUnavailable("gateway_token" / "gateway_token_short")` | timeout: `gateway_token` | `Config.authenticate()` in a thread, `fail_after` |
+| K9 | Provider service exists and is relayed, not direct (gateway) | continue | `gateway_not_relayed`, `gateway_service_unknown` (404), `gateway_auth` (401, 403) | timeout or 5xx: `gateway_unreachable` | one GET, bounded |
+| K10 | Gateway serves models for this token and service (gateway) | continue | empty `data`: `gateway_service_unknown`; 401 or 403: `gateway_auth` | timeout or 5xx: `gateway_unreachable` | one GET, bounded |
+| K11 | Turn's error is the gateway's (gateway, after the prompt) | `gateway_failure` returns a code | `None` | `None`: unknown never names a gateway failure | `ResultMessage.api_error_status`, pure |
 | K7 | Close | n/a | n/a | `interrupt` or `disconnect` exceeds its bound: give up, leave the child to the SDK's `atexit` reaper and stdin EOF (spike: child gone within 1 s of interpreter exit, every exit path) | bounded `finally` |
 
-`connect` writes no file, logs no key, and passes no argv of its own beyond what the SDK builds from
-`options`. It leaves its own process's environment as it found it, less `ANTHROPIC_API_KEY`.
+`connect` writes no file, logs no key or token, and passes no argv of its own beyond what the SDK
+builds from `options`. It leaves its own process's environment as it found it, less `ANTHROPIC_API_KEY`.
 
 ## Alternatives considered
 
@@ -286,6 +397,18 @@ per CLI patch would gate nothing the shape rule doesn't.
   stranger with Claude Code signed in and no key would bill their plan on first use without saying
   so. The owner ruled the SDK path opt-in; `plan_not_pinned` makes that a refusal in crewkit, and
   `backend()` keeps `auto` for the CrewAI path so the crews don't change.
+- **Fallback inside `connect`.** One call, and the caller can't get it wrong before the prompt. It
+  can't see after the prompt, where a fallback would double the work if dates were already submitted,
+  so the policy would live in two places. crewkit classifies; the caller decides.
+- **Carry the gateway token by a helper, not in the environment.** Claude Code's `apiKeyHelper` lives
+  in a settings file, which step 2 refuses for the reason it exists (a settings `env` block can
+  redirect the route); and it supplies an Anthropic credential, not a Databricks header. Setting
+  `ANTHROPIC_AUTH_TOKEN` to the Databricks token would replace the sign-in's own token, which the
+  relayed mode forwards; the account report would turn to the bearer shape and refuse. The documented
+  route is the custom-headers variable, so it is used, child-only.
+- **Gate on the usage row.** `system.ai_gateway.usage` records `invocation_metadata.relayed` per call
+  (measured on the probe's call), but rows arrive up to about an hour later (doc), after the money
+  is spent. It stays a detection the caller can run; the pre-prompt relayed read is the gate.
 - **Fold into `plan_llm`.** That module drives `claude -p` for CrewAI and imports CrewAI; the SDK
   path shares only `_pick` and the forbidden list with it.
 - **A Databricks secret scope as a key source.** The framing review names it as the route to a
@@ -304,7 +427,17 @@ per CLI patch would gate nothing the shape rule doesn't.
   the Commercial Terms. The owner chose "Both, subscription here" for his own runs and "Ship it,
   opt-in, with the note" for public crewkit: `plan` is reachable only by name, and the README scopes
   it to the user's own use on their own machine.
-- No Bedrock, Vertex, Foundry or Claude Platform on AWS backend; all four refuse in both modes.
+- No Bedrock, Vertex, Foundry or Claude Platform on AWS backend; all four refuse in every mode.
+- It does not prove a `gateway` call went through the gateway. The account report is the same on
+  both routes, so the proof is the usage row, which arrives later; crewkit proves only that the child
+  was started with the gateway's URL and headers after the service answered relayed.
+- It does not close the window between the relayed read and the call: a service reconfigured to an
+  API key in those seconds bills the key. Changing the service needs `CREATE SERVICE` or ownership
+  on the schema, which the owner holds as workspace admin (gateway findings); who else holds it was not checked.
+- The token sits in the child's environment for the child's life. On darwin, `ps -E` did not show a
+  same-user child's planted variable (one run); root and a debugger attached to the child can read it,
+  as they can the keyring it came from.
+- No gateway on the `claude -p` path; `llm.backend()` still rejects `gateway`.
 - No spend accounting beyond requiring `max_budget_usd` in `api`.
 - It does not detect a route redirected by something outside the environment (a system proxy, a
   hosts entry).
@@ -333,7 +466,10 @@ by `FAKE_ACCOUNT` and with `hook_on_failure_supported: true`, which the real CLI
 without which a caller's `HookMatcher(on_failure="block")` fails the connect with
 `CLIConnectionError` (review r2 sf1), writes every frame it receives and its own environment's names to `FAKE_LOG`, and
 can hang or exit on cue. The live file runs only with `CREWKIT_LIVE=1`, sends no prompt, and spends
-nothing. Each test fails on `50bc13b` because `crewkit.agent_sdk` doesn't exist.
+nothing. The two gateway files follow the same guard for `claude_agent_sdk` and `databricks.sdk`;
+the unit one patches `Config.authenticate` and serves the preflight from a local `http.server` on
+127.0.0.1, so it needs neither a workspace nor a token. Each test fails on `50bc13b` because
+`crewkit.agent_sdk` doesn't exist.
 
 | Test | Layer | Mechanism | Mutation that must fail it |
 |---|---|---|---|
@@ -354,6 +490,14 @@ nothing. Each test fails on `50bc13b` because `crewkit.agent_sdk` doesn't exist.
 | `test_child_sees_allowlist` | process | `plan`, parent env seeded with the written name list: the fake's environment holds the allowlist, `CLAUDE_CODE_SKIP_PROMPT_HISTORY`, and the SDK's own `CLAUDE_CODE_ENTRYPOINT`, `CLAUDE_AGENT_SDK_VERSION` and session-state variable, nothing else, and no `ANTHROPIC_*` name in `plan`; in `api` also the key, which the parent no longer holds; the parent's other names are back after `connect` returns | skip the reduction; restore before the SDK's `connect()` (the child sees the full set); omit the skip-history variable |
 | `test_connect_timeout` | process | fake never answers initialize, `timeout_s=1`: `Unavailable("connect_timeout")` within 7 s; `pgrep -P <own pid>` inside the live process shows no child | remove `fail_after` |
 | `test_cli_exits` | process | fake exits 1 at initialize, and is SIGKILLed after initialize: `Unavailable("cli_failed:ProcessError")` or `...CLIConnectionError`, never a bare SDK exception | let `ProcessError` escape |
+| `test_resolve_gateway` | unit | `CREW_LLM_BACKEND=gateway` with profile and service set resolves `gateway`; either unset refuses `gateway_unconfigured`; `auto` never yields `gateway`; `llm.backend()` still raises `SystemExit` on `gateway`; `backend="plan"` overrides `CREW_LLM_BACKEND=gateway` | let `auto` pick `gateway` when the profile is set; add `gateway` to `llm.BACKENDS` |
+| `test_gateway_token` (gateway unit file) | unit | `authenticate` patched: raising, sleeping past `timeout_s`, returning a non-`Bearer` value, a JWT with 599 s left, and one with 3600 s left; the first four raise `GatewayUnavailable` with `gateway_token` or `gateway_token_short`, the last passes; a planted token string appears in no exception's `str`, `repr`, `__cause__` or `__context__` | drop the TTL check; chain the `HTTPError` with `from err` (its headers then reach the traceback) |
+| `test_gateway_preflight` (gateway unit file) | unit | a local `http.server` on 127.0.0.1 with recorded bodies from `pre.py`: relayed passes; a body with `direct` and no `relayed`, and one with both, refuse `gateway_not_relayed`; 404 gives `gateway_service_unknown`; models `data: []` gives `gateway_service_unknown`; 401 and 403 give `gateway_auth`; 503 and a server that never answers give `gateway_unreachable` inside `timeout_s` plus 1 s | test `relayed` present without testing `direct` absent; treat 200 on models as serving without reading `data` |
+| `test_gateway_failure` (gateway unit file) | unit | `ResultMessage` fixtures: 401, 403, 404, 502, 503, 504 give their codes; 429, 529, 500, `None` status, `is_error` false give `None` | count 429 as a gateway failure (a usage limit would then buy a second call on the same subscription); count 500 |
+| `test_gateway_child_env` (gateway process file) | process | fake CLI, the preflight served locally: the child's environment holds `ANTHROPIC_BASE_URL` equal to the profile host plus `/ai-gateway/anthropic`, and `ANTHROPIC_CUSTOM_HEADERS` with exactly the two header lines; the parent's `os.environ` never holds either name, before, inside or after the window; a `keep_env` or `options.env` naming either refuses | set the headers in `os.environ` for the window (the parent then holds the token); accept a caller-supplied `ANTHROPIC_BASE_URL` |
+| `test_gateway_before_spawn` (gateway process file) | process | each preflight failure in turn: no fake CLI process starts (`FAKE_LOG` absent) and `GatewayUnavailable` carries the code; `Refused` from a bearer-shaped answer under `gateway` is `Refused`, not `GatewayUnavailable` | run the preflight after the SDK's `connect()`; raise `GatewayUnavailable` for an account-shape refusal |
+| `test_gateway_key_shape` (gateway process file) | process | `gateway`, fake answers the key shape recorded by `info.py` (gateway plus a key): `Refused`, no `user` frame | admit the key shape under `gateway` |
+| `test_live_gateway` | live | `CREWKIT_LIVE=1` and the two `CREW_GATEWAY_*` set: zero prompts; the real preflight passes against the owner's service; the account report through the gateway env equals the recorded subscription fixture | skip the relayed read (the test asserts the read happened through a counter on the module's GET helper) |
 | `test_live_account` | live | real bundled CLI, zero prompts: `plan` allows; `api` with a dummy key in `options.env` allows on shape (the key is never used); the observed shapes equal the recorded fixtures for this CLI version, else the test fails and prints the re-record command; the key probe repeated ten times, each in a fresh interpreter, never returns the subscription shape | loosen the exact key-set rule (the live shapes stop being compared) |
 
 The control: build the wheel, install it in a scratch venv with the extra, run the suite against the
@@ -366,7 +510,9 @@ under `targets/crewkit/evidence/<date>/crewkit-agent-sdk-auth/`.
     uv sync --locked --all-extras
     uv run python -m unittest discover -s tests
     uv run --extra agent-sdk python -m unittest tests.test_agent_sdk_unit tests.test_agent_sdk_process
-    CREWKIT_LIVE=1 uv run --extra agent-sdk python -m unittest tests.test_agent_sdk_live   # zero prompts
+    uv run --extra agent-sdk --extra gateway python -m unittest tests.test_agent_sdk_gateway_unit tests.test_agent_sdk_gateway_process
+    CREWKIT_LIVE=1 CREW_GATEWAY_PROFILE=weather-signal CREW_GATEWAY_SERVICE=workspace.default.claude_subscription \
+      uv run --extra agent-sdk --extra gateway python -m unittest tests.test_agent_sdk_live   # zero prompts
     uv build && uv run --isolated --with "crewkit[agent-sdk] @ file://$PWD/dist/crewkit-0.15.0-py3-none-any.whl" python -c "import claude_agent_sdk, crewkit.agent_sdk"   # the extra's own declaration
     uv run --isolated --with "crewkit @ file://$PWD/dist/crewkit-0.15.0-py3-none-any.whl" python -m unittest discover -s tests   # core without the extra: process and live files skip
     uv run --project ~/Developer/crews/developercrew developer gates all --profile python --dir . --base 50bc13b
@@ -380,11 +526,24 @@ on the owner's word.
 backend the crew is configured for, runs the Claude Code child in a minimal environment, gives an API
 key to that child alone, and asks the child which account it is about to bill before any prompt
 leaves. If the answer isn't the backend that was chosen, the call refuses with a reason the program
-can log, and nothing is sent. The subscription is used only when the program names it. The note that
+can log, and nothing is sent. The subscription is used only when the program names it, directly or
+through a Databricks AI Gateway whose provider service crewkit checks is relayed before each
+session. The note that
 ships cites only what ships: the recorded fixtures, the tests and the documentation pages it quotes,
 not this workspace's probes or reviews.
 
 ## README paragraph, in Anthropic's terms
+
+For `gateway`, one more paragraph:
+
+> `CREW_LLM_BACKEND=gateway` sends the same Claude sign-in through a Databricks Unity AI Gateway
+> model provider service in relayed mode, so each call is logged in the workspace's
+> `system.ai_gateway.usage`. Set `CREW_GATEWAY_PROFILE` to a `~/.databrickscfg` profile and
+> `CREW_GATEWAY_SERVICE` to the service's full name, and install `crewkit[agent-sdk,gateway]`.
+> Before each session crewkit fetches a Databricks token through that profile, checks the service is
+> relayed (so it can't bill an API key behind your back) and serves models, and hands the token to the
+> Claude Code child alone. If any of that fails, `connect` raises `GatewayUnavailable` before
+> anything is sent; falling back to `plan` is your program's choice.
 
 > crewkit runs the Agent SDK on one of two credentials. `CREW_LLM_BACKEND=api` uses an Anthropic API
 > key, the authentication the Agent SDK documents for anything you deploy, and `auto` (the default)
@@ -434,3 +593,8 @@ not this workspace's probes or reviews.
 | framing F-c | agent framing | `CLAUDE_CODE_SKIP_PROMPT_HISTORY` set in the child env | `test_child_sees_allowlist` (omit it) |
 | framing F-d | agent framing | `max_budget_usd` required in `api` | `test_options_refused` (drop the check) |
 | sf3 | agent review | not in crewkit: keychain and launchd stay with the caller | none here |
+| owner gateway | decisions.md, "Gateway first, direct fallback" | `gateway` backend: `Gateway` config from two env names, `resolve` accepts it by name only, `backend=` override for the caller's fallback | `test_resolve_gateway` (`auto` picks `gateway`) |
+| gateway token | brief r5 | fetched in-process per `connect` through the profile, `exp` checked, child-only through `ANTHROPIC_CUSTOM_HEADERS`, never in `os.environ`, argv, file, log or exception | `test_gateway_token` (no TTL check; chained `HTTPError`); `test_gateway_child_env` (headers in `os.environ`) |
+| gateway billing gate | brief r5; `pre.py` | provider service read before any spawn: relayed present, direct absent; models non-empty for the service; account report under `plan`'s rule (measured identical on both routes) | `test_gateway_preflight` (`direct` not tested); `test_gateway_before_spawn` (preflight after spawn); `test_gateway_key_shape` |
+| gateway failure | brief r5 | pre-prompt: `GatewayUnavailable` codes; post-prompt: pure `gateway_failure` on `api_error_status`; `Refused` never counts; fallback is the caller's | `test_gateway_failure` (429 counted); `test_gateway_before_spawn` (`Refused` as `GatewayUnavailable`) |
+| gateway record | brief r5 | `Verdict.backend` is the route and `Verdict.gateway_service` the service; the agent writes both | `test_gateway_child_env` asserts the verdict's fields |
