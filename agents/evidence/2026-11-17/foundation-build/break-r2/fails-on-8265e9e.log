@@ -1,0 +1,29 @@
+tree: 8265e9e src/pipelines + new tests (uncommitted), 2026-11-17T22:45:05Z
+        assert rep.failed == 1
+_____________ test_a_failed_chunk_does_not_hold_the_next_one_back ______________
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-93/test_a_failed_chunk_does_not_h0')
+    def test_a_failed_chunk_does_not_hold_the_next_one_back(tmp_path):
+FAILED tests/unit/test_backfill_send.py::test_every_server_call_is_in_the_ledger_before_it_goes
+FAILED tests/unit/test_backfill_send.py::test_a_failed_chunk_does_not_hold_the_next_one_back
+FAILED tests/unit/test_backfill_send.py::test_an_invalid_chunk_is_recorded_and_sent_after_the_fresh_ones
+FAILED tests/unit/test_backfill_send.py::test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash[temperature_2m absent]
+FAILED tests/unit/test_backfill_send.py::test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash[time absent]
+FAILED tests/unit/test_backfill_send.py::test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash[a location null]
+FAILED tests/unit/test_backfill_send.py::test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash[hourly a list]
+FAILED tests/unit/test_backfill_send.py::test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash[a column a number]
+FAILED tests/unit/test_backfill_send.py::test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash[time not dates]
+FAILED tests/unit/test_backfill_send.py::test_era5_body_missing_a_variable_is_invalid_not_a_crash
+FAILED tests/unit/test_backfill_send.py::test_a_second_sender_is_refused_while_one_holds_the_ledger
+FAILED tests/unit/test_backfill_send.py::test_the_tail_chunks_keep_their_keys_for_a_week
+FAILED tests/unit/test_validate_backfill_chunk.py::test_previous_runs_chunk_rejects_a_body_that_does_not_match[lead 3 of 10 values]
+FAILED tests/unit/test_validate_backfill_chunk.py::test_previous_runs_chunk_rejects_a_body_that_does_not_match[temperature_2m of 100]
+FAILED tests/unit/test_validate_backfill_chunk.py::test_previous_runs_chunk_rejects_a_body_that_does_not_match[lead 7 null everywhere]
+FAILED tests/unit/test_validate_backfill_chunk.py::test_previous_runs_chunk_rejects_a_body_that_does_not_match[dates of 2022]
+FAILED tests/unit/test_validate_backfill_chunk.py::test_era5_chunk_rejects_a_body_that_does_not_match[mean of 50]
+FAILED tests/unit/test_validate_backfill_chunk.py::test_era5_chunk_rejects_a_body_that_does_not_match[dates of 2001]
+FAILED tests/unit/test_history_command.py::test_state_is_kept_per_target - As...
+FAILED tests/unit/test_history_command.py::test_a_ticker_that_landed_keeps_its_state_when_a_later_one_raises
+FAILED tests/unit/test_history_command.py::test_a_second_history_pass_is_refused_while_one_runs
+FAILED tests/unit/test_history_command.py::test_exit_code_is_red_until_every_ticker_lands
+FAILED tests/spark/test_backfill_known_at.py::test_era5_backfill_known_at_does_not_follow_the_session_zone
+23 failed, 25 passed in 33.99s

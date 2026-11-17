@@ -56,7 +56,7 @@ MUTATIONS = [
      'q["close"]', 'doc["chart"]["result"][0]["indicators"]["adjclose"][0]["adjclose"]',
      "tests/contract/test_price_payloads.py"),
     ("chunk-steady-shape", "src/weather_signal/ingest/backfill.py",
-     "validate.era5_steady(body, days=c.days)", "validate.era5_steady(body)",
+     "validate.era5_chunk(body, start=c.start, end=c.end)", "validate.era5_steady(body)",
      "tests/unit/test_backfill_send.py"),
     ("ignore-landed-keys", "src/weather_signal/ingest/backfill.py",
      'return seen != "absent"', "return False", "tests/unit/test_backfill_send.py"),
@@ -94,6 +94,41 @@ MUTATIONS = [
     ("missing-guard-state-raises", "src/weather_signal/guard/check.py",
      "except (Unreadable, NotFound) as err:", "except Unreadable as err:",
      "tests/unit/test_table_guard.py"),
+    ("backfill-retries-in-one-entry", "src/weather_signal/ingest/backfill.py",
+     "transport, policy=ONE_SHOT)", "transport)", "tests/unit/test_backfill_send.py"),
+    ("invalid-chunk-resent-first", "src/weather_signal/ingest/backfill.py",
+     "return fresh + [c for _, c in sorted(retry, key=lambda x: x[0])]", "return list(work)",
+     "tests/unit/test_backfill_send.py"),
+    ("raising-check-crashes", "src/weather_signal/ingest/validate.py",
+     "except (KeyError, IndexError, TypeError, ValueError, AttributeError) as err:",
+     "except ZeroDivisionError as err:", "tests/unit/test_backfill_send.py"),
+    ("column-length-unchecked", "src/weather_signal/ingest/validate.py",
+     "if not isinstance(block[col], list) or len(block[col]) != len(times):",
+     "if not isinstance(block[col], list):", "tests/unit/test_validate_backfill_chunk.py"),
+    ("span-dates-unchecked", "src/weather_signal/ingest/validate.py",
+     "if (datetime.fromisoformat(times[0]), datetime.fromisoformat(times[-1])) != (first, last):",
+     "if False:", "tests/unit/test_validate_backfill_chunk.py"),
+    ("empty-lead-accepted", "src/weather_signal/ingest/validate.py",
+     'return Verdict(False, f"{col} null at every location")', "pass",
+     "tests/unit/test_validate_backfill_chunk.py"),
+    ("no-sender-lock", "src/weather_signal/ingest/lock.py",
+     "fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)", "pass",
+     "tests/unit/test_backfill_send.py tests/unit/test_history_command.py"),
+    ("history-state-one-target", "src/weather_signal/ingest/history.py",
+     "attempt_for(files, n, transport, cal, now), target=n.raw)",
+     "attempt_for(files, n, transport, cal, now))", "tests/unit/test_history_command.py"),
+    ("history-saved-at-end", "src/weather_signal/ingest/history.py",
+     "        save(path, state, target)\n    return state", "    save(path, state, target)\n    return state",
+     "tests/unit/test_history_command.py"),
+    ("history-exit-always-0", "src/weather_signal/ingest/history.py",
+     "return 0 if all(", "return 0 if True or all(", "tests/unit/test_history_command.py"),
+    ("history-no-jitter", "src/weather_signal/ingest/history.py",
+     "(1 + rng.uniform(0, 0.1))", "1", "tests/unit/test_history_backfill.py"),
+    ("tail-moves-daily", "src/weather_signal/ingest/backfill.py",
+     "TAIL_GRID_DAYS = 7", "TAIL_GRID_DAYS = 1", "tests/unit/test_backfill_send.py"),
+    ("era5-known-at-session-zone", "src/weather_signal/transform.py",
+     "F.timestamp_seconds((F.unix_date(day) + ERA5_BACKFILL_DELAY.days) * 86400)",
+     'day.cast("timestamp") + F.expr("INTERVAL 8 DAYS")', "tests/spark/test_backfill_known_at.py"),
 ]
 
 
@@ -153,7 +188,7 @@ def main() -> None:
             f.write_text(text.replace(old, new))
             try:
                 install(build, tmp, log)
-                r = pytest(t, [test], log)
+                r = pytest(t, test.split(), log)
                 last = r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr[-200:]
                 verdict = "RED" if r.returncode != 0 else "green (missing test)"
                 summary.append(f"{name}: {verdict} - {test}: {last}")

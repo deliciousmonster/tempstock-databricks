@@ -1,0 +1,535 @@
+........FFFFFFFFFFFFFFFFFF......FFFF...........F                         [100%]
+=================================== FAILURES ===================================
+____________ test_every_server_call_is_in_the_ledger_before_it_goes ____________
+
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-93/test_every_server_call_is_in_t0')
+
+    def test_every_server_call_is_in_the_ledger_before_it_goes(tmp_path):
+        clock, ledger = FakeClock(utc(2026, 11, 18, 1)), tmp_path / "l.jsonl"
+        server = Down(clock, ledger)
+        rep = _send(FakeStore(), server, clock, [ERA5_YEAR], ledger)
+        assert rep.failed == 1
+>       assert server.rows_seen == list(range(1, len(server.calls) + 1))
+E       assert [1, 1, 1] == [1, 2, 3]
+E         
+E         At index 1 diff: 1 != 2
+E         Use -v to get more diff
+
+tests/unit/test_backfill_send.py:168: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  weather_signal.ingest.backfill:backfill.py:136 backfill open-meteo-era5 1991-01-01..1991-12-31 not fetched: http 503
+_____________ test_a_failed_chunk_does_not_hold_the_next_one_back ______________
+
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-93/test_a_failed_chunk_does_not_h0')
+
+    def test_a_failed_chunk_does_not_hold_the_next_one_back(tmp_path):
+        clock, ledger = FakeClock(utc(2026, 11, 18, 1)), tmp_path / "l.jsonl"
+        _send(FakeStore(), Down(clock, ledger), clock, [ERA5_YEAR, PREV_14], ledger, limit=1)
+        store, server = FakeStore(), Server(clock, _bodies(ERA5_YEAR, PREV_14))
+        _send(store, server, clock, [ERA5_YEAR, PREV_14], ledger, limit=1)
+>       assert server.calls == ["2021-03-24"]
+E       AssertionError: assert ['1991-01-01'] == ['2021-03-24']
+E         
+E         At index 0 diff: '1991-01-01' != '2021-03-24'
+E         Use -v to get more diff
+
+tests/unit/test_backfill_send.py:178: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  weather_signal.ingest.backfill:backfill.py:136 backfill open-meteo-era5 1991-01-01..1991-12-31 not fetched: http 503
+_______ test_an_invalid_chunk_is_recorded_and_sent_after_the_fresh_ones ________
+
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-93/test_an_invalid_chunk_is_recor0')
+
+    def test_an_invalid_chunk_is_recorded_and_sent_after_the_fresh_ones(tmp_path):
+        clock, store, ledger = FakeClock(utc(2026, 11, 18, 1)), FakeStore(), tmp_path / "l.jsonl"
+        work = [ERA5_YEAR, PREV_14]
+        short = {"1991-01-01": era5_body(ERA5_YEAR, days=14)}
+        calls = []
+        for _ in range(3):
+            server = Server(clock, _bodies(*work, **short))
+            _send(store, server, clock, work, ledger, limit=1)
+            calls += server.calls
+>       assert calls == ["1991-01-01", "2021-03-24", "1991-01-01"]
+E       AssertionError: assert ['1991-01-01'... '1991-01-01'] == ['1991-01-01'... '1991-01-01']
+E         
+E         At index 1 diff: '1991-01-01' != '2021-03-24'
+E         Use -v to get more diff
+
+tests/unit/test_backfill_send.py:190: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  weather_signal.ingest.backfill:backfill.py:141 backfill open-meteo-era5 1991-01-01..1991-12-31 not landed: 14 days, expected 365
+WARNING  weather_signal.ingest.backfill:backfill.py:141 backfill open-meteo-era5 1991-01-01..1991-12-31 not landed: 14 days, expected 365
+WARNING  weather_signal.ingest.backfill:backfill.py:141 backfill open-meteo-era5 1991-01-01..1991-12-31 not landed: 14 days, expected 365
+_ test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash[temperature_2m absent] _
+
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-93/test_a_body_that_makes_a_valid0')
+name = 'temperature_2m absent'
+
+    @pytest.mark.parametrize("name", list(_malformed()))
+    def test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash(tmp_path, name):
+        clock, store, ledger = FakeClock(utc(2026, 11, 18, 1)), FakeStore(), tmp_path / "l.jsonl"
+        body = json.dumps(_malformed()[name]).encode()
+>       assert not bf.check(PREV_14, body).ok
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/test_backfill_send.py:221: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/weather_signal/ingest/backfill.py:116: in check
+    return validate.previous_runs_backfill(body, hours=c.days * 24)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/weather_signal/ingest/validate.py:84: in previous_runs_backfill
+    if any(all(x is None for x in loc["hourly"]["temperature_2m"]) for loc in locs):
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = <list_iterator object at 0x10afbafe0>
+
+>   if any(all(x is None for x in loc["hourly"]["temperature_2m"]) for loc in locs):
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'temperature_2m'
+
+src/weather_signal/ingest/validate.py:84: KeyError
+_ test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash[time absent] _
+
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-93/test_a_body_that_makes_a_valid1')
+name = 'time absent'
+
+    @pytest.mark.parametrize("name", list(_malformed()))
+    def test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash(tmp_path, name):
+        clock, store, ledger = FakeClock(utc(2026, 11, 18, 1)), FakeStore(), tmp_path / "l.jsonl"
+        body = json.dumps(_malformed()[name]).encode()
+>       assert not bf.check(PREV_14, body).ok
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/test_backfill_send.py:221: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/weather_signal/ingest/backfill.py:116: in check
+    return validate.previous_runs_backfill(body, hours=c.days * 24)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/weather_signal/ingest/validate.py:81: in previous_runs_backfill
+    locs, v = _hourly(body, hours, n)
+              ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+body = b'[{"hourly": {"temperature_2m": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0,... 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}}]'
+hours = 336, n = 50
+
+    def _hourly(body: bytes, hours: int, n: int) -> tuple[list[dict[str, Any]], Verdict]:
+        """The locations of a Previous Runs body of the expected shape, every lead column present."""
+        locs = _locations(parse_json(body))
+        if not locs or any("hourly" not in x for x in locs):
+            return [], Verdict(False, "not a Previous Runs body")
+        if len(locs) != n:
+            return [], Verdict(False, f"{len(locs)} locations, expected {n}")
+        for loc in locs:
+            h = loc["hourly"]
+>           if len(h["time"]) != hours:
+                   ^^^^^^^^^
+E           KeyError: 'time'
+
+src/weather_signal/ingest/validate.py:52: KeyError
+_ test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash[a location null] _
+
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-93/test_a_body_that_makes_a_valid2')
+name = 'a location null'
+
+    @pytest.mark.parametrize("name", list(_malformed()))
+    def test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash(tmp_path, name):
+        clock, store, ledger = FakeClock(utc(2026, 11, 18, 1)), FakeStore(), tmp_path / "l.jsonl"
+        body = json.dumps(_malformed()[name]).encode()
+>       assert not bf.check(PREV_14, body).ok
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/test_backfill_send.py:221: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/weather_signal/ingest/backfill.py:116: in check
+    return validate.previous_runs_backfill(body, hours=c.days * 24)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/weather_signal/ingest/validate.py:81: in previous_runs_backfill
+    locs, v = _hourly(body, hours, n)
+              ^^^^^^^^^^^^^^^^^^^^^^^
+src/weather_signal/ingest/validate.py:46: in _hourly
+    if not locs or any("hourly" not in x for x in locs):
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = <list_iterator object at 0x10afbb550>
+
+>   if not locs or any("hourly" not in x for x in locs):
+                       ^^^^^^^^^^^^^^^^^
+E   TypeError: argument of type 'NoneType' is not iterable
+
+src/weather_signal/ingest/validate.py:46: TypeError
+_ test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash[hourly a list] _
+
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-93/test_a_body_that_makes_a_valid3')
+name = 'hourly a list'
+
+    @pytest.mark.parametrize("name", list(_malformed()))
+    def test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash(tmp_path, name):
+        clock, store, ledger = FakeClock(utc(2026, 11, 18, 1)), FakeStore(), tmp_path / "l.jsonl"
+        body = json.dumps(_malformed()[name]).encode()
+>       assert not bf.check(PREV_14, body).ok
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/test_backfill_send.py:221: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/weather_signal/ingest/backfill.py:116: in check
+    return validate.previous_runs_backfill(body, hours=c.days * 24)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/weather_signal/ingest/validate.py:81: in previous_runs_backfill
+    locs, v = _hourly(body, hours, n)
+              ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+body = b'[{"hourly": [1, 2]}, {"hourly": [1, 2]}, {"hourly": [1, 2]}, {"hourly": [1, 2]}, {"hourly": [1, 2]}, {"hourly": [1, ..."hourly": [1, 2]}, {"hourly": [1, 2]}, {"hourly": [1, 2]}, {"hourly": [1, 2]}, {"hourly": [1, 2]}, {"hourly": [1, 2]}]'
+hours = 336, n = 50
+
+    def _hourly(body: bytes, hours: int, n: int) -> tuple[list[dict[str, Any]], Verdict]:
+        """The locations of a Previous Runs body of the expected shape, every lead column present."""
+        locs = _locations(parse_json(body))
+        if not locs or any("hourly" not in x for x in locs):
+            return [], Verdict(False, "not a Previous Runs body")
+        if len(locs) != n:
+            return [], Verdict(False, f"{len(locs)} locations, expected {n}")
+        for loc in locs:
+            h = loc["hourly"]
+>           if len(h["time"]) != hours:
+                   ^^^^^^^^^
+E           TypeError: list indices must be integers or slices, not str
+
+src/weather_signal/ingest/validate.py:52: TypeError
+_ test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash[a column a number] _
+
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-93/test_a_body_that_makes_a_valid4')
+name = 'a column a number'
+
+    @pytest.mark.parametrize("name", list(_malformed()))
+    def test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash(tmp_path, name):
+        clock, store, ledger = FakeClock(utc(2026, 11, 18, 1)), FakeStore(), tmp_path / "l.jsonl"
+        body = json.dumps(_malformed()[name]).encode()
+>       assert not bf.check(PREV_14, body).ok
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/test_backfill_send.py:221: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/weather_signal/ingest/backfill.py:116: in check
+    return validate.previous_runs_backfill(body, hours=c.days * 24)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/weather_signal/ingest/validate.py:84: in previous_runs_backfill
+    if any(all(x is None for x in loc["hourly"]["temperature_2m"]) for loc in locs):
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = <list_iterator object at 0x10afbbcd0>
+
+>   if any(all(x is None for x in loc["hourly"]["temperature_2m"]) for loc in locs):
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: 'int' object is not iterable
+
+src/weather_signal/ingest/validate.py:84: TypeError
+_ test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash[time not dates] _
+
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-93/test_a_body_that_makes_a_valid5')
+name = 'time not dates'
+
+    @pytest.mark.parametrize("name", list(_malformed()))
+    def test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash(tmp_path, name):
+        clock, store, ledger = FakeClock(utc(2026, 11, 18, 1)), FakeStore(), tmp_path / "l.jsonl"
+        body = json.dumps(_malformed()[name]).encode()
+>       assert not bf.check(PREV_14, body).ok
+E       assert not True
+E        +  where True = Verdict(ok=True, reason='', flag=None).ok
+E        +    where Verdict(ok=True, reason='', flag=None) = <function check at 0x10aa25800>(Chunk(source='open-meteo-previous-runs', start=datetime.date(2021, 3, 24), end=datetime.date(2021, 4, 6), variables=8, locations=50), b'[{"hourly": {"time": [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7... 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}}]')
+E        +      where <function check at 0x10aa25800> = bf.check
+
+tests/unit/test_backfill_send.py:221: AssertionError
+___________ test_era5_body_missing_a_variable_is_invalid_not_a_crash ___________
+
+    def test_era5_body_missing_a_variable_is_invalid_not_a_crash():
+        doc = json.loads(era5_body(ERA5_YEAR))
+        del doc[0]["daily"]["temperature_2m_mean"]
+>       assert not bf.check(ERA5_YEAR, json.dumps(doc).encode()).ok
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/test_backfill_send.py:230: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/weather_signal/ingest/backfill.py:115: in check
+    return validate.era5_steady(body, days=c.days)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+body = b'[{"daily": {"time": ["1991-01-01", "1991-01-02", "1991-01-03", "1991-01-04", "1991-01-05", "1991-01-06", "1991-01-07... 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}}]'
+days = 365, n = 50
+
+    def era5_steady(body: bytes, *, days: int = ERA5_DAYS, n: int = N_LOCATIONS) -> Verdict:
+        locs = _locations(parse_json(body))
+        if not locs or any("daily" not in x for x in locs):
+            return Verdict(False, "not an archive body")
+        if len(locs) != n:
+            return Verdict(False, f"{len(locs)} locations, expected {n}")
+        interior = False
+        for loc in locs:
+            d = loc["daily"]
+            if len(d["time"]) != days:
+                return Verdict(False, f"{len(d['time'])} days, expected {days}")
+            for var in ERA5_VARS:
+>               suffix, hole = _null_suffix(d[var])
+                                            ^^^^^^
+E               KeyError: 'temperature_2m_mean'
+
+src/weather_signal/ingest/validate.py:110: KeyError
+__________ test_a_second_sender_is_refused_while_one_holds_the_ledger __________
+
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-93/test_a_second_sender_is_refuse0')
+
+    def test_a_second_sender_is_refused_while_one_holds_the_ledger(tmp_path):
+        clock, ledger = FakeClock(utc(2026, 11, 18, 1)), tmp_path / "l.jsonl"
+        server = Server(clock, _bodies(ERA5_YEAR))
+>       with bf.sender_lock(ledger), pytest.raises(bf.Busy):
+             ^^^^^^^^^^^^^^
+E       AttributeError: module 'weather_signal.ingest.backfill' has no attribute 'sender_lock'
+
+tests/unit/test_backfill_send.py:236: AttributeError
+_______________ test_the_tail_chunks_keep_their_keys_for_a_week ________________
+
+    def test_the_tail_chunks_keep_their_keys_for_a_week():
+        days = [date(2026, 11, 17) + timedelta(days=i) for i in range(14)]
+        for source, lag in (("open-meteo-era5", 8), ("open-meteo-previous-runs", 2)):
+            tails = [bf.select(bf.plan(d), source)[-1] for d in days]
+>           assert len({t.slot for t in tails}) <= 3
+E           AssertionError: assert 14 <= 3
+E            +  where 14 = len({'2025-12-23..2026-11-09', '2025-12-23..2026-11-10', '2025-12-23..2026-11-11', '2025-12-23..2026-11-12', '2025-12-23..2026-11-13', '2025-12-23..2026-11-14', ...})
+
+tests/unit/test_backfill_send.py:247: AssertionError
+_ test_previous_runs_chunk_rejects_a_body_that_does_not_match[lead 3 of 10 values] _
+
+body = b'[{"hourly": {"time": ["2021-03-24T00:00", "2021-03-24T01:00", "2021-03-24T02:00", "2021-03-24T03:00", "2021-03-24T04... 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}}]'
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            _prev(_short_lead),
+            _prev(_short_t2m),
+            _prev(_lead7_empty),
+            _prev(_prev_shifted),
+        ],
+        ids=["lead 3 of 10 values", "temperature_2m of 100", "lead 7 null everywhere", "dates of 2022"],
+    )
+    def test_previous_runs_chunk_rejects_a_body_that_does_not_match(body):
+>       assert not bf.check(PREV_14, body).ok
+E       assert not True
+E        +  where True = Verdict(ok=True, reason='', flag='interior_null').ok
+E        +    where Verdict(ok=True, reason='', flag='interior_null') = <function check at 0x10aa25800>(Chunk(source='open-meteo-previous-runs', start=datetime.date(2021, 3, 24), end=datetime.date(2021, 4, 6), variables=8, locations=50), b'[{"hourly": {"time": ["2021-03-24T00:00", "2021-03-24T01:00", "2021-03-24T02:00", "2021-03-24T03:00", "2021-03-24T04... 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}}]')
+E        +      where <function check at 0x10aa25800> = bf.check
+
+tests/unit/test_validate_backfill_chunk.py:61: AssertionError
+_ test_previous_runs_chunk_rejects_a_body_that_does_not_match[temperature_2m of 100] _
+
+body = b'[{"hourly": {"time": ["2021-03-24T00:00", "2021-03-24T01:00", "2021-03-24T02:00", "2021-03-24T03:00", "2021-03-24T04... 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}}]'
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            _prev(_short_lead),
+            _prev(_short_t2m),
+            _prev(_lead7_empty),
+            _prev(_prev_shifted),
+        ],
+        ids=["lead 3 of 10 values", "temperature_2m of 100", "lead 7 null everywhere", "dates of 2022"],
+    )
+    def test_previous_runs_chunk_rejects_a_body_that_does_not_match(body):
+>       assert not bf.check(PREV_14, body).ok
+E       assert not True
+E        +  where True = Verdict(ok=True, reason='', flag='interior_null').ok
+E        +    where Verdict(ok=True, reason='', flag='interior_null') = <function check at 0x10aa25800>(Chunk(source='open-meteo-previous-runs', start=datetime.date(2021, 3, 24), end=datetime.date(2021, 4, 6), variables=8, locations=50), b'[{"hourly": {"time": ["2021-03-24T00:00", "2021-03-24T01:00", "2021-03-24T02:00", "2021-03-24T03:00", "2021-03-24T04... 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}}]')
+E        +      where <function check at 0x10aa25800> = bf.check
+
+tests/unit/test_validate_backfill_chunk.py:61: AssertionError
+_ test_previous_runs_chunk_rejects_a_body_that_does_not_match[lead 7 null everywhere] _
+
+body = b'[{"hourly": {"time": ["2021-03-24T00:00", "2021-03-24T01:00", "2021-03-24T02:00", "2021-03-24T03:00", "2021-03-24T04..., null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]}}]'
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            _prev(_short_lead),
+            _prev(_short_t2m),
+            _prev(_lead7_empty),
+            _prev(_prev_shifted),
+        ],
+        ids=["lead 3 of 10 values", "temperature_2m of 100", "lead 7 null everywhere", "dates of 2022"],
+    )
+    def test_previous_runs_chunk_rejects_a_body_that_does_not_match(body):
+>       assert not bf.check(PREV_14, body).ok
+E       assert not True
+E        +  where True = Verdict(ok=True, reason='', flag='interior_null').ok
+E        +    where Verdict(ok=True, reason='', flag='interior_null') = <function check at 0x10aa25800>(Chunk(source='open-meteo-previous-runs', start=datetime.date(2021, 3, 24), end=datetime.date(2021, 4, 6), variables=8, locations=50), b'[{"hourly": {"time": ["2021-03-24T00:00", "2021-03-24T01:00", "2021-03-24T02:00", "2021-03-24T03:00", "2021-03-24T04..., null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]}}]')
+E        +      where <function check at 0x10aa25800> = bf.check
+
+tests/unit/test_validate_backfill_chunk.py:61: AssertionError
+__ test_previous_runs_chunk_rejects_a_body_that_does_not_match[dates of 2022] __
+
+body = b'[{"hourly": {"time": ["2022-03-24T00:00", "2022-03-24T01:00", "2022-03-24T02:00", "2022-03-24T03:00", "2022-03-24T04... 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}}]'
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            _prev(_short_lead),
+            _prev(_short_t2m),
+            _prev(_lead7_empty),
+            _prev(_prev_shifted),
+        ],
+        ids=["lead 3 of 10 values", "temperature_2m of 100", "lead 7 null everywhere", "dates of 2022"],
+    )
+    def test_previous_runs_chunk_rejects_a_body_that_does_not_match(body):
+>       assert not bf.check(PREV_14, body).ok
+E       assert not True
+E        +  where True = Verdict(ok=True, reason='', flag='interior_null').ok
+E        +    where Verdict(ok=True, reason='', flag='interior_null') = <function check at 0x10aa25800>(Chunk(source='open-meteo-previous-runs', start=datetime.date(2021, 3, 24), end=datetime.date(2021, 4, 6), variables=8, locations=50), b'[{"hourly": {"time": ["2022-03-24T00:00", "2022-03-24T01:00", "2022-03-24T02:00", "2022-03-24T03:00", "2022-03-24T04... 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}}]')
+E        +      where <function check at 0x10aa25800> = bf.check
+
+tests/unit/test_validate_backfill_chunk.py:61: AssertionError
+________ test_era5_chunk_rejects_a_body_that_does_not_match[mean of 50] ________
+
+body = b'[{"daily": {"time": ["1991-01-01", "1991-01-02", "1991-01-03", "1991-01-04", "1991-01-05", "1991-01-06", "1991-01-07... 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}}]'
+
+    @pytest.mark.parametrize(
+        "body", [_era5(_era5_short_mean), _era5(_era5_other_year)], ids=["mean of 50", "dates of 2001"]
+    )
+    def test_era5_chunk_rejects_a_body_that_does_not_match(body):
+>       assert not bf.check(ERA5_YEAR, body).ok
+E       assert not True
+E        +  where True = Verdict(ok=True, reason='', flag=None).ok
+E        +    where Verdict(ok=True, reason='', flag=None) = <function check at 0x10aa25800>(Chunk(source='open-meteo-era5', start=datetime.date(1991, 1, 1), end=datetime.date(1991, 12, 31), variables=3, locations=50), b'[{"daily": {"time": ["1991-01-01", "1991-01-02", "1991-01-03", "1991-01-04", "1991-01-05", "1991-01-06", "1991-01-07... 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}}]')
+E        +      where <function check at 0x10aa25800> = bf.check
+
+tests/unit/test_validate_backfill_chunk.py:68: AssertionError
+______ test_era5_chunk_rejects_a_body_that_does_not_match[dates of 2001] _______
+
+body = b'[{"daily": {"time": ["2001-01-01", "2001-01-02", "2001-01-03", "2001-01-04", "2001-01-05", "2001-01-06", "2001-01-07... 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}}]'
+
+    @pytest.mark.parametrize(
+        "body", [_era5(_era5_short_mean), _era5(_era5_other_year)], ids=["mean of 50", "dates of 2001"]
+    )
+    def test_era5_chunk_rejects_a_body_that_does_not_match(body):
+>       assert not bf.check(ERA5_YEAR, body).ok
+E       assert not True
+E        +  where True = Verdict(ok=True, reason='', flag=None).ok
+E        +    where Verdict(ok=True, reason='', flag=None) = <function check at 0x10aa25800>(Chunk(source='open-meteo-era5', start=datetime.date(1991, 1, 1), end=datetime.date(1991, 12, 31), variables=3, locations=50), b'[{"daily": {"time": ["2001-01-01", "2001-01-02", "2001-01-03", "2001-01-04", "2001-01-05", "2001-01-06", "2001-01-07... 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}}]')
+E        +      where <function check at 0x10aa25800> = bf.check
+
+tests/unit/test_validate_backfill_chunk.py:68: AssertionError
+________________________ test_state_is_kept_per_target _________________________
+
+cal = <weather_signal.calendar.Calendar object at 0x10808f440>
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-93/test_state_is_kept_per_target0')
+
+    def test_state_is_kept_per_target(cal, tmp_path):
+        store, state = FakeStore(), tmp_path / "history.json"
+        srv = Yahoo(full(cal))
+        h.run_command(store, N, srv, cal, state, NOW, ("SPY",))
+        h.run_command(store, config.Names("workspace", ""), srv, cal, state, NOW, ("SPY",))
+>       assert srv.calls == ["SPY", "SPY"]
+E       AssertionError: assert ['SPY'] == ['SPY', 'SPY']
+E         
+E         Right contains one more item: 'SPY'
+E         Use -v to get more diff
+
+tests/unit/test_history_command.py:98: AssertionError
+______ test_a_ticker_that_landed_keeps_its_state_when_a_later_one_raises _______
+
+cal = <weather_signal.calendar.Calendar object at 0x10808f440>
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-93/test_a_ticker_that_landed_keep0')
+
+    def test_a_ticker_that_landed_keeps_its_state_when_a_later_one_raises(cal, tmp_path):
+        store, state = FakeStore(), tmp_path / "history.json"
+    
+        def reply(t):
+            if t == "XLK":
+                raise RuntimeError("files api went away")
+            return full(cal)(t)
+    
+        srv = Yahoo(reply)
+        with pytest.raises(RuntimeError):
+            h.run_command(store, N, srv, cal, state, NOW, ("SPY", "XLK"))
+>       assert state.exists()
+E       AssertionError: assert False
+E        +  where False = exists()
+E        +    where exists = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-93/test_a_ticker_that_landed_keep0/history.json').exists
+
+tests/unit/test_history_command.py:114: AssertionError
+_____________ test_a_second_history_pass_is_refused_while_one_runs _____________
+
+cal = <weather_signal.calendar.Calendar object at 0x10808f440>
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-93/test_a_second_history_pass_is_0')
+
+    def test_a_second_history_pass_is_refused_while_one_runs(cal, tmp_path):
+        store, state, srv = FakeStore(), tmp_path / "history.json", Yahoo(full(cal))
+>       with h.sender_lock(state), pytest.raises(h.Busy):
+             ^^^^^^^^^^^^^
+E       AttributeError: module 'weather_signal.ingest.history' has no attribute 'sender_lock'
+
+tests/unit/test_history_command.py:120: AttributeError
+________________ test_exit_code_is_red_until_every_ticker_lands ________________
+
+cal = <weather_signal.calendar.Calendar object at 0x10808f440>
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-93/test_exit_code_is_red_until_ev0')
+
+    def test_exit_code_is_red_until_every_ticker_lands(cal, tmp_path):
+        store, state = FakeStore(), tmp_path / "history.json"
+        srv = Yahoo(lambda t: full(cal)(t) if t == "SPY" else (429, b""))
+        st = h.run_command(store, N, srv, cal, state, NOW, ("SPY", "XLK"))
+>       assert h.exit_code(st, ("SPY", "XLK")) == 1
+               ^^^^^^^^^^^
+E       AttributeError: module 'weather_signal.ingest.history' has no attribute 'exit_code'
+
+tests/unit/test_history_command.py:129: AttributeError
+_________ test_era5_backfill_known_at_does_not_follow_the_session_zone _________
+
+spark = <pyspark.sql.session.SparkSession object at 0x10a0cc140>
+metros = DataFrame[rank: bigint, cbsa_code: string, weight: double]
+
+    def test_era5_backfill_known_at_does_not_follow_the_session_zone(spark, metros):
+        spark.conf.set("spark.sql.session.timeZone", "Asia/Tokyo")
+        try:
+            env = envelopes(
+                spark, [("b", FETCHED, _era5(date(1991, 1, 1), 1))], "1991-01-01..1991-12-31"
+            )
+            days = transform.era5_days(env, metros)
+            (row,) = transform.era5_first_seen(days).select(F.unix_timestamp("known_at")).collect()
+        finally:
+            spark.conf.set("spark.sql.session.timeZone", "UTC")
+>       assert row[0] == int(datetime(1991, 1, 9, tzinfo=UTC).timestamp())
+E       assert 663346800 == 663379200
+E        +  where 663379200 = int(663379200.0)
+E        +    where 663379200.0 = <built-in method timestamp of datetime.datetime object at 0x10af5fb70>()
+E        +      where <built-in method timestamp of datetime.datetime object at 0x10af5fb70> = datetime.datetime(1991, 1, 9, 0, 0, tzinfo=datetime.timezone.utc).timestamp
+E        +        where datetime.datetime(1991, 1, 9, 0, 0, tzinfo=datetime.timezone.utc) = datetime(1991, 1, 9, tzinfo=datetime.timezone.utc)
+
+tests/spark/test_backfill_known_at.py:81: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/test_backfill_send.py::test_every_server_call_is_in_the_ledger_before_it_goes
+FAILED tests/unit/test_backfill_send.py::test_a_failed_chunk_does_not_hold_the_next_one_back
+FAILED tests/unit/test_backfill_send.py::test_an_invalid_chunk_is_recorded_and_sent_after_the_fresh_ones
+FAILED tests/unit/test_backfill_send.py::test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash[temperature_2m absent]
+FAILED tests/unit/test_backfill_send.py::test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash[time absent]
+FAILED tests/unit/test_backfill_send.py::test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash[a location null]
+FAILED tests/unit/test_backfill_send.py::test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash[hourly a list]
+FAILED tests/unit/test_backfill_send.py::test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash[a column a number]
+FAILED tests/unit/test_backfill_send.py::test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash[time not dates]
+FAILED tests/unit/test_backfill_send.py::test_era5_body_missing_a_variable_is_invalid_not_a_crash
+FAILED tests/unit/test_backfill_send.py::test_a_second_sender_is_refused_while_one_holds_the_ledger
+FAILED tests/unit/test_backfill_send.py::test_the_tail_chunks_keep_their_keys_for_a_week
+FAILED tests/unit/test_validate_backfill_chunk.py::test_previous_runs_chunk_rejects_a_body_that_does_not_match[lead 3 of 10 values]
+FAILED tests/unit/test_validate_backfill_chunk.py::test_previous_runs_chunk_rejects_a_body_that_does_not_match[temperature_2m of 100]
+FAILED tests/unit/test_validate_backfill_chunk.py::test_previous_runs_chunk_rejects_a_body_that_does_not_match[lead 7 null everywhere]
+FAILED tests/unit/test_validate_backfill_chunk.py::test_previous_runs_chunk_rejects_a_body_that_does_not_match[dates of 2022]
+FAILED tests/unit/test_validate_backfill_chunk.py::test_era5_chunk_rejects_a_body_that_does_not_match[mean of 50]
+FAILED tests/unit/test_validate_backfill_chunk.py::test_era5_chunk_rejects_a_body_that_does_not_match[dates of 2001]
+FAILED tests/unit/test_history_command.py::test_state_is_kept_per_target - As...
+FAILED tests/unit/test_history_command.py::test_a_ticker_that_landed_keeps_its_state_when_a_later_one_raises
+FAILED tests/unit/test_history_command.py::test_a_second_history_pass_is_refused_while_one_runs
+FAILED tests/unit/test_history_command.py::test_exit_code_is_red_until_every_ticker_lands
+FAILED tests/spark/test_backfill_known_at.py::test_era5_backfill_known_at_does_not_follow_the_session_zone
+23 failed, 25 passed in 33.99s
