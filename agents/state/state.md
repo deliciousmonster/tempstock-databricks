@@ -26,7 +26,7 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 
 ## Standing loops
 
-- Backfill chain PID 11049 (scratchpad hl-backfill.sh, Open-Meteo, today to ~6,948 weighted) and Yahoo loop PID 11050 (hl-yahoo.sh, `history` at :20 hourly until CDW/SPY/XLK land), both started by the history-load DevOps 22:15Z. Resume Open-Meteo daily from 2026-11-18 00:00 UTC: `cd ~/Developer/databricks/weather-signal-foundation && .venv-connect/bin/weather-signal --schema-prefix dev_ backfill --send` (about 3 more days).
+- Backfill chain PID 11049 (scratchpad hl-backfill.sh, Open-Meteo, today to ~6,948 weighted) (Yahoo loop PID 11050 exited: CDW, SPY and XLK history landed at 22:20Z, 0 throttles), started by the history-load DevOps 22:15Z. Resume Open-Meteo daily from 2026-11-18 00:00 UTC: `cd ~/Developer/databricks/weather-signal-foundation && .venv-connect/bin/weather-signal --schema-prefix dev_ backfill --send` (about 3 more days).
 
 ## Status
 
