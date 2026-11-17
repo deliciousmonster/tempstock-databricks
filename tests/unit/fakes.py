@@ -12,6 +12,7 @@ class FakeStore:
         self.files: dict[str, bytes] = {}
         self.unreadable: set[str] = set()
         self.unknown_puts: set[str] = set()
+        self.unknown_heads: set[str] = set()
         self.puts: list[str] = []
 
     def put_if_absent(self, path: str, data: bytes) -> str:
@@ -22,6 +23,11 @@ class FakeStore:
             return "exists"
         self.files[path] = data
         return "created"
+
+    def exists(self, path: str) -> str:
+        if path in self.unknown_heads:
+            return "unknown"
+        return "present" if path in self.files else "absent"
 
     def read(self, path: str) -> bytes | None:
         if path in self.unreadable:

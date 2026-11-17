@@ -1,0 +1,88 @@
+"""`weather-signal history` (F7, M8): one Yahoo attempt per due ticker, landed once, summary to the ledger."""
+
+import json
+from datetime import UTC, date, datetime, time
+
+from tests.conftest import utc
+from tests.unit.fakes import FakeStore
+from weather_signal import config
+from weather_signal.http import RawResponse
+from weather_signal.ingest import envelope
+from weather_signal.ingest import history as h
+
+N = config.Names("workspace", "dev_")
+NOW = utc(2026, 11, 18, 4, 20)
+
+
+def chart(ticker, days):
+    ts = [int(datetime.combine(d, time(14, 30), tzinfo=UTC).timestamp()) for d in days]
+    quote = {"close": [100.0] * len(ts)}
+    result = {"meta": {"symbol": ticker}, "timestamp": ts, "indicators": {"quote": [quote]}}
+    return json.dumps({"chart": {"result": [result]}}).encode()
+
+
+class Yahoo:
+    def __init__(self, reply):
+        self.reply, self.calls = reply, []
+
+    def __call__(self, url, params, timeout):
+        ticker = url.rsplit("/", 1)[1]
+        self.calls.append(ticker)
+        status, body = self.reply(ticker)
+        return RawResponse(status, {}, body, NOW)
+
+
+def full(cal):
+    days = cal.between(h.HISTORY_START, cal.latest_closed_before(NOW))
+    return lambda t: (200, chart(t, days))
+
+
+def test_a_full_history_lands_once_under_its_span(cal):
+    store, srv = FakeStore(), Yahoo(full(cal))
+    got = h.attempt_for(store, N, srv, cal, NOW)("SPY")
+    assert got[0] == "valid"
+    (path,) = store.files
+    assert path.startswith(f"{N.raw}/yahoo/2013/06/27/00/")
+    env = envelope.decode(store.files[path])
+    assert env["slot"].startswith("2013-06-27..") and env["source"] == "yahoo"
+
+
+def test_429_is_throttled_and_lands_nothing(cal):
+    store = FakeStore()
+    got = h.attempt_for(store, N, Yahoo(lambda t: (429, b"Too Many Requests")), cal, NOW)("XLK")
+    assert got == ("throttled", "http 429") and store.files == {}
+
+
+def test_a_short_history_is_invalid_not_throttled(cal):
+    store = FakeStore()
+    recent = cal.between(date(2026, 10, 1), cal.latest_closed_before(NOW))
+    got = h.attempt_for(store, N, Yahoo(lambda t: (200, chart(t, recent))), cal, NOW)("CDW")
+    assert got[0] == "invalid" and "after 2013-06-27" in got[1] and store.files == {}
+
+
+def test_an_unknown_landing_is_retried_not_marked_landed(cal):
+    store = FakeStore()
+    srv = Yahoo(full(cal))
+    attempt = h.attempt_for(store, N, srv, cal, NOW)
+    attempt("SPY")
+    (path,) = store.files
+    store.files.clear()
+    store.unknown_puts.add(path)
+    assert attempt("SPY")[0] == "throttled"
+
+
+def test_command_persists_state_skips_landed_and_writes_the_summary(cal, tmp_path):
+    store, state = FakeStore(), tmp_path / "history.json"
+    srv = Yahoo(lambda t: full(cal)(t) if t == "SPY" else (429, b""))
+    h.run_command(store, N, srv, cal, state, NOW, ("SPY", "XLK"))
+    h.run_command(store, N, srv, cal, state, NOW, ("SPY", "XLK"))
+    assert srv.calls == ["SPY", "XLK"]
+    saved = h.load(state)
+    assert saved["SPY"].status == "landed" and saved["XLK"].throttled == 1
+    summary = json.loads(store.files[f"{N.ledger}/yahoo/2026-11-18/04.json"])
+    assert summary["XLK"] == {
+        "status": "pending",
+        "pending_days": 0.0,
+        "throttled": 1,
+        "invalid": 0,
+    }
