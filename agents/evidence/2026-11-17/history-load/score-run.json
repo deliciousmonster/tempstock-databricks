@@ -1,0 +1,204 @@
+{
+  "cleanup_duration": 0,
+  "creator_user_name": "jaxonrepp@gmail.com",
+  "effective_performance_target": "STANDARD",
+  "end_time": 1794957816540,
+  "execution_duration": 0,
+  "job_id": 108295920566839,
+  "job_run_id": 69923687710018,
+  "number_in_job": 69923687710018,
+  "original_attempt_run_id": 69923687710018,
+  "run_duration": 921,
+  "run_id": 69923687710018,
+  "run_name": "dev_weather-signal-score",
+  "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/108295920566839/run/69923687710018",
+  "run_type": "JOB_RUN",
+  "setup_duration": 0,
+  "start_time": 1794957815619,
+  "state": {
+    "life_cycle_state": "SKIPPED",
+    "result_state": "MAXIMUM_CONCURRENT_RUNS_REACHED",
+    "state_message": "Skipping this run because the limit of 1 maximum concurrent runs has been reached.",
+    "user_cancelled_or_timedout": false
+  },
+  "status": {
+    "state": "TERMINATED",
+    "termination_details": {
+      "code": "MAX_CONCURRENT_RUNS_EXCEEDED",
+      "message": "Skipping this run because the limit of 1 maximum concurrent runs has been reached.",
+      "type": "CLIENT_ERROR"
+    }
+  },
+  "tasks": [
+    {
+      "attempt_number": 0,
+      "cleanup_duration": 0,
+      "depends_on": [
+        {
+          "task_key": "score"
+        }
+      ],
+      "effective_performance_target": "STANDARD",
+      "end_time": 1794957816403,
+      "environment_key": "default",
+      "execution_duration": 0,
+      "python_wheel_task": {
+        "entry_point": "weather-signal-check",
+        "package_name": "weather_signal",
+        "parameters": [
+          "--catalog",
+          "workspace",
+          "--schema-prefix",
+          "dev_",
+          "--p-hours",
+          "30",
+          "--as-of",
+          "{{job.trigger.time.iso_datetime}}"
+        ]
+      },
+      "run_id": 374652308693516,
+      "run_if": "ALL_SUCCESS",
+      "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/108295920566839/run/374652308693516",
+      "setup_duration": 0,
+      "start_time": 1794957816403,
+      "state": {
+        "life_cycle_state": "SKIPPED",
+        "result_state": "UPSTREAM_FAILED",
+        "state_message": "An upstream task failed.",
+        "user_cancelled_or_timedout": false
+      },
+      "status": {
+        "state": "TERMINATED",
+        "termination_details": {
+          "code": "SKIPPED",
+          "message": "An upstream task failed.",
+          "type": "SUCCESS"
+        }
+      },
+      "task_key": "check"
+    },
+    {
+      "attempt_number": 0,
+      "cleanup_duration": 0,
+      "depends_on": [
+        {
+          "task_key": "refresh"
+        }
+      ],
+      "effective_performance_target": "STANDARD",
+      "end_time": 1794957816327,
+      "environment_key": "default",
+      "execution_duration": 0,
+      "python_wheel_task": {
+        "entry_point": "weather-signal-score",
+        "package_name": "weather_signal",
+        "parameters": [
+          "--catalog",
+          "workspace",
+          "--schema-prefix",
+          "dev_",
+          "--p-hours",
+          "30",
+          "--as-of",
+          "{{job.trigger.time.iso_datetime}}"
+        ]
+      },
+      "run_id": 496761748637733,
+      "run_if": "ALL_SUCCESS",
+      "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/108295920566839/run/496761748637733",
+      "setup_duration": 0,
+      "start_time": 1794957816327,
+      "state": {
+        "life_cycle_state": "SKIPPED",
+        "result_state": "UPSTREAM_FAILED",
+        "state_message": "An upstream task failed.",
+        "user_cancelled_or_timedout": false
+      },
+      "status": {
+        "state": "TERMINATED",
+        "termination_details": {
+          "code": "SKIPPED",
+          "message": "An upstream task failed.",
+          "type": "SUCCESS"
+        }
+      },
+      "task_key": "score"
+    },
+    {
+      "attempt_number": 0,
+      "cleanup_duration": 0,
+      "depends_on": [
+        {
+          "task_key": "guard"
+        }
+      ],
+      "effective_performance_target": "STANDARD",
+      "end_time": 1794957816253,
+      "execution_duration": 0,
+      "pipeline_task": {
+        "pipeline_id": "0e6763d6-adb3-49ec-a92d-0973d5cd50c6"
+      },
+      "run_id": 861567673653149,
+      "run_if": "ALL_SUCCESS",
+      "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/108295920566839/run/861567673653149",
+      "setup_duration": 0,
+      "start_time": 1794957816253,
+      "state": {
+        "life_cycle_state": "SKIPPED",
+        "result_state": "UPSTREAM_FAILED",
+        "state_message": "An upstream task failed.",
+        "user_cancelled_or_timedout": false
+      },
+      "status": {
+        "state": "TERMINATED",
+        "termination_details": {
+          "code": "SKIPPED",
+          "message": "An upstream task failed.",
+          "type": "SUCCESS"
+        }
+      },
+      "task_key": "refresh"
+    },
+    {
+      "attempt_number": 0,
+      "cleanup_duration": 0,
+      "effective_performance_target": "STANDARD",
+      "end_time": 1794957815996,
+      "environment_key": "default",
+      "execution_duration": 0,
+      "python_wheel_task": {
+        "entry_point": "weather-signal-guard",
+        "package_name": "weather_signal",
+        "parameters": [
+          "--catalog",
+          "workspace",
+          "--schema-prefix",
+          "dev_",
+          "--as-of",
+          "{{job.trigger.time.iso_datetime}}"
+        ]
+      },
+      "run_id": 141095066612231,
+      "run_if": "ALL_SUCCESS",
+      "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/108295920566839/run/141095066612231",
+      "setup_duration": 0,
+      "start_time": 1794957815643,
+      "state": {
+        "life_cycle_state": "SKIPPED",
+        "result_state": "MAXIMUM_CONCURRENT_RUNS_REACHED",
+        "state_message": "Skipping this run because the limit of 1 maximum concurrent runs has been reached.",
+        "user_cancelled_or_timedout": false
+      },
+      "status": {
+        "state": "TERMINATED",
+        "termination_details": {
+          "code": "MAX_CONCURRENT_RUNS_EXCEEDED",
+          "message": "Skipping this run because the limit of 1 maximum concurrent runs has been reached.",
+          "type": "CLIENT_ERROR"
+        }
+      },
+      "task_key": "guard"
+    }
+  ],
+  "trigger": "ONE_TIME"
+}

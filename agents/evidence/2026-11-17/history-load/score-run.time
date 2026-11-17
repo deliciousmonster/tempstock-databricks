@@ -1,0 +1,1 @@
+databricks -p weather-signal jobs run-now 108295920566839 --timeout 40m -o   0.03s user 0.02s system 1% cpu 3.244 total

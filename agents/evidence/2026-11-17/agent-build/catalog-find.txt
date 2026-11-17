@@ -1,0 +1,31 @@
+== bounded timeout thread
+2  weather-signal-agent:tests/unit/agent/test_tracing_optional.py:104:test_bounded_names_the_thread  function  def test_bounded_names_the_thread():
+1  weather-signal-agent:src/weather_signal/agent/tracing.py:27:bounded  function  def bounded(fn: Callable[[], Any], seconds: float, name: str) -> Any:
+1  weather-signal-agent:src/weather_signal/ingest/files.py:24:head  function  def head(self, url: str, headers: Mapping[str, str], timeout: tuple[float, float]) -> int: ...
+1  weather-signal-agent:src/weather_signal/ingest/files.py:39:head  function  def head(self, url: str, headers: Mapping[str, str], timeout: tuple[float, float]) -> int:
+1  weather-signal-agent:tests/integration/agent/test_launchd_job.py:105:test_d_stuck_thread_does_not_hold_the_next_start  function  def test_d_stuck_thread_does_not_hold_the_next_start(mac, world):
+1  weather-signal-agent:tests/integration/conftest.py:61:cli  function  def cli(*args: str, timeout: int = 900) -> subprocess.CompletedProcess[str]:
+== deadline faulthandler
+1  weather-signal-agent:src/weather_signal/agent/deadline.py:33:Deadline  class  class Deadline:
+1  weather-signal-agent:src/weather_signal/agent/deadline.py:60:finish  function  def finish(rc: int, deadline: Deadline | None) -> NoReturn:
+1  weather-signal-agent:src/weather_signal/agent/runlog.py:112:_from_started  function  def _from_started(line: dict[str, Any], deadline: Path) -> dict[str, Any]:
+1  weather-signal-agent:src/weather_signal/agent/runlog.py:56:deadline_path  function  def deadline_path(cache: Path, run_id: str) -> Path:
+1  weather-signal-agent:tests/process/agent/test_deadline.py:12:deadline_files  function  def deadline_files(world):
+1  weather-signal-agent:tests/process/agent/test_deadline.py:47:test_unwritable_deadline_dir_reads_nothing  function  def test_unwritable_deadline_dir_reads_nothing(world):
+== fsync append jsonl
+1  weather-signal-agent:src/weather_signal/agent/runlog.py:34:append  function  def append(path: Path, row: dict[str, Any]) -> None:
+1  weather-signal-agent:src/weather_signal/agent/store.py:209:_append  function  def _append(self, name: str, row: dict[str, Any]) -> None:
+1  weather-signal-agent:src/weather_signal/ingest/om_ledger.py:73:append_local  function  def append_local(path: Path, at: datetime, cost: float, why: str) -> None:
+1  weather-signal-agent:tests/process/agent/harness.py:220:lines  function  def lines(self, name: str = "runs-eval.jsonl") -> list[dict[str, Any]]:
+1  weather-signal-agent:tests/process/agent/harness.py:224:run_row  function  def run_row(self, name: str = "runs-eval.jsonl") -> dict[str, Any]:
+1  weather-signal-agent:tests/unit/test_setup_ddl.py:108:test_append_only_is_required_by_name  function  def test_append_only_is_required_by_name():
+== detail json columns
+1  weather-signal-agent:src/weather_signal/agent/store.py:117:_columns  function  def _columns(self, table: str) -> dict[str, str]:
+1  weather-signal-agent:src/weather_signal/agent/store.py:71:project  function  def project(row: dict[str, Any], columns: Iterable[str]) -> dict[str, Any]:
+1  weather-signal-agent:src/weather_signal/ingest/sources.py:135:hourly_columns  function  def hourly_columns(body: object) -> dict[int, list[float | None]]:
+1  weather-signal-agent:src/weather_signal/ingest/sources.py:149:daily_columns  function  def daily_columns(body: object) -> dict[str, list[float | None]]:
+1  weather-signal-agent:src/weather_signal/ingest/validate.py:30:parse_json  function  def parse_json(body: bytes) -> Any:
+1  weather-signal-agent:src/weather_signal/transform.py:105:forecast_known_at  function  def forecast_known_at(p_hours: int) -> Column:
+== slug project
+1  weather-signal-agent:src/weather_signal/agent/store.py:71:project  function  def project(row: dict[str, Any], columns: Iterable[str]) -> dict[str, Any]:
+1  weather-signal-agent:tests/integration/agent/test_isolation_live.py:22:slugs  function  def slugs(p: Path) -> set[str]:

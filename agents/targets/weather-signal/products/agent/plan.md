@@ -1168,3 +1168,34 @@ the relayed provider service as a supported shape for an SDK child (the docs nam
 | framing r2 change 4 | framing r2 | the `account` line corrected: documented in the TypeScript reference (`AccountInfo`), `apiProvider` undocumented | none: text |
 | crewkit framing r2 names | crewkit framing r2 | Databricks-only names: `CREW_DATABRICKS_*`, `DatabricksGatewayUnavailable`, `databricks_gateway_*` codes, `databricks_service`, route `databricks-gateway` | crewkit `test_resolve_route`, `test_databricks_preflight` |
 | gateway judge | gateway findings step 5 | judge on `system.ai.gpt-oss-120b`; the old endpoint name refuses | `evals/agent/run_eval.py` |
+
+## Build (2026-11-17, branch `agent` off `foundation` 6ff283f)
+
+Built in `~/Developer/databricks/weather-signal-agent`; evidence in
+`evidence/2026-11-17/agent-build/`. What the build did that this plan doesn't say:
+
+- **Trace id, not span id (UI review M4).** `Tracer.start` returns `span.trace_id` (`tr-` and 32
+  hex), which `mlflow.get_trace` resolves; the run row and every `recommendations` row carry it.
+  `test_tracing_optional` (a fake span with both ids) and `test_trace_id` (real MLflow file store,
+  `get_trace` on the row's id) go red when the span id is stored. Measured live: four run rows, each
+  `tr-` and 32 hex. Until foundation change 10 gives `agent_runs` a `trace_id` column it sits in
+  `detail` as JSON, so the UI reads `detail:trace_id` until then.
+- **crewkit** from `git+https://github.com/deliciousmonster/crewkit.git@v0.16.0`, extras
+  `agent-sdk,databricks`, in an `agent` extra so the jobs' wheel never carries the SDK.
+- **Deadline backstop.** `faulthandler`'s dump was measured hanging once mid-dump while MLflow's
+  telemetry thread ran; a watchdog process SIGKILLs the worker 15 s past the deadline.
+- **MLflow** telemetry off in the worker (it posted to MLflow's host on the first run), and the
+  worker `chdir`s to its cache, since `mlflow.anthropic.autolog` writes `.claude/mlflow/` under the cwd.
+- **Budget floor** applies to the hour's remainder, not to the cap, so an injected short cap works.
+- **`guard_hold`** is an outcome: the foundation's contract requires the guard read.
+- **Foundation changes needed, not made:** 10 (the full `agent_runs` columns and its `outcome` and
+  `route` CHECKs; `test_agent_runs_table`'s two CHECK legs fail until then, as expected), 11 (drop
+  `:confidence`), 12 (`llm_route` on `recommendations`; bound only when the column exists),
+  `dev_gold.recommendations_eval` (`run_eval.py` refuses without it), and a README pointer to
+  `docs/agent.md`.
+- **Identity** fell back to the `weather-signal` profile: the agent principal has no OAuth secret,
+  and creating one is the owner's act (`docs/agent.md` has the steps).
+- **Tests.** `test_launchd_job` leg b takes a 12 s deadline, not 2 s, because the worker's start
+  runs past 2 s. `test_token_scan` gained a fifth hour, a clean gateway hour, without which logging
+  the child's env stayed green. `test_route_live` scans the local MLflow store's files rather than
+  calling `get_trace`; `test_trace_id` does that offline.
