@@ -1,0 +1,12 @@
+-- SELECT 'signal', count(*), min(as_of), max(as_of) FROM workspace.dev_gold.signal UNION ALL SELECT 'recs', count(*), min(as_of), max(as_of) FROM workspace.dev_gold.recommendations UNION ALL SELECT 'agent_runs', count(*), min(as_of), max(as_of) FROM workspace.dev_gold.agent_runs
+wall 10.42s ["SUCCEEDED",[["signal","14","2014-02-03T07:30:00.000Z","2014-03-19T21:30:00.000Z"],["recs","2","2014-03-19T21:30:00.000Z","2014-09-10T11:32:00.000Z"],["agent_runs","0",null,null]]]
+-- SELECT 'temp_index_daily', count(*), min(date)::string, max(date)::string FROM workspace.dev_gold.temp_index_daily UNION ALL SELECT 'forecast_index', count(*), min(target_date)::string, max(target_date)::string FROM workspace.dev_gold.forecast_index UNION ALL SELECT 'prices_daily', count(*), min(trade_date)::string, max(trade_date)::string FROM workspace.dev_silver.prices_daily
+wall 3.26s ["SUCCEEDED",[["temp_index_daily","0",null,null],["forecast_index","28","2026-11-16","2026-11-22"],["prices_daily","100","2026-06-26","2026-11-16"]]]
+-- SELECT * FROM workspace.dev_gold.v_guard_hold
+wall 2.74s ["SUCCEEDED",[["false",null,"2"]]]
+-- SELECT count(*) FROM workspace.dev_gold.v_recommendation_audit
+wall 2.42s ["SUCCEEDED",[["1"]]]
+-- DESCRIBE workspace.dev_gold.forecast_index
+wall 1.88s ["SUCCEEDED",[["target_date","date",null],["lead_days","int",null],["index_c","double",null],["n_metros","bigint",null],["known_at","timestamp",null],["normal_c","double",null],["anomaly_c","double",null]]]
+-- DESCRIBE workspace.dev_gold.temp_index_daily
+wall 1.97s ["SUCCEEDED",[["date","date",null],["index_c","double",null],["n_metros","bigint",null]]]

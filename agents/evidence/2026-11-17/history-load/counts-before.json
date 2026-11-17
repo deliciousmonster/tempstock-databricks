@@ -1,0 +1,27 @@
+{
+ "at": "2026-11-17T21:52:14.714554+00:00",
+ "tables": {
+  "workspace.dev_bronze.raw_envelopes": 2,
+  "workspace.dev_silver.era5_first_seen": 0,
+  "workspace.dev_silver.forecast_daily": 1400,
+  "workspace.dev_silver.forecast_fill_check": 350,
+  "workspace.dev_silver.forecast_hourly": 39200,
+  "workspace.dev_silver.metros": 50,
+  "workspace.dev_silver.prices_daily": 100,
+  "workspace.dev_silver.prices_raw": 100,
+  "workspace.dev_silver.sessions": 5780,
+  "workspace.dev_silver.weather_observed_daily": 0,
+  "workspace.dev_gold.agent_runs": 0,
+  "workspace.dev_gold.forecast_index": 28,
+  "workspace.dev_gold.normals": 0,
+  "workspace.dev_gold.recommendations": 2,
+  "workspace.dev_gold.signal": 14,
+  "workspace.dev_gold.temp_index_daily": 0,
+  "workspace.dev_gold.v_guard_hold": 1,
+  "workspace.dev_gold.v_recommendation_audit": 1,
+  "workspace.dev_ops.guard_acts": 2,
+  "workspace.dev_ops.guard_incidents": 8,
+  "workspace.dev_ops.guard_state": 2,
+  "workspace.dev_ops.pipeline_events": 158
+ }
+}
