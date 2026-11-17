@@ -4,8 +4,8 @@ target: crewkit
 task: design
 track: products
 written: 2026-11-17
-round: 4 (rounds 1 to 3 at scratch/plan-r1.md, plan-r2.md, plan-r3.md)
-answers: framing.md (changes 1 to 11), review-design.md (M1, M2, should_fix 1 to 11), review-design-r2.md (R2-M1, R2-S1 to R2-S5), review-design-r3.md (R3-M1, R3-M2, S1 to S7), repro-round1.md to repro-round3.md
+round: 5 (rounds 1 to 4 at scratch/plan-r1.md to plan-r4.md); round 5 folds in review-design-r4.md's should-fix items S-A to S-G, no design change beyond them
+answers: framing.md (changes 1 to 11), review-design.md (M1, M2, should_fix 1 to 11), review-design-r2.md (R2-M1, R2-S1 to R2-S5), review-design-r3.md (R3-M1, R3-M2, S1 to S7), review-design-r4.md (S-A to S-G), repro-round1.md to repro-round3.md
 status: design, no code
 repository: ~/Developer/crews/crewkit
 base: 50bc13b (tag v0.14.1, main), read 2026-11-17
@@ -101,6 +101,13 @@ seen; a second commit in each crew then drops it.
 | SF8: disarm the alarm before printing | Step 10 | U16 |
 | SF10, SF11 | P8; U9 | as listed |
 | S1 to S3 | Alarm kept and reached by P4; `others` kept with P8 | P4, P8 |
+| R4 S-A: U1b has no fixture | U1b's ten calls written into the plan; asserted over groupings across files; mutation run with `+=` and `sum()` | U1b |
+| R4 S-B: discarded state vs "no state" | Step 3: a discarded state takes the no-state path, the backward search; failure table rows say so | U5, U5b, U6 |
+| R4 S-C: a row starting two crews; own skill in `others` | Step 6: `others` drops the argument skill; a tie (`other_at == start_at`) is silent for both crews | U8c, P8 |
+| R4 S-D: `others` on the backward first run | U8b | U8b |
+| R4 S-E: P11 misses `os.listdir`; agent files unwindowed | P11 records `os.listdir`; step 5 reads agent files in the same 8 MB windows with the deadline checked between them | P11, U7b |
+| R4 S-F: process tests read the box's `~/.config` | Every process test but L1 pins `HOME` and `XDG_CACHE_HOME` to temporary folders | P1 to P12, D1 |
+| R4 S-G: "never incomplete"; "two replies"; parity gaps | Invariant reworded; catch-up figure restated as about five replies; What this does not do names the decoding and compaction gaps; 105 MiB cycle is 390 rows | none (text) |
 
 ## The invariant
 
@@ -108,8 +115,8 @@ seen; a second commit in each crew then drops it.
 session's transcript and the agent files beside it, and counts each API call of the cycle once: the
 Lead's calls from the cycle's start and every agent the cycle spawned, at any depth. The one exception
 is a call that a fork agent replays from before the cycle's start, which counts once in the cycle. The
-line is never shown when it is incomplete or when the session has no typed cycle.** The model never
-types it.
+line is complete for the agents whose `.meta.json` is readable at that Stop, and is never shown when the
+hook could not finish counting or when the session has no typed cycle.** The model never types it.
 
 Where code at 50bc13b breaks it:
 
@@ -166,7 +173,7 @@ Darwin, warm cache.
 | Byte prefilter alone, 308 MB, skill `developer` | 0.28 to 0.30 s; 3 windows parsed |
 | Byte prefilter alone, 110 MB Resume session, skill `developer` | 0.13 s; 0 windows parsed |
 | Backward search, no state, 308 MB, skill `employ` (never typed) | 0.54 s, 39 windows, nothing parsed |
-| Backward search, no state, 110 MB Resume session, skill `employ` | 0.05 s, 1 window; the cycle's 223 rows parsed in 2 ms |
+| Backward search, no state, 110 MB Resume session, skill `employ` | 0.04 to 0.05 s, 1 window; the cycle's rows parsed in 5 ms (390 rows on r4's rerun, which matched a forward scan's start; round 4's 223 was stale) |
 | Backward search, no state, 308 MB, skill `developer` (cycle is the whole session) | 0.62 s to find the start, then 1.98 s to parse 114,453 rows |
 | Interpreter start plus `import crewkit.usage` | 30 to 40 ms |
 
@@ -236,8 +243,9 @@ def main(argv: list[str] | None = None) -> int
    it has read, state holds `st_dev`, `st_ino`, the offset and the SHA-256 of the 64 bytes before it.
    On load each recorded file is checked: same device and inode, size at least the offset, same hash.
    Any disagreement in any file, or a state that does not parse, discards the whole state, `seen`
-   included, and the count starts at byte 0; discarding one agent's offset alone would leave its calls
-   in `seen` and drop them. State also holds, only once a cycle has started, `seen`, the per-file sums,
+   included, and the run then takes the no-state path of step 4, the backward search, not a forward
+   parse from byte 0 (114,453 rows on the 308 MiB session); discarding one agent's offset alone would
+   leave its calls in `seen` and drop them. State also holds, only once a cycle has started, `seen`, the per-file sums,
    in tokens and integer nano-dollars, the selected tool and agent ids, per agent its `toolUseId`,
    `parentAgentId` and `spawnDepth`, and three byte offsets in the Lead's file: `start_at`, the row of
    this skill's last cycle start; `other_at`, the row of the last typed prompt that started a skill in
@@ -259,11 +267,18 @@ def main(argv: list[str] | None = None) -> int
    committed after each window.
 5. **Feed agents.** Only after a cycle starts. One `stat` per `agent-*.jsonl`. A `.meta.json` that is
    absent, empty or does not parse is skipped this run and read again on the next; nothing about it is
-   cached. Selected files that grew are fed from their offsets through `_tally` and the shared `seen`.
-6. **Who prints.** `others` is the set of skills of every other installed crew, from
+   cached. Selected files that grew are fed from their offsets through `_tally` and the shared `seen`,
+   in the same newline-cut 8 MB windows as the Lead's file, with offsets committed and the deadline
+   checked after each window (the largest agent file on the box is 58 MiB).
+6. **Who prints.** `others` is the set of skills of every installed crew, from
    `spec.installed_skills()`: each `~/.config/*/install.json` that parses as an object, each
-   `links[].path` whose parent folder is named `skills`, at user or project scope. The hook prints only
-   when `start_at` is set and `other_at` is absent or less than `start_at`. Both live in state, so the
+   `links[].path` whose parent folder is named `skills`, at user or project scope; the hook then drops
+   its own argument skill, since it knows its skill and not its crew's name, and a set holding its own
+   skill would set `other_at` on every own start. The hook prints only
+   when `start_at` is set and `other_at` is absent or less than `start_at`. One row that starts two
+   crews (a command row whose arguments quote the other's `<command-name>/<skill>`) sets
+   `other_at == start_at` in both hooks, so both are silent until one skill is typed alone; neither wins.
+   On the backward first run `other_at` is rebuilt from the rows after the start the search found. Both live in state, so the
    rule holds on a reply whose new bytes carry no typed prompt at all. Another crew's start before this
    crew's cycle never matters, which is why the prefilter need not find it. Unreadable manifests are
    skipped. `install._read_others` reads the manifests through the same helper.
@@ -335,12 +350,12 @@ imports (checked by the Reviewer, review-design S3).
 |---|---|---|---|
 | stdin parses as a Stop event with valid session id and skill | continue | silent, exit 0 | stdin never closes: the 3 s alarm, `os._exit(0)`, no write |
 | transcript opens and `fstat` says regular `.jsonl` | continue | missing, EACCES, a FIFO or a folder: silent, state untouched | EIO mid-read: silent; state keeps its last committed window |
-| Lead-file identity (`st_dev`, `st_ino`, size, hash) and state parse | resume | absent: count from byte 0 | any disagreement or parse failure: discard the whole state, count from byte 0 |
-| agent-file identity, for each file state has read | resume that file | file gone: discard the whole state, recount | shrank, other inode, or hash differs (a revived agent rewritten): discard the whole state, recount |
+| Lead-file identity (`st_dev`, `st_ino`, size, hash) and state parse | resume | absent: backward search | any disagreement or parse failure: discard the whole state, backward search |
+| agent-file identity, for each file state has read | resume that file | file gone: discard the whole state, backward search | shrank, other inode, or hash differs (a revived agent rewritten): discard the whole state, backward search |
 | `.meta.json` readable | select by the rule | absent: skip, retry next run | empty or corrupt: skip, retry next run, nothing cached |
 | window holds the skill's marker bytes (before a cycle) | parse it | advance with no parse | not possible: a byte search answers yes or no |
 | typed cycle in the session | count it | silent | not possible: absence is read from the whole transcript |
-| another crew's skill typed after `start_at` (`other_at` in state) | silent, on this and every later reply until this skill is typed again | print | manifests unreadable: print for the own cycle |
+| another crew's skill typed after `start_at` (`other_at` in state) | silent, on this and every later reply until this skill is typed again | print | manifests unreadable: print for the own cycle; one row starting both: silent for both |
 | no state: backward search finds a typed start | count from that row | offset to the end, no cycle | a hit that is not a typed start: search further back |
 | `--check` from `crewkit doctor` | `[ok  ]` row | `[warn]` row naming `uv sync` | timeout after 5 s: `[warn]` row |
 | final call present at Stop | print | three re-reads, then silent for this reply | no new bytes since a run that passed: print |
@@ -404,9 +419,17 @@ fail-open rule is copied from developercrew's `guard.py`; nothing depends on the
 - A typed prompt with leading whitespace before `/<skill>` passes the cycle rule (`.strip()`) but not
   the `"/<skill>` byte marker; 0 real rows of that shape on the box. If one appears, the hook misses that
   cycle until the skill is typed again.
-- The first Stop after install in a session whose cycle is long still parses the whole cycle: 1.98 s
-  for 114,453 rows on the 308 MB session at a load of 40, so the first reply or two print nothing while
-  state catches up. Expected to finish in two replies there; not measured on the hook.
+- The first Stop after install in a session whose cycle is long still parses the whole cycle: 1.73 to
+  1.98 s for the Lead's 114,453 rows on the 308 MiB session, and its 534 agent files hold 1,270 MiB,
+  about 5.4 s at the 236 MiB/s sampled in r4. At 1.5 s a reply that is about five replies with no line,
+  each adding up to 1.5 s of synchronous latency. Expected, not measured on the hook.
+- A `.meta.json` that never appears leaves its agent uncounted (3 of 1,734 agent files on the box);
+  the line is complete only for agents whose metas are readable.
+- `usage.rows` decodes with `errors="replace"` while the hook parses bytes; a row with invalid UTF-8
+  could count in one and not the other (0 such files on the box, measured in r4).
+- A `/compact` writes no assistant usage row on 2.1.326, so neither the hook nor `report` counts the
+  compaction's own call (measured in r4).
+- A typed row that starts two crews at once silences both crews' lines until one skill is typed alone.
 - `crewkit doctor` warns when the hook cannot import; the hook itself never says so.
 - A session forked or resumed into a new transcript that copies earlier rows counts them again; `seen`
   spans one session's files, not sessions.
@@ -441,12 +464,14 @@ text holds U+2028.
 Every process and live test that runs the hook through a crew path builds that crew's
 `.venv/bin/python` as a two-line `#!/bin/sh` wrapper, `exec <sys.executable> "$@"`, made executable. A
 symlink there finds no `pyvenv.cfg` and cannot import crewkit under `-I` (`repro-round3.md`, R3-M1),
-which would leave the hook silent and the test green for the wrong reason.
+which would leave the hook silent and the test green for the wrong reason. Every process test but L1
+runs its subprocess with `HOME` and `XDG_CACHE_HOME` set to temporary folders, so `others` and the
+state folder never depend on what the box running the suite has installed.
 
 | # | Layer, path | Mechanism | Mutation that turns it red |
 |---|---|---|---|
 | U1 | unit, `tests/test_stopline.py` | For every byte offset k of U1's fixture, `total` on the first k bytes then on the rest equals the hand-computed tokens and `line()` text | (a) per-file `seen`: in-cycle replays count twice; (b) drop the `parentAgentId` clause; (c) offset to the read's end, not the last newline; (d) drop `seen` from state; (e) key id-less rows by `id(r)` |
-| U1b | unit | Calls priced so float summation differs with order (taken from `review-design-r3.md`'s `rnd.py` case that moved the cents): the line is identical over 50 shuffles of call order and file grouping | Sum floats instead of integer nano-dollars; or round per file |
+| U1b | unit | The ten calls of `review-design-r4.md` S-A, as `(model, input, output, cache_read, cache_creation)`: haiku-4-5 (50, 1921, 5000, 900); opus-5 (14, 1725, 26400, 4900); opus-4-8 (650, 1251, 6600, 2800); opus-4-8 (34, 7, 23800, 2900); haiku-4-5 (300, 1486, 25900, 200); opus-5 (36, 1857, 14700, 1600); opus-4-8 (1650, 639, 21900, 2100); haiku-4-5 (200, 1446, 3000, 900); opus-4-8 (55, 1183, 1800, 2700); opus-5 (170, 1095, 25600, 100). Spread over agent files in 50 seeded groupings and orders: the line is `$0.40` every time | Sum float per file then across files, with `+=` and again with `sum()` (Python 3.12's compensated `sum()` cannot flip on order alone, so the grouping does); or round per file |
 | U1c | unit | `total` and the fixed `report(…, "cycle")` print the same `line()` text on U1's fixture | `report` totals without `cycle_usd` |
 | U1d | unit | The fork's pre-cycle replayed call counts once in the cycle, as a constant in the test | Seed `seen` from pre-cycle rows in `total` only (hook and `report` diverge, U1c too) |
 | U2 | unit | No typed `/developer` prompt: `None` | Fall back to the last prompt, as `report` does |
@@ -457,7 +482,10 @@ which would leave the hook silent and the test green for the wrong reason.
 | U5b | unit | An agent file rewritten in place after a run (a revived agent): the next run discards the whole state and equals a fresh count | Discard only that agent's offset (its calls stay in `seen` and drop out); or skip agent identity |
 | U6 | unit | Corrupt state JSON: fresh count, same line | Keep the offset from a partial parse |
 | U7 | unit | Deadline passed after the first parsed window: `None`, state committed; a second call completes and equals U1's constants | Return the partial total |
+| U7b | unit | One selected agent file of 20 MB, window size patched to 1 MB: a deadline passing inside it returns `None` with that file's offset short of its end; the next call completes to the right total | Read an agent file whole (offset jumps to the end, or the deadline never fires inside it) |
 | U8 | unit | `others={"employ"}`, fed in three runs split at the Stop boundaries, state carried between them: run 1 `/developer` and a reply (prints); run 2 `/employ` and a reply (silent); run 3 a typed follow-up that starts no skill and a reply (silent). Then run 4 `/developer` again (prints) | Drop `other_at` from state (run 3 prints); or evaluate `others` only on the run's new bytes |
+| U8b | unit | No state; a transcript holding `/developer`, a reply, `/employ`, a reply: the first run (backward path) is silent; then `/developer` and a reply appended: the next run prints | Leave `other_at` unset on the backward path (the first run prints) |
+| U8c | unit | `others` passed holding `developer` too: `/developer` and a reply prints; a command row starting both crews: silent, and `employ`'s run on the same transcript is silent | Keep the own skill in `others` (never prints); or test `other_at <= start_at` as allowed (the tie prints) |
 | U9 | unit | Final call in two text blocks across two rows: prints. Final call missing after three re-reads: silent. A second Stop with no new bytes after a passing run, state carried: prints | Compare against the last row only; drop `checked_at` from state |
 | U10 | unit | A 9 MB row with no newline inside the first window: the offset passes it and its call counts | Cut at the last newline only |
 | U11 | unit | An empty `.meta.json`: the run prints for the rest; fixed before the next run, its agent counts | Let the parse error reach the outer handler |
@@ -480,10 +508,10 @@ which would leave the hook silent and the test green for the wrong reason.
 | P5 | process | State file 0600, folder 0700 under a temporary `XDG_CACHE_HOME` | Default umask |
 | P6 | process | stdout is one JSON object whose `systemMessage` equals U1's line | Print the bare line |
 | P7 | process | Exit code 0 on every case above, never 2 | Exit 1 on a bad event |
-| P8 | process | Temporary `HOME` with three manifests (a user-scope link, a project-scope link, one unreadable): `others` holds both skills; `install._read_others` reads the same two | Count only links under `~/.claude/skills`; or raise on the unreadable one |
+| P8 | process | Temporary `HOME` with four manifests (a user-scope link, a project-scope link, one for the running crew's own skill, one unreadable): `installed_skills()` holds all three skills, the hook's `others` the two foreign ones, and it prints for its own cycle; `install._read_others` reads the same manifests | Count only links under `~/.claude/skills`; raise on the unreadable one; or keep the own skill in `others` (no line) |
 | P9 | process | `COMMAND` filled with a crew path that has no `.venv`: `sh -c` exits 0 with no output | Drop `\|\| true` (exit 127) |
 | P10 | process | `transcript_path` is a FIFO with no writer: silent within 1 s | Open without `O_NONBLOCK` (blocks until the 3 s alarm) |
-| P11 | process | The hook runs in a subprocess with `sys.addaudithook` installed by a `-c` launcher that then calls `stopline.main()`, recording every `open` and `os.scandir` event: on a session with no typed cycle and an agent folder beside it, no path under `<session>/subagents` appears; on U1's fixture it does | Feed or list agents before a cycle starts |
+| P11 | process | The hook runs in a subprocess with `sys.addaudithook` installed by a `-c` launcher that then calls `stopline.main()`, recording every `open`, `os.scandir` and `os.listdir` event: on a session with no typed cycle and an agent folder beside it, no path under `<session>/subagents` appears; on U1's fixture it does | Feed or list agents before a cycle starts |
 | P12 | process | `-m crewkit.stopline --check` through the wrapper prints `stopline ok` and exits 0; through a wrapper that execs an interpreter without crewkit, `sh -c '<cmd> \|\| true'` exits 0 silently | `--check` that does not import `crewkit.usage` |
 | D1 | process, `tests/test_spec.py` | `doctor()` on a fixture crew declaring the Stop hook: a working wrapper gives an `[ok  ]` stopline row; a wrapper to an interpreter without crewkit gives a `[warn]` row naming `uv sync`; a crew without the hook gives no row; the exit code stays 0 | Skip the row; or run the check only when the venv folder exists (a broken wrapper passes) |
 | L1 | live, `tests/test_stopline_live.py`, skipped unless `CREWKIT_LIVE=1` | A fixture crew named `crewkit-live-<pid>` (pyproject with skill `probecycle` and the Stop entry in `COMMAND`'s form, `.venv/bin/python` the wrapper) installed with `crewkit install --scope project --target <tmp>`. The real `HOME` stays, so `claude` keeps its login; install writes `~/.config/crewkit-live-<pid>/crew-path` and `install.json` there even at project scope (read from `install.py` `install` and `spec.config_dir`), and a `finally` runs `crewkit uninstall` and removes that folder. While it is installed, the real crews' hooks count `probecycle` among `others`, harmless outside the test project. Before any model call, the installed command is run through `sh -c` with a Stop event on U1's fixture and must print the expected line, so a hook that cannot import fails here for free. Call 1: one `claude -p --input-format stream-json --output-format stream-json --verbose --setting-sources project` process with two user messages, `/probecycle say ok` then `say ok again`: two informational messages carry `Tokens this cycle:`, the second larger, and the second equals `line(report(…))` read afterwards. Call 2: `claude -p --resume <id> "say ok once more" --setting-sources project --output-format stream-json --verbose`: a third line (the settings route survives `--resume`, where the frontmatter route did not). Two invocations, three haiku replies | Declare the hook under `SubagentStop`, or `async: true` (no message); write it to the skill's frontmatter (call 2 shows none) |
