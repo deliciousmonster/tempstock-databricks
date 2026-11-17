@@ -22,7 +22,7 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 - Build: weather-signal agent (developer-engineer-python, build_change) in worktree ~/Developer/databricks/weather-signal-agent, branch `agent` off `foundation`; crewkit 0.16.0 by local path until tagged; no OAuth secret for the agent principal without the owner.
 
 - History load (developer-devops): send path built (8b5e2cd); Open-Meteo backfill sending under 7,000/day, Yahoo history retried hourly at :20. Pipeline/score wait for the known_at fix.
-- UI design r1 written (targets/weather-signal/products/ui/plan.md); design review r1 (developer-reviewer) and framing (developer-maintainer) running.
+- UI design: r1 review M1-M5 all reproduced; framing revise (7). Designer (developer-engineer-python) revising to round 2 with the owner's Claude Code + MCP beat.
 
 ## Standing loops
 
@@ -38,7 +38,7 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 | weather-signal agent + crewkit-agent-sdk-auth | crewkit v0.16.0 released (main 6a480b4, pushed); agent build running, moves its pin to the tag | Review agent build |
 | Unity Gateway | Works on Free Edition: Haiku via `workspace.default.claude_subscription`, logged relayed in `system.ai_gateway.usage` (measured). Owner: gateway first, direct fallback | In agent round 5 |
 | crewkit-usage-hook | v0.14.2, v0.15.0 released; both crews on v0.15.0, pushed; hook installed | V-int (you restart), then commit C |
-| weather-signal UI | Design r1: v_ui_* views, FastAPI App + snapshot, AI/BI dashboard, Genie; review and framing running | Revise, then build |
+| weather-signal UI | r1: 5 must-fix bound, framing 7 changes; revising to r2 | Review r2, then build |
 | crewkit-plan-langchain | Shelved (owner chose the Agent SDK) | — |
 | Cost | $0 beyond the Claude plan (Free Edition, free Open-Meteo, free Alpha Vantage) | — |
 | crewkit visibility | Public on owner's word | Owner names the act |
