@@ -39,19 +39,20 @@ each job-owned table's id, state and history before and after every score.
   1961-01-01, its own constant: calendar years 1961 to 1990, so a 1961-1990 normal never draws on a
   scored year; the 17 slots landed under the 1991 start (1991-01-01 to 2007-12-27) cut as they were;
   2007-12-28 to 2013-06-26 in 365-day chunks; and 2013-06-27 on, unchanged. A slot once landed is
-  never re-cut, and a volume that holds it is not sent again. Previous Runs is unchanged.
+  never re-cut, and a volume that holds it is not sent again. The tail is the exception by design:
+  it keeps its start and grows on a weekly grid, so each week it is a new slot that re-requests the
+  landed tail's days, about 150 weighted. Previous Runs is unchanged.
 - **Price histories from 1991 (wmt-switch).** `config.HISTORY_START` is 1991-01-01, and a
   benchmark listed later starts at its first session (`BENCHMARK_FIRST`); fetch, check, slot and
   landing key all use that per-ticker start. `validate.history` requires every session from the first
-  one on or after the start, and refuses a close-to-close move of 40% or more, the pipeline's own
-  split guard, so a bad body is refused at landing. `seed/sessions.csv` starts 1990.
+  one on or after the start, each with a close, refuses a bar before the start or on a non-session
+  day, and refuses a close-to-close move of 40% or more, the pipeline's own split guard, so a bad
+  body is refused at landing. `seed/sessions.csv` starts 1990.
 - **Normals are the mean over the 1991 to 2020 years present.** `gold.normals` keeps `n_years`, the
-  distinct years averaged per day of year (1991 to 2007 plus 2013 to 2020 once landed: 25 from
-  27 June, 24 before it and on 28 to 31 December, since the last old chunk ends 2007-12-27), and
-  leaves `normal_c` null under 10 years, so the anomaly is null rather than an average of one. Day
-  366 has at most 6 leap years in that window and is always null. A visible forecast whose day has
-  no normal holds with the reason `no_normal`, not `stale_forecast`. A target without the 1991 to
-  2007 chunks has at most 8 years per day and no normals at all, so every signal holds there.
+  distinct years averaged per day of year (30 once the 2007-12-28 to 2013-06-26 chunks land, fewer
+  while any 1991-2020 chunk is absent), and leaves `normal_c` null under 10 years, so the anomaly is
+  null rather than an average of one. Day 366 has 8 leap years in that window and is always null. A
+  visible forecast whose day has no normal holds with the reason `no_normal`, not `stale_forecast`.
 - **The price parser keeps every bar.** `price_bars.from_envelope` does not drop bars that were
   incomplete at fetch time, so a forged envelope reaches the `known_at` bound and fails the update
   instead of vanishing. Landing still validates first.

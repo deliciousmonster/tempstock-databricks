@@ -25,18 +25,19 @@ def chart(ticker, days):
 
 class Yahoo:
     def __init__(self, reply):
-        self.reply, self.calls = reply, []
+        self.reply, self.calls, self.params = reply, [], []
 
     def __call__(self, url, params, timeout):
         ticker = url.rsplit("/", 1)[1]
         self.calls.append(ticker)
+        self.params.append(params)
         status, body = self.reply(ticker)
         return RawResponse(status, {}, body, NOW)
 
 
 def full(cal):
-    days = cal.between(h.HISTORY_START, cal.latest_closed_before(NOW))
-    return lambda t: (200, chart(t, days))
+    """Each ticker's body from its own first session, as Yahoo answers it."""
+    return lambda t: (200, chart(t, cal.between(h.start_for(t), cal.latest_closed_before(NOW))))
 
 
 def test_a_full_history_lands_once_under_its_span(cal):
@@ -48,6 +49,15 @@ def test_a_full_history_lands_once_under_its_span(cal):
     env = envelope.decode(store.files[path])
     assert env["slot"].startswith("1993-01-29..") and env["source"] == "yahoo"
     assert env["request"]["params"]["period1"] == str(int(utc(1993, 1, 29).timestamp()))
+    assert srv.params[0]["period1"] == env["request"]["params"]["period1"]
+
+
+def test_a_benchmark_body_from_before_its_first_session_is_invalid(cal):
+    early = cal.between(date(1991, 1, 2), cal.latest_closed_before(NOW))
+    store = FakeStore()
+    got = h.attempt_for(store, N, Yahoo(lambda t: (200, chart(t, early))), cal, NOW)("SPY")
+    assert got[0] == "invalid" and "1991-01-02" in got[1] and "1993-01-29" in got[1]
+    assert store.files == {}
 
 
 def test_a_ticker_without_a_benchmark_date_starts_at_the_history_start(cal):

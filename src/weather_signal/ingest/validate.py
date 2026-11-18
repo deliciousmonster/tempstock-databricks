@@ -188,31 +188,52 @@ def prices(body: bytes, fetched_at: datetime, cal: Calendar) -> Verdict:
 
 
 def history(body: bytes, fetched_at: datetime, cal: Calendar, start: date) -> Verdict:
-    """A full history: every session from the first on or after `start`, recent, with no split."""
+    """A full history: a close for every session from the first on or after `start`, no split."""
     first = prices(body, fetched_at, cal)
     if not first.ok:
         return first
-    doc = parse_json(body)
-    dates = set(price_dates(doc) or [])
-    expected = cal.between(start, max(dates))
-    if expected and min(dates) > expected[0]:
+    bars = _closes(parse_json(body))
+    shape = _shape(bars, cal, start)
+    if not shape.ok:
+        return shape
+    dates = {d for d, c in bars if c is not None}
+    last = min(bars[-1][0], cal.latest_closed_before(fetched_at))
+    expected = cal.between(start, last)
+    if min(dates) > expected[0]:
         return Verdict(False, f"history starts {min(dates)}, after the first session {expected[0]}")
     missing = [d for d in expected if d not in dates]
     if missing:
-        return Verdict(False, f"{len(missing)} sessions missing, first {missing[0]}")
-    return _no_split(doc)
+        return Verdict(False, f"{len(missing)} sessions missing or null, first {missing[0]}")
+    return _no_split(bars)
 
 
-def _no_split(doc: Any) -> Verdict:
-    """Refuses a Yahoo close moving SPLIT_GUARD or more from the one before it."""
+def _closes(doc: Any) -> list[tuple[date, float | None]]:
+    """A Yahoo body's (date, close) per timestamp, oldest first; empty when it has none."""
     try:
         res = doc["chart"]["result"][0]
-        bars = sorted(zip(res["timestamp"], res["indicators"]["quote"][0]["close"], strict=True))
+        pairs = zip(res["timestamp"], res["indicators"]["quote"][0]["close"], strict=True)
+        bars = sorted(pairs, key=lambda b: b[0])
     except (KeyError, IndexError, TypeError, ValueError):
-        return Verdict(False, "no chart closes to check for a split")
-    closes = [(ts, c) for ts, c in bars if c is not None]
-    for (_, a), (ts, b) in pairwise(closes):
+        return []
+    return [(datetime.fromtimestamp(ts, UTC).date(), c) for ts, c in bars]
+
+
+def _shape(bars: list[tuple[date, float | None]], cal: Calendar, start: date) -> Verdict:
+    """Every bar a session on or after `start`, and at least one close."""
+    if not any(c is not None for _, c in bars):
+        return Verdict(False, "no chart closes: every close null or none present")
+    if bars[0][0] < start:
+        return Verdict(False, f"bar on {bars[0][0]}, before the requested start {start}")
+    off = [d for d, _ in bars if not cal.is_session(d)]
+    if off:
+        return Verdict(False, f"bar on {off[0]}, not a session")
+    return OK
+
+
+def _no_split(bars: list[tuple[date, float | None]]) -> Verdict:
+    """Refuses a close moving SPLIT_GUARD or more from the one before it."""
+    closes = [(d, c) for d, c in bars if c is not None]
+    for (_, a), (day, b) in pairwise(closes):
         if a <= 0 or abs(b / a - 1) >= SPLIT_GUARD:
-            day = datetime.fromtimestamp(ts, UTC).date()
             return Verdict(False, f"close moved {a} to {b} on {day}, at or past {SPLIT_GUARD:.0%}")
     return OK

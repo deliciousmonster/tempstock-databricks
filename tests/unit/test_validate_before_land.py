@@ -95,3 +95,21 @@ def test_a_45_percent_step_is_refused_and_a_39_percent_one_lands(cal):
         got = validate.history(_chart(days, closes), NOW, cal, date(1991, 1, 1))
         assert got.ok is ok, (step, got.reason)
         assert ok or "2000-03-01" in got.reason
+
+
+def test_a_null_close_an_all_null_body_and_an_off_session_bar_are_refused_naming_the_date(cal):
+    start, days = date(1991, 1, 1), _from(cal, date(1991, 1, 2))
+    i = days.index(date(1998, 11, 30))
+    one_null = [100.0] * len(days)
+    one_null[i] = None
+    got = validate.history(_chart(days, one_null), NOW, cal, start)
+    assert not got.ok and "1998-11-30" in got.reason
+    assert not validate.history(_chart(days, [None] * len(days)), NOW, cal, start).ok
+    saturday = sorted([*days, date(1995, 7, 1)])
+    got = validate.history(_chart(saturday), NOW, cal, start)
+    assert not got.ok and "1995-07-01" in got.reason
+
+
+def test_a_body_from_before_the_requested_start_is_refused(cal):
+    got = validate.history(_chart(_from(cal, date(1993, 1, 4))), NOW, cal, date(1993, 1, 29))
+    assert not got.ok and "1993-01-04" in got.reason
