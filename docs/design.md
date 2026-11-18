@@ -92,7 +92,10 @@ each job-owned table's id, state and history before and after every score.
   dropped metro biases the anomaly, since the normal is the 50-metro index's. Measured on dev's
   observed daily temperatures (11,090 days, `bias.py` in the fill-check evidence): over every single
   metro and 2,000 random drops of 2 to 5, the worst bias was 3.94 °C with no floor (New York alone
-  2.07) and 0.87 °C (p95 0.51) at 0.97, against a daily anomaly sd of 2.11. Anomalies taken per
+  2.07) and 0.87 °C (p95 0.51) at 0.97, against a daily anomaly sd of 2.11. By season the
+  break r8 review's exhaustive pass over the 2,620 subsets the floor admits gives a worst bias of
+  0.87 °C against an sd of 2.90 in winter (0.30 of it) and 0.47 against 1.14 in summer (0.41): the
+  floor is relatively looser in summer. Anomalies taken per
   metro against their own normals halve that at the same floor (0.51, p95 0.22) but need per-metro
   normals; the floor carries most of the cut, so it is the one built. At 0.97 a lone coincidence at
   any of the 41 lighter metros (41860 at 0.0245 among them) keeps the cell, and one at a heavier
@@ -107,7 +110,9 @@ each job-owned table's id, state and history before and after every score.
   mistyped `P` repeats across metros: `silver.forecast_fill_summary` counts metros per envelope and
   lead, its `fill_one_metro` expectation counts in the event log, and the score job's `check` task
   fails with `forecast_filled` when an envelope fetched in the last 7 days has a lead quarantined at
-  5 or more metros, which mails the owner through the job's failure notification. It reads
+  5 or more metros, which mails the owner through the job's failure notification, once per
+  envelope: the task records each envelope it reports in `ops.fill_alerts` (created by `setup`, or
+  by the task itself, which holds CREATE TABLE on `ops`) and skips those on later runs. It reads
   `fetched_at` as epoch seconds, since `collect()` returns naive timestamps (a Connect client's in
   local time), and `check_report.as_utc` reads any naive value as UTC.
 
@@ -132,8 +137,9 @@ each job-owned table's id, state and history before and after every score.
   it; only a full refresh of the streaming table recovers the cell.
 - The app does not show `signal.reasons`, so `forecast_quarantined` (like every model reason) is
   visible in `gold.signal` and `v_ui_outlook` but not on screen; that is the UI's change to make.
-- The `forecast_filled` check fails every run for 7 days after a fill is fetched; nothing
-  acknowledges it short of the window passing.
+- `ops.fill_alerts` is written before the task fails; if the failure mail is lost, the envelope is
+  not reported again. A heavy metro (ranks 1 to 9, over 0.03) short for any reason other than the
+  quarantine removes its cell with no row, and the signal holds as `stale_forecast`.
 
 Follow-ups recorded from break rounds 2 and 3, not fixed here:
 

@@ -133,6 +133,18 @@ def _cell(spark, metros, filled, short=(), lead=7):
 
 
 LIGHTEST, NEW_YORK = 49, 0  # body positions: rank 50 (weight 0.0062) and rank 1 (0.1066)
+RANK_9, RANK_10 = 8, 9  # weights 0.0336 and 0.0277, either side of the 0.03 the floor admits
+FOUR_LIGHTEST = (46, 47, 48, 49)  # 0.0252 together
+
+
+def test_the_floor_holds_a_cell_without_rank_9_and_keeps_it_without_rank_10(spark, metros):
+    assert _cell(spark, metros, (RANK_9,))["quarantined"] is True
+    assert _cell(spark, metros, (RANK_10,))["quarantined"] is False
+
+
+def test_the_four_lightest_metros_quarantined_together_keep_the_cell(spark, metros):
+    cell = _cell(spark, metros, FOUR_LIGHTEST)
+    assert (cell["n_metros"], cell["quarantined"]) == (46, False)
 
 
 def test_a_light_metros_coincidence_keeps_the_cell_over_the_other_metros(spark, metros):

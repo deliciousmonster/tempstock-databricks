@@ -1,5 +1,6 @@
 """`check`: one incident row and notification per bad version, one failure reason, ack bounds, metrics."""
 
+import time
 from datetime import date, timedelta
 
 import pytest
@@ -121,8 +122,19 @@ def test_the_fill_alert_looks_back_seven_days():
     assert _filled(_summary(50, timedelta(days=7, hours=1))) == []
 
 
-def test_a_naive_fetched_at_from_spark_is_read_as_utc():
+def test_a_naive_fetched_at_from_spark_is_read_as_utc(monkeypatch):
+    """Under a non-UTC process zone, so reading naive as local time fails."""
+    monkeypatch.setenv("TZ", "America/Denver")
+    time.tzset()
     assert _filled(_summary(50, timedelta(days=6, hours=23), naive=True)) == [
         ("fail", "forecast_filled")
     ]
     assert _filled(_summary(50, timedelta(days=7, hours=1), naive=True)) == []
+    monkeypatch.undo()
+    time.tzset()
+
+
+def test_an_envelope_already_alerted_on_is_not_alerted_again():
+    row = _summary(50, timedelta(hours=1))
+    assert cr.forecast_filled([row], utc(2026, 11, 18, 3), alerted={"p"}) == []
+    assert cr.forecast_filled([row], utc(2026, 11, 18, 3), alerted={"other"}) != []

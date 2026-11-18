@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Literal
@@ -110,10 +110,13 @@ def as_utc(t: datetime) -> datetime:
     return t.replace(tzinfo=UTC) if t.tzinfo is None else t
 
 
-def forecast_filled(summary: Iterable[Mapping[str, object]], now: datetime) -> list[Finding]:
-    """A lead quarantined at FILL_ALERT_METROS or more metros in one recent envelope is a fill."""
+def forecast_filled(
+    summary: Iterable[Mapping[str, object]], now: datetime, alerted: Collection[str] = ()
+) -> list[Finding]:
+    """A lead quarantined at FILL_ALERT_METROS or more metros in one recent envelope is a fill,
+    reported once: an envelope in `alerted` was reported by an earlier run."""
     out = []
-    for r in summary:
+    for r in (r for r in summary if r["path"] not in alerted):
         recent = as_utc(r["fetched_at"]) >= now - FILL_ALERT_WINDOW  # type: ignore[arg-type]
         if recent and int(r["n_metros"]) >= FILL_ALERT_METROS:  # type: ignore[call-overload]
             detail = (
