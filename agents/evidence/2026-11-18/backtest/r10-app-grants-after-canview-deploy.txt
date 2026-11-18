@@ -1,0 +1,7 @@
+v_ui_calls [('3d1e2e09', 'SELECT', 'TABLE'), ('1b895fd1', 'SELECT', 'SCHEMA')]
+v_ui_outlook [('3d1e2e09', 'SELECT', 'TABLE'), ('1b895fd1', 'SELECT', 'SCHEMA')]
+v_ui_status [('3d1e2e09', 'SELECT', 'TABLE'), ('1b895fd1', 'SELECT', 'SCHEMA')]
+v_ui_index [('3d1e2e09', 'SELECT', 'TABLE'), ('1b895fd1', 'SELECT', 'SCHEMA')]
+v_ui_agent_runs [('3d1e2e09', 'SELECT', 'TABLE'), ('1b895fd1', 'SELECT', 'SCHEMA')]
+v_ui_sources [('3d1e2e09', 'SELECT', 'TABLE'), ('1b895fd1', 'SELECT', 'SCHEMA')]
+v_ui_backtest [('3d1e2e09', 'SELECT', 'TABLE'), ('1b895fd1', 'SELECT', 'SCHEMA')]
