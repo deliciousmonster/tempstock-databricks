@@ -33,6 +33,8 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 
 - Move (owner): at the next stopping place, `agents/tools/move-workspace.sh ~/Developer/databricks ~/Developer/tempstock/databricks`; then the owner restarts Claude Code in the new folder.
 
+- Complete history (owner goal via Workato): after chain 2, fetch ERA5 2008-01-01..2013-06-26 (~2,150 weighted, extend ERA5 plan to the normals years), rerun pipeline and backtest, re-archive; tell workato-a5 when it lands.
+
 ## Standing loops
 
 - Backfill chain 2 PID 34617 (scratchpad hl-backfill2.sh): 2026-11-18 quota spent by 01:19Z (6,984 weighted, 49 chunks landed: ERA5 2013-2023 and Previous Runs into 2022); holds until 00:00Z 2026-11-19, ~5,650 weighted left, then pipeline + score; then archive-bronze.py writes ~/Developer/tempstock/data (background shell waits on PID 34617). Mid-run refresh (refresh-dev.sh: pipeline, score, UI snapshot) started 02:37Z.
