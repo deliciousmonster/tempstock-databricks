@@ -281,3 +281,25 @@ def test_era5_is_planned_from_the_price_history_start_only():
     era5 = bf.select(bf.plan(date(2026, 11, 18)), "open-meteo-era5")
     assert era5[0].start == HISTORY_START == date(2013, 6, 27)
     assert all(c.start >= HISTORY_START for c in era5)
+
+
+def _held_three_times(store, clock, ledger, work):
+    short = {"1991-01-01": era5_body(ERA5_YEAR, days=14)}
+    for _ in range(bf.MAX_INVALID):
+        _send(store, Server(clock, _bodies(*work, **short)), clock, work, ledger, limit=1)
+
+
+def test_a_held_chunk_found_on_the_volume_is_no_longer_held(tmp_path):
+    clock, store, ledger = FakeClock(utc(2026, 11, 18, 1)), FakeStore(), tmp_path / "l.jsonl"
+    _held_three_times(store, clock, ledger, [ERA5_YEAR])
+    store.files[bf.landing(ROOT, ERA5_YEAR)] = b"landed by hand"
+    server = Server(clock, _bodies(ERA5_YEAR))
+    rep = _send(store, server, clock, [ERA5_YEAR], ledger)
+    assert (rep.held, rep.present, server.calls) == (0, 1, [])
+    assert bf.exit_code(rep) == 0
+
+
+def test_held_exits_with_its_own_code_and_transient_failure_wins():
+    assert bf.exit_code(bf.Report(held=1)) == bf.HELD_EXIT != 1
+    assert bf.exit_code(bf.Report(held=1, failed=1)) == 1
+    assert bf.exit_code(bf.Report(landed=3, present=2)) == 0

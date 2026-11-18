@@ -46,6 +46,10 @@ targets:
     variables:
       schema_prefix: "dev_"
       secret_scope: weather-signal-dev
+    resources:
+      pipelines:
+        # development: one attempt per update, no retry loop; prod keeps production retries
+        weather_signal: {development: true}
 
   prod:
     mode: production

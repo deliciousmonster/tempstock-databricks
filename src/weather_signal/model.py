@@ -11,6 +11,7 @@ from typing import Literal, Protocol
 Action = Literal["buy", "sell", "hold"]
 HORIZON_CAP = 6
 FORECAST_FEATURE = "forecast_anomaly_c"
+NO_NORMAL = "forecast_no_normal"
 PRICE_FEATURES = ("cdw_ret_1d", "cdw_ret_5d", "spy_ret_5d", "xlk_ret_5d")
 
 
@@ -50,7 +51,7 @@ def freshness(x: SignalInput) -> tuple[str, ...]:
         return ("stale_unknown",)
     reasons = []
     if _missing(x.features[FORECAST_FEATURE]):
-        reasons.append("stale_forecast")
+        reasons.append("no_normal" if x.features.get(NO_NORMAL) else "stale_forecast")
     if any(_missing(x.features[p]) for p in PRICE_FEATURES):
         reasons.append("stale_prices")
     return tuple(reasons)

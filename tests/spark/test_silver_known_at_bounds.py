@@ -76,3 +76,43 @@ def test_runs_counted_within_one_envelope(spark, metros):
         spark, metros, 30, [("a", ts(2026, 11, 17), a), ("b", ts(2026, 11, 17, 1), b)]
     ).collect()
     assert sorted(r["max_run"] for r in out) == [3, 3]
+
+
+def _coincidence(run_hours):
+    """Two days, every lead off lead 0 except metro rank 1's lead 7 for `run_hours` hours."""
+    hours = [f"2022-04-{d}T{h:02d}:00" for d in (29, 30) for h in range(24)]
+    lead0 = [10.0 + (i % 5) / 10 for i in range(48)]
+    locs = []
+    for m in range(50):
+        h = {"time": hours, "temperature_2m": lead0}
+        h |= {f"temperature_2m_previous_day{n}": [v + n for v in lead0] for n in range(1, 8)}
+        if m == 0:
+            h["temperature_2m_previous_day7"] = [
+                v if 5 <= i < 5 + run_hours else v + 7 for i, v in enumerate(lead0)
+            ]
+        locs.append({"hourly": h})
+    return locs
+
+
+def _landed(spark, metros, run_hours):
+    env = envelopes(
+        spark, [("b", ts(2026, 11, 18, 1), _coincidence(run_hours))], "2022-04-20..2022-05-03"
+    )
+    return transform.landed_forecast(transform.forecast_points(env, metros), 30)
+
+
+def test_a_six_hour_match_is_quarantined_hour_by_hour_with_a_reason(spark, metros):
+    q = transform.fill_quarantine(_landed(spark, metros, 6)).collect()
+    assert len(q) == 6 and {r["lead_days"] for r in q} == {7}
+    assert {r["reason"] for r in q} == {"lead_equals_lead0_6h"} and {r["run"] for r in q} == {6}
+    assert transform.fill_quarantine(_landed(spark, metros, 5)).count() == 0
+
+
+def test_quarantined_hours_leave_only_their_day_out_of_the_daily_forecast(spark, metros):
+    landed = _landed(spark, metros, 6)
+    kept = transform.drop_quarantined(landed, transform.fill_quarantine(landed))
+    daily = transform.forecast_daily(kept)
+    rank1 = metros.where("rank = 1").first()["cbsa_code"]
+    left = daily.where(f"cbsa_code = '{rank1}' AND lead_days = 7").collect()
+    assert [r["target_date"] for r in left] == [date(2022, 4, 30)]
+    assert daily.count() == 50 * 7 * 2 - 1

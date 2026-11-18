@@ -58,3 +58,9 @@ def test_always_hold_never_trades():
 
 def test_base_class_says_previous_session():
     assert "previous session" in (BaseSignalModel.__doc__ or "")
+
+
+def test_a_missing_normal_is_not_a_stale_forecast():
+    feats = {**FULL, FORECAST_FEATURE: math.nan, "forecast_no_normal": 1.0}
+    s = ThresholdModel(1.0, 1.0).predict(_x(feats))
+    assert s.action == "hold" and s.reasons == ("no_normal",)

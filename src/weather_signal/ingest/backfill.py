@@ -24,6 +24,7 @@ SOURCES = ("open-meteo-era5", "open-meteo-previous-runs")
 RETRY_LAST = ("invalid", "failed")
 ERA5_TAIL_GRID_DAYS = 7
 MAX_INVALID = 3
+HELD_EXIT = 65
 
 # ERA5 feeds only the normals; no feature looks back before the first price bar
 ERA5_START = HISTORY_START
@@ -161,6 +162,13 @@ def outcomes(ledger_path: Path) -> Seen:
     return out
 
 
+def exit_code(rep: Report) -> int:
+    """1 for anything a rerun may clear; HELD_EXIT (EX_DATAERR) when only held chunks remain."""
+    if rep.failed + rep.invalid + rep.unknown:
+        return 1
+    return HELD_EXIT if rep.held else 0
+
+
 def held(work: list[Chunk], last: Seen) -> list[Chunk]:
     """Chunks invalid on their last MAX_INVALID tries: they wait for `--retry-held`."""
     return [c for c in work if last.get((c.source, c.slot), (0, "", 0))[2] >= MAX_INVALID]
@@ -181,9 +189,16 @@ def record(ledger_path: Path, at: datetime, c: Chunk, outcome: str) -> None:
         f.write(json.dumps(line) + "\n")
 
 
-def _todo(work: list[Chunk], ledger_path: Path, retry_held: bool, rep: Report) -> list[Chunk]:
+def _todo(
+    work: list[Chunk],
+    ledger_path: Path,
+    retry_held: bool,
+    rep: Report,
+    absent: Callable[[Chunk], bool],
+) -> list[Chunk]:
+    """Held chunks leave the pass; one now on the volume is not held and the driver counts it."""
     last = outcomes(ledger_path)
-    stuck = [] if retry_held else held(work, last)
+    stuck = [] if retry_held else [c for c in held(work, last) if absent(c)]
     for c in stuck:
         log.warning("backfill %s %s held: invalid %d times", c.source, c.slot, MAX_INVALID)
     rep.held = len(stuck)
@@ -227,8 +242,11 @@ def send(
     sender holds the ledger."""
     rep = Report()
 
+    def _seen(c: Chunk) -> str:
+        return files.exists(landing(root, c))
+
     def exists(c: Chunk) -> bool:
-        seen = files.exists(landing(root, c))
+        seen = _seen(c)
         if seen == "present":
             rep.present += 1
         elif seen == "unknown":
@@ -251,5 +269,6 @@ def send(
 
     with sender_lock(ledger_path):
         driver = Driver(Ledger.load([], ledger_path), now, sleep)
-        driver.run(_todo(work, ledger_path, retry_held, rep), exists, one, limit)
+        todo = _todo(work, ledger_path, retry_held, rep, lambda c: _seen(c) == "absent")
+        driver.run(todo, exists, one, limit)
     return rep

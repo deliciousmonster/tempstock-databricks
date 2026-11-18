@@ -40,9 +40,12 @@ each job-owned table's id, state and history before and after every score.
   weather before the first price bar. Chunks of 1991 to 2007 that landed before the change stay; 2008
   to 2013-06-26 is never planned. Previous Runs is unchanged (its archive starts 2021-03-24).
 - **Normals are the mean over the 1991 to 2020 years present.** `gold.normals` keeps `n_years`, the
-  distinct years averaged per day of year (1991 to 2007 plus 2013 to 2020 once landed: 24, or 23
-  before 27 June), and leaves `normal_c` null under 10 years, so the anomaly is null rather than an
-  average of one. Day 366 has at most 6 leap years in that window and is always null.
+  distinct years averaged per day of year (1991 to 2007 plus 2013 to 2020 once landed: 25 from
+  27 June, 24 before it and on 28 to 31 December, since the last old chunk ends 2007-12-27), and
+  leaves `normal_c` null under 10 years, so the anomaly is null rather than an average of one. Day
+  366 has at most 6 leap years in that window and is always null. A visible forecast whose day has
+  no normal holds with the reason `no_normal`, not `stale_forecast`. A target without the 1991 to
+  2007 chunks has at most 8 years per day and no normals at all, so every signal holds there.
 - **The price parser keeps every bar.** `price_bars.from_envelope` does not drop bars that were
   incomplete at fetch time, so a forged envelope reaches the `known_at` bound and fails the update
   instead of vanishing. Landing still validates first.
@@ -81,6 +84,15 @@ each job-owned table's id, state and history before and after every score.
   payloads, `max_run` is 2 at `P` from 19 to 30 h, 4 at 12 h, 6 at 10 h and 10 at 6 h. The plan's
   "12 h gives `max_run >= 6`" does not reproduce; a mistype down to 11 h passes the check
   (`tests/spark/test_silver_known_at_bounds.py`).
+- **The fill signature quarantines; it does not halt.** `lead_not_filled` is a counted expectation on
+  `silver.forecast_fill_check`, and every hour in a run of 6 or more equal to lead 0 goes to
+  `silver.forecast_fill_quarantine` (reason `lead_equals_lead0_6h`) and out of `forecast_daily`, so
+  that metro, lead and day drop from the index. Measured on dev, 2026-11-18: the Previous Runs chunk
+  of 2022-04-20 has one such run in 16,800 lead-7 hours, metro 41860 (an offshore grid point near
+  San Francisco), 2022-04-29 05:00 to 10:00 UTC at 10.0 to 10.2 °C, with leads 1 to 6 off by 0.2 to
+  1.1 °C. That is the weather matching a 7-day forecast to 0.1 °C, not a filled column; the parse
+  reads the column the request names. A mistyped `P` would show as runs across many metros, which
+  the event log's count of `lead_not_filled` makes visible.
 
 ## Measured on the `dev` target
 
