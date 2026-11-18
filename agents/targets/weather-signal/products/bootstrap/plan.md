@@ -397,20 +397,45 @@ table, never `check.open_replaced` (which opens an incident):
 - each view carries `TBLPROPERTIES ('weather_signal.ddl_sha256' = <sha of its rendered statement>)`,
   set by the statement itself, and each function's `COMMENT` ends with `ddl:<sha>`; how
   `DESCRIBE FUNCTION EXTENDED` shows the comment is unverified until build;
-- the grants on each object equal the expected set: `setup.grants(n)` plus the App principal's
-  `SELECT` on each `v_ui_*` view.
+- the direct grants on each object include the expected set: `setup.grants(n)` plus the App
+  principal's `SELECT` on each `v_ui_*` view.
+
+**Direct grants** (N1). `SHOW GRANTS ON VIEW` returns the object's own rows and the schema's inherited
+rows: on `dev_gold.v_ui_calls`, the App's `SELECT|TABLE|workspace.dev_gold.v_ui_calls` beside the
+agent's and runner's `SELECT|SCHEMA|workspace.dev_gold` (measured, repro r3 N1). Every grant read in
+this plan, in `setup.done`, `replace_and_grant`, the baseline and pass line 2, keeps only rows whose
+`ObjectKey` equals the object's own full name (`catalog.schema.name`, compared unquoted and
+lower-cased) and whose `ObjectType` is the object's own type (`TABLE` for a table or view, `FUNCTION`,
+`VOLUME`, `SCHEMA`, `MODEL`). One function, `direct_grants(cat, obj)`, does it, and every caller uses
+it; `test_setup_done.py` feeds it the three measured rows and expects one.
+
+**Inclusion, not equality** (review r3, 5). `done` requires the expected set to be a subset of the
+direct grants. A grant the plan did not make, such as the reader principal's `SELECT` on the `v_ui_*`
+views the owner approved ("dbsql bound", `decisions.md`), is logged as extra and left alone. The
+expected sets are, per object: the runner's `EXECUTE` on each `fn_*` (measured direct on `fn_prices`,
+review r3, 8), none on the `fn_ui_*` functions (measured: no grants on `fn_ui_calls`), `MODIFY` for the
+runner and agent on the tables `setup.grants` names, the App's `SELECT` on each `v_ui_*` view.
 
 A replaced table (id differs) or an open incident is not `NotDone`: the phase exits 1 printing the
 `guard repair` or `guard adopt-id` line and writes nothing. On dev that is the only way `setup` can stop
 on a rerun, and it stops before acting, where today it would raise `RepairRefused` after other writes.
 
 `run` then acts only on the parts `done` found missing. A view or function whose hash differs goes
-through one function, `replace_and_grant(obj)`: the `CREATE OR REPLACE`, then every grant the expected
-set holds for that object, in the same call; no code path replaces without re-granting.
-`test_setup_done.py` asserts that by spying on the statement list: each `CREATE OR REPLACE VIEW` is
-followed, before any other replace, by the object's full grant set. A view whose definition is
-unchanged is not replaced at all, so it needs no `ALTER VIEW` either. The guard row is written only
-when its table was created or reconciled.
+through one function, `replace_and_grant(obj)`: read the object's direct grants, `CREATE OR REPLACE`,
+then grant the union of what it read and the expected set, in the same call. The reader's grant
+survives a replace that way. No code path replaces without re-granting. `test_setup_done.py` asserts
+it by spying on the statement list: each `CREATE OR REPLACE` is followed, before any other replace, by
+the object's full grant set, an extra grant read beforehand included. A view whose definition is
+unchanged is not replaced at all, so it needs no `ALTER VIEW` either. Missing grants with a matching
+hash take the grant-only path, which also recovers a run killed between a replace and its grants
+(review r3, "Not broken"). The guard row is written only when its table was created or reconciled.
+
+A function replace dropping grants is expected, not measured; the re-grant covers it either way. The
+function's hash rides in its `COMMENT` as `ddl:<sha>`. `DESCRIBE FUNCTION EXTENDED` shows no comment row
+on a function without one (measured, review r3, 8), so whether it shows one that has a comment is
+checked at build. If it does not, function hashes go to a setup-owned table `ops.ddl_hashes`, and a
+function replaced by hand outside `setup` is then not detected; the plan names that gap rather than
+hide it.
 
 ## The loops
 
@@ -448,6 +473,62 @@ pipeline, or any active weather-signal run at all, waits 60 s up to 60 min, then
 "active" means running or merely existing is unverified; the first scratch iteration runs while dev's
 pipeline exists idle and records whether its update is accepted.
 
+## Seeding from an archive
+
+The owner asked (2026-11-18) for a recreation that sends nothing to Open-Meteo, from a local archive
+of what dev already fetched. `agents/tools/archive-bronze.py` writes that archive; the owner's copy
+goes to `~/Developer/tempstock/data`, which was empty when this round read it, so its size and file
+count are not known yet.
+
+**The archive** (read from the tool's source). `raw/<source>/<yyyy>/<mm>/<dd>/<hh>/<file>` holds every
+bronze file byte for byte, gzipped JSON as received, for the sources `alphavantage`, `yahoo`,
+`open-meteo-era5` and `open-meteo-previous-runs`. `tables/*.csv` holds seven tables flat:
+`silver.metros`, `sessions`, `prices_daily`, `weather_observed_daily`, `forecast_daily`,
+`gold.temp_index_daily`, `forecast_index`. `manifest.json` carries `generated_at`, `catalog`, `prefix`,
+`sources`, and per file its path, bytes and sha256 (tables also rows, columns and a date range). The
+tool already checks the local raw set against the volume's paths and lengths and swaps a staging
+folder in only when every file verifies.
+
+**`weather-signal archive export <dir>`** folds the tool into the repo (`src/weather_signal/archive.py`),
+so the folder alone produces the archive. Changes from the tool: it takes the `Scope` (`--profile`
+required, no `dev_` default); it refuses a `<dir>` holding anything but a previous archive; it reads
+only from Databricks; and the manifest gains `schema_version: 1`, the exporter's `git_commit`, and
+`last_forecast_at`, the latest envelope hour among the forecast sources, which seeding hands to
+`score --as-of`. The README text and the Open-Meteo CC BY 4.0 credit are kept. The archive is never
+committed; `agents/tools/archive-bronze.py` is retired with a pointer once the command lands.
+
+**`weather-signal archive verify <dir>`** exits 0 when every manifest entry exists with its bytes and
+sha256, and no file under `raw/` or `tables/` is missing from the manifest; otherwise exit 2 naming up
+to ten differences. It runs locally and reads nothing remote.
+
+**Phase 5a, seed**, under `--seed-from <dir>`:
+- Done when the scope's bronze volume `/Volumes/<catalog>/<prefix>bronze/raw/` holds every manifest
+  `raw/` path with equal bytes, read by walking the Files API directory listing.
+- Run: `archive verify`; then upload only the missing files with `databricks fs cp` under the scope's
+  profile, never `--overwrite`; then done again. A path present with different bytes is exit 1 naming
+  it, nothing overwritten.
+- Coverage, checked before the upload and failing with exit 2 ("the archive does not cover <what>;
+  export a newer one or drop `--seed-from`"): `backfill --check --today <date of last_forecast_at>`
+  lists the chunks its plan wants that the archive lacks and must list none; `history --check` must
+  find every ticker's landing among the archive's `yahoo` files; the manifest's `prices_daily` range
+  must reach `TRAIN_AS_OF - 24 h`. Both `--check` modes are new: they compute the same plan against the
+  volume or a path list and send nothing.
+
+With the seed done, phases 9 and 10 run their `--check` forms against the volume instead of their
+loops, and phase 12 skips `ingest` and runs `score --as-of <last_forecast_at>`. A seeded run therefore
+makes no Open-Meteo, Yahoo or Alpha Vantage call. The acceptance asserts it: the Mac's Open-Meteo ledger
+(`~/.local/state/weather-signal/om-ledger.jsonl`, `backfill.py:22`) is byte-identical before and after
+a seeded run, and the run's log lists no `ingest` run (the Alpha Vantage ledger lives in the scope's
+own volume), `backfill` send or `history` fetch.
+
+`tables/` is not loaded. The pipeline rebuilds silver and gold from `raw/`, which is what a recreation
+has to prove; loading the CSVs would skip the code under test. Verify prints each rebuilt table's
+count beside the manifest's, as information.
+
+Because the files are byte-identical, a seeded copy's rows at or before `D` are expected to equal
+dev's exactly, which is a stronger expectation than the fetch path's (where ERA5 is assumed stable
+between fetches).
+
 ## The champion
 
 The owner ruled "Train and register it (Recommended)" on 2026-11-18. The model is `threshold_wf` v1 as
@@ -466,6 +547,10 @@ done, so every ticker's history has landed, and the price table holds a close at
 `TRAIN_AS_OF - 24 h`; a run earlier than that could fit on fewer labels and register a different model.
 `TRAIN_AS_OF` changes only by a commit, which the analysis stage makes when it picks another model.
 
+**Where it runs.** Probe and train are one bundle job, `train`, with job parameter `mode` (`train` by
+default, `probe` from phase 5), validated in that shape on `accept` and `scratch` (r4). Both run on
+serverless as the same identity, never from the Mac (review r3, 1).
+
 **Who trains** (review r2, 5). The `train` job runs as the deploying user on `dev`, `scratch` and
 `accept`, which have no `run_as`; that user creates the model through the bundle, so it may add
 versions and set the alias. On `prod` the runner holds only `EXECUTE` on the model
@@ -477,14 +562,21 @@ the bundle, or stay an owner act. Prod is out of scope; "What this does not do" 
 1. Read the backtest inputs (`jobs.backtest_inputs`) and build examples with `backtest_fit.labels` and
    the session features, as the backtest does, keeping only labels known at `TRAIN_AS_OF`.
 2. `backtest_fit.fit(examples, TRAIN_AS_OF)`.
-3. Compare with the current `@champion`'s tags. Equal: exit 0, nothing written.
+3. Compare the fit's compared tags with the current `@champion`'s. Equal: exit 0, nothing written.
 4. Otherwise log an MLflow run under `/Shared/weather-signal-<prefix>train` with the params, the fit's
    figures and a pyfunc wrapper of `ThresholdModel` with an input signature. Unity Catalog registration
    takes a logged model with a signature (expected from the MLflow UC docs; the probe phase measures
    it), which is why the artifact exists.
-5. Register a new version of `<catalog>.<prefix>gold.cdw_signal` and tag it with `params`
-   (`{"kind": "threshold", "coef": ..., "threshold": ...}`, the form `model.from_params` reads),
-   `train_as_of`, `fit=threshold_wf v1` and the git commit.
+5. Register a new version of `<catalog>.<prefix>gold.cdw_signal` and tag it. **Compared tags**, the
+   same three in phase 11's done, step 3, the baseline and pass line 4 (N3):
+   - `params`: canonical JSON (`sort_keys=True`, separators `,` and `:`) of
+     `{"kind": "threshold", "coef": ..., "threshold": ...}`, the form `model.from_params` reads;
+   - `train_as_of`: `TRAIN_AS_OF` in ISO 8601 UTC with a `Z`;
+   - `fit`: `threshold_wf v1`.
+
+   **Noted tags**, written for the record and never compared: `git_commit` (differs per clone and per
+   commit), `mlflow_run_id`, `trained_at`. `MlflowClient` adds its own fields (version number,
+   creation time, source run); none is compared.
 6. Read the artifact back (review r2, 2): load the version as pyfunc and build the model from its tags
    through `jobs.champion`'s own path; both score every training session, and any difference in the
    actions, or a tag-built model that is `AlwaysHold`, stops the job before the alias with the version
@@ -508,16 +600,23 @@ the bundle, or stay an owner act. Prod is out of scope; "What this does not do" 
 | two principals of one name | n/a | n/a | exit 2 naming both IDs; `lookup:` errors the same way |
 | secret key present | skip | put over stdin | exit 1, no put |
 | warehouse | one, or the named one | none: exit 2; never create ("One SQL warehouse") | exit 1 |
-| App of this scope's name exists | plan for it not `create`: done; `create`: bind | nothing to adopt: done | exit 1, no bind |
+| App of this scope's name exists | plan for it `update` or no change: done; `create`: bind | nothing to adopt: done | exit 1, no bind |
+| plan for the App `delete` or `recreate` (adopt) | n/a | exit 1 with the plan lines | exit 1 |
 | old App bundle folder present | exit 2 with the unbind commands | continue | exit 1 |
 | plan after bind | `update` or no change: done | `create`, `delete`, `recreate`: exit 1, unbind printed | exit 1 |
-| bind refused for the type | n/a | exit 2, O11 | exit 1 |
+| `bind` exits non-zero | n/a | exit 1 with the CLI's last lines; O11 never printed | exit 1 |
 | `bundle plan` | no changes: done | changes: `bundle deploy` | unparsed action or key: exit 1, no deploy |
+| `delete` or `recreate` on a schema, volume, model, pipeline or App | n/a | exit 1 with the plan lines, no deploy | exit 1 |
 | `bundle deploy` | recheck plan | exit 1 with the CLI's last lines | exit 1 |
-| model probe version `@probe` | done | `train --probe` | exit 1 |
-| model probe refused | n/a | exit 2: the train ruling cannot be met on this workspace | exit 1 |
+| model probe version `@probe` | done | `bundle run train --params mode=probe` | exit 1 |
+| probe output `PROBE refused FEATURE_DISABLED` or `NOT_IMPLEMENTED` | n/a | exit 2: the train ruling cannot be met on this workspace | n/a |
+| probe failed any other way, or no `PROBE` line | n/a | exit 1 with the run URL | exit 1 |
+| `archive verify` | continue | exit 2 naming the differences | exit 1 |
+| archive covers the backfill plan, the tickers and `TRAIN_AS_OF - 24 h` | continue | exit 2 naming the gap, nothing uploaded | exit 1 |
+| volume holds a manifest path with other bytes | n/a | exit 1 naming it, nothing overwritten | exit 1 |
+| volume holds every manifest path | seed done | upload the missing files | exit 1, no upload |
 | pipeline tables present | done | `bundle run weather_signal` | exit 1 |
-| `setup.done` | done, no writes | `run` on the missing parts | exit 1, no writes |
+| `setup.done` (expected grants a subset of the direct grants) | done, no writes; extra grants logged | `run` on the missing parts | exit 1, no writes |
 | a guard table replaced or open incident | n/a | exit 1 with the repair line, no writes | exit 1 |
 | view or function hash differs | n/a | `replace_and_grant` | exit 1 |
 | `bundle run` of a pipeline or job | succeeded | exit 1 with the run URL | bound reached: exit 1, the run is not cancelled |
@@ -525,7 +624,7 @@ the bundle, or stay an owner act. Prod is out of scope; "What this does not do" 
 | "free daily limit" | n/a | wait to 00:30 UTC next day, or 75 | n/a |
 | busy workspace | wait, then 75 | continue | exit 1 |
 | train inputs complete at `TRAIN_AS_OF` | continue | exit 1, nothing registered | exit 1 |
-| champion tags equal the fit | done | `bundle run train` | exit 1, nothing registered |
+| champion's three compared tags equal the fit's | done | `bundle run train` | exit 1, nothing registered |
 | pyfunc and tag-built model agree | set alias | exit 1, version left unaliased | exit 1 |
 | signal row this hour | skip `score` | run it | exit 1, no `score` |
 | launchd (dev) | skip | `install --yes` | exit 1 |
@@ -555,6 +654,7 @@ Preflight executes exactly those argv; `install.md` renders exactly those fields
 | C11 | launchd | phase 13 | measured on this Mac |
 | C12 | the dev App held by the old bundle | Lead's unbind once, then phase 3 | bind of an App unverified until the first dev run |
 | C13 | the App's view grants after a replace | `replace_and_grant` | drop measured on dev (UI Engineer) |
+| C14 | a recreation that refetches three quota days of weather | `--seed-from`, `archive export` | the tool's own volume check read from source; a seeded run unmeasured |
 
 `--issue-secret` is cut (r1 should-fix 6). The agent runs as the owner's profile until the owner names
 the secret act; O8 says so.
@@ -573,7 +673,7 @@ the secret act; O8 says so.
 | O8 | name the agent principal's secret act | soft | `databricks auth describe --profile <p>-agent` exits 0 | `The agent runs as you until you create its OAuth secret (docs/agent.md).` | decision "Try a second principal, fall back to one" |
 | O9 | reach crewkit's git source | hard for phase 13 | `git ls-remote https://github.com/deliciousmonster/crewkit.git refs/tags/v0.16.0` exits 0 | `crewkit is not reachable: make it public (decided; the act is yours) or gh auth login.` | `pyproject.toml` on `agent` |
 | O10 | a Mac that does not sleep | none; stated by verify on dev | n/a | printed once | decisions 2026-11-17 |
-| O11 | delete an App the bundle cannot bind | printed by phase 3 only when bind refuses | n/a | `The bundle cannot adopt <app>. Deleting it takes the UI down until bootstrap recreates it: databricks apps delete <app> --profile <p>, then rerun.` | Apps auth page (the principal goes with the App) |
+| O11 | delete an App the bundle cannot bind | in `install.md`'s "dev of 2026-11 only" section; never printed by bootstrap | n/a | `The bundle cannot adopt <app>. Deleting it takes the UI down until bootstrap recreates it: databricks apps delete <app> --profile <p>, then rerun.` | Apps auth page (the principal goes with the App) |
 
 `docs/agent.md`'s account-console instruction is replaced by a pointer to O8, since Free Edition has
 "No access to the account console" and the workspace secrets proxy is the measured path.
@@ -602,7 +702,7 @@ exit-code table and the flag list, rendered from `HAND_STEPS`, `PHASES`, the exi
 Tests:
 - `test_steps_doc.py` renders the generated blocks and fails on any difference; runs preflight against
   a fake runner and asserts the argv it executes equals the argv the doc shows (M9).
-- `test_hand_steps_covered.py`: every id C1 to C13 and O1 to O11 is in `HAND_STEPS`, and every `owner`
+- `test_hand_steps_covered.py`: every id C1 to C14 and O1 to O11 is in `HAND_STEPS`, and every `owner`
   step has a probe or is marked printed-only.
 - `test_acceptance_runner.py`: the runner extracts the `sh run` blocks in order, refuses an unknown
   placeholder, runs with stdin closed, and stops on the first non-zero exit.
@@ -622,13 +722,16 @@ stripped, and `D` and `TRAIN_AS_OF` recorded:
   internals. A `__materialization_` name embedding any other id is not excluded and fails line 1, so a
   stray pipeline shows up. The baseline's format names the rule and the excluded count per schema,
   which is printed, not compared.
-- **Grants**: `SHOW GRANTS` on each schema, volume, view, function and model, per role.
+- **Grants**: the direct grants (`direct_grants`, N1) on each schema, volume, view, function and
+  model, for the roles runner, agent and app. Other principals, the reader among them, are listed
+  under `extra` and not compared (review r3, 5).
 - **Data**: per table in the comparison list, the count and an order-independent digest over every
   column (review r2, 8) for rows dated at or before `D`. Excluded columns are the fetch-time ones, named
   per table in a list the build derives from the pipeline source (`ingested_at` and the like) and
   records in the baseline. Floating values are rendered with 12 significant digits before hashing.
-- **Champion**: the tags, `TRAIN_AS_OF`, and the champion's calls: the action `jobs.champion`'s model
-  gives for each session at or before `D`, as a digest and a per-year action table.
+- **Champion**: the three compared tags (`params`, `train_as_of`, `fit`) and the champion's calls: the
+  action `jobs.champion`'s model gives for each session at or before `D`, as a digest and a per-year
+  action table. The noted tags are not recorded.
 - **Backtest**: the walk-forward calls per session at or before `D`, with coef and threshold, as a
   digest and the per-year table (today: 1,591 buy, 972 hold, 806 sell over 3,369 sessions,
   `evaluation.txt`).
@@ -638,24 +741,33 @@ all by bootstrap on dev. The baseline is committed by the Lead.
 
 **Pass criteria.** verify exits 0 only when every line holds:
 1. The inventory equals the baseline's, by key, after the exclusion rule.
-2. Grants equal the baseline's per role and securable, read by `SHOW GRANTS`, not from `bundle plan`.
+2. Direct grants equal the baseline's per role (runner, agent, app) and securable, read by
+   `direct_grants`, not from `bundle plan`; extra principals are printed.
 3. Counts and digests equal for `silver.metros`, `silver.sessions`, `silver.weather_observed_daily`,
    `silver.prices_daily`, `gold.temp_index_daily`, `gold.normals`, `gold.forecast_index` (rows known
    at or before `D`).
-4. The champion's tags equal the baseline's.
+4. The champion version's `params`, `train_as_of` and `fit` tags equal the baseline's, string for
+   string; `git_commit`, `mlflow_run_id`, `trained_at` and MLflow's own fields are not compared (N3).
 5. The registered champion scores the baseline's sessions to the same calls (review r2, 1). Verify
    loads `@champion` through `jobs.champion`, the code `score` runs, asserts the model is not
    `AlwaysHold`, scores every session at or before `D` from the copy's own tables, and compares the
    actions with the baseline's champion calls session by session. The backtest's calls at or before
    `D` must also equal the baseline's.
-6. `gold.signal`, `recommendations` and `agent_runs` have at least one row each; they are not compared,
-   since dev keeps 2014 test rows by decision and live forecasts differ by fetch time.
+6. Split by target (N2). On every target `gold.signal` has at least one row. On `dev`,
+   `recommendations` and `agent_runs` have at least one row each. On `scratch` and `accept` both must
+   exist with the columns `setup` gives them, and line 8 carries the agent instead. None of these is
+   compared with the baseline: dev keeps 2014 test rows by decision, and live forecasts differ by
+   fetch time. The alternative, a real agent hour on a copy, was rejected: the agent's own guard
+   refuses a non-dry hour off `dev_` (`hour.py:74`), loosening it for a test would weaken the
+   protection that keeps a copy from writing calls, and each hour spends Claude plan usage through the
+   gateway for a row that proves no more than the dry run's inputs and the plist do.
 7. The App's `app_status.state` is `RUNNING` with a SUCCEEDED active deployment, and its URL answers
    without a 5xx (review r2, 10); the snapshot exists and parses under the snapshot contract; the
    dashboard and Genie space exist. The acceptance runs verify with `--refresh`, which starts a stopped
    App first. `--skip-app` makes this line fail with exit 3.
-8. On `accept` and `scratch`, the rendered plist parses and the dry-run hour exits 0; the log holds
-   `adopt: nothing to adopt` with zero binds.
+8. On `accept` and `scratch`, the rendered plist parses and the dry-run hour exits 0, with the inputs
+   it read logged; the log holds `adopt: nothing to adopt` with zero binds. Under `--seed-from`, the
+   Open-Meteo ledger is byte-identical before and after and the log has no `ingest` or fetch.
 
 Equality of history-derived rows is expected, not measured: ERA5 and the Previous Runs archive at
 dates before `D` are assumed stable between fetches, and the 12-digit rendering is assumed to absorb
@@ -671,13 +783,15 @@ expects verify to fail on the matching line and pass again after bootstrap rerun
 | `ALTER VIEW v_ui_backtest SET TBLPROPERTIES ('weather_signal.ddl_sha256'='0')` | none at first; after the rerun, line 2 must still pass | phase 7's `replace_and_grant` (the view-grant check) |
 | drop one `fn_ui_*` function | 1 | phase 7 |
 | set the champion version's `params` tag to `{"kind": "other"}` | 4 and 5 | phase 11 |
+| change the champion version's `git_commit` tag | none (a noted tag) | n/a |
+| grant the reader `SELECT` on one `v_ui_*` view, then force that view's hash stale | none; after the rerun the reader's grant is still there | phase 7 |
 | `UPDATE` one non-key value of one `gold.signal_backtest` row | 5 | `bundle run backtest` under `--refresh` |
 
 `test_compare.py` does the same on fixtures, mutating each column of each compared table in turn.
 
 Whether the direct engine's `plan` sees a grant revoked outside the bundle is unverified (review r2, 9);
-line 2 does not depend on it, since it reads `SHOW GRANTS`. The first iteration runs the revoke and
-records the plan. If `plan` shows no change, phase 4's done also compares `SHOW GRANTS` with the plan's
+line 2 does not depend on it, since it reads `direct_grants`. The first iteration runs the revoke and
+records the plan. If `plan` shows no change, phase 4's done also compares `direct_grants` with the plan's
 declared grants and, on a difference, applies the declared set by SQL `GRANT`, the one place bootstrap
 writes a bundle-owned grant; that branch is built only if the measurement needs it.
 
@@ -693,10 +807,13 @@ the first iteration and the last before the second workspace; the others pass `-
 exit 3 on line 7 only. With dev's App, one throwaway App makes two of the three Free Edition allows.
 What counts toward the daily limit is unverified.
 
-Costs, expected from dev's measurements: about three Open-Meteo quota days for the backfill, during
-which dev's daily resume competes, so the first iteration starts after dev's backfill is done; one
-Alpha Vantage call per `ingest` run; serverless use that may reach the Free Edition quota, after which
-compute is "shut down and unavailable for the rest of the day", dev's included.
+Seeded or fetched. Every iteration after the first passes `--seed-from` with an archive exported from
+dev after the baseline, so it costs no Open-Meteo, Yahoo or Alpha Vantage call and does not compete
+with dev's quota. The first iteration, `t1_`, runs the fetch path once, since that is shipped code no
+seeded run reaches; it starts after dev's backfill is done and costs about three Open-Meteo quota days
+and one Alpha Vantage call per `ingest`, expected from dev's measurements. Every iteration spends
+serverless time that may reach the Free Edition quota, after which compute is "shut down and
+unavailable for the rest of the day", dev's included.
 
 **`--destroy`.** Accepts only target `scratch` and a prefix passing the scope rule, checked before any
 call (`--target dev --destroy`, `--target accept --destroy`, `dev_`, `""`, `prod`, `t1`, `x1_`,
@@ -721,8 +838,9 @@ call (`--target dev --destroy`, `--target accept --destroy`, `dev_`, `""`, `prod
 
 **Final acceptance on a second workspace** (owner: "2nd later"). Target `accept`, prefix `acc_`, the
 second account's own profile; `-t accept` validates and plans (measured on this workspace, r3). It runs
-the same acceptance runner from a fresh clone and `install.md` alone, does O1 to O9 there, compares
-with the same baseline, and installs no launchd job (phase 13), so this Mac's dev agent is never
+the same acceptance runner from a fresh clone and `install.md` alone, with `--seed-from` the owner's
+archive (the zero-call recreation the owner asked for), does O1 to O9 there, compares with the same
+baseline, and installs no launchd job (phase 13), so this Mac's dev agent is never
 repointed. Its adopt phase finds nothing (line 8). It adds what one account cannot: principal creation,
 the warehouse and catalog of another account, and the owner steps on a fresh workspace. It shares this
 Mac's Open-Meteo quota. `--destroy` refuses `accept`; deleting that account is the owner's.
@@ -731,7 +849,8 @@ Mac's Open-Meteo quota. `--destroy` refuses `accept`; deleting that account is t
 
 `databricks current-user me`, `auth describe`, `version`; `service-principals list|create`, SCIM
 `PATCH`; `secrets list-secrets|put-secret`; `warehouses list`; `catalogs get`; `schemas list`; `apps
-list|get`; `workspace get-status|list`; `pipelines list-pipelines|list-updates`; `jobs list|list-runs`;
+list|get`; `workspace get-status|list`; `pipelines list-pipelines|list-updates`; `jobs
+list|list-runs|get-run-output`; `fs cp` (seed upload; archive export); the Files API directory listing;
 `lakeview list`; `genie list-spaces`; `bundle plan|deploy|run|destroy|summary` and `bundle deployment
 bind` with `--profile`, `-t`, `--var`; MLflow `MlflowClient` for the model versions, tags and aliases,
 `mlflow.pyfunc.load_model`; Connect `SHOW GRANTS`, `SHOW TBLPROPERTIES`, `DESCRIBE`, `SHOW TABLES`,
@@ -763,7 +882,12 @@ Bundle resources from framing's D2, D3, D5 and D6, at CLI 1.26.0; bind from the 
 - **Terraform for principals**: a second tool for two objects. Rejected.
 - **Training with a fresh fit at each run's `now`**: copies made on different days would fit on
   different labels and never compare equal. Rejected for `TRAIN_AS_OF`.
-- **Copying dev's landed volume into a prefix**: does not test recreation. Rejected.
+- **Copying dev's landed volume into a prefix** server side: needs dev to exist, so it is no
+  recreation. The archive is the same files held on the Mac, which a fresh workspace can take.
+- **Loading `tables/*.csv` into silver and gold**: skips the pipeline, which is the code a recreation
+  has to prove. Rejected; the CSVs are printed beside the rebuilt counts.
+- **Seeding every iteration, `t1_` included**: leaves the fetch path untested. Rejected for `t1_`.
+- **A real agent hour on a copy** for line 6: rejected in line 6.
 
 ## What this does not do
 
@@ -774,6 +898,9 @@ Bundle resources from framing's D2, D3, D5 and D6, at CLI 1.26.0; bind from the 
 - It does not delete dev's `workspace.default.weather_signal_agent` or `claude_subscription`; the owner
   may, once the dev agent runs on `dev_gold.claude_agent`.
 - It does not compare the pipeline's internal `__materialization_` tables.
+- It does not commit or host the archive; the owner keeps it outside the repo. It does not seed from
+  `tables/`.
+- It does not write agent rows on a copy (line 6).
 - It does not choose the model; the analysis does, by changing `TRAIN_AS_OF` or the fit in a commit.
 - It does not run the second-workspace acceptance; that waits on the owner's sign-up.
 
@@ -787,35 +914,41 @@ comparison with a recorded baseline that scores the registered champion. Each ph
 whether it is done, writes nothing when it is, and stops when it cannot tell. Throwaway copies run
 under a `tN_` prefix and leave with `--destroy`, which touches nothing else.
 
+A local archive of the bronze files, written by `weather-signal archive export`, seeds a new scope
+with `--seed-from`, so a recreation sends nothing to Open-Meteo; the pipeline still rebuilds every
+table from those files.
+
 ## Tests
 
 | Test | Layer | CI | Mechanism | Fails on base because |
 |---|---|---|---|---|
 | `test_scope.py` | unit | linux | target and prefix pairs, `fullmatch`, catalog rule, backquoted `fq`, required profile, `app_prefix` | no scope |
 | `test_steps_doc.py` | unit | linux | generated blocks equal; preflight's executed argv equals the doc's | no doc |
-| `test_hand_steps_covered.py` | unit | linux | C1 to C13, O1 to O11 present | no registry |
+| `test_hand_steps_covered.py` | unit | linux | C1 to C14, O1 to O11 present | no registry |
 | `test_no_pinned_ids.py` | unit | linux | ID patterns over tracked files | eight pinned sites |
 | `test_phase_registry.py` | unit | linux | order, kinds, second-`done` rule; all phases `Done` gives zero write calls | no registry |
 | `test_pipeline_done.py` | unit | linux | done list equals the pipeline source's `fq(...)` names; `gold.signal` absent | no phase |
 | `test_unknown_stops.py` | unit | linux | each probe raising: zero calls to every create, put, deploy, bind, run, grant, delete spy | no bootstrap |
-| `test_plan_parse.py` | unit | linux | the recorded `plan -o json` fixtures (scratch, accept, dev); unknown action or missing key is Unknown | no parser |
-| `test_adopt.py` | unit | linux | App absent: Done, zero binds; present with `create`: one bind; `create` after bind: exit 1, unbind printed; bind refused: exit 2 O11; old folder present: exit 2 | no adopt |
-| `test_model_probe.py` | unit | linux | probe present: Done, no write; refused: exit 2 before phase 6 runs | no probe |
+| `test_plan_parse.py` | unit | linux | the recorded `plan -o json` fixtures (r4 scratch, accept; dev at build); unknown action or missing key is Unknown; a `delete` or `recreate` on each guarded type is exit 1 with zero deploy calls | no parser |
+| `test_adopt.py` | unit | linux | App absent: Done, zero binds; present with `create`: one bind with `--auto-approve`; `update` or no change: Done; `delete` or `recreate`: exit 1, no bind; `create` after bind: exit 1, unbind printed; any bind failure: exit 1 and no O11 text; old folder present: exit 2 | no adopt |
+| `test_model_probe.py` | unit | linux | probe present: Done, no write; runs `bundle run train --params mode=probe`, never a local MLflow call; `PROBE refused FEATURE_DISABLED` exit 2 before phase 6; `PERMISSION_DENIED`, no `PROBE` line, or a lock error exit 1 | no probe |
+| `test_seed.py` | unit | linux | done when the listing holds every manifest path; uploads only the missing; other bytes exit 1, no overwrite; each coverage gap exit 2 before upload; seeded run makes zero calls to ingest, backfill send and history fetch spies | no seed |
+| `test_archive.py` | unit-archive | linux | verify: good archive 0; wrong sha, missing file, extra file each 2; export refuses a non-archive dir and swaps staging only when all verify; manifest has `schema_version`, `git_commit`, `last_forecast_at` | tool outside the repo |
 | `test_backfill_loop.py` | unit | linux | 1,1,0; 65 then retry-held at once then 0; 65 twice; 75; `--no-wait`; no sleep on 65 | script |
 | `test_history_loop.py` | unit | linux | next :20; deadline; untargeted entry with an empty volume stays NotDone | script |
 | `test_app_phase.py` | unit | linux | limit text waits to 00:30 UTC next day; `--no-wait` 75; stopped with SUCCEEDED is done here, fails line 7 | script |
 | `test_busy_workspace.py` | unit | linux | active runs wait then 75 | none |
 | `test_destroy_scope.py` | unit | linux | refused pairs before any call; residue deleted only on two listings; stray folders printed, never deleted | none |
 | `test_preflight.py` | unit | linux | hard and soft outcomes on yes, no, error; O3 mode 644 warns; bad catalog exit 2 | none |
-| `test_compare.py` | unit | linux | each pass line fails on its own mutation; each column mutated in turn; the 16 dev materialization names excluded, one with a foreign id not; `AlwaysHold` champion fails line 5 | none |
+| `test_compare.py` | unit | linux | each pass line fails on its own mutation; each column mutated in turn; the 16 dev materialization names excluded, one with a foreign id not; `AlwaysHold` champion fails line 5; a changed `git_commit` passes line 4; inherited grant rows ignored and a reader's extra grant passes line 2; line 6 empty agent tables pass on `scratch`, fail on `dev` | none |
 | `test_acceptance_runner.py` | unit | linux | `sh run` extraction, placeholders, closed stdin, first failure stops | none |
-| `test_train.py` | unit-train | linux | fixed examples give the same params twice; tags equal means no write; labels after `TRAIN_AS_OF` excluded; incomplete inputs refuse; pyfunc and tag model disagreeing leaves no alias | no train |
-| `test_setup_done.py` | unit-setup | linux | a done fake gives Done and only read statements; replaced table exits 1 with no write; every replace followed by its object's full grants; unchanged view not replaced | setup writes every run |
+| `test_train.py` | unit-train | linux | fixed examples give the same params twice; the three compared tags equal means no write, a different `git_commit` still no write; `params` canonical JSON; labels after `TRAIN_AS_OF` excluded; incomplete inputs refuse; pyfunc and tag model disagreeing leaves no alias; `--mode probe` prints exactly one `PROBE` line | no train |
+| `test_setup_done.py` | unit-setup | linux | a done fake gives Done and only read statements; the three measured `SHOW GRANTS` rows give one direct grant; an extra reader grant is Done and survives a replace; replaced table exits 1 with no write; every replace followed by its object's full grants; grant-only path on a matching hash; unchanged view not replaced | setup writes every run |
 | `test_launchd_plist.py` (changed) | unit | linux | seven names with the prefix; label per target; service from the scope | six names |
 | `test_bundle_targets_live.py` | integration | macos-local | `validate` for dev, scratch with and without prefix, accept, prod (no App); `plan` keys; the App reference in grants | one bundle per App |
 | `test_adopt_live.py` | integration | macos-local | dev: `plan` for `apps.ui_app` is not `create`, App id unchanged from before the migration; a `tN_` prefix: adopt logs nothing to adopt | App held by the old bundle |
-| `test_grants_live.py` | integration | macos-local | dev's `SHOW GRANTS` on gold includes the agent after a deploy | agent grant lost |
-| `test_view_grants_live.py` | integration | macos-local | on a `tN_` prefix: grants on every view and function before, force one view's hash stale, rerun phase 7, grants equal; on dev: rerun phase 7, grants equal and zero writes logged | replace drops the grant |
+| `test_grants_live.py` | integration | macos-local | dev's direct grants on gold include the agent after a deploy | agent grant lost |
+| `test_view_grants_live.py` | integration | macos-local | on a `tN_` prefix: grants on every view and function before, force one view's hash stale, rerun phase 7, direct grants equal (a reader grant added first survives); on dev: rerun phase 7, direct grants equal and zero writes logged | replace drops the grant |
 | `test_baseline_live.py` | integration | macos-local | `--write-baseline` to a temp file twice gives equal digests | none |
 
 ## Verification, as commands
@@ -835,6 +968,10 @@ databricks apps get dev-weather-signal-ui --profile weather-signal -o json   # i
 # control: a second dev run reports every phase Done and its log lists no create, put, bind, run, grant or DDL
 .venv-connect/bin/weather-signal bootstrap --profile weather-signal --target dev
 .venv-connect/bin/weather-signal bootstrap --profile weather-signal --target dev --write-baseline /tmp/b1.json --cutoff <D>
+.venv-connect/bin/weather-signal archive export ~/Developer/tempstock/data --profile weather-signal --target dev
+.venv-connect/bin/weather-signal archive verify ~/Developer/tempstock/data
+# a seeded iteration: the Open-Meteo ledger byte-identical across it (line 8)
+shasum ~/.local/state/weather-signal/om-ledger.jsonl > /tmp/l0; .venv-connect/bin/weather-signal bootstrap --profile weather-signal --target scratch --schema-prefix t2_ --seed-from ~/Developer/tempstock/data; shasum ~/.local/state/weather-signal/om-ledger.jsonl | diff /tmp/l0 -
 # iteration, from a fresh clone (Acceptance), then:
 .venv-connect/bin/weather-signal bootstrap --profile weather-signal --target scratch --schema-prefix t1_ --destroy --yes
 databricks schemas list workspace --profile weather-signal -o json; databricks apps list --profile weather-signal -o json
@@ -866,12 +1003,24 @@ databricks secrets list-scopes --profile weather-signal -o json        # no t1_ 
 | r2 6 | the 65 wait dropped, reason stated |
 | r2 7 | "Setup without writes": read-only done, writes only what is missing, repair line with no writes |
 | r2 8 | digests over every column but named fetch-time ones; per-column fixture mutations; live `UPDATE` mutation |
-| r2 9 | line 2 reads `SHOW GRANTS`; the first iteration measures plan drift; fallback named |
+| r2 9 | line 2 reads direct grants; the first iteration measures plan drift; fallback named |
 | r2 10 | line 7 requires RUNNING and a non-5xx answer; verify under `--refresh` starts the App |
 | r2 11 | Branches by name with ancestor checks, no SHAs |
 | r2 12 | destroy step 3 prints stray folders; the `scratch` folder named for the Lead |
 | r2 13 | catalog rule and `Scope.fq` backquoting |
 | r2 14 | `-t accept` validated and planned (measured, `bootstrap-r3/`) |
 | view grants (coordinator) | `replace_and_grant`; unchanged views untouched; `test_setup_done.py`, `test_view_grants_live.py`, mutation row 2 |
+| r3 N1 | `direct_grants` (ObjectKey and ObjectType equal the object's own); used by `setup.done`, `replace_and_grant`, baseline, line 2 |
+| r3 N2 | line 6 split by target; reason for not running a real hour on a copy |
+| r3 N3 | three compared tags named in phase 11, train step 3 and 5, the baseline and line 4; noted tags never compared |
+| r3 1 | probe is `bundle run train --params mode=probe`, the train job's route; `PROBE refused` predicate |
+| r3 2 | probe residue on dev and in the inventory; destroy and Trash |
+| r3 3 | adopt done only on `update` or no change; phase 4 refuses `delete`/`recreate` on guarded types; deploy without `--auto-approve`, stdin closed |
+| r3 4 | any bind failure exit 1; O11 never printed by bootstrap |
+| r3 5 | subset check, extras logged; `replace_and_grant` re-applies grants read before the replace; reader outside line 2 roles |
+| r3 6 | `-t accept` and `-t scratch` rerun in the design's shape (`bootstrap-r4/`); the bound App's view-grant gap stated |
+| r3 7 | phase 12 compares session dates with the last session at or before `TRAIN_AS_OF - 24 h` |
+| r3 8 | function expected sets from measurement; comment read checked at build, `ops.ddl_hashes` fallback and its gap named |
+| owner, `--seed-from` | "Seeding from an archive", phase 5a, `archive export|verify`, `test_seed.py`, `test_archive.py`, line 8; `t1_` keeps the fetch path |
 | framing 1 to 8 | as round 2: sources; App per target; grants by reference; provider service per prefix; `lookup:`; `bundle run` and `plan`; Free Edition limits; fresh clone and no launchd on `accept` |
 | owner, champion | phases 5 and 11, "The champion", line 5 |
