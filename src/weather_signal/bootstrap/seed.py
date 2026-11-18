@@ -12,6 +12,7 @@ import json
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -30,31 +31,80 @@ class Entry:
     sha256: str
 
 
-def load(root: Path) -> list[Entry]:
-    """Every manifest file, checked locally; any difference is Stop(2) naming up to ten."""
+def load(root: Path) -> tuple[list[Entry], list[str]]:
+    """The archive's files and notes on what it lacks. A listed file whose bytes differ is Stop(2);
+    one not on disk is left out and noted; a file the manifest does not list is hashed here."""
     try:
         doc = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
         files = [
             Entry(f["path"].removeprefix("raw/"), int(f["bytes"]), f["sha256"])
             for f in doc["files"]
         ]
+    except FileNotFoundError:
+        files = []
     except (OSError, ValueError, KeyError, TypeError) as err:
         raise Stop(2, f"{root}/manifest.json is not an archive manifest: {err}") from err
-    problems = []
+    out, absent, differ = [], [], []
     for e in files:
         p = root / "raw" / e.path
         if not p.is_file():
-            problems.append(f"missing raw/{e.path}")
+            absent.append(e.path)
         elif p.stat().st_size != e.size or _sha256(p) != e.sha256:
-            problems.append(f"bytes differ raw/{e.path}")
+            differ.append(f"raw/{e.path}")
+        else:
+            out.append(e)
+    if differ:
+        raise Stop(2, f"archive {root} does not verify, bytes differ: " + "; ".join(differ[:10]))
     listed = {e.path for e in files}
-    for p in sorted((root / "raw").rglob("*")):
+    extra = 0
+    for p in sorted((root / "raw").rglob("*")) if (root / "raw").is_dir() else []:
         rel = p.relative_to(root / "raw").as_posix()
-        if p.is_file() and rel not in listed:
-            problems.append(f"unlisted raw/{rel}")
-    if problems:
-        raise Stop(2, f"archive {root} does not verify: " + "; ".join(problems[:10]))
-    return files
+        if p.is_file() and rel not in listed and not p.name.startswith("."):
+            out.append(Entry(rel, p.stat().st_size, _sha256(p)))
+            extra += 1
+    notes = []
+    if absent:
+        notes.append(f"{len(absent)} manifest files not on disk, left out (first: raw/{absent[0]})")
+    if extra:
+        notes.append(f"{extra} files not in the manifest, hashed here")
+    if not out:
+        notes.append("no raw files: nothing to seed yet")
+    return out, notes
+
+
+def coverage(root: Path, files: Iterable[Entry]) -> list[str]:
+    """Per source: files, and the slots they cover as spans of days; a gap of a day starts a span."""
+    slots: dict[str, list[tuple[date, date]]] = {}
+    count: Counter[str] = Counter()
+    for e in files:
+        source = e.path.split("/", 1)[0]
+        count[source] += 1
+        try:
+            env = json.loads(gzip.decompress((root / "raw" / e.path).read_bytes()))
+            lo, hi = str(env["slot"]).split("..")
+            slots.setdefault(source, []).append((date.fromisoformat(lo), date.fromisoformat(hi)))
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue
+    out = []
+    for source in sorted(count):
+        spans: list[list[date]] = []
+        for a, b in sorted(slots.get(source, [])):
+            if spans and a <= spans[-1][1] + timedelta(days=1):
+                spans[-1][1] = max(spans[-1][1], b)
+            else:
+                spans.append([a, b])
+        shown = ", ".join(f"{a}..{b}" for a, b in spans[:4]) + (" ..." if len(spans) > 4 else "")
+        out.append(f"{source}: {count[source]} files" + (f", {shown}" if spans else ""))
+    return out
+
+
+def absent_tickers(root: Path, files: Iterable[Entry], tickers: tuple[str, ...]) -> list[str]:
+    """The configured tickers no kept price envelope names."""
+    have = set()
+    for e in files:
+        if e.path.split("/", 1)[0] in PRICE_SOURCES:
+            have.add(ticker(json.loads(gzip.decompress((root / "raw" / e.path).read_bytes()))))
+    return [t for t in tickers if t not in have]
 
 
 def _sha256(p: Path) -> str:

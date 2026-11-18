@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+from weather_signal import config
 from weather_signal.bootstrap import seed
 from weather_signal.bootstrap.cli import Stop, Unknown, not_found
 from weather_signal.bootstrap.context import Ctx
@@ -42,7 +43,13 @@ def check(ctx: Ctx) -> None:
     ctx.warehouse_id = _warehouse(ctx)
     _schemas(ctx)
     if ctx.seed_from is not None:
-        ctx.seed, ctx.seed_skipped = seed.kept(ctx.seed_from, seed.load(ctx.seed_from))
+        files, notes = seed.load(ctx.seed_from)
+        ctx.seed, ctx.seed_skipped = seed.kept(ctx.seed_from, files)
+        for line in [*notes, *seed.coverage(ctx.seed_from, ctx.seed)]:
+            ctx.say(f"archive: {line}")
+        gone = seed.absent_tickers(ctx.seed_from, ctx.seed, config.TICKERS)
+        if gone:
+            ctx.say(f"archive: no price history for {', '.join(gone)}; prices start when it lands")
     elif not ctx.no_seed:
         raise Stop(2, NO_SEED)
 

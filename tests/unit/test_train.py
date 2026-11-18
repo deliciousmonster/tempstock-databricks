@@ -1,4 +1,4 @@
-"""The train job: one fit at TRAIN_AS_OF, an equal champion left alone, the alias set last."""
+"""The train job: a fit on the data's first half, an equal champion left alone, the alias set last."""
 
 import json
 from datetime import UTC, date, datetime, timedelta
@@ -52,16 +52,39 @@ def cal(days):
 @pytest.fixture
 def fitted(monkeypatch):
     m = ThresholdModel(0.5, 0.1, "threshold_wf", "1")
-    monkeypatch.setattr(train, "fit", lambda inp, c, as_of=train.TRAIN_AS_OF: m)
-    inp = signal_backtest.Inputs(None, None, pd.DataFrame({"anomaly_c": [-2.0, 0.0, 3.0]}))
-    return inp, m
+    monkeypatch.setattr(train, "fit", lambda inp, c, as_of: m)
+    return history(SPLIT_DAYS, SPLIT_DAYS), m
 
 
-def test_tags_are_canonical_json_at_the_fixed_instant():
-    t = train.tags(ThresholdModel(0.5, 0.1))
+SPLIT_DAYS = [date(2008, 1, d) for d in (2, 3, 4, 7)]
+SPLIT_AT = datetime(2008, 1, 4, tzinfo=UTC)
+
+
+def history(closes, observed, anomaly=0.0):
+    prices = pd.DataFrame(
+        {"ticker": [config.PRIMARY] * len(closes), "trade_date": [pd.Timestamp(d) for d in closes]}
+    )
+    vals = [anomaly + (-2.0, 0.0, 3.0)[i % 3] for i in range(len(observed))]
+    obs = pd.DataFrame({"date": list(observed), "anomaly_c": vals})
+    return signal_backtest.Inputs(None, prices, obs)
+
+
+def test_the_split_is_the_middle_session_with_both_a_close_and_an_index():
+    assert train.split_as_of(history(SPLIT_DAYS, SPLIT_DAYS)) == SPLIT_AT
+    # A close with no index that day, or an index with no close, does not count.
+    extra = [date(2008, 1, 8), date(2008, 1, 9)]
+    assert train.split_as_of(history(SPLIT_DAYS + extra, SPLIT_DAYS)) == SPLIT_AT
+    assert train.split_as_of(history(SPLIT_DAYS, SPLIT_DAYS + extra)) == SPLIT_AT
+    assert train.split_as_of(history(SPLIT_DAYS + extra, SPLIT_DAYS + extra)) == datetime(
+        2008, 1, 7, tzinfo=UTC
+    )
+
+
+def test_tags_are_canonical_json_at_the_split():
+    t = train.tags(ThresholdModel(0.5, 0.1), SPLIT_AT)
     assert t == {
         "params": '{"coef":0.5,"kind":"threshold","threshold":0.1}',
-        "train_as_of": "2026-11-10T00:00:00Z",
+        "train_as_of": "2008-01-04T00:00:00Z",
         "fit": "threshold_wf v1",
     }
 
@@ -73,12 +96,12 @@ def test_a_fresh_registry_registers_checks_and_sets_the_alias(fitted):
         train.train(inp, cal([date(2026, 11, 9)]), reg, f"workspace.t1_signals.{train.MODEL}")
         == "1"
     )
-    assert reg.registered == [train.tags(m)] and reg.aliased == ["1"]
+    assert reg.registered == [train.tags(m, SPLIT_AT)] and reg.aliased == ["1"]
 
 
 def test_an_equal_champion_is_left_alone(fitted):
     inp, m = fitted
-    reg = Reg(champion={**train.tags(m), "mlflow_run_id": "x"})
+    reg = Reg(champion={**train.tags(m, SPLIT_AT), "mlflow_run_id": "x"})
     assert train.train(inp, cal([date(2026, 11, 9)]), reg, "n") == "unchanged"
     assert reg.registered == [] and reg.aliased == []
 
@@ -92,6 +115,7 @@ def test_a_pyfunc_that_disagrees_with_its_tags_gets_no_alias(fitted):
 
 
 DAYS = [date(2026, 11, 5), date(2026, 11, 6), date(2026, 11, 9)]
+AS_OF = datetime(2026, 11, 10, tzinfo=UTC)
 
 
 def closes_to(day):
@@ -100,15 +124,13 @@ def closes_to(day):
 
 def test_closes_short_of_the_instant_refuse_the_fit():
     with pytest.raises(train.TrainRefused, match="needs 2026-11-06"):
-        train.require_complete(closes_to("2026-11-05"), cal(DAYS))
+        train.require_complete(closes_to("2026-11-05"), cal(DAYS), AS_OF)
 
 
 def test_the_label_lag_sets_the_last_session_needed():
-    train.require_complete(closes_to("2026-11-06"), cal(DAYS), train.TRAIN_AS_OF)
+    train.require_complete(closes_to("2026-11-06"), cal(DAYS), AS_OF)
     with pytest.raises(train.TrainRefused):
-        train.require_complete(
-            closes_to("2026-11-06"), cal(DAYS), train.TRAIN_AS_OF + timedelta(days=2)
-        )
+        train.require_complete(closes_to("2026-11-06"), cal(DAYS), AS_OF + timedelta(days=2))
 
 
 def test_the_pyfunc_applies_the_same_rule():

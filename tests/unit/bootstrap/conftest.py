@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 
 from tests.unit.fakes import FakeStore
-from weather_signal import config, train
+from weather_signal import config
 from weather_signal.bootstrap import phases, scope
 from weather_signal.bootstrap.cli import Result
 from weather_signal.bootstrap.context import Ctx
@@ -121,7 +121,7 @@ def ctx(ws: Workspace, tmp_path: Path) -> Ctx:
         list_volume=lambda root: {},
         weather_signal=lambda args: pytest.fail(f"no load in this run: {args}"),
         setup=lambda *a: c.setups.append(a),  # type: ignore[attr-defined]
-        champion_tags=lambda s: {"train_as_of": train.as_of_tag(), "fit": phases.TRAIN_FIT},
+        champion_tags=lambda s: {"train_as_of": "2008-01-02T00:00:00Z", "fit": phases.TRAIN_FIT},
         now=lambda: datetime(2026, 11, 18, 12, 0, tzinfo=UTC),
         sleep=lambda s: None,
         say=lambda line: c.lines.append(line),  # type: ignore[attr-defined]

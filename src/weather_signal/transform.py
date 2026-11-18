@@ -353,10 +353,11 @@ def temp_index_daily(observed: DataFrame, metros: DataFrame) -> DataFrame:
     return weighted(observed, metros, ["date"], "t_mean")
 
 
-def normals(index_daily: DataFrame) -> DataFrame:
+def normals(index_daily: DataFrame, closes: DataFrame | None = None) -> DataFrame:
+    """`index.normals` in Spark; `closes` is the primary's `trade_date`s. `period` names the window."""
     lo, hi = NORMALS_YEARS
     expected = F.when(F.col("day_of_year") == 366, expected_years(366)).otherwise(expected_years(1))
-    return (
+    std = (
         index_daily.where(F.year("date").between(lo, hi))
         .groupBy(F.dayofyear("date").alias("day_of_year"))
         .agg(F.avg("index_c").alias("mean_c"), F.countDistinct(F.year("date")).alias("n_years"))
@@ -364,8 +365,50 @@ def normals(index_daily: DataFrame) -> DataFrame:
             "day_of_year",
             F.when(F.col("n_years") >= expected, F.col("mean_c")).alias("normal_c"),
             "n_years",
+            F.lit(f"{lo}-{hi}").alias("period"),
         )
     )
+    if closes is None:
+        return std
+    both = index_daily.select("date").join(
+        closes.select(F.col("trade_date").alias("date")).distinct(), "date"
+    )
+    ranked = both.select(
+        "date",
+        (F.row_number().over(Window.orderBy("date")) - 1).alias("i"),
+        F.count("*").over(Window.partitionBy()).alias("n"),
+        F.min("date").over(Window.partitionBy()).alias("first"),
+    )
+    bounds = ranked.where((F.col("n") >= 2) & (F.col("i") == F.floor(F.col("n") / 2))).select(
+        "first", F.col("date").alias("mid")
+    )
+    half = (
+        index_daily.crossJoin(bounds)
+        .where((F.col("date") >= F.col("first")) & (F.col("date") < F.col("mid")))
+        .groupBy(F.dayofyear("date").alias("day_of_year"), "first", "mid")
+        .agg(F.avg("index_c").alias("normal_c"), F.countDistinct(F.year("date")).alias("n_years"))
+        .select(
+            "day_of_year",
+            "normal_c",
+            "n_years",
+            F.concat(
+                F.year("first").cast("string"),
+                F.lit("-"),
+                F.year(F.date_sub("mid", 1)).cast("string"),
+                F.lit(" (training half)"),
+            ).alias("period"),
+        )
+    )
+    years = index_daily.where(F.year("date").between(lo, hi)).agg(
+        (F.countDistinct(F.year("date")) == hi - lo + 1).alias("complete")
+    )
+    has_half = bounds.agg((F.count("*") > 0).alias("has_half"))
+    use_std = years.crossJoin(has_half).select(
+        (F.col("complete") | ~F.col("has_half")).alias("use_std")
+    )
+    pick = std.crossJoin(use_std).where("use_std")
+    alt = half.crossJoin(use_std).where("NOT use_std")
+    return pick.unionByName(alt).drop("use_std")
 
 
 def forecast_index(

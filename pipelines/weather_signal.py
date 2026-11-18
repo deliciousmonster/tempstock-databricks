@@ -7,7 +7,7 @@ import pandas as pd
 from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
-from weather_signal import check_report, transform
+from weather_signal import check_report, config, transform
 from weather_signal.ingest import price_bars
 
 conf = spark.conf  # the pipeline runtime provides `spark`
@@ -226,7 +226,8 @@ def temp_index_daily():
 
 @dlt.table(name=fq("signals", "normals"))
 def normals():
-    return transform.normals(spark.read.table(fq("signals", "temp_index_daily")))
+    closes = spark.read.table(fq("daily", "prices_daily")).where(F.col("ticker") == config.PRIMARY)
+    return transform.normals(spark.read.table(fq("signals", "temp_index_daily")), closes)
 
 
 @dlt.table(name=fq("signals", "forecast_index"))

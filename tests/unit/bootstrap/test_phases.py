@@ -139,8 +139,8 @@ def test_skip_app_never_asks_the_app(ctx, ws):
     assert phases.drive(ctx, phases.PHASES[9:10]) == 0
 
 
-def test_a_champion_at_another_instant_is_retrained(ctx, ws):
-    ctx.champion_tags = lambda s: {"train_as_of": "2020-01-01T00:00:00Z", "fit": phases.TRAIN_FIT}
+def test_a_champion_of_another_fit_is_retrained(ctx, ws):
+    ctx.champion_tags = lambda s: {"train_as_of": "2020-01-01T00:00:00Z", "fit": "threshold_wf v0"}
     assert phases.drive(ctx, phases.PHASES[10:11]) == 1  # the fake's run changes nothing
     assert ["bundle", "run", "train"] == ws.writes()[0][1:4]
 

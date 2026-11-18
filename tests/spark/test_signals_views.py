@@ -50,3 +50,32 @@ def test_normals_need_every_window_year_and_agree_with_pandas(spark):
         assert got[doy] == pytest.approx(want.loc[doy, "normal_c"]), doy
     assert got[100] == pytest.approx(sum(y % 7 for y in range(1961, 1991)) / 30)
     assert got[366] == pytest.approx(sum(y % 5 for y in leap) / len(leap))
+
+
+def _closes(spark, days):
+    return spark.createDataFrame([(d,) for d in days], "trade_date date")
+
+
+def test_normals_keep_1961_1990_when_every_year_is_there(spark):
+    rows = [(_doy(y, 100), float(y % 7)) for y in range(1961, 2001)]
+    df = spark.createDataFrame(rows, "date date, index_c double")
+    closes = [_doy(y, 100) for y in range(1991, 2001)]
+    got = transform.normals(df, _closes(spark, closes)).collect()
+    assert {r["period"] for r in got} == {"1961-1990"}
+
+
+def test_normals_without_the_window_come_from_the_training_half_and_agree_with_pandas(spark):
+    # 2000-2009 index on days 100 and 200, closes on day 100: the middle session is 2005's.
+    rows = [(_doy(y, d), float(y % 7 + d)) for y in range(2000, 2010) for d in (100, 200)]
+    closes = [_doy(y, 100) for y in range(2000, 2010)]
+    df = spark.createDataFrame(rows, "date date, index_c double")
+    got = {r["day_of_year"]: r for r in transform.normals(df, _closes(spark, closes)).collect()}
+    pdf = pd.DataFrame(rows, columns=["date", "index_c"])
+    want = index.normals(pdf, pd.Series(pd.to_datetime(closes))).set_index("day_of_year")
+    assert {r["period"] for r in got.values()} == {"2000-2005 (training half)"}
+    assert want["period"].unique().tolist() == ["2000-2005 (training half)"]
+    for doy in (100, 200):
+        assert got[doy]["normal_c"] is not None
+        assert got[doy]["normal_c"] == pytest.approx(want.loc[doy, "normal_c"]), doy
+    # Day 100 of 2000-2004 only: the middle session (2005) and after stay for evaluation.
+    assert got[100]["normal_c"] == pytest.approx(sum(y % 7 + 100 for y in range(2000, 2005)) / 5)
