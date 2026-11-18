@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from weather_signal import config, setup
+from weather_signal.bootstrap import command as bootstrap_command
 from weather_signal.guard import repair
 from weather_signal.guard.catalog import Catalog
 from weather_signal.setup_ddl import TableSpec, specs
@@ -116,13 +117,16 @@ def parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="weather-signal")
     ap.add_argument("--catalog", default="workspace")
     ap.add_argument("--schema-prefix", default="", help="dev_ for the dev target")
-    ap.add_argument("--profile", default="weather-signal")
+    ap.add_argument(
+        "--profile", help="CLI profile; unset reads DATABRICKS_CONFIG_PROFILE, as the SDK does"
+    )
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("setup", help="create or reconcile tables, views, functions and grants")
     s.add_argument("--runner", help="the runner principal's application id")
     s.add_argument("--agent", help="the agent principal's application id; omit for the fallback")
     s.set_defaults(fn=cmd_setup)
     _guard_parser(sub.add_parser("guard"))
+    bootstrap_command.add_parser(sub)
     e = sub.add_parser("ui-export", help="the pages and the latest snapshot, for file://")
     e.add_argument("--out", required=True, help="folder to write index.html into")
     e.add_argument("--from", dest="from_file", help="a local snapshot.json instead of the volume")

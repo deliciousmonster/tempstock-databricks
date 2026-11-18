@@ -1,6 +1,7 @@
 # The weather-signal bundle. `dev` deploys with every schedule paused; going live on `prod` is the owner's act.
 bundle:
   name: weather-signal
+  engine: direct
 
 include:
   - resources/*.yml
@@ -10,11 +11,18 @@ variables:
     description: Unity Catalog catalog; `workspace` unless `CREATE CATALOG weather_signal` succeeded.
     default: workspace
   schema_prefix:
-    description: Prefix of the schema, job and pipeline names; `dev_` in dev, empty in prod.
-    default: ""
+    # No default: a target that lost its prefix would deploy to the prod names.
+    description: Prefix of the schema, job and pipeline names; `dev_` in dev, `tN_` in scratch, empty in prod.
+  app_prefix:
+    description: The schema prefix with `-` for `_`; App names take no underscore.
   runner:
-    description: Application id of the job principal `weather-signal-runner` (created 2026-11-17).
-    default: 1b895fd1-ff55-476c-80dc-d420fa2f3fd4
+    description: Application id of `weather-signal-runner`, which bootstrap creates when missing.
+    lookup: {service_principal: weather-signal-runner}
+  agent:
+    description: Application id of `weather-signal-agent`, which bootstrap creates when missing.
+    lookup: {service_principal: weather-signal-agent}
+  warehouse_id:
+    description: The one SQL warehouse; bootstrap passes it from `warehouses list`.
   owner:
     description: The owner's user name, who keeps MANAGE on the secret scope and is notified.
     default: ${workspace.current_user.userName}
@@ -38,15 +46,20 @@ targets:
   dev:
     # No `mode: development`: it requires the user name in the prefix, and the plan names dev_ schemas.
     default: true
-    workspace:
-      profile: weather-signal
     presets:
       trigger_pause_status: PAUSED
       jobs_max_concurrent_runs: 1
     variables:
       schema_prefix: "dev_"
+      app_prefix: "dev-"
       secret_scope: weather-signal-dev
     resources:
+      # The raw files and the ledgers are what a recreation cannot refetch for free.
+      schemas:
+        bronze: {lifecycle: {prevent_destroy: true}}
+      volumes:
+        raw: {lifecycle: {prevent_destroy: true}}
+        ledger: {lifecycle: {prevent_destroy: true}}
       pipelines:
         # development: one attempt per update, no retry loop; prod keeps production retries
         weather_signal: {development: true}
@@ -58,10 +71,26 @@ targets:
       - service_principal_name: ${var.runner}
         level: CAN_VIEW
 
+  scratch:
+    # A throwaway copy under a tN_ prefix; `bootstrap --destroy` removes it.
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/scratch-${var.schema_prefix}
+    presets:
+      trigger_pause_status: PAUSED
+      jobs_max_concurrent_runs: 1
+    variables:
+      secret_scope: weather-signal-${var.schema_prefix}
+    resources:
+      pipelines:
+        weather_signal: {development: true}
+    permissions:
+      - service_principal_name: ${var.runner}
+        level: CAN_VIEW
+
   prod:
     mode: production
+    variables: {schema_prefix: "", app_prefix: ""}
     workspace:
-      profile: weather-signal
       root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/prod
     run_as:
       service_principal_name: ${var.runner}

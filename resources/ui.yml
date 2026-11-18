@@ -1,10 +1,7 @@
-# The ui slug's resources in the main bundle; the App is in app/databricks.yml (no run_as).
+# The ui slug's resources in the main bundle; the App itself is in resources/app.yml.
 variables:
   # Grants on a bundle-managed schema or volume replace any others (measured 2026-11-18), so the App
-  # principal's grants live here per target; a target without an App lists the runner alone.
-  ui_app_dev:
-    description: The dev App's service principal (application id), read after app/ first deployed.
-    default: 3d1e2e09-7d55-4b77-a326-0c291784c3a0
+  # principal's grants live in resources/app.yml per target; a target without an App lists none.
   gold_grants:
     description: Grants on the gold schema.
     type: complex
@@ -15,9 +12,6 @@ variables:
     type: complex
     default:
       - {principal: "${var.runner}", privileges: [READ_VOLUME, WRITE_VOLUME]}
-  warehouse_id:
-    description: The SQL warehouse the dashboard and the Genie space run on.
-    default: 5614ef5d495acf76
 
 resources:
   volumes:
@@ -78,12 +72,3 @@ resources:
             entry_point: weather-signal-ui-snapshot
             parameters: [--catalog, "${var.catalog}", --schema-prefix, "${var.schema_prefix}"]
 
-targets:
-  dev:
-    variables:
-      gold_grants:
-        - {principal: "${var.runner}", privileges: [USE_SCHEMA, CREATE_TABLE, CREATE_MATERIALIZED_VIEW, SELECT]}
-        - {principal: "${var.ui_app_dev}", privileges: [USE_SCHEMA]}
-      ui_volume_grants:
-        - {principal: "${var.runner}", privileges: [READ_VOLUME, WRITE_VOLUME]}
-        - {principal: "${var.ui_app_dev}", privileges: [READ_VOLUME]}

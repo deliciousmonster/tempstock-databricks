@@ -176,3 +176,14 @@ def rows(
         if not math.isnan(x) and day in labels:
             seen.append(backtest_fit.Example(x, *labels[day]))
     return out
+
+
+def examples(days: Iterable[date], inp: Inputs, cal: Calendar) -> list[backtest_fit.Example]:
+    """Each session's forecast feature with its next-session label, as `rows` collects them."""
+    idx, labels = _Index(inp), backtest_fit.labels(inp.prices)
+    out = []
+    for day in days:
+        x = _features(day, idx, cal)[0].values.get(FORECAST_FEATURE, math.nan)
+        if not math.isnan(x) and day in labels:
+            out.append(backtest_fit.Example(x, *labels[day]))
+    return out

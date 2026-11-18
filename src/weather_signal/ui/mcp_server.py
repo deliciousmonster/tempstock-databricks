@@ -142,13 +142,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="weather-signal-mcp")
     ap.add_argument(
         "--profile",
-        default="weather-signal",
-        help="the ~/.databrickscfg profile whose credentials every tool uses; the owner's by default, "
+        required=True,
+        help="the ~/.databrickscfg profile whose credentials every tool uses: the owner's, or "
         "the reader's (`weather-signal-reader`) once the owner creates it",
     )
     ap.add_argument("--catalog", default="workspace")
     ap.add_argument("--schema-prefix", default="")
-    ap.add_argument("--warehouse-id", default="5614ef5d495acf76")
+    ap.add_argument("--warehouse-id", required=True, help="`databricks warehouses list`")
     a = ap.parse_args(argv)
     if not IDENT.fullmatch(a.catalog) or not (
         a.schema_prefix == "" or IDENT.fullmatch(a.schema_prefix)

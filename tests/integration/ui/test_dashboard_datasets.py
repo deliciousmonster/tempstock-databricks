@@ -6,9 +6,7 @@ import json
 
 import pytest
 
-from tests.integration.conftest import PROFILE, cli
-
-WAREHOUSE = "5614ef5d495acf76"
+from tests.integration.conftest import PROFILE, cli, warehouse_id
 
 
 @pytest.fixture(scope="module")
@@ -36,7 +34,7 @@ def test_every_dataset_runs(deployed):
     for d in deployed["datasets"]:
         r = w.statement_execution.execute_statement(
             statement=" ".join(d["queryLines"]),
-            warehouse_id=WAREHOUSE,
+            warehouse_id=warehouse_id(),
             catalog=d["catalog"],
             schema=d["schema"],
             wait_timeout="50s",

@@ -58,7 +58,7 @@ def _effective(bundle, target):
     return _resolve(_merge(out, t))
 
 
-@pytest.mark.parametrize("target", ["dev", "prod"])
+@pytest.mark.parametrize("target", ["dev", "scratch", "prod"])
 def test_validates_against_the_saved_schema(bundle, target):
     # Python re lacks \\p{L} and \\p{N}; the classes below stand in for them.
     text = (ROOT / "schemas/bundle-schema.json").read_text()

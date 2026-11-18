@@ -1,0 +1,159 @@
+"""The driver: phase order, a done workspace written to by nothing, a silent probe stopping all writes."""
+
+import pytest
+
+from weather_signal.bootstrap import phases
+from weather_signal.bootstrap.cli import Result
+
+ORDER = [
+    "preflight",
+    "principals",
+    "bundle",
+    "secret",
+    "seed",
+    "backfill",
+    "history",
+    "pipeline",
+    "setup",
+    "app",
+    "train",
+    "refresh",
+]
+
+
+def test_the_phases_run_in_the_spec_order():
+    assert [p.name for p in phases.PHASES] == ORDER
+
+
+@pytest.fixture
+def empty_archive(tmp_path):
+    (tmp_path / "archive" / "raw").mkdir(parents=True)
+    (tmp_path / "archive" / "manifest.json").write_text('{"files": []}', encoding="utf-8")
+    return tmp_path / "archive"
+
+
+def test_a_done_workspace_gets_no_write_but_setups_regrant(ctx, ws, empty_archive):
+    ctx.seed_from = empty_archive
+    assert phases.drive(ctx) == 0
+    assert ws.writes() == []
+    assert ctx.store.puts == []
+    assert len(ctx.setups) == 1 and ctx.setups[0][1:] == ("r-1", "a-1", "app-1")
+    assert ctx.lines[-1] == "refresh: done"
+
+
+@pytest.mark.parametrize(
+    "verb",
+    ["service-principals list", "bundle plan", "secrets list-secrets", "apps get", "tables list"],
+)
+def test_a_probe_that_does_not_answer_stops_with_exit_1_before_any_write(
+    ctx, ws, verb, empty_archive
+):
+    ctx.seed_from = empty_archive
+    ws.broken.add(verb)
+    assert phases.drive(ctx) == 1
+    assert ws.writes() == []
+    assert "a probe did not answer" in ctx.lines[-1]
+
+
+def test_a_missing_principal_is_created_with_both_entitlements(ctx, ws):
+    ws.principals = ws.principals[:1]
+    created = []
+
+    def create(argv, stdin=None):
+        if argv[1:3] == ["service-principals", "create"]:
+            created.append(argv)
+            ws.principals.append({"displayName": "weather-signal-agent", "applicationId": "a-2"})
+        return Result(0, "{}", "")
+
+    ws.rc = {}
+    real = ws._answer
+    ws._answer = lambda verb, a: create(a) if verb == "service-principals create" else real(verb, a)
+    ctx.principals = {}
+    assert phases.principals_done(ctx) is phases.State.NOT_DONE
+    phases.principals_run(ctx)
+    assert '"workspace-access"' in created[0][4] and '"databricks-sql-access"' in created[0][4]
+    assert "weather-signal-runner" not in created[0][4]
+    assert phases.principals_done(ctx) is phases.State.DONE and ctx.principals["agent"] == "a-2"
+
+
+def test_two_principals_of_one_name_refuse_with_exit_2(ctx, ws):
+    ws.principals.append({"displayName": "weather-signal-runner", "applicationId": "r-2"})
+    assert phases.drive(ctx, phases.PHASES[1:2]) == 2
+    assert ws.writes() == []
+
+
+def test_a_bundle_change_deploys_without_auto_approve_and_rechecks(ctx, ws):
+    ws.plan = {"plan": {"resources.jobs.train": {"action": "create"}}}
+    deployed = []
+    real = ws._answer
+
+    def answer(verb, a):
+        if verb == "bundle deploy":
+            deployed.append(a)
+            ws.plan = {"plan": {"resources.jobs.train": {"action": "skip"}}}
+        return real(verb, a)
+
+    ws._answer = answer
+    ctx.warehouse_id = "wh-1"
+    assert phases.drive(ctx, phases.PHASES[2:3]) == 0
+    assert "--auto-approve" not in deployed[0] and "warehouse_id=wh-1" in deployed[0]
+    assert ws.stdin[ws.calls.index(deployed[0])] is None  # the runner closes stdin itself
+
+
+def test_a_bundle_still_changing_after_deploy_is_exit_1(ctx, ws):
+    ws.plan = {"plan": {"resources.jobs.train": {"action": "create"}}}
+    assert phases.drive(ctx, phases.PHASES[2:3]) == 1
+    assert "still not done" in ctx.lines[-1]
+
+
+def test_a_denied_plan_entry_deploys_nothing(ctx, ws):
+    ws.plan = {"plan": {"resources.volumes.raw": {"action": "recreate"}}}
+    assert phases.drive(ctx, phases.PHASES[2:3]) == 1
+    assert ws.writes() == []
+
+
+def test_the_key_goes_over_stdin_never_argv(ctx, ws):
+    ws.secrets = []
+    phases.secret_run(ctx)
+    put = ws.calls[-1]
+    assert put[1:3] == ["secrets", "put-secret"] and put[3] == "weather-signal-dev"
+    assert not any("k-123" in a for a in put) and ws.stdin[-1] == "k-123"
+
+
+def test_a_scratch_scope_names_its_own_secret_scope(ctx):
+    from weather_signal.bootstrap import scope
+
+    ctx.scope = scope.build("p", "scratch", "t1_", "workspace")
+    assert phases.secret_scope(ctx) == "weather-signal-t1_"
+
+
+def test_the_app_hitting_the_free_daily_limit_is_exit_75(ctx, ws):
+    ws.app["active_deployment"]["status"]["state"] = "FAILED"
+    ws.rc["bundle run"] = Result(1, "", "Error: apps have reached the free daily limit")
+    assert phases.drive(ctx, phases.PHASES[9:10]) == 75
+
+
+def test_skip_app_never_asks_the_app(ctx, ws):
+    ctx.skip_app = True
+    ws.broken.add("apps get")
+    assert phases.drive(ctx, phases.PHASES[9:10]) == 0
+
+
+def test_a_champion_at_another_instant_is_retrained(ctx, ws):
+    ctx.champion_tags = lambda s: {"train_as_of": "2020-01-01T00:00:00Z", "fit": phases.TRAIN_FIT}
+    assert phases.drive(ctx, phases.PHASES[10:11]) == 1  # the fake's run changes nothing
+    assert ["bundle", "run", "train"] == ws.writes()[0][1:4]
+
+
+def test_an_unknown_snapshot_presence_stops(ctx, ws):
+    ctx.store.unknown_heads.add("/Volumes/workspace/dev_gold/ui/snapshot.json")
+    assert phases.drive(ctx, phases.PHASES[11:12]) == 1
+    assert ws.writes() == [] and "a probe did not answer" in ctx.lines[-1]
+
+
+def test_an_unseeded_run_drives_both_loads_and_skips_the_seed(ctx, ws):
+    ran = []
+    ctx.weather_signal = lambda args: ran.append(list(args)) or 0
+    assert phases.drive(ctx, phases.PHASES[4:7]) == 0
+    assert ran == [["backfill", "--send"], ["history"]]
+    assert ctx.store.puts == []

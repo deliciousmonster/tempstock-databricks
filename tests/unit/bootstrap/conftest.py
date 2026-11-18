@@ -1,0 +1,129 @@
+"""A fake workspace behind the `databricks` CLI, and a Ctx wired to it; no process is spawned."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from tests.unit.fakes import FakeStore
+from weather_signal import config, train
+from weather_signal.bootstrap import phases, scope
+from weather_signal.bootstrap.cli import Result
+from weather_signal.bootstrap.context import Ctx
+
+REPO = Path(__file__).parents[3]
+WRITES = (
+    ("bundle", "deploy"),
+    ("bundle", "run"),
+    ("bundle", "destroy"),
+    ("service-principals", "create"),
+    ("secrets", "put-secret"),
+)
+
+
+def ok(doc: Any) -> Result:
+    return Result(0, json.dumps(doc), "")
+
+
+class Workspace:
+    """Every probe answers from these fields; a key in `broken` answers exit 1 with no text."""
+
+    def __init__(self) -> None:
+        self.principals = [
+            {"displayName": "weather-signal-runner", "applicationId": "r-1"},
+            {"displayName": "weather-signal-agent", "applicationId": "a-1"},
+        ]
+        self.schemas = ["dev_bronze", "dev_silver", "dev_gold", "dev_ops"]
+        self.secrets = [{"key": config.SECRET_KEY}]
+        self.plan: dict[str, Any] = {
+            "plan_version": 2,
+            "plan": {"resources.jobs.score": {"action": "skip"}},
+        }
+        self.tables = {
+            s: sorted(t for sch, t in phases.pipeline_tables(REPO) if sch == s)
+            for s in ("bronze", "silver", "gold")
+        }
+        self.app: dict[str, Any] | None = {
+            "name": "dev-weather-signal-ui",
+            "service_principal_client_id": "app-1",
+            "active_deployment": {"status": {"state": "SUCCEEDED"}},
+        }
+        self.warehouses = [{"id": "wh-1", "name": "Serverless Starter Warehouse"}]
+        self.metadata: str | None = None
+        self.broken: set[str] = set()
+        self.calls: list[list[str]] = []
+        self.stdin: list[str | None] = []
+        self.rc: dict[str, Result] = {}
+
+    def writes(self) -> list[list[str]]:
+        return [c for c in self.calls if tuple(c[1:3]) in WRITES]
+
+    def __call__(self, argv: Sequence[str], stdin: str | None = None) -> Result:
+        a = list(argv)
+        self.calls.append(a)
+        self.stdin.append(stdin)
+        verb = " ".join(a[1:3])
+        if verb in self.broken:
+            return Result(1, "", "")
+        if verb in self.rc:
+            return self.rc[verb]
+        return self._answer(verb, a)
+
+    def _answer(self, verb: str, a: list[str]) -> Result:
+        if verb == "version":
+            return Result(0, "Databricks CLI v1.26.0\n", "")
+        answers: dict[str, Any] = {
+            "current-user me": {"userName": "owner@example.com"},
+            "catalogs get": {"name": a[3]},
+            "warehouses list": self.warehouses,
+            "schemas list": [{"name": n} for n in self.schemas],
+            "service-principals list": self.principals,
+            "secrets list-secrets": self.secrets,
+            "bundle plan": self.plan,
+        }
+        if verb in answers:
+            return ok(answers[verb])
+        if verb == "tables list":
+            schema = a[4].removeprefix("dev_")
+            return ok([{"name": t} for t in self.tables.get(schema, [])])
+        if verb == "apps get":
+            return ok(self.app) if self.app else Result(1, "", "App does not exist")
+        if verb == "workspace export":
+            return Result(0, self.metadata, "") if self.metadata else Result(1, "", "404 not found")
+        return Result(0, "{}", "")
+
+
+@pytest.fixture
+def ws() -> Workspace:
+    return Workspace()
+
+
+@pytest.fixture
+def ctx(ws: Workspace, tmp_path: Path) -> Ctx:
+    key = tmp_path / "API_KEY"
+    key.write_text("k-123\n", encoding="utf-8")
+    store = FakeStore()
+    store.files["/Volumes/workspace/dev_gold/ui/snapshot.json"] = b"{}"
+    c = Ctx(
+        scope=scope.build("p", "dev", None, "workspace"),
+        run=ws,
+        sql=lambda q: [{"n": 3369}],
+        store=store,
+        list_volume=lambda root: {},
+        weather_signal=lambda args: pytest.fail(f"no load in this run: {args}"),
+        setup=lambda *a: c.setups.append(a),  # type: ignore[attr-defined]
+        champion_tags=lambda s: {"train_as_of": train.as_of_tag(), "fit": phases.TRAIN_FIT},
+        now=lambda: datetime(2026, 11, 18, 12, 0, tzinfo=UTC),
+        sleep=lambda s: None,
+        say=lambda line: c.lines.append(line),  # type: ignore[attr-defined]
+        key_file=key,
+        repo=REPO,
+    )
+    c.setups = []  # type: ignore[attr-defined]
+    c.lines = []  # type: ignore[attr-defined]
+    return c
