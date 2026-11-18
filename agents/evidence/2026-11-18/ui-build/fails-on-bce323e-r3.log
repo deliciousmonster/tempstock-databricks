@@ -1,0 +1,30 @@
+== fails-on-base: bce323e src/app/hook + ce1d8d2 tests, ui venv, PYTHONPATH=src
+FAILED tests/unit/mcp/test_sql_gate.py::test_the_configured_place_is_exact - ...
+FAILED tests/unit/mcp/test_sql_gate.py::test_the_allowed_names_are_the_views_and_the_mcp_functions
+FAILED tests/unit/ui/test_export.py::test_writes_the_pages_and_the_snapshot
+FAILED tests/unit/ui/test_export.py::test_a_forged_marker_is_refused_and_removes_nothing[../victim/important.txt]
+FAILED tests/unit/ui/test_export.py::test_a_forged_marker_is_refused_and_removes_nothing[ABS]
+FAILED tests/unit/ui/test_export.py::test_a_forged_marker_is_refused_and_removes_nothing[static/../../victim/important.txt]
+FAILED tests/unit/ui/test_export.py::test_a_former_file_is_left_alone_not_removed
+FAILED tests/unit/ui/test_export.py::test_a_symlink_on_a_written_path_is_refused[index.html]
+FAILED tests/unit/ui/test_export.py::test_a_symlink_on_a_written_path_is_refused[static]
+FAILED tests/unit/ui/test_export.py::test_a_symlink_on_a_written_path_is_refused[static/vendor]
+FAILED tests/unit/ui/test_export.py::test_a_symlink_on_a_written_path_is_refused[snapshot.js]
+FAILED tests/unit/ui/test_export.py::test_a_corrupt_marker_says_why_and_exits_1[{not]
+FAILED tests/unit/ui/test_export.py::test_a_corrupt_marker_says_why_and_exits_1["abc"]
+FAILED tests/unit/ui/test_export.py::test_a_corrupt_marker_says_why_and_exits_1[[1, 2]]
+FAILED tests/unit/ui/test_export.py::test_a_file_as_out_says_why_and_exits_1
+FAILED tests/unit/ui/test_export.py::test_a_snapshot_older_than_the_bound_is_refused_unless_asked
+16 failed, 39 passed in 2.19s
+== rerun with the r3 gate cases: bce323e code + 818c007 tests
+FAILED tests/unit/mcp/test_sql_gate.py::test_case[WITH obs AS (SELECT * FROM obs) SELECT * FROM obs-False]
+FAILED tests/unit/mcp/test_sql_gate.py::test_case[SELECT * FROM (WITH t AS (SELECT 1) SELECT * FROM t) x, t-False]
+FAILED tests/unit/mcp/test_sql_gate.py::test_case[WITH a AS (SELECT * FROM b), b AS (SELECT * FROM v_ui_calls) SELECT * FROM a-False]
+FAILED tests/unit/mcp/test_sql_gate.py::test_case[SELECT * FROM other_cat.gold.v_ui_calls-False]
+FAILED tests/unit/mcp/test_sql_gate.py::test_case[SELECT * FROM `other`.`gold`.`v_ui_calls`-False]
+FAILED tests/unit/mcp/test_sql_gate.py::test_case[SELECT * FROM evil_gold.v_ui_calls-False]
+FAILED tests/unit/mcp/test_sql_gate.py::test_case[SELECT * FROM workspace.gold.v_ui_x_secret-False]
+FAILED tests/unit/mcp/test_sql_gate.py::test_case[SELECT * FROM workspace.dev_gold.fn_ui_evil()-False]
+FAILED tests/unit/mcp/test_sql_gate.py::test_the_configured_place_is_exact - ...
+FAILED tests/unit/mcp/test_sql_gate.py::test_the_allowed_names_are_the_views_and_the_mcp_functions
+10 failed, 35 passed in 0.38s

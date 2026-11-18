@@ -659,7 +659,7 @@ uv venv .venv-app --python 3.11 && .venv-app/bin/pip install -r app/requirements
 uv run pytest -q tests/ui            # headless Chrome from file://, macos-local
 uv run ruff check . && uv run ruff format --check . && uv run mypy
 databricks bundle validate -t dev && databricks bundle validate -t prod
-(cd app && databricks bundle validate -t dev && databricks bundle validate -t prod)
+(cd app && databricks bundle validate -t dev)  # no App prod target until the prod App exists (build r2 S1)
 databricks bundle deploy -t dev && uv run weather-signal --schema-prefix dev_ setup   # v_ui_*, fn_ui_*
 (cd app && databricks bundle deploy -t dev && databricks bundle run -t dev ui_app)
 databricks bundle run -t dev ui_snapshot

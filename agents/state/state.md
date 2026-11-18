@@ -22,13 +22,13 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 - Build: weather-signal agent (developer-engineer-python, build_change) in worktree ~/Developer/databricks/weather-signal-agent, branch `agent` off `foundation`; crewkit 0.16.0 by local path until tagged; no OAuth secret for the agent principal without the owner.
 
 - History load: done for 2026-11-17 (dev pipeline + score, after-counts measured). Chain 2 carries the rest.
-- UI: `ui` bce323e (r2 fixes; Lead rerun 482 passed, gates pass vs foundation), dev redeployed. Break round 3 running. Crew finding: `gates fails-on-base` hits its 300 s limit on this repo (fresh worktree venv resync); fails-on-base run by hand.
+- UI: `ui` 818c007 (r3 fixes; Lead rerun 506 passed, gates pass vs foundation); dev not redeployed (nothing deployed changed). Break round 4 running. Crew finding: `gates fails-on-base` hits its 300 s limit on this repo; fails-on-base run by hand.
 - Agent build committed a30b69f on `agent` (now at weather-signal/.worktrees/agent; not yet verified by the Lead); needs foundation changes 10-12 and a rebase onto foundation.
 - Layout (owner, 2026-11-18, "Nest checkouts in the repo"): checkouts live in `weather-signal/.worktrees/` (git-excluded). Moved: agent, ui. Now there too: foundation-r2 (break r4 fixes). Still beside it until their runs end: weather-signal-foundation (live backfill, chain 2 PID 34617); move each with `git worktree move` then rebuild its venv.
 
 ## Standing loops
 
-- Backfill chain 2 PID 34617 (scratchpad hl-backfill2.sh, log hl-backfill2.log), started 2026-11-18 00:00Z on foundation 62e481a: ERA5 from 2013-06-27 (owner) plus Previous Runs, about 12,600 weighted, ~1.8 days at 7,000/day; then one dev pipeline update and one score run. Chain 1 (PID 11049) ended 23:21Z; dev pipeline and score ran 23:20Z (counts in evidence/2026-11-17/history-load/).
+- Backfill chain 2 PID 34617 (scratchpad hl-backfill2.sh): 2026-11-18 quota spent by 01:19Z (6,984 weighted, 49 chunks landed: ERA5 2013-2023 and Previous Runs into 2022); holds until 00:00Z 2026-11-19, ~5,650 weighted left, then pipeline + score. Mid-run refresh (refresh-dev.sh: pipeline, score, UI snapshot) started 02:37Z.
 
 ## Status
 

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>weather-signal</title>
+<link rel="stylesheet" href="static/vendor/uPlot.min.css">
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+<header>
+  <h1>weather-signal <span class="sub">CDW calls from US temperature</span></h1>
+  <nav><a href="#/outlook">Outlook</a> <a href="#/history">History</a> <a href="#/runs">Agent runs</a></nav>
+  <p id="mode" class="mode">Live App over the hourly snapshot; integrity is computed as you view it.</p>
+</header>
+<main id="main"><h2>Agent runs</h2><table><tr><th>as_of</th><th>started_at</th><th>route</th><th>outcome</th><th>duration_s</th></tr><tr><td>2014-04-02T07:30:00Z</td><td>2026-11-17T23:14:44Z</td><td>databricks-gateway</td><td>ok</td><td>56</td></tr><tr><td>2014-06-08T00:30:00Z</td><td>2026-11-17T23:10:28Z</td><td>databricks-gateway</td><td>ok</td><td>16</td></tr><tr><td>2014-03-03T03:30:00Z</td><td>2026-11-17T23:09:50Z</td><td>databricks-gateway</td><td>ok</td><td>14</td></tr><tr><td></td><td></td><td>gateway</td><td></td><td></td></tr><tr><td></td><td></td><td></td><td>exploded</td><td></td></tr><tr><td>2014-01-01T00:30:00Z</td><td></td><td>databricks-gateway</td><td>ok</td><td></td></tr></table></main>
+<footer><p id="notice">Personal demo. Not investment advice. Weather data by Open-Meteo.com (CC BY 4.0).</p></footer>
+<script src="static/vendor/uPlot.iife.min.js"></script>
+<script src="static/integrity.js"></script>
+<script src="snapshot.js" onerror="void 0"></script>
+<script src="static/app.js"></script>
+
+
+</body></html>
