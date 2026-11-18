@@ -128,17 +128,17 @@ def _index(spark, metros, n_filled):
 
 
 def test_one_metros_coincidence_keeps_the_national_cell_over_the_other_metros(spark, metros):
-    cell = _index(spark, metros, 1)[(date(2022, 4, 30), 7)]
+    cell = _index(spark, metros, 1)[(date(2022, 4, 29), 7)]
     assert (cell["n_metros"], cell["n_quarantined"], cell["quarantined"]) == (49, 1, False)
     assert cell["anomaly_c"] is not None
 
 
 def test_a_lead_filled_at_most_metros_leaves_a_quarantined_cell_without_a_value(spark, metros):
     idx = _index(spark, metros, 50)
-    cell = idx[(date(2022, 4, 30), 7)]
+    cell = idx[(date(2022, 4, 29), 7)]
     assert cell["quarantined"] is True and cell["n_quarantined"] == 50
     assert cell["anomaly_c"] is None and cell["known_at"] is not None
-    assert idx[(date(2022, 4, 30), 6)]["quarantined"] is False
+    assert idx[(date(2022, 4, 29), 6)]["quarantined"] is False
 
 
 def test_the_fill_summary_counts_metros_per_envelope_and_lead(spark, metros):

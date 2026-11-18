@@ -23,7 +23,10 @@ def test_forecast_index_drops_days_under_the_metro_minimum_and_subtracts_normals
         rows, "cbsa_code string, target_date date, lead_days int, temp_c double, known_at timestamp"
     )
     norms = spark.createDataFrame([(324, 10.0), (325, 10.0)], "day_of_year int, normal_c double")
-    out = transform.forecast_index(daily, metros, norms).collect()
+    none = spark.createDataFrame(
+        [], "cbsa_code string, target_date date, lead_days int, known_at timestamp"
+    )
+    out = transform.forecast_index(daily, metros, norms, none).collect()
     assert len(out) == 1 and abs(out[0]["anomaly_c"] - 2.0) < 1e-9
 
 
