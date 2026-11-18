@@ -172,6 +172,13 @@ MUTATIONS = [
      "tests/unit/test_signal_model.py tests/unit/test_features_parity.py"),
     ("no-normal-not-flagged", "src/weather_signal/features.py",
      "out.values[NO_NORMAL] = 1.0", "pass", "tests/unit/test_features_parity.py"),
+    ("quarantine-misses-six", "src/weather_signal/transform.py",
+     'runs = _equal_runs(landed).where(F.col("run") >= FILL_RUN)',
+     'runs = _equal_runs(landed).where(F.col("run") > FILL_RUN)',
+     "tests/spark/test_silver_known_at_bounds.py"),
+    ("quarantine-not-dropped", "src/weather_signal/transform.py",
+     'return hourly.join(quarantine, [*FILL_KEY, "valid_time"], "left_anti")', "return hourly",
+     "tests/spark/test_silver_known_at_bounds.py"),
 ]
 
 
