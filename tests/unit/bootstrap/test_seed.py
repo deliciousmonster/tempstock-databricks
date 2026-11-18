@@ -40,7 +40,7 @@ def archive(tmp_path, files):
 
 FILES = {
     "open-meteo/2026/11/01/00/a.json.gz": b"weather",
-    "yahoo/2026/11/01/00/cdw.json.gz": envelope("yahoo", "CDW"),
+    "yahoo/2026/11/01/00/aaa.json.gz": envelope("yahoo", "AAA"),
     "yahoo/2026/11/01/00/wmt.json.gz": envelope("yahoo", "WMT"),
     "alphavantage/2026/11/01/00/spy.json.gz": envelope("alphavantage", "SPY"),
     "alphavantage/2026/11/01/00/xlp.json.gz": envelope("alphavantage", "XLP"),
@@ -73,8 +73,8 @@ def test_an_archive_that_does_not_verify_is_exit_2(tmp_path, harm):
 
 def test_price_envelopes_of_tickers_outside_config_are_left_out(tmp_path):
     root = archive(tmp_path, FILES)
-    got = seed.kept(root, seed.load(root), tickers=("CDW", "SPY"))
-    assert {e.path.rsplit("/", 1)[1] for e in got} == {"a.json.gz", "cdw.json.gz", "spy.json.gz"}
+    got = seed.kept(root, seed.load(root), tickers=("AAA", "SPY"))
+    assert {e.path.rsplit("/", 1)[1] for e in got} == {"a.json.gz", "aaa.json.gz", "spy.json.gz"}
 
 
 def test_a_price_envelope_without_a_ticker_is_unknown():

@@ -6,7 +6,7 @@ from datetime import UTC, date, datetime, timedelta
 import pandas as pd
 import pytest
 
-from weather_signal import signal_backtest, train
+from weather_signal import config, signal_backtest, train
 from weather_signal.calendar import Calendar, Session
 from weather_signal.model import ThresholdModel
 
@@ -69,7 +69,9 @@ def test_tags_are_canonical_json_at_the_fixed_instant():
 def test_a_fresh_registry_registers_checks_and_sets_the_alias(fitted):
     inp, m = fitted
     reg = Reg()
-    assert train.train(inp, cal([date(2026, 11, 9)]), reg, "workspace.t1_gold.cdw_signal") == "1"
+    assert (
+        train.train(inp, cal([date(2026, 11, 9)]), reg, f"workspace.t1_gold.{train.MODEL}") == "1"
+    )
     assert reg.registered == [train.tags(m)] and reg.aliased == ["1"]
 
 
@@ -92,7 +94,7 @@ DAYS = [date(2026, 11, 5), date(2026, 11, 6), date(2026, 11, 9)]
 
 
 def closes_to(day):
-    return pd.DataFrame({"ticker": ["CDW"], "trade_date": [pd.Timestamp(day)]})
+    return pd.DataFrame({"ticker": [config.PRIMARY], "trade_date": [pd.Timestamp(day)]})
 
 
 def test_closes_short_of_the_instant_refuse_the_fit():

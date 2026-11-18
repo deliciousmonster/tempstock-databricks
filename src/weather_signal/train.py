@@ -25,10 +25,9 @@ log = logging.getLogger(__name__)
 # Provisional until the WMT backtest on the fresh set picks it; outside a leap year's Mar 1 to Dec 31.
 TRAIN_AS_OF = datetime(2026, 11, 10, 0, 0, tzinfo=UTC)
 LABEL_LAG = timedelta(hours=24)
-MODEL = "cdw_signal"
+MODEL = config.MODEL_NAME
 FIT = f"{backtest_fit.NAME} v{backtest_fit.VERSION}"
 COMPARED = ("params", "train_as_of", "fit")
-PRIMARY = config.TICKERS[0]
 
 
 class TrainRefused(RuntimeError):
@@ -58,11 +57,11 @@ def tags(m: ThresholdModel, as_of: datetime = TRAIN_AS_OF) -> dict[str, str]:
 def require_complete(prices: Any, cal: Calendar, as_of: datetime = TRAIN_AS_OF) -> None:
     """The last session closed a label lag before `as_of` must have its close."""
     want = cal.latest_closed_before(as_of - LABEL_LAG)
-    days = prices.loc[prices["ticker"] == PRIMARY, "trade_date"]
+    days = prices.loc[prices["ticker"] == config.PRIMARY, "trade_date"]
     have = max((d.date() if hasattr(d, "date") else d for d in days), default=None)
     if have is None or have < want:
         raise TrainRefused(
-            f"{PRIMARY} closes end at {have}; the fit at {as_of_tag(as_of)} needs {want}"
+            f"{config.PRIMARY} closes end at {have}; the fit at {as_of_tag(as_of)} needs {want}"
         )
 
 

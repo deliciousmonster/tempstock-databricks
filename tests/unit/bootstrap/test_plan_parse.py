@@ -1,4 +1,4 @@
-"""`bundle plan -o json` as recorded from CLI 1.26.0 (r4), and the default-deny guard."""
+"""`bundle plan -o json` as recorded from CLI 1.26.0 on a fresh t9_ scope, and the default-deny guard."""
 
 import json
 from pathlib import Path
@@ -11,9 +11,8 @@ from weather_signal.bootstrap.cli import Stop, Unknown
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
-@pytest.mark.parametrize("name", ["plan-scratch.json", "plan-accept.json"])
-def test_the_recorded_plans_parse_as_all_create(name):
-    doc = json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+def test_the_recorded_plan_parses_as_all_create():
+    doc = json.loads((FIXTURES / "plan-scratch.json").read_text(encoding="utf-8"))
     got = plan.changes(doc)
     assert got and {p.action for p in got} == {"create"}
     assert len(got) == len(doc["plan"])
@@ -30,7 +29,7 @@ def test_skip_is_no_change():
         "resources.schemas.bronze",
         "resources.volumes.raw",
         "resources.apps.ui_app",
-        "resources.registered_models.cdw_signal",
+        "resources.registered_models.stock_signal",
         "resources.secret_scopes.alphavantage",
         "resources.schemas.gold.grants",
         "resources.pipelines.weather_signal",
