@@ -116,6 +116,26 @@ each job-owned table's id, state and history before and after every score.
   `fetched_at` as epoch seconds, since `collect()` returns naive timestamps (a Connect client's in
   local time), and `check_report.as_utc` reads any naive value as UTC.
 
+## Backtest (owner, 2026-11-18)
+
+The unscheduled `backtest` job scores every CDW session in `silver.prices_daily` from 2013-06-27 at
+horizon 0 with the `@champion` model (AlwaysHold when none is registered), and writes
+`gold.signal_backtest`: the `signal` columns plus `backtest_run_id` (`h0:<model>:<version>`),
+`input_kind` and `created_at`. A rerun replaces its run id's rows in one commit and leaves other
+run ids; `gold.signal` is not touched. Each session decides at 21:30 UTC (`asof.backtest_as_of`)
+and sees only rows whose `known_at` is at or before it, as the live frame does. The forecast feature
+is the lead-2 cell for the session (`input_kind = 'forecast'`) when one is visible; otherwise it is
+the latest observed ERA5 anomaly known by then (`'observed'`), which is the day about 8 days before
+the session, since a backfilled ERA5 day is known at its date plus 8 days. An observed row is a
+persistence input, not a forecast: it says what the weather was a week earlier. `'none'` means
+neither was known, and the row holds as `stale_forecast`.
+
+Not fixed, stated: the 1991-2020 normals include years after some decision instants (every session
+before 2021 compares against a mean that used its own and later years). The observed value is the
+latest revision `weather_observed_daily` holds, not the value as first seen; ERA5 revisions are
+small, unmeasured here. Archived forecasts start 2021-03-24 on dev and cover only the cells the
+backfill has landed so far.
+
 ## Measured on the `dev` target
 
 - The ingest job on serverless jobs compute reached Open-Meteo and Alpha Vantage, read the key from

@@ -5,12 +5,12 @@ from __future__ import annotations
 import json
 from collections import Counter
 from collections.abc import Iterable
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 from weather_signal import asof
 from weather_signal.calendar import Calendar
-from weather_signal.features import Tables, build
+from weather_signal.features import Features, Tables, build
 from weather_signal.model import HORIZON_CAP, BaseSignalModel, Signal, SignalInput
 
 
@@ -31,29 +31,40 @@ def frame(
     for k in asof.horizons(as_of, p_hours):
         target = asof.target_date(day, k)
         if k >= HORIZON_CAP:
-            feats_known, values, extra = None, {}, {}
+            f = None
             sig = Signal("hold", 0.0, 0.0, ("horizon_unavailable",))
         else:
             f = build(day, target, tables, as_of=as_of, cal=cal)
-            feats_known, values, extra = f.inputs_known_at, f.values, f.extra
-            sig = model.predict(SignalInput(as_of, target, k, values, feats_known or as_of))
-        rows.append(
-            {
-                "as_of": as_of,
-                "target_date": target,
-                "horizon_days": k,
-                "action": sig.action,
-                "score": float(sig.score),
-                "confidence": float(sig.confidence),
-                "reasons": list(sig.reasons),
-                "model_name": model.model_name,
-                "model_version": model.model_version,
-                "features": json.dumps({**values, **extra}, default=str, allow_nan=True),
-                "inputs_max_known_at": feats_known,
-                "scored_at": now or datetime.now(UTC),
-            }
-        )
+            sig = model.predict(SignalInput(as_of, target, k, f.values, f.inputs_known_at or as_of))
+        rows.append(row(as_of, target, k, sig, model, f, now))
     return rows
+
+
+def row(
+    as_of: datetime,
+    target: date,
+    k: int,
+    sig: Signal,
+    model: BaseSignalModel,
+    f: Features | None,
+    now: datetime | None,
+) -> dict[str, Any]:
+    """One `gold.signal` row, in the table's column order."""
+    features = {**f.values, **f.extra} if f else {}
+    return {
+        "as_of": as_of,
+        "target_date": target,
+        "horizon_days": k,
+        "action": sig.action,
+        "score": float(sig.score),
+        "confidence": float(sig.confidence),
+        "reasons": list(sig.reasons),
+        "model_name": model.model_name,
+        "model_version": model.model_version,
+        "features": json.dumps(features, default=str, allow_nan=True),
+        "inputs_max_known_at": f.inputs_known_at if f else None,
+        "scored_at": now or datetime.now(UTC),
+    }
 
 
 def assert_unique(rows: Iterable[dict[str, Any]]) -> None:

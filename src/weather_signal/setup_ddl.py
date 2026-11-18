@@ -40,6 +40,10 @@ SIGNAL_COLUMNS = (
     "model_name STRING, model_version STRING, features STRING, inputs_max_known_at TIMESTAMP, "
     "scored_at TIMESTAMP NOT NULL"
 )
+BACKTEST_COLUMNS = (
+    f"{SIGNAL_COLUMNS}, backtest_run_id STRING NOT NULL, input_kind STRING NOT NULL, "
+    "created_at TIMESTAMP NOT NULL"
+)
 RECOMMENDATION_COLUMNS = (
     "as_of TIMESTAMP NOT NULL, target_date DATE NOT NULL, horizon_days INT, signal_action STRING, "
     "action STRING, confidence DOUBLE, rationale STRING, downgrade_reason STRING, "
@@ -83,6 +87,11 @@ def specs(n: Names) -> dict[str, TableSpec]:
 def agent_runs(n: Names) -> TableSpec:
     """The agent's run log; created here by the owner so the agent principal needs no CREATE TABLE."""
     return TableSpec(n.table("gold", "agent_runs"), AGENT_RUNS_COLUMNS, ("run_id",), guarded=False)
+
+
+def signal_backtest(n: Names) -> str:
+    """Rebuilt per run id by the `backtest` task, so neither append-only nor guarded."""
+    return f"CREATE TABLE IF NOT EXISTS {n.table('gold', 'signal_backtest')} ({BACKTEST_COLUMNS})"
 
 
 def norm(expr: str) -> str:
