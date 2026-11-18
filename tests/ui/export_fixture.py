@@ -22,7 +22,7 @@ PAST = [
 INDEX = [
     {
         "date": date(2026, 10, 1) + timedelta(days=d),
-        "cdw_close": 190.0 + d,
+        "close": 190.0 + d,
         "anomaly_c": (d % 9 - 4) / 2,
     }
     for d in range(48)

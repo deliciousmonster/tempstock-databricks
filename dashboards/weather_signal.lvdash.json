@@ -34,7 +34,7 @@
    "name": "close",
    "displayName": "close",
    "queryLines": [
-    "SELECT date, cdw_close FROM v_ui_index WHERE cdw_close IS NOT NULL ORDER BY date"
+    "SELECT date, close FROM v_ui_index WHERE close IS NOT NULL ORDER BY date"
    ]
   },
   {
@@ -659,7 +659,7 @@
       "multilineTextboxSpec": {
        "lines": [
         "## History\n",
-        "CDW close over the price history, and the US temperature index against its normal by month. Months without index data are blank, not joined.\n",
+        "WMT close over the price history, and the US temperature index against its normal by month. Months without index data are blank, not joined.\n",
         "\n_Personal demo. Not investment advice. Weather data by Open-Meteo.com (CC BY 4.0)._"
        ]
       }
@@ -759,8 +759,8 @@
            "expression": "`date`"
           },
           {
-           "name": "cdw_close",
-           "expression": "`cdw_close`"
+           "name": "close",
+           "expression": "`close`"
           }
          ],
          "disaggregated": true
@@ -779,16 +779,16 @@
          "displayName": "Date"
         },
         "y": {
-         "fieldName": "cdw_close",
+         "fieldName": "close",
          "scale": {
           "type": "quantitative"
          },
-         "displayName": "CDW close (USD)"
+         "displayName": "WMT close (USD)"
         }
        },
        "frame": {
         "showTitle": true,
-        "title": "CDW close"
+        "title": "WMT close"
        }
       }
      },

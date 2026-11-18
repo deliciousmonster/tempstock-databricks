@@ -59,7 +59,7 @@ def test_previous_runs_backfill_is_known_from_valid_time_and_lead(spark, metros)
 
 def test_yahoo_history_bar_is_known_a_day_after_its_close(spark):
     raw = spark.createDataFrame(
-        [("yahoo", "CDW", date(2013, 7, 1), 50.0, FETCHED)],
+        [("yahoo", "WMT", date(2013, 7, 1), 50.0, FETCHED)],
         "source string, ticker string, trade_date date, close double, fetched_at timestamp",
     )
     sessions = spark.createDataFrame(

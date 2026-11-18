@@ -1,7 +1,7 @@
 """Features are a function of decision day and target, seen at `as_of` (R2-6, R3-4, r3 S5).
 
 The plan quotes all three tickers visible from 02:30 after a summer half day at a 7.5 h lag. SPY
-lands at 02:05 and XLK at 01:05 as `ledger6.py` gives, but the CDW bar lands at 03:05 here.
+lands at 02:05 and XLP at 01:05 as `ledger6.py` gives, but the WMT bar lands at 03:05 here.
 """
 
 from datetime import date, timedelta
@@ -94,11 +94,11 @@ def test_after_summer_half_day_at_7_5h_lag(cal):
     px = tables.prices_from_ledger(cal, utc(2025, 6, 20), 24 * 16, 7.5)
     first = {
         t: px[(px["ticker"] == t) & (px["trade_date"] == half)]["known_at"].min()
-        for t in ("SPY", "XLK", "CDW")
+        for t in ("SPY", "XLP", "WMT")
     }
     assert first["SPY"] == utc(2025, 7, 4, 2, 5, 30)
-    assert first["XLK"] == utc(2025, 7, 4, 1, 5, 30)
-    assert first["CDW"] == utc(2025, 7, 4, 3, 5, 30)
+    assert first["XLP"] == utc(2025, 7, 4, 1, 5, 30)
+    assert first["WMT"] == utc(2025, 7, 4, 3, 5, 30)
     tabs = Tables(tables.forecast(half - timedelta(days=10), 30, 30), px)
     seen = [
         h

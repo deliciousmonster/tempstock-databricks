@@ -1,4 +1,5 @@
-"""Owner, 2026-11-18: History runs from the backtest's first session, with its dots and measured result."""
+"""Owner, 2026-11-18: History runs from the backtest's first session, with its dots, named for the
+stock its rows carry."""
 
 from __future__ import annotations
 
@@ -32,19 +33,20 @@ def _backtest(coef: float = -1.0) -> list[dict]:
             "input_kind": "observed" if d.year != 2021 else "forecast",
             "model_coef": coef,
             "model_threshold_c": 0.75,
-            "cdw_close": 100.0,
+            "close": 100.0,
+            "ticker": "WMT",
             "backtest_run_id": RUN,
         }
         for i, d in enumerate(sessions)
     ]
 
 
-def _api(run: str = RUN, coef: float = -1.0) -> dict[str, dict]:
+def _api(run: str = RUN, coef: float = -1.0, ticker: str = "WMT") -> dict[str, dict]:
     index = [
-        {"date": d.isoformat(), "anomaly_c": 0.5, "cdw_close": 100.0 + i / 100}
+        {"date": d.isoformat(), "anomaly_c": 0.5, "close": 100.0 + i / 100, "ticker": ticker}
         for i, d in enumerate(_days())
     ]
-    bt = [r | {"backtest_run_id": run} for r in _backtest(coef)]
+    bt = [r | {"backtest_run_id": run, "ticker": ticker} for r in _backtest(coef)]
     live = [
         {
             "target_date": "2026-11-10",
@@ -106,7 +108,7 @@ def test_history_runs_from_the_first_backtest_session_with_year_ticks(tmp_path):
     assert chart["x"][1] >= 1763337600  # 2026-11-17T00:00:00Z
     ticks = chart["axes"][0]["ticks"]
     assert ticks and all(re.fullmatch(r"\d{4}", t) for t in ticks), ticks
-    assert _series(chart)["CDW close"]["n"] == len(_days())
+    assert _series(chart)["WMT close"]["n"] == len(_days())
 
 
 def test_backtest_dots_are_their_own_lighter_smaller_series(tmp_path):
@@ -115,7 +117,7 @@ def test_backtest_dots_are_their_own_lighter_smaller_series(tmp_path):
     want = {a: sum(r["action"] == a for r in bt) for a in ("buy", "sell")}
     assert s[f"buy, {LABEL}"]["n"] == want["buy"] and s[f"sell, {LABEL}"]["n"] == want["sell"]
     assert s[f"buy, {LABEL}"]["stroke"] != s["buy (agent call)"]["stroke"]
-    assert s[f"buy, {LABEL}"]["dots"] and not s["CDW close"]["dots"]
+    assert s[f"buy, {LABEL}"]["dots"] and not s["WMT close"]["dots"]
     assert s[f"buy, {LABEL}"]["size"] < s["buy (agent call)"]["size"]
     assert s["buy (agent call)"]["n"] == 1, "live calls stay as they were"
 
@@ -131,7 +133,7 @@ def test_backtest_hover_names_the_input_and_that_years_fit(tmp_path):
 
 def test_lines_join_a_weekend_and_break_across_more_than_a_week(tmp_path):
     s = _series(probe(render(tmp_path, _api()))[0])
-    assert s["CDW close"]["kept_gaps"] == 1 and s["Temperature index anomaly"]["kept_gaps"] == 1
+    assert s["WMT close"]["kept_gaps"] == 1 and s["Temperature index anomaly"]["kept_gaps"] == 1
 
 
 def test_a_year_before_the_first_fit_says_so(tmp_path):
@@ -141,12 +143,17 @@ def test_a_year_before_the_first_fit_says_so(tmp_path):
     )
 
 
-def test_the_caption_states_the_measured_result_and_claims_no_edge(tmp_path):
+def test_the_reused_run_id_shows_no_figures_from_the_earlier_stock(tmp_path):
     dom = render(tmp_path, _api())
     text = re.search(r'<p class="caption">([^<]*)</p>', dom).group(1)
-    for figure in ("2,396", "51.1%", "53.3%", "49.0% to 52.8%", "43.8%"):
-        assert figure in text, figure
-    assert "no edge" in text and "2013-06-27 to 2026-11-17" in text
+    assert "No measured result" in text and "%" not in text and "no edge" not in text
+
+
+def test_labels_name_the_stock_the_rows_carry(tmp_path):
+    dom = render(tmp_path, _api(ticker="XLP"))
+    s = _series(probe(dom)[0])
+    assert "XLP close" in s and "WMT close" not in s
+    assert "XLP close and temperature anomaly" in dom and "XLP closes" in dom
 
 
 def test_a_run_the_evaluation_did_not_measure_gets_no_figures(tmp_path):
@@ -168,6 +175,6 @@ def test_without_the_backtest_the_last_400_days_are_drawn_and_said(tmp_path):
     del api["backtest"]
     dom = render(tmp_path, api)
     [chart] = probe(dom)
-    assert _series(chart)["CDW close"]["n"] == 400
+    assert _series(chart)["WMT close"]["n"] == 400
     assert not any(LABEL in k for k in _series(chart))
     assert "this page shows the last 400 days without it" in dom

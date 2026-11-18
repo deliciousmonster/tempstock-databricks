@@ -38,7 +38,7 @@ SIGNAL_COLUMNS = (
     "as_of TIMESTAMP NOT NULL, target_date DATE NOT NULL, horizon_days INT NOT NULL, "
     "action STRING NOT NULL, score DOUBLE, confidence DOUBLE NOT NULL, reasons ARRAY<STRING>, "
     "model_name STRING, model_version STRING, features STRING, inputs_max_known_at TIMESTAMP, "
-    "scored_at TIMESTAMP NOT NULL"
+    "scored_at TIMESTAMP NOT NULL, ticker STRING NOT NULL"
 )
 BACKTEST_COLUMNS = (
     f"{SIGNAL_COLUMNS}, backtest_run_id STRING NOT NULL, input_kind STRING NOT NULL, "
@@ -110,9 +110,9 @@ SELECT b.backtest_run_id, b.as_of, b.target_date, b.action, b.score, b.confidenc
        CAST(get_json_object(b.features, '$.observed_date') AS DATE) AS observed_date,
        CAST(get_json_object(b.features, '$.model_coef') AS DOUBLE) AS model_coef,
        CAST(get_json_object(b.features, '$.model_threshold_c') AS DOUBLE) AS model_threshold_c,
-       b.inputs_max_known_at, p.close AS cdw_close, b.created_at
+       b.inputs_max_known_at, b.ticker, p.close AS close, b.created_at
 FROM {gold}.signal_backtest b
-LEFT JOIN {silver}.prices_daily p ON p.ticker = 'CDW' AND p.trade_date = b.target_date
+LEFT JOIN {silver}.prices_daily p ON p.ticker = b.ticker AND p.trade_date = b.target_date
 WHERE b.backtest_run_id = (SELECT max_by(backtest_run_id, created_at) FROM {gold}.signal_backtest)"""
 
 

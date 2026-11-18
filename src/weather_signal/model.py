@@ -8,12 +8,17 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Literal, Protocol
 
+from weather_signal.config import BENCHMARK_FIRST, BENCHMARKS, PRIMARY, key
+
 Action = Literal["buy", "sell", "hold"]
 HORIZON_CAP = 6
 FORECAST_FEATURE = "forecast_anomaly_c"
 NO_NORMAL = "forecast_no_normal"
 QUARANTINED = "forecast_quarantined"
-PRICE_FEATURES = ("cdw_ret_1d", "cdw_ret_5d", "spy_ret_5d", "xlk_ret_5d")
+STOCK_RET_1D, STOCK_RET_5D = f"{key(PRIMARY)}_ret_1d", f"{key(PRIMARY)}_ret_5d"
+PRICE_FEATURES = (STOCK_RET_1D, STOCK_RET_5D, *(f"{key(b)}_ret_5d" for b in BENCHMARKS))
+# A benchmark's return whose flag is set was not yet listed; missing, it does not hold the call.
+UNLISTED = {f"{key(b)}_ret_5d": f"{key(b)}_unlisted" for b in BENCHMARKS if b in BENCHMARK_FIRST}
 
 
 @dataclass(frozen=True)
@@ -44,6 +49,10 @@ def _missing(v: float | None) -> bool:
     return v is None or (isinstance(v, float) and math.isnan(v))
 
 
+def _unlisted(f: Mapping[str, float], price: str) -> bool:
+    return price in UNLISTED and bool(f.get(UNLISTED[price]))
+
+
 def _forecast_reason(f: Mapping[str, float]) -> str:
     if f.get(QUARANTINED):
         return "forecast_quarantined"
@@ -59,7 +68,7 @@ def freshness(x: SignalInput) -> tuple[str, ...]:
     reasons = []
     if _missing(x.features[FORECAST_FEATURE]):
         reasons.append(_forecast_reason(x.features))
-    if any(_missing(x.features[p]) for p in PRICE_FEATURES):
+    if any(_missing(x.features[p]) and not _unlisted(x.features, p) for p in PRICE_FEATURES):
         reasons.append("stale_prices")
     return tuple(reasons)
 

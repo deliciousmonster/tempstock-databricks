@@ -12,6 +12,7 @@ from datetime import date, datetime
 
 import pandas as pd
 
+from weather_signal.config import PRIMARY
 from weather_signal.model import ThresholdModel
 
 NAME, VERSION = "threshold_wf", "1"
@@ -27,10 +28,10 @@ class Example:
 
 
 def labels(prices: pd.DataFrame) -> dict[date, tuple[float, datetime]]:
-    """Per CDW session, the return to the next session's close and when that close was known."""
-    cdw = prices[prices["ticker"] == "CDW"].sort_values("trade_date")
-    days = [pd.Timestamp(d).date() for d in cdw["trade_date"]]
-    close, known = cdw["close"].tolist(), cdw["known_at"].tolist()
+    """Per primary session, the return to the next session's close and when that close was known."""
+    px = prices[prices["ticker"] == PRIMARY].sort_values("trade_date")
+    days = [pd.Timestamp(d).date() for d in px["trade_date"]]
+    close, known = px["close"].tolist(), px["known_at"].tolist()
     return {
         days[i]: (close[i + 1] / close[i] - 1, pd.Timestamp(known[i + 1]).to_pydatetime())
         for i in range(len(days) - 1)

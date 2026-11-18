@@ -41,7 +41,7 @@ def rows(calls: list[dict]) -> dict:
                 "read_at": NOW,
             }
         ],
-        "v_ui_index": [{"date": date(2026, 11, 17), "cdw_close": 200.0, "anomaly_c": None}],
+        "v_ui_index": [{"date": date(2026, 11, 17), "close": 200.0, "anomaly_c": None}],
         "v_ui_agent_runs": [],
         "v_ui_sources": [],
     }

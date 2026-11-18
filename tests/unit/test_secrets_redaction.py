@@ -17,7 +17,7 @@ KEY = "SEKRIT0123456789"
 def test_envelope_carries_no_key():
     src = AlphaVantageDaily(KEY, lambda *a: None)
     resp = RawResponse(200, {}, b'{"x": 1}', utc(2026, 11, 18))
-    env = envelope.build("alphavantage", src.endpoint, src.params("CDW"), "s", resp, host="h")
+    env = envelope.build("alphavantage", src.endpoint, src.params("WMT"), "s", resp, host="h")
     assert KEY not in envelope.encode(env).decode("latin-1") and KEY not in str(env)
 
 
@@ -35,7 +35,7 @@ def test_error_and_log_carry_no_key(err, caplog):
     src = AlphaVantageDaily(KEY, transport)
     caplog.set_level(logging.DEBUG)
     with pytest.raises(FetchFailed) as e:
-        src.fetch("CDW")
+        src.fetch("WMT")
     logging.getLogger("t").warning("failed: %s", e.value)
     assert KEY not in str(e.value) and KEY not in repr(e.value.args)
     assert KEY not in caplog.text

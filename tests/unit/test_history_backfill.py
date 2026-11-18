@@ -17,7 +17,7 @@ class Server:
         return self.script(ticker, len([c for c in self.calls if c == ticker]))
 
 
-def _loop(path, server, start, hours, tickers=("SPY", "XLK")):
+def _loop(path, server, start, hours, tickers=("SPY", "WMT")):
     t = start
     for _ in range(hours * 2):
         h.run(path, tickers, t, server, random.Random(1))
@@ -38,7 +38,7 @@ def test_backoff_is_per_ticker(tmp_path):
     srv = Server(lambda t, n: ("valid", "") if t == "SPY" else ("throttled", "429"))
     st = _loop(p, srv, utc(2026, 11, 18), 4)
     assert srv.calls.count("SPY") == 1 and st["SPY"].status == "landed"
-    assert srv.calls.count("XLK") > 1
+    assert srv.calls.count("WMT") > 1
 
 
 def test_restart_reads_state_and_waits(tmp_path):

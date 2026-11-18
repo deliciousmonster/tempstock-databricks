@@ -6,7 +6,8 @@ is what `setup` runs. JSON fields are read with `get_json_object`, which local S
 
 from __future__ import annotations
 
-from weather_signal.config import Names
+from weather_signal.config import PRIMARY, Names
+from weather_signal.model import STOCK_RET_5D
 from weather_signal.setup_ddl import BACKTEST_VIEW as BACKTEST_VIEW
 from weather_signal.setup_ddl import backtest_view
 
@@ -50,11 +51,11 @@ SELECT coalesce(s.as_of, r.as_of) AS as_of,
        coalesce(s.target_date, r.target_date) AS target_date,
        coalesce(s.horizon_days, r.horizon_days) AS horizon_days,
        s.action AS signal_action, s.score, s.confidence AS signal_confidence, s.reasons,
-       s.model_name, s.model_version, s.inputs_max_known_at,
+       s.model_name, s.model_version, s.inputs_max_known_at, s.ticker,
        CAST(get_json_object(s.features, '$.forecast_anomaly_c') AS DOUBLE) AS forecast_anomaly_c,
        CAST(get_json_object(s.features, '$.forecast_known_at') AS TIMESTAMP) AS forecast_known_at,
        CAST(get_json_object(s.features, '$.last_close') AS DOUBLE) AS last_close,
-       CAST(get_json_object(s.features, '$.cdw_ret_5d') AS DOUBLE) AS ret_5d,
+       CAST(get_json_object(s.features, '$.{STOCK_RET_5D}') AS DOUBLE) AS ret_5d,
        r.action AS agent_action, r.downgrade_reason, r.rationale, r.trace_id,
        r.llm_model_id, r.agent_version, r.written_at,
        CASE WHEN r.as_of IS NULL THEN 'signal_only' ELSE 'agent' END AS source,
@@ -91,13 +92,14 @@ FROM {gold}.v_guard_hold g"""
 
 
 def _index(n: Names) -> str:
-    # Review r4 M1: the spine is every index day and every CDW close, so neither side drops the other.
+    # Review r4 M1: the spine is every index day and every primary close; neither drops the other.
     gold, silver = n.schema("gold"), n.schema("silver")
     return f"""
 WITH t AS (SELECT date, index_c, n_metros FROM {gold}.temp_index_daily),
-p AS (SELECT trade_date AS date, close, ret FROM {silver}.prices_daily WHERE ticker = 'CDW')
+p AS (SELECT trade_date AS date, ticker, close, ret FROM {silver}.prices_daily
+      WHERE ticker = '{PRIMARY}')
 SELECT coalesce(t.date, p.date) AS date, t.index_c, nm.normal_c,
-       t.index_c - nm.normal_c AS anomaly_c, t.n_metros, p.close AS cdw_close, p.ret AS cdw_ret
+       t.index_c - nm.normal_c AS anomaly_c, t.n_metros, p.ticker, p.close, p.ret
 FROM t FULL OUTER JOIN p ON p.date = t.date
 LEFT JOIN {gold}.normals nm ON nm.day_of_year = dayofyear(coalesce(t.date, p.date))"""
 

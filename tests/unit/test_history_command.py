@@ -62,22 +62,22 @@ def test_a_benchmark_body_from_before_its_first_session_is_invalid(cal):
 
 def test_a_ticker_without_a_benchmark_date_starts_at_the_history_start(cal):
     store = FakeStore()
-    assert h.attempt_for(store, N, Yahoo(full(cal)), cal, NOW)("CDW")[0] == "valid"
+    assert h.attempt_for(store, N, Yahoo(full(cal)), cal, NOW)("WMT")[0] == "valid"
     (path,) = store.files
     assert path.startswith(f"{N.raw}/yahoo/1991/01/01/00/")
-    assert h.start_for("XLP") == date(1998, 12, 22) and h.start_for("CDW") == h.HISTORY_START
+    assert h.start_for("XLP") == date(1998, 12, 22) and h.start_for("WMT") == h.HISTORY_START
 
 
 def test_429_is_throttled_and_lands_nothing(cal):
     store = FakeStore()
-    got = h.attempt_for(store, N, Yahoo(lambda t: (429, b"Too Many Requests")), cal, NOW)("XLK")
+    got = h.attempt_for(store, N, Yahoo(lambda t: (429, b"Too Many Requests")), cal, NOW)("WMT")
     assert got == ("throttled", "http 429") and store.files == {}
 
 
 def test_a_short_history_is_invalid_not_throttled(cal):
     store = FakeStore()
     recent = cal.between(date(2026, 10, 1), cal.latest_closed_before(NOW))
-    got = h.attempt_for(store, N, Yahoo(lambda t: (200, chart(t, recent))), cal, NOW)("CDW")
+    got = h.attempt_for(store, N, Yahoo(lambda t: (200, chart(t, recent))), cal, NOW)("WMT")
     assert (
         got[0] == "invalid" and "after the first session 1991-01-02" in got[1] and store.files == {}
     )
@@ -97,13 +97,13 @@ def test_an_unknown_landing_is_retried_not_marked_landed(cal):
 def test_command_persists_state_skips_landed_and_writes_the_summary(cal, tmp_path):
     store, state = FakeStore(), tmp_path / "history.json"
     srv = Yahoo(lambda t: full(cal)(t) if t == "SPY" else (429, b""))
-    h.run_command(store, N, srv, cal, state, NOW, ("SPY", "XLK"))
-    h.run_command(store, N, srv, cal, state, NOW, ("SPY", "XLK"))
-    assert srv.calls == ["SPY", "XLK"]
+    h.run_command(store, N, srv, cal, state, NOW, ("SPY", "WMT"))
+    h.run_command(store, N, srv, cal, state, NOW, ("SPY", "WMT"))
+    assert srv.calls == ["SPY", "WMT"]
     saved = h.load(state, N.raw)
-    assert saved["SPY"].status == "landed" and saved["XLK"].throttled == 1
+    assert saved["SPY"].status == "landed" and saved["WMT"].throttled == 1
     summary = json.loads(store.files[f"{N.ledger}/yahoo/2026-11-18/04.json"])
-    assert summary["XLK"] == {
+    assert summary["WMT"] == {
         "status": "pending",
         "pending_days": 0.0,
         "throttled": 1,
@@ -125,13 +125,13 @@ def test_a_ticker_that_landed_keeps_its_state_when_a_later_one_raises(cal, tmp_p
     store, state = FakeStore(), tmp_path / "history.json"
 
     def reply(t):
-        if t == "XLK":
+        if t == "WMT":
             raise RuntimeError("files api went away")
         return full(cal)(t)
 
     srv = Yahoo(reply)
     with pytest.raises(RuntimeError):
-        h.run_command(store, N, srv, cal, state, NOW, ("SPY", "XLK"))
+        h.run_command(store, N, srv, cal, state, NOW, ("SPY", "WMT"))
     assert state.exists()
     assert h.load(state, N.raw)["SPY"].status == "landed"
 
@@ -146,8 +146,8 @@ def test_a_second_history_pass_is_refused_while_one_runs(cal, tmp_path):
 def test_exit_code_is_red_until_every_ticker_lands(cal, tmp_path):
     store, state = FakeStore(), tmp_path / "history.json"
     srv = Yahoo(lambda t: full(cal)(t) if t == "SPY" else (429, b""))
-    st = h.run_command(store, N, srv, cal, state, NOW, ("SPY", "XLK"))
-    assert h.exit_code(st, ("SPY", "XLK")) == 1
+    st = h.run_command(store, N, srv, cal, state, NOW, ("SPY", "WMT"))
+    assert h.exit_code(st, ("SPY", "WMT")) == 1
     assert h.exit_code(st, ("SPY",)) == 0
 
 
@@ -161,13 +161,13 @@ def test_migration_keeps_a_live_backoff_and_refetches_an_old_landing(cal, tmp_pa
     _old_file(
         state,
         SPY=("landed", {}),
-        XLK=("pending", {"next_at": later, "step_s": 21600.0, "throttled": 7}),
+        WMT=("pending", {"next_at": later, "step_s": 21600.0, "throttled": 7}),
     )
     srv = Yahoo(full(cal))
-    st = h.run_command(store, N, srv, cal, state, NOW, ("SPY", "XLK"))
+    st = h.run_command(store, N, srv, cal, state, NOW, ("SPY", "WMT"))
     assert srv.calls == ["SPY"]
-    assert st["XLK"].next_at == later and st["XLK"].step_s == 21600.0
-    assert h.load(state, N.raw)["XLK"].throttled == 7
+    assert st["WMT"].next_at == later and st["WMT"].step_s == 21600.0
+    assert h.load(state, N.raw)["WMT"].throttled == 7
 
 
 def test_a_landed_ticker_is_checked_against_the_volume(cal, tmp_path):

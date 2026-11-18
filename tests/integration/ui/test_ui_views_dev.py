@@ -12,16 +12,16 @@ def test_each_view_reads(spark, n, view):
     spark.sql(f"SELECT * FROM {n.schema('gold')}.{view} LIMIT 1").collect()
 
 
-def test_index_carries_every_cdw_close(spark, n):
+def test_index_carries_every_close(spark, n):
     """Review r4 M1: on dev the index and the prices do not overlap; every close still appears."""
     gold, silver = n.schema("gold"), n.schema("silver")
     got = spark.sql(
-        f"SELECT count(cdw_close) AS closes, count(index_c) AS days, count(*) AS rows, "
+        f"SELECT count(close) AS closes, count(index_c) AS days, count(*) AS rows, "
         f"count_if(index_c IS NOT NULL AND normal_c IS NOT NULL AND anomaly_c IS NULL) AS lost "
         f"FROM {gold}.v_ui_index"
     ).first()
     want = spark.sql(
-        f"SELECT count(*) AS c FROM {silver}.prices_daily WHERE ticker = 'CDW'"
+        f"SELECT count(*) AS c FROM {silver}.prices_daily WHERE ticker = 'WMT'"
     ).first()["c"]
     days = spark.sql(f"SELECT count(*) AS c FROM {gold}.temp_index_daily").first()["c"]
     assert (got["closes"], got["days"], got["lost"]) == (want, days, 0)

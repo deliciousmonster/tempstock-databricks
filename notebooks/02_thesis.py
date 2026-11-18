@@ -3,11 +3,12 @@
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC # Does US temperature lead CDW? Every number here comes from `weather_signal.analysis`.
+# MAGIC # Does US temperature lead WMT? Every number here comes from `weather_signal.analysis`.
 
 # COMMAND ----------
 
 from weather_signal.analysis import stats
+from weather_signal.config import BENCHMARKS, PRIMARY
 
 gold, silver = "workspace.gold", "workspace.silver"
 idx = spark.table(f"{gold}.temp_index_daily").toPandas().set_index("date")["index_c"]
@@ -17,12 +18,12 @@ closes = px.pivot(index="trade_date", columns="ticker", values="close").sort_ind
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC CDW returns, residualized on SPY and XLK over prior data only, against the anomaly.
+# MAGIC WMT returns from 1998-12-22 (XLP's first session), residualized on SPY and XLP, against the anomaly.
 
 # COMMAND ----------
 
-rets = closes.apply(stats.returns)
-resid = stats.residualize(rets["CDW"], rets[["SPY", "XLK"]])
+rets = closes[[PRIMARY, *BENCHMARKS]].apply(stats.returns).dropna()
+resid = stats.residualize(rets[PRIMARY], rets[list(BENCHMARKS)])
 anomaly = idx.reindex(resid.index)
 print(stats.lagged_xcorr(anomaly, resid))
 print("granger significant after Bonferroni:", stats.granger_significant(anomaly, resid))

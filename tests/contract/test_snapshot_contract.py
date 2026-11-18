@@ -88,7 +88,7 @@ def rows() -> dict:
                 "read_at": NOW,
             }
         ],
-        "v_ui_index": [{"date": date(2026, 11, 17), "cdw_close": 200.0, "anomaly_c": None}],
+        "v_ui_index": [{"date": date(2026, 11, 17), "close": 200.0, "anomaly_c": None}],
         "v_ui_agent_runs": [
             {
                 "as_of": datetime(2026, 11, 18, 11, 30),

@@ -59,8 +59,8 @@ def test_a_25th_slot_is_refused_before_any_request():
     assert [av.slot_name(h) for h in (0, 23)] == ["00", "23"]
 
 
-def test_slot_table_puts_spy_and_xlk_after_the_close():
-    assert av.SLOT_TICKER == {22: "SPY", 23: "XLK"}
+def test_slot_table_puts_spy_and_xlp_after_the_close():
+    assert av.SLOT_TICKER == {22: "SPY", 23: "XLP"}
 
 
 def test_seven_days_at_0530_jitter_send_every_day(cal):
@@ -123,27 +123,27 @@ def test_no_24_hour_window_holds_25_calls(cal):
     "day", [date(2026, 12, 2), date(2026, 7, 15), date(2026, 11, 27), date(2025, 7, 3)]
 )
 @pytest.mark.parametrize("lag", [0.0, 1.0])
-def test_session_days_spend_22_cdw_one_spy_one_xlk(cal, day, lag):
+def test_session_days_spend_22_wmt_one_spy_one_xlp(cal, day, lag):
     start = av.slot_start(day - 2 * DAY, 0)
     reports, _ = simulate(cal, start, 24 * 4, lag)
-    assert counts(reports, day) == {"CDW": 22, "SPY": 1, "XLK": 1}
+    assert counts(reports, day) == {"WMT": 22, "SPY": 1, "XLP": 1}
 
 
-def test_saturday_spends_all_24_on_cdw(cal):
+def test_saturday_spends_all_24_on_wmt(cal):
     reports, _ = simulate(cal, utc(2026, 12, 3), 24 * 3, 1.0)
-    assert counts(reports, date(2026, 12, 5)) == {"CDW": 24, "SPY": 0, "XLK": 0}
+    assert counts(reports, date(2026, 12, 5)) == {"WMT": 24, "SPY": 0, "XLP": 0}
 
 
 def _carried(reports, day):
     return [(s.hour, r.ticker) for s, r in reports if s.date() == day and r.carried]
 
 
-def test_failed_spy_call_is_carried_on_the_next_cdw_slot(cal):
+def test_failed_spy_call_is_carried_on_the_next_wmt_slot(cal):
     reports, _ = simulate(
         cal, utc(2026, 12, 1), 24 * 3, 1.0, fail=frozenset({utc(2026, 12, 2, 22)})
     )
     assert _carried(reports, date(2026, 12, 3))[:1] == [(0, "SPY")]
-    assert counts(reports, date(2026, 12, 2)) == {"CDW": 22, "SPY": 1, "XLK": 1}
+    assert counts(reports, date(2026, 12, 2)) == {"WMT": 22, "SPY": 1, "XLP": 1}
 
 
 def test_unknown_result_file_makes_spy_owed(cal):
@@ -159,10 +159,19 @@ def test_unserved_bar_carries_spy_first_then_turns_three_at_most(cal):
     reports, _ = simulate(cal, utc(2026, 12, 1), 24 * 3, 9.0)
     assert _carried(reports, date(2026, 12, 3)) == [
         (0, "SPY"),
-        (1, "XLK"),
+        (1, "XLP"),
         (2, "SPY"),
-        (3, "XLK"),
+        (3, "XLP"),
         (4, "SPY"),
-        (5, "XLK"),
+        (5, "XLP"),
     ]
-    assert counts(reports, date(2026, 12, 3)) == {"CDW": 16, "SPY": 4, "XLK": 4}
+    assert counts(reports, date(2026, 12, 3)) == {"WMT": 16, "SPY": 4, "XLP": 4}
+
+
+def test_failed_xlp_call_is_carried_and_slot_5_stays_wmt(cal):
+    reports, _ = simulate(
+        cal, utc(2026, 12, 1), 24 * 3, 1.0, fail=frozenset({utc(2026, 12, 2, 23)})
+    )
+    assert _carried(reports, date(2026, 12, 3))[:1] == [(0, "XLP")]
+    assert av.OWN_SLOT == {"SPY": 22, "XLP": 23} and av.SLOT_TICKER.get(5) is None
+    assert [r.ticker for s, r in reports if s == utc(2026, 12, 2, 5)] == ["WMT"]

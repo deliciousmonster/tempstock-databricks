@@ -10,6 +10,7 @@ from typing import Any
 
 from weather_signal import asof
 from weather_signal.calendar import Calendar
+from weather_signal.config import PRIMARY
 from weather_signal.features import Features, Tables, build
 from weather_signal.model import HORIZON_CAP, BaseSignalModel, Signal, SignalInput
 
@@ -64,6 +65,7 @@ def row(
         "features": json.dumps(features, default=str, allow_nan=True),
         "inputs_max_known_at": f.inputs_known_at if f else None,
         "scored_at": now or datetime.now(UTC),
+        "ticker": PRIMARY,
     }
 
 

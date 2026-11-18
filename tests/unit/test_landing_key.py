@@ -25,6 +25,6 @@ def test_two_writers_same_request_and_slot_one_path():
 
 
 def test_credentials_do_not_change_the_key():
-    a = envelope.landing_key("av", "e", {"symbol": "CDW", "apikey": "one"}, "s")
-    b = envelope.landing_key("av", "e", {"symbol": "CDW", "apikey": "two"}, "s")
+    a = envelope.landing_key("av", "e", {"symbol": "WMT", "apikey": "one"}, "s")
+    b = envelope.landing_key("av", "e", {"symbol": "WMT", "apikey": "two"}, "s")
     assert a == b

@@ -38,9 +38,9 @@ def test_era5_needs_all_three_variables(spark, metros):
 def test_price_bar_first_envelope_wins(spark):
     df = spark.createDataFrame(
         [
-            ("alphavantage", "CDW", date(2026, 11, 16), ts(2026, 11, 17, 2, 5)),
-            ("alphavantage", "CDW", date(2026, 11, 16), ts(2026, 11, 16, 22, 5)),
-            ("alphavantage", "CDW", date(2026, 11, 16), ts(2026, 11, 17, 9, 5)),
+            ("alphavantage", "WMT", date(2026, 11, 16), ts(2026, 11, 17, 2, 5)),
+            ("alphavantage", "WMT", date(2026, 11, 16), ts(2026, 11, 16, 22, 5)),
+            ("alphavantage", "WMT", date(2026, 11, 16), ts(2026, 11, 17, 9, 5)),
         ],
         "source string, ticker string, trade_date date, fetched_at timestamp",
     )

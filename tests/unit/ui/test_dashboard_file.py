@@ -60,7 +60,7 @@ def test_widget_names_are_unique():
 
 def test_every_chart_titles_its_axes_with_units():
     """Owner, 2026-11-18: axis titles on every chart; a raw field name is not a title."""
-    units = {"forecast_anomaly_c": "\u00b0C", "anomaly_c": "\u00b0C", "cdw_close": "USD"}
+    units = {"forecast_anomaly_c": "\u00b0C", "anomaly_c": "\u00b0C", "close": "USD"}
     charts = [
         w["widget"]
         for p in json.loads(FILE.read_text(encoding="utf-8"))["pages"]

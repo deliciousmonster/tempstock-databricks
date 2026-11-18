@@ -1,6 +1,6 @@
-"""Population-weighted index, normals over 1991 to 2020, and a 49-metro day dropped."""
+"""Population-weighted index, normals over 1961 to 1990 with every year, and a 49-metro day dropped."""
 
-from datetime import date
+from datetime import date, timedelta
 
 import pandas as pd
 import pytest
@@ -38,24 +38,29 @@ def test_49_metro_day_absent(metros):
     assert list(out["date"]) == [date(2026, 1, 1)]
 
 
-def test_normals_1991_to_2020_only():
-    days = [date(y, 1, 15) for y in range(1985, 2026)]
-    df = pd.DataFrame(
-        {"date": days, "index_c": [0.0 if 1991 <= d.year <= 2020 else 100.0 for d in days]}
-    )
-    df.loc[df["date"].map(lambda d: d.year >= 2001 and d.year <= 2020), "index_c"] = 4.0
-    n = index.normals(df)
-    assert n["normal_c"].iloc[0] == pytest.approx((10 * 0.0 + 20 * 4.0) / 30)
+def _years(doy, years, value):
+    """Rows on day of year `doy`, which is a different calendar date in a leap year."""
+    return [(date(y, 1, 1) + timedelta(days=doy - 1), value) for y in years]
 
 
-def _years(day, month, years, value):
-    return [(date(y, month, day), value) for y in years]
+def _normals(rows):
+    return index.normals(pd.DataFrame(rows, columns=["date", "index_c"])).set_index("day_of_year")
 
 
-def test_normals_count_the_years_present_and_leave_thin_days_null():
-    rows = _years(15, 1, range(1991, 2008), 1.0) + _years(15, 1, range(2014, 2021), 8.0)
-    rows += _years(16, 1, range(2013, 2021), 5.0)
-    n = index.normals(pd.DataFrame(rows, columns=["date", "index_c"])).set_index("day_of_year")
-    assert n.loc[15, "n_years"] == 24
-    assert n.loc[15, "normal_c"] == pytest.approx((17 * 1.0 + 7 * 8.0) / 24)
-    assert n.loc[16, "n_years"] == 8 and pd.isna(n.loc[16, "normal_c"])
+def test_normals_window_is_1961_to_1990_and_a_scored_year_changes_nothing():
+    base = _years(100, range(1961, 1991), 1.0)
+    late = _years(100, range(1991, 2026), 100.0) + _years(100, range(1950, 1961), -100.0)
+    assert index.NORMALS_YEARS == (1961, 1990)
+    assert _normals(base).loc[100, "normal_c"] == _normals(base + late).loc[100, "normal_c"] == 1.0
+
+
+def test_a_day_missing_one_window_year_has_no_normal():
+    n = _normals(_years(100, [y for y in range(1961, 1991) if y != 1975], 1.0))
+    assert n.loc[100, "n_years"] == 29 and pd.isna(n.loc[100, "normal_c"])
+
+
+def test_day_366_needs_its_seven_leap_years_only():
+    leap = [y for y in range(1961, 1991) if y % 4 == 0]
+    assert index.expected_years(366) == len(leap) == 7 and index.expected_years(365) == 30
+    assert _normals(_years(366, leap, 2.0)).loc[366, "normal_c"] == 2.0
+    assert pd.isna(_normals(_years(366, leap[1:], 2.0)).loc[366, "normal_c"])

@@ -7,13 +7,23 @@ from dataclasses import dataclass
 from datetime import date
 
 P_PROVISIONAL_H = 30
-TICKERS = ("CDW", "SPY", "XLK")
+PRIMARY = "WMT"
+BENCHMARKS = ("SPY", "XLP")
+TICKERS = (PRIMARY, *BENCHMARKS)
+# Feature keys name the primary by role, so a change of stock touches this file alone.
+PRIMARY_KEY = "stock"
+MODEL_NAME = f"{PRIMARY_KEY}_signal"
 HISTORY_START = date(1991, 1, 1)
 # A benchmark listed after HISTORY_START: its history starts at its first session
 BENCHMARK_FIRST = {"SPY": date(1993, 1, 29), "XLP": date(1998, 12, 22)}
 HORIZONS = range(7)
 SECRET_SCOPE = "weather-signal"
 SECRET_KEY = "alphavantage-api-key"
+
+
+def key(ticker: str) -> str:
+    """The feature-key stem for a ticker: `stock` for the primary, the lower-cased ticker otherwise."""
+    return PRIMARY_KEY if ticker == PRIMARY else ticker.lower()
 
 
 @dataclass(frozen=True)

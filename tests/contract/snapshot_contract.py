@@ -40,7 +40,7 @@ SECTIONS = {
         "audit_problem",
         "written_at",
     },
-    "index": {"date", "cdw_close", "anomaly_c"},
+    "index": {"date", "close", "anomaly_c"},
     "runs": {"as_of", "started_at", "route", "outcome", "duration_s"},
     # v_ui_sources gives every row all eight; app.js reads each of them by kind (review build r2 S3).
     "sources": {"kind", "name", "state", "label", "at", "layer", "n", "n_bad"},

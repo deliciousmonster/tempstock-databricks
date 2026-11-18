@@ -1,8 +1,11 @@
-"""The temperature index and the forecast index drop any day missing a metro."""
+"""The indexes drop any day missing a metro; normals need every 1961-1990 year, as pandas does."""
 
-from datetime import date
+from datetime import date, timedelta
 
-from weather_signal import transform
+import pandas as pd
+import pytest
+
+from weather_signal import index, transform
 
 
 def test_index_drops_partial_days(spark, metros):
@@ -30,10 +33,20 @@ def test_forecast_index_drops_days_under_the_metro_minimum_and_subtracts_normals
     assert len(out) == 1 and abs(out[0]["anomaly_c"] - 2.0) < 1e-9
 
 
-def test_normals_count_the_years_present_and_leave_thin_days_null(spark):
-    rows = [(date(y, 1, 15), 1.0) for y in [*range(1991, 2008), *range(2014, 2021)]]
-    rows += [(date(y, 1, 16), 5.0) for y in range(2013, 2021)]
+def _doy(y: int, doy: int) -> date:
+    return date(y, 1, 1) + timedelta(days=doy - 1)
+
+
+def test_normals_need_every_window_year_and_agree_with_pandas(spark):
+    leap = [y for y in range(1961, 1991) if y % 4 == 0]
+    rows = [(_doy(y, 100), float(y % 7)) for y in range(1950, 2026)]
+    rows += [(_doy(y, 101), 1.0) for y in range(1961, 1991) if y != 1975]
+    rows += [(_doy(y, 366), float(y % 5)) for y in leap]
     df = spark.createDataFrame(rows, "date date, index_c double")
-    got = {r["day_of_year"]: r for r in transform.normals(df).collect()}
-    assert (got[15]["n_years"], got[15]["normal_c"]) == (24, 1.0)
-    assert got[16]["n_years"] == 8 and got[16]["normal_c"] is None
+    got = {r["day_of_year"]: r["normal_c"] for r in transform.normals(df).collect()}
+    want = index.normals(pd.DataFrame(rows, columns=["date", "index_c"])).set_index("day_of_year")
+    assert got[101] is None and pd.isna(want.loc[101, "normal_c"])
+    for doy in (100, 366):
+        assert got[doy] == pytest.approx(want.loc[doy, "normal_c"]), doy
+    assert got[100] == pytest.approx(sum(y % 7 for y in range(1961, 1991)) / 30)
+    assert got[366] == pytest.approx(sum(y % 5 for y in leap) / len(leap))

@@ -150,16 +150,19 @@
     });
   }
 
-  // Owner, 2026-11-18: date on x, temperature anomaly on the left y, CDW price on the right y,
+  // Owner, 2026-11-18: date on x, temperature anomaly on the left y, stock price on the right y,
   // trigger points as dots on the price line; each y axis takes its series' colour.
   var COLOR = { temp: "#c2621a", usd: "#3a5f9a", buy: "#1f8a3b", sell: "#c0392b" };
   // Backtest dots are smaller and lighter than live calls, so a live call stays readable on top.
   var LIGHT = { buy: "rgba(31, 138, 59, 0.45)", sell: "rgba(192, 57, 43, 0.45)" };
   var BACKTEST = "backtest (walk-forward threshold model)";
-  // Measured by agents/evidence/2026-11-18/backtest/evaluation.txt; shown only for the run it measured.
-  var MEASURED = { run: "h0:threshold_wf:1", trades: 2396, hit: 0.5109, alwaysBuy: 0.533, band: [0.49, 0.5284], atOrAbove: 0.4377 };
   var YEAR = 365 * 86400;
   function day(t) { return new Date(t * 1000).toISOString().slice(0, 10); }
+  // The traded stock is read from the rows (or the snapshot); the page names no ticker itself.
+  function tickerOf(rows) {
+    for (var i = 0; i < rows.length; i++) if (rows[i] && rows[i].ticker) return rows[i].ticker;
+    return SNAP && SNAP.payload.ticker ? SNAP.payload.ticker : "Stock";
+  }
   // Ticks a year or more apart read as years, a month or more as months, otherwise as days.
   function tick(incr) { return incr >= 300 * 86400 ? 4 : incr >= 28 * 86400 ? 7 : 10; }
   // A line breaks only across more than 7 days, so weekends without a close stay joined (review r4).
@@ -167,7 +170,6 @@
     var x0 = u.data[0][0], week = u.valToPos(x0 + 7 * 86400, "x", true) - u.valToPos(x0, "x", true);
     return gaps.filter(function (g) { return g[1] - g[0] > week; });
   }
-  function pct(v) { return (100 * v).toFixed(1) + "%"; }
   function usd(v) { return "$" + v.toFixed(v < 100 ? 2 : 0); }
   function degC(v) { return (v > 0 ? "+" : "") + v.toFixed(1) + " °C"; }
   window.WS_CHARTS = [];
@@ -215,7 +217,7 @@
           values: function (u, vals, ax, space, incr) { return vals.map(function (v) { return day(v).slice(0, tick(incr)); }); } },
         { scale: "temp", side: 3, label: o.tempAxis, labelFont: bold, font: font, labelSize: 22, size: 70,
           stroke: COLOR.temp, values: function (u, vals) { return vals.map(degC); } },
-        { scale: "usd", side: 1, label: "CDW close (USD)", labelFont: bold, font: font, labelSize: 22, size: 70,
+        { scale: "usd", side: 1, label: o.priceAxis, labelFont: bold, font: font, labelSize: 22, size: 70,
           stroke: COLOR.usd, grid: { show: false }, values: function (u, vals) { return vals.map(usd); } }
       ],
       series: series }, data, box);
@@ -231,13 +233,9 @@
       + (b.model_threshold_c === null || b.model_threshold_c === undefined ? "none" : Number(b.model_threshold_c).toFixed(2) + " °C");
   }
 
+  // The one evaluation on record predates the stock switch; no current run has a measured result.
   function caption(bt) {
-    var run = bt.length ? bt[0].backtest_run_id : null, m = MEASURED;
-    if (run !== m.run) return "No measured result is recorded for backtest run " + run + ".";
-    return "Backtest " + run + ", " + bt[0].target_date + " to " + bt[bt.length - 1].target_date + ": " + m.trades.toLocaleString("en-US")
-      + " buy or sell days matched the next close's direction " + pct(m.hit) + " of the time. Always buying matched " + pct(m.alwaysBuy)
-      + "; the same number of buys and sells on random days matched " + pct(m.band[0]) + " to " + pct(m.band[1])
-      + " (95% band), and " + pct(m.atOrAbove) + " of random runs did at least as well. This shows no edge.";
+    return "No measured result is recorded for backtest run " + (bt.length ? bt[0].backtest_run_id : null) + ".";
   }
 
   function rangeControl(u, box) {
@@ -261,16 +259,16 @@
       var t = Date.parse(r.date + "T00:00:00Z") / 1000;
       if (prev !== null && t - prev > 7 * 86400) { xs.push(prev + 86400); temp.push(null); price.push(null); trig.push(null); if (tests) tests.push(null); }
       var c = byDate[r.date], g = c ? trigger(c) : null;
-      xs.push(t); temp.push(r.anomaly_c === undefined ? null : r.anomaly_c); price.push(r.cdw_close === undefined ? null : r.cdw_close);
+      xs.push(t); temp.push(r.anomaly_c === undefined ? null : r.anomaly_c); price.push(r.close === undefined ? null : r.close);
       trig.push(g && price[price.length - 1] !== null ? { action: g.action, by: g.by, confidence: c.signal_confidence, anomaly: r.anomaly_c } : null);
       if (tests) tests.push(btDate[r.date] && price[price.length - 1] !== null ? btDate[r.date] : null);
       prev = t;
     });
-    var box = el("div", "chart");
-    add(main, el("h3", null, "CDW close and temperature anomaly, with past trigger points"), box);
+    var box = el("div", "chart"), tk = tickerOf(index.concat(bt || []));
+    add(main, el("h3", null, tk + " close and temperature anomaly, with past trigger points"), box);
     if (!xs.length) { add(box, el("p", "mode", "No data in this range.")); return; }
     var u = twoAxis(box, { xs: xs, temp: temp, price: price, trig: trig, bt: tests, tempLabel: "Temperature index anomaly",
-      tempAxis: "Temperature anomaly (°C)", priceLabel: "CDW close" });
+      tempAxis: "Temperature anomaly (°C)", priceLabel: tk + " close", priceAxis: tk + " close (USD)" });
     rangeControl(u, box);
     if (!temp.some(function (v) { return v !== null; })) add(box, el("p", "mode", "No temperature anomaly in this range yet."));
     add(box, el("p", "caption", bt ? caption(bt) : "The backtest is read live by the App; this page shows the last 400 days without it."));
@@ -290,7 +288,8 @@
     var box = el("div", "chart");
     add(main, el("h3", null, "Next 7 days: forecast anomaly and recommended trigger points"), box);
     twoAxis(box, { xs: xs, temp: temp, price: price, trig: trig, tempLabel: "Forecast anomaly",
-      tempAxis: "Forecast anomaly (°C)", priceLabel: "Last close, carried forward (not a forecast)", priceDash: [6, 4] });
+      tempAxis: "Forecast anomaly (°C)", priceLabel: "Last close, carried forward (not a forecast)", priceDash: [6, 4],
+      priceAxis: tickerOf(rows) + " close (USD)" });
     add(box, el("p", "mode", "The price axis shows the last close carried forward; the model gives no price path, so none is drawn."));
   }
 
@@ -298,13 +297,14 @@
     var bt = load("backtest").catch(function () { return null; });
     return Promise.all([load("index"), load("calls?horizon=0"), bt]).then(function (res) {
       main.textContent = "";
-      var full = res[2] && res[2].data ? res[2].data : null;
-      add(main, el("h2", null, "History"), el("p", "mode", (full ? "CDW closes and the temperature index anomaly since 2013-06-27, the backtest's first session."
-        : "The last 400 days of CDW closes and the temperature index anomaly.")
+      var full = res[2] && res[2].data ? res[2].data : null, tests = full ? full.backtest || [] : [];
+      var rows = ((full ? full.index : res[0].data) || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+      var tk = tickerOf(rows.concat(tests)), first = tests.length ? tests[0].target_date : null;
+      add(main, el("h2", null, "History"), el("p", "mode", (full ? tk + " closes and the temperature index anomaly since " + first + ", the backtest's first session."
+        : "The last 400 days of " + tk + " closes and the temperature index anomaly.")
         + " Large dots are the horizon-0 trigger points: filled for an agent call, a ring for a model signal where the agent made none. Small light dots are the "
         + BACKTEST + ". Holds are not drawn. A blank stretch has no data; nothing is joined across it."));
-      var rows = ((full ? full.index : res[0].data) || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
-      historyChart(rows, res[1].data || [], full ? full.backtest || [] : null);
+      historyChart(rows, res[1].data || [], full ? tests : null);
     });
   }
 
