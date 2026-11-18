@@ -122,3 +122,17 @@ def test_a_session_close_is_read_as_utc_whatever_the_session_zone(spark):
         spark, lambda: transform.sessions(seed).select(F.unix_timestamp("close_utc")).first()
     )
     assert row[0] == _epoch(2013, 1, 2, 21)
+
+
+def test_forecast_days_are_cut_in_utc_whatever_the_session_zone(spark, metros):
+    hours = [f"2026-11-{d}T{h:02d}:00" for d in (20, 21) for h in range(24)]
+    hourly = {"time": hours, "temperature_2m": [5.0] * 48}
+    hourly |= {f"temperature_2m_previous_day{n}": [5.0] * 48 for n in range(1, 8)}
+    env = envelopes(spark, [("p", FETCHED, [{"hourly": hourly}] * 50)], "2026-11-17T23:20:00Z")
+
+    def days():
+        pts = transform.forecast_points(env, metros).withColumn("known_at", F.col("fetched_at"))
+        daily = transform.forecast_daily(pts.where("lead_days = 2"))
+        return sorted({r["target_date"] for r in daily.collect()})
+
+    assert _in_tokyo(spark, days) == [date(2026, 11, 20), date(2026, 11, 21)]

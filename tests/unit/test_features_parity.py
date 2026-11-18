@@ -123,3 +123,13 @@ def test_horizon_6_is_unavailable(cal):
     rows = score.frame(utc(2026, 12, 2, 12, 30), 30, _tabs(cal, 30), cal, AlwaysHold())
     six = [r for r in rows if r["horizon_days"] == 6]
     assert six and six[0]["action"] == "hold" and six[0]["reasons"] == ["horizon_unavailable"]
+
+
+def test_a_visible_forecast_without_a_normal_holds_as_no_normal(cal):
+    tabs = _tabs(cal, 30)
+    tabs.forecast["anomaly_c"] = float("nan")
+    as_of = asof.live_as_of(utc(2026, 12, 2, 21, 5))
+    for k, f in _feats(cal, tabs, as_of, 30).items():
+        target = asof.target_date(D, k)
+        reasons = freshness(SignalInput(as_of, target, k, f.values, as_of))
+        assert "no_normal" in reasons and "stale_forecast" not in reasons
