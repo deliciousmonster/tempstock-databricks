@@ -14,11 +14,11 @@ account:
 vcs:
   kind: git
   commit: local
-  push: origin  # github.com/deliciousmonster/tempstock-databricks, private
+  push: origin  # github.com/deliciousmonster/tempstock-databricks, private; standing: the Lead commits and pushes agents/ changes without asking (owner 2026-11-18)
   # The ref a lane branches from and diffs against, written <base> in the crew's commands; left
   # empty, upstream's default branch.
   base:
-  decided: "2026-11-17: owner chose 'git init, commit locally' (no remote, no push); 2026-11-18: owner 'push this to github as tempstock-databricks, private, deliciousmonster'"
+  decided: "2026-11-17: owner chose 'git init, commit locally' (no remote, no push); 2026-11-18: owner 'push this to github as tempstock-databricks, private, deliciousmonster'; 2026-11-18: owner 'you are also allowed to commit and push going forward'"
 
 # What the crew's roles may do here, when it differs from tools.yaml; the guard hooks read it on every
 # call. grant and revoke map a role (engineer covers each engineer-<language>; "*" is every role) to
