@@ -162,6 +162,11 @@
   function day(t) { return new Date(t * 1000).toISOString().slice(0, 10); }
   // Ticks a year or more apart read as years, a month or more as months, otherwise as days.
   function tick(incr) { return incr >= 300 * 86400 ? 4 : incr >= 28 * 86400 ? 7 : 10; }
+  // A line breaks only across more than 7 days, so weekends without a close stay joined (review r4).
+  function weekGaps(u, si, i0, i1, gaps) {
+    var x0 = u.data[0][0], week = u.valToPos(x0 + 7 * 86400, "x", true) - u.valToPos(x0, "x", true);
+    return gaps.filter(function (g) { return g[1] - g[0] > week; });
+  }
   function pct(v) { return (100 * v).toFixed(1) + "%"; }
   function usd(v) { return "$" + v.toFixed(v < 100 ? 2 : 0); }
   function degC(v) { return (v > 0 ? "+" : "") + v.toFixed(1) + " °C"; }
@@ -180,9 +185,9 @@
     var kinds = [["buy", "agent call"], ["sell", "agent call"], ["buy", "model signal"], ["sell", "model signal"]];
     var data = [o.xs, o.temp, o.price], series = [
       { label: "Date", value: function (u, v) { return v === null ? "none" : day(v); } },
-      { label: o.tempLabel, scale: "temp", stroke: COLOR.temp, width: 2, spanGaps: false, points: { show: false },
+      { label: o.tempLabel, scale: "temp", stroke: COLOR.temp, width: 2, spanGaps: false, gaps: weekGaps, points: { show: false },
         value: function (u, v) { return v === null ? "none" : degC(v); } },
-      { label: o.priceLabel, scale: "usd", stroke: COLOR.usd, width: 2, spanGaps: false, dash: o.priceDash, points: { show: false },
+      { label: o.priceLabel, scale: "usd", stroke: COLOR.usd, width: 2, spanGaps: false, gaps: weekGaps, dash: o.priceDash, points: { show: false },
         value: function (u, v) { return v === null ? "none" : usd(v); } }
     ];
     kinds.forEach(function (k) {

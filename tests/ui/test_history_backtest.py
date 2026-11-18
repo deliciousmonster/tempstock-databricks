@@ -129,6 +129,11 @@ def test_backtest_hover_names_the_input_and_that_years_fit(tmp_path):
     )
 
 
+def test_lines_join_a_weekend_and_break_across_more_than_a_week(tmp_path):
+    s = _series(probe(render(tmp_path, _api()))[0])
+    assert s["CDW close"]["kept_gaps"] == 1 and s["Temperature index anomaly"]["kept_gaps"] == 1
+
+
 def test_a_year_before_the_first_fit_says_so(tmp_path):
     s = _series(probe(render(tmp_path, _api(coef=0.0)))[0])
     assert (

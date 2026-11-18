@@ -29,6 +29,8 @@ PROBE = (
     " text: getComputedStyle(document.body).color,"
     " series: u.series.map(function (s, i) { return { label: s.label, scale: s.scale,"
     " stroke: typeof s.stroke === 'function' ? s.stroke(u, i) : s.stroke,"
+    " kept_gaps: s.gaps && i > 0 ? (function () { var x0 = u.data[0][0], p = function (d) {"
+    " return u.valToPos(x0 + d * 86400, 'x', true); }; return s.gaps(u, i, 0, 0, [[p(0), p(3)], [p(10), p(20)]]).length; })() : null,"
     " dots: !!(s.points && (typeof s.points.show === 'function' ? s.points.show(u, i) : s.points.show)),"
     " n: u.data[i].filter(function (v) { return v !== null; }).length, size: s.points ? s.points.size : null,"
     " hover: (function () { var k = u.data[i].findIndex(function (v) { return v !== null; });"
