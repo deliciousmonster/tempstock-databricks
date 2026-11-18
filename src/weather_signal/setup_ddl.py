@@ -101,7 +101,8 @@ def specs(n: Names) -> dict[str, TableSpec]:
                 "never_flip": "action IN (signal_action, 'hold')",
                 "action_not_null": "action IS NOT NULL",
                 "confidence_not_null": "confidence IS NOT NULL",
-                "llm_route_valid": _in("llm_route", LLM_ROUTES),
+                # Rows from before change 12 have none; repair reads a NULL CHECK as false
+                "llm_route_valid": f"llm_route IS NULL OR {_in('llm_route', LLM_ROUTES)}",
             },
             ("as_of",),
         ),

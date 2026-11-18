@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from tests.unit.fake_catalog import FakeCatalog
+from tests.unit.fake_catalog import CHECKS, FakeCatalog
 from tests.unit.guard_world import RECS, SIG, SPECS, N, world
 from weather_signal import setup, setup_ddl
 from weather_signal.agent import runlog
@@ -70,7 +70,7 @@ def test_reconcile_adds_missing_replaces_changed_leaves_matching():
         "ADD CONSTRAINT",
         {
             "name": "llm_route_valid",
-            "expr": "llm_route IN ('databricks-gateway', 'direct_fallback', 'none')",
+            "expr": "llm_route IS NULL OR llm_route IN ('databricks-gateway', 'direct_fallback', 'none')",
         },
     )
     assert not any(p.get("name") == "action_not_null" for _, p in new)
@@ -160,7 +160,16 @@ def test_recommendations_carry_llm_route():
     """Change 12: the route is a column with its CHECK, and the agent binds it."""
     spec = SPECS[RECS]
     assert "llm_route STRING" in spec.columns
-    assert spec.constraints["llm_route_valid"].startswith("llm_route IN (")
+    expr = spec.constraints["llm_route_valid"]
+    assert expr.startswith("llm_route IS NULL OR llm_route IN (")
+
+
+def test_repair_keeps_a_row_from_before_llm_route():
+    """The guard's repair counts a NULL CHECK as false, so a NULL route must pass by name."""
+    row = {"as_of": 1, "target_date": 2, "action": "hold", "signal_action": "hold"}
+    row["confidence"] = 0.5
+    assert all(CHECKS[c](row) for c in SPECS[RECS].constraints)
+    assert not CHECKS["llm_route_valid"]({**row, "llm_route": "gateway"})
 
 
 def test_append_only_is_required_by_name():
