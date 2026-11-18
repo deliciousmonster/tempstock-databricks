@@ -88,3 +88,4 @@ words where they gave them.
 - 2026-11-18, Lead: wmt-fetch converged (break r2 no must-fix; Lead rerun 599 passed, gates pass) and fast-forwarded into ui at 469fc41.
 - 2026-11-18 ~22:50Z, owner: "don't wait for the archive, fold the repo now". Lead: chain PID 69192 stopped while idle (before the 00:00Z quota day; no sends lost) and fold-repo.sh run; the send-then-archive chain restarts from the folded layout.
 - 2026-11-18, Lead: fold done (fold-repo.sh, second run; first refused on its own log file in the tree). main and agent, analysis, foundation, foundation-r2, ui, wmt-fetch, wmt-switch pushed to origin. send-then-archive restarted from .worktrees/foundation (PID 80186). Workato session workato-2d told to optimize its structure similarly.
+- 2026-11-18, owner: "delete the retired folder". Lead: retired/ (old weather-signal checkouts, 6.9 GB) deleted after lsof showed no user; worktrees pruned.
