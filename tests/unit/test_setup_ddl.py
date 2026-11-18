@@ -134,3 +134,10 @@ def test_rerun_after_drop_and_recreate_keeps_the_old_id():
     with pytest.raises(RepairRefused):
         setup.reconcile(cat, SPECS[RECS])
     assert cat.guard[RECS].table_id == original and cat.guard[RECS].open_incident
+
+
+def test_setup_creates_the_backtest_view_after_its_table():
+    cat = world()
+    log = [q.split(" (")[0].split(" AS ")[0] for q in cat.log]
+    table = log.index(f"CREATE TABLE IF NOT EXISTS {N.table('gold', 'signal_backtest')}")
+    assert log.index(f"CREATE OR REPLACE VIEW {N.schema('gold')}.v_ui_backtest") > table
