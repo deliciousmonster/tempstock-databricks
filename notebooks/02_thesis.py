@@ -18,8 +18,7 @@ closes = px.pivot(index="trade_date", columns="ticker", values="close").sort_ind
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC WMT returns, residualized on SPY and XLP over prior data only, against the anomaly. Both
-# MAGIC benchmarks trade from 1998-12-22 (XLP's first session), so the residual starts there.
+# MAGIC WMT returns from 1998-12-22 (XLP's first session), residualized on SPY and XLP, against the anomaly.
 
 # COMMAND ----------
 
