@@ -147,3 +147,34 @@ def test_the_fill_summary_counts_metros_per_envelope_and_lead(spark, metros):
     assert [(r["lead_days"], r["n_metros"], r["hours"]) for r in one.collect()] == [(7, 1, 6)]
     assert [(r["n_metros"], r["hours"]) for r in many.collect()] == [(50, 300)]
     assert many.first()["fetched_at"] == ts(2026, 11, 18, 1)
+
+
+def _filled_1835():
+    body = fixture_json("prevruns-1835.json")
+    body["hourly"]["temperature_2m_previous_day3"] = list(body["hourly"]["temperature_2m"])
+    return body
+
+
+def _daily_lead3(spark, metros, items):
+    """The pipeline's path: first sightings, quarantine on every envelope, daily without it."""
+    landed = transform.landed_forecast(
+        transform.forecast_points(envelopes(spark, items), metros), 30
+    )
+    q = transform.fill_quarantine(landed)
+    hourly = transform.first_sightings(landed)
+    daily = transform.forecast_daily(transform.drop_quarantined(hourly, q))
+    return sorted(r["target_date"] for r in daily.where("lead_days = 3").collect()), q.count()
+
+
+def test_a_filled_envelope_after_clean_ones_leaves_their_first_sightings_in_the_daily(
+    spark, metros
+):
+    a = ("a", ts(2026, 11, 17, 18, 7), fixture_json("prevruns-1807.json"))
+    b = ("b", ts(2026, 11, 17, 18, 35), fixture_json("prevruns-1835.json"))
+    e = ("e", ts(2026, 11, 17, 19, 5), _filled_1835())
+    clean, _ = _daily_lead3(spark, metros, [a, b])
+    with_fill, n_q = _daily_lead3(spark, metros, [a, b, e])
+    b_alone, _ = _daily_lead3(spark, metros, [b])
+    e_alone, _ = _daily_lead3(spark, metros, [("e", b[1], e[2])])
+    assert n_q > 0 and with_fill == clean and len(clean) == 3
+    assert len(b_alone) > 0 and e_alone == []
