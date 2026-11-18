@@ -1,0 +1,43 @@
+== stored run h0:threshold_wf:1
+action   buy  hold  sell   All
+year                          
+2013       0   130     0   130
+2014      91    68    93   252
+2015      33   133    86   252
+2016      17   170    65   252
+2017     151    45    55   251
+2018     127    52    72   251
+2019     121    67    64   252
+2020     156    51    46   253
+2021     164    44    44   252
+2022     153    44    54   251
+2023     145    42    63   250
+2024     159    40    53   252
+2025     133    48    69   250
+2026     141    38    42   221
+All     1591   972   806  3369
+input_kind  forecast  none  observed   All
+year                                      
+2013               0     5       125   130
+2014               0     0       252   252
+2015               0     0       252   252
+2016               0     0       252   252
+2017               0     0       251   251
+2018               0     0       251   251
+2019               0     0       252   252
+2020               0     0       253   253
+2021             196     0        56   252
+2022             190     0        61   251
+2023               0     0       250   250
+2024               0     0       252   252
+2025               0     0       250   250
+2026               2     0       219   221
+All              388     5      2976  3369
+next close {"n_days": 3368, "always_buy": 0.533, "n_trades": 2396, "buys": 1590, "sells": 806, "hit_rate": 0.5109, "random_mean": 0.5091, "random_band": [0.49, 0.5284], "share_random_at_or_above": 0.4377}
+  forecast {"n_days": 387, "always_buy": 0.5142, "n_trades": 318, "buys": 261, "sells": 57, "hit_rate": 0.4874, "random_mean": 0.5095, "random_band": [0.4654, 0.5535], "share_random_at_or_above": 0.8512}
+  none {"n_days": 5, "always_buy": 0.6, "n_trades": 0, "buys": 0, "sells": 0, "hit_rate": null}
+  observed {"n_days": 2976, "always_buy": 0.5353, "n_trades": 2078, "buys": 1329, "sells": 749, "hit_rate": 0.5144, "random_mean": 0.5078, "random_band": [0.4875, 0.5284], "share_random_at_or_above": 0.2696}
+close 5 sessions on {"n_days": 3364, "always_buy": 0.5559, "n_trades": 2393, "buys": 1587, "sells": 806, "hit_rate": 0.514, "random_mean": 0.5175, "random_band": [0.4981, 0.5361], "share_random_at_or_above": 0.6456}
+  forecast {"n_days": 386, "always_buy": 0.513, "n_trades": 318, "buys": 261, "sells": 57, "hit_rate": 0.4874, "random_mean": 0.5084, "random_band": [0.4623, 0.5535], "share_random_at_or_above": 0.8401}
+  none {"n_days": 5, "always_buy": 0.8, "n_trades": 0, "buys": 0, "sells": 0, "hit_rate": null}
+  observed {"n_days": 2973, "always_buy": 0.561, "n_trades": 2075, "buys": 1326, "sells": 749, "hit_rate": 0.5181, "random_mean": 0.5164, "random_band": [0.4954, 0.5369], "share_random_at_or_above": 0.4422}
