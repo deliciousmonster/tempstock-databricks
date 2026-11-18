@@ -1,0 +1,9 @@
+                _assert_clean(spark, prefix, state, len(items))
+>               _assert_quarantined(spark, prefix, state)
+    def _assert_quarantined(spark, prefix: str, state: str) -> None:
+        assert state == "COMPLETED", _events(spark, f"workspace.{prefix}ops")[-3:]
+        assert (3, "lead_equals_lead0_6h") in {(r["lead_days"], r["reason"]) for r in q.collect()}
+>       assert daily.first()["c"] == 0
+E       assert 3 == 0
+tests/integration/test_pipeline_dev.py:188: AssertionError
+FAILED tests/integration/test_pipeline_dev.py::test_pipeline_over_fixtures[filled_forecast]
