@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from weather_signal import asof, score
@@ -44,39 +45,45 @@ def sessions(prices: pd.DataFrame, now: datetime, start: date = START) -> list[d
     return sorted(d for d in days if d >= start and asof.backtest_as_of(d) <= now)
 
 
-def _known(df: pd.DataFrame, as_of: datetime) -> pd.DataFrame:
-    return df[pd.to_datetime(df["known_at"], utc=True) <= pd.Timestamp(asof.utc(as_of))]
+class _Index:
+    """The inputs sorted once, so each session slices them instead of scanning the history."""
+
+    def __init__(self, inp: Inputs) -> None:
+        px = inp.prices.assign(_d=pd.to_datetime(inp.prices["trade_date"])).sort_values("_d")
+        self.px, self.px_days = px.drop(columns="_d"), px["_d"].to_numpy()
+        fc = inp.forecast[inp.forecast["lead_days"] == LEAD]
+        self.fc = dict(iter(fc.groupby(pd.to_datetime(fc["target_date"]).dt.date)))
+        self.fc_empty = fc.iloc[0:0]
+        self.obs = inp.observed.sort_values("date").reset_index(drop=True)
+        known = pd.to_datetime(self.obs["known_at"], utc=True)
+        self.obs_known = known.dt.tz_localize(None).to_numpy()
+
+    def tables(self, day: date) -> Tables:
+        # Trimming by date only shortens the search; `build` still filters on known_at.
+        lo, hi = (np.datetime64(d, "ns") for d in (day - PRICE_WINDOW, day))
+        i, j = self.px_days.searchsorted(lo), self.px_days.searchsorted(hi, side="right")
+        return Tables(self.fc.get(day, self.fc_empty), self.px.iloc[i:j])
+
+    def use_observed(self, f: Features, as_of: datetime) -> bool:
+        """Put the latest observed anomaly known at `as_of` in the forecast feature's place."""
+        limit = pd.Timestamp(asof.utc(as_of)).tz_localize(None).to_datetime64()
+        seen = np.flatnonzero(self.obs_known <= limit)
+        if not len(seen):
+            return False
+        last = self.obs.iloc[seen[-1]]
+        f.values[FORECAST_FEATURE] = float(last["anomaly_c"])
+        f.known_at.append(pd.Timestamp(last["known_at"]).to_pydatetime())
+        f.extra |= {"observed_date": str(pd.Timestamp(last["date"]).date())}
+        return True
 
 
-def _use_observed(f: Features, observed: pd.DataFrame, as_of: datetime) -> bool:
-    """Put the latest observed anomaly known at `as_of` in the forecast feature's place."""
-    seen = _known(observed, as_of)
-    if seen.empty:
-        return False
-    last = seen.sort_values("date").iloc[-1]
-    f.values[FORECAST_FEATURE] = float(last["anomaly_c"])
-    f.known_at.append(pd.Timestamp(last["known_at"]).to_pydatetime())
-    f.extra |= {"observed_date": str(pd.Timestamp(last["date"]).date())}
-    return True
-
-
-def _window(inp: Inputs, day: date) -> Tables:
-    # Trimming by date only shortens the search; `build` still filters on known_at.
-    fc, px = inp.forecast, inp.prices
-    td = pd.to_datetime(px["trade_date"]).dt.date
-    return Tables(
-        fc[(pd.to_datetime(fc["target_date"]).dt.date == day) & (fc["lead_days"] == LEAD)],
-        px[(td >= day - PRICE_WINDOW) & (td <= day)],
-    )
-
-
-def day_row(
-    day: date, inp: Inputs, cal: Calendar, model: BaseSignalModel, now: datetime
+def _day_row(
+    day: date, idx: _Index, cal: Calendar, model: BaseSignalModel, now: datetime
 ) -> dict[str, Any]:
     as_of = asof.backtest_as_of(day)
-    f = build(day, day, _window(inp, day), as_of=as_of, cal=cal)
+    f = build(day, day, idx.tables(day), as_of=as_of, cal=cal)
     kind = FORECAST if "forecast_known_at" in f.extra else NO_INPUT
-    if kind == NO_INPUT and _use_observed(f, inp.observed, as_of):
+    if kind == NO_INPUT and idx.use_observed(f, as_of):
         kind = OBSERVED
     asof.assert_no_lookahead([{"known_at": k} for k in f.known_at], as_of)
     sig = model.predict(SignalInput(as_of, day, HORIZON, f.values, f.inputs_known_at or as_of))
@@ -87,4 +94,5 @@ def day_row(
 def rows(
     days: Iterable[date], inp: Inputs, cal: Calendar, model: BaseSignalModel, now: datetime
 ) -> list[dict[str, Any]]:
-    return [day_row(d, inp, cal, model, now) for d in days]
+    idx = _Index(inp)
+    return [_day_row(d, idx, cal, model, now) for d in days]
