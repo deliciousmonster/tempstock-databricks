@@ -59,7 +59,7 @@ AGENT_RUNS_COLUMNS = (
     "duration_ms INT, duration_api_ms INT, num_turns INT, cost_usd_equiv DOUBLE, prompt_sha STRING, "
     "agent_version STRING, trace_id STRING, detail STRING"
 )
-LLM_ROUTES = ("databricks-gateway", "direct_fallback", "none")
+LLM_ROUTES = ("databricks-gateway", "direct", "direct_fallback", "none")
 AGENT_OUTCOMES = (
     "ok",
     "partial",
@@ -115,7 +115,11 @@ def agent_runs(n: Names) -> TableSpec:
         n.table("gold", "agent_runs"),
         AGENT_RUNS_COLUMNS,
         ("run_id",),
-        {"outcome_valid": _in("outcome", AGENT_OUTCOMES), "route_valid": _in("route", LLM_ROUTES)},
+        {
+            "outcome_valid": _in("outcome", AGENT_OUTCOMES),
+            "route_valid": _in("route", LLM_ROUTES),
+            "fallback_has_reason": "route <> 'direct_fallback' OR fallback_reason IS NOT NULL",
+        },
         guarded=False,
     )
 

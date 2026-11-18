@@ -70,7 +70,7 @@ def test_reconcile_adds_missing_replaces_changed_leaves_matching():
         "ADD CONSTRAINT",
         {
             "name": "llm_route_valid",
-            "expr": "llm_route IS NULL OR llm_route IN ('databricks-gateway', 'direct_fallback', 'none')",
+            "expr": "llm_route IS NULL OR llm_route IN ('databricks-gateway', 'direct', 'direct_fallback', 'none')",
         },
     )
     assert not any(p.get("name") == "action_not_null" for _, p in new)
@@ -126,8 +126,11 @@ def test_agent_runs_checks_outcome_and_route():
     for o in runlog.OUTCOMES:
         assert f"'{o}'" in outcome
     assert "'exploded'" not in outcome
-    assert route == "route IN ('databricks-gateway', 'direct_fallback', 'none')"
-    assert set(ROUTES) == {"databricks-gateway", "direct_fallback", "none"}
+    assert route == "route IN ('databricks-gateway', 'direct', 'direct_fallback', 'none')"
+    assert set(ROUTES) == {"databricks-gateway", "direct", "direct_fallback", "none"}
+    assert props["delta.constraints.fallback_has_reason"] == (
+        "route <> 'direct_fallback' OR fallback_reason IS NOT NULL"
+    )
 
 
 def test_agent_runs_rerun_adds_no_constraint_twice():

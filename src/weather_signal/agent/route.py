@@ -139,7 +139,7 @@ async def _session(
     ):
         log.info("connected route=%s", verdict.route)
         t = await run_turn(client, prompt, turn_s, backend=verdict.backend)
-    taken = "databricks-gateway" if verdict.route == "databricks-gateway" else "direct_fallback"
+    taken = "databricks-gateway" if verdict.route == "databricks-gateway" else "direct"
     return Outcome("turn", taken, turn=t, verdict=verdict)
 
 

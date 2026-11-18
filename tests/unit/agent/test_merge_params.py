@@ -58,7 +58,7 @@ def test_bound_names(route):
     assert set(out) == NAMES
     assert not set(out) & {"action", "signal_action"}
     assert out["llm_route"] == route
-    assert route in {"databricks-gateway", "direct_fallback", "none"}
+    assert route in {"databricks-gateway", "direct", "direct_fallback", "none"}
 
 
 def test_markers_in_text_match_bound_names():

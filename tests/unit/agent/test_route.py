@@ -68,3 +68,36 @@ def test_fallback_records_route_and_reason():
     assert (o.route, o.fallback_reason) == ("direct_fallback", "databricks_gateway_not_relayed")
     none = Outcome("budget", "none", error="budget").as_fallback("databricks_gateway_token")
     assert none.route == "none"
+
+
+def _fake_connect(monkeypatch, verdict_route):
+    import contextlib
+    import types
+
+    import crewkit.agent_sdk as sdk
+
+    from weather_signal.agent import route
+
+    @contextlib.asynccontextmanager
+    async def connect(options, **kw):
+        yield object(), types.SimpleNamespace(route=verdict_route, backend="plan")
+
+    async def run_turn(client, prompt, turn_s, *, backend):
+        return Turn("ok")
+
+    monkeypatch.setattr(sdk, "connect", connect)
+    monkeypatch.setattr(route, "run_turn", run_turn)
+    return route
+
+
+@pytest.mark.parametrize(
+    ("verdict", "taken"), [("direct", "direct"), ("databricks-gateway", "databricks-gateway")]
+)
+def test_first_attempt_keeps_the_route_crewkit_took(monkeypatch, verdict, taken):
+    """Review r1 M1: a first attempt that went direct is `direct`, never a fallback with no reason."""
+    import anyio
+
+    route = _fake_connect(monkeypatch, verdict)
+    out = anyio.run(lambda: route._session(None, "p", 5.0, key_file=None, route=None))
+    assert (out.route, out.fallback_reason) == (taken, None)
+    assert out.route != "direct_fallback"

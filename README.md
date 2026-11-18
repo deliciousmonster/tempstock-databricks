@@ -20,9 +20,9 @@ append-only. The design, and what it does not cover, is in [docs/design.md](docs
 
 ## Commands
 
-    uv sync
+    uv sync --extra agent                        # without it the agent's layers skip
     uv run ruff check . && uv run ruff format --check . && uv run mypy
-    uv run pytest -q tests/unit tests/contract tests/spark tests/app
+    uv run --extra agent pytest -q tests/unit tests/contract tests/spark tests/app tests/ui tests/process
     databricks bundle validate -t dev            # profile weather-signal
     databricks bundle deploy -t dev
     UV_PROJECT_ENVIRONMENT=.venv-connect uv sync --no-default-groups --group dev --group connect

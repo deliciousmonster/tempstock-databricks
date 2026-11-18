@@ -92,4 +92,5 @@ access-key act the owner names. When he does:
   MLflow's host from the first run.
 - The env window is process-wide: any thread alive during `connect` sees the reduced `os.environ`.
   The worker logs the thread names when the window opens; it does not prevent the exposure.
-- A `CREW_LLM_ROUTE` left unset makes the first route `direct`, recorded as `direct_fallback`.
+- A `CREW_LLM_ROUTE` left unset makes the first route `direct`, recorded as `direct`; only a
+  gateway pre-check failure is `direct_fallback`, and `agent_runs` refuses one with no reason.

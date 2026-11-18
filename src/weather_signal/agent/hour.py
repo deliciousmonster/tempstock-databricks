@@ -201,18 +201,24 @@ def _run_fields(out: Outcome, outcome: str) -> dict[str, Any]:
 
 def _reconcile(h: Hour, store: Store) -> None:
     rec = runlog.reconcile(h.log_path, h.cache, lambda ids: store.run_ids_present(ids) | {h.run_id})
+    kept: set[str] = set()
     for r in rec.rows:
-        store.insert_run(r)
+        try:
+            store.insert_run(r)
+        except Exception as err:  # noqa: BLE001 - the line stays for a later hour; this one runs
+            kept.add(r["run_id"])
+            log.warning("earlier run row %s not inserted (%s)", r["run_id"], error_text(err))
     for f in rec.deadline_files:
-        f.unlink(missing_ok=True)
+        if f not in {runlog.deadline_path(h.cache, rid) for rid in kept}:
+            f.unlink(missing_ok=True)
     if rec.rows:
-        log.info("reconciled %d earlier run rows", len(rec.rows))
-    _drop_inserted(h)
+        log.info("reconciled %d earlier run rows", len(rec.rows) - len(kept))
+    _drop_inserted(h, kept)
 
 
-def _drop_inserted(h: Hour) -> None:
-    """Keep only this run's lines; every earlier run id now has its row in the table."""
-    mine = [line for line in runlog.read(h.log_path) if line.get("run_id") == h.run_id]
+def _drop_inserted(h: Hour, kept: set[str]) -> None:
+    """Keep this run's lines and any row the table refused; every other run id now has its row."""
+    mine = [line for line in runlog.read(h.log_path) if line.get("run_id") in kept | {h.run_id}]
     tmp = h.log_path.with_suffix(".tmp")
     tmp.unlink(missing_ok=True)
     for line in mine:
