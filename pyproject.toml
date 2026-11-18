@@ -1,7 +1,7 @@
 [project]
 name = "weather-signal"
 version = "0.1.0"
-description = "Weather and CDW prices into Databricks, scored hourly into an append-only signal. Personal, non-commercial demo."
+description = "Weather and WMT prices into Databricks, scored hourly into an append-only signal. Personal, non-commercial demo."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = "MIT"

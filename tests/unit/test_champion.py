@@ -57,3 +57,15 @@ def test_score_task_writes_nothing_when_the_registry_is_unreadable(monkeypatch):
     with pytest.raises(jobs.TaskFailed):
         jobs.score_task(None, Cat(), N, None, 30, None)
     assert wrote == []
+
+
+def test_champion_reads_the_neutral_model_name():
+    asked = []
+
+    class Recording:
+        def get_model_version_by_alias(self, name, alias):
+            asked.append((name, alias))
+            raise RegistryError("RESOURCE_DOES_NOT_EXIST")
+
+    jobs.champion(N, Recording())
+    assert asked == [("workspace.dev_gold.stock_signal", "champion")]

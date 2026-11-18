@@ -48,16 +48,17 @@ each job-owned table's id, state and history before and after every score.
   one on or after the start, each with a close, refuses a bar before the start or on a non-session
   day, and refuses a close-to-close move of 40% or more, the pipeline's own split guard, so a bad
   body is refused at landing. `seed/sessions.csv` starts 1990.
-- **Normals are the mean over the 1991 to 2020 years present.** `gold.normals` keeps `n_years`, the
-  distinct years averaged per day of year (30 once the 2007-12-28 to 2013-06-26 chunks land, fewer
-  while any 1991-2020 chunk is absent), and leaves `normal_c` null under 10 years, so the anomaly is
-  null rather than an average of one. Day 366 has 8 leap years in that window and is always null. A
-  visible forecast whose day has no normal holds with the reason `no_normal`, not `stale_forecast`.
+- **Normals are the 1961 to 1990 mean, every year present (wmt-switch).** `gold.normals` keeps
+  `n_years`, the distinct years averaged per day of year, and leaves `normal_c` null unless every
+  window year that has the day contributes: 30 for days 1 to 365, the 7 leap years 1964 to 1988 for
+  day 366 (`index.expected_years`). A partial ERA5 fetch therefore leaves days null instead of
+  averaging fewer years. A visible forecast whose day has no normal holds with the reason
+  `no_normal`, not `stale_forecast`.
 - **The price parser keeps every bar.** `price_bars.from_envelope` does not drop bars that were
   incomplete at fetch time, so a forged envelope reaches the `known_at` bound and fails the update
   instead of vanishing. Landing still validates first.
 - **`score` without a champion scores `AlwaysHold`**, and says so in the log; nothing is registered
-  under `gold.cdw_signal@champion` yet.
+  under `gold.stock_signal@champion` yet.
 - **Every task of one score run uses the run's trigger time** for `as_of`, so a slow `refresh`
   cannot move `score` and `check` to another hour.
 - **`setup` order:** on a fresh target the pipeline must run once before `setup`, since the
@@ -83,8 +84,9 @@ each job-owned table's id, state and history before and after every score.
 
 ## Discrepancies with the plan, measured
 
-- After the 2025-07-03 half day at a 7.5 h lag, CDW lands at 03:05, not 02:05 like SPY's 02:05 and
-  XLK's 01:05, so all three are visible from 03:30, not 02:30 (`tests/unit/test_features_parity.py`).
+- After the 2025-07-03 half day at a 7.5 h lag, the primary lands at 03:05, not 02:05 like SPY's 02:05
+  and the second benchmark's 01:05, so all three are visible from 03:30, not 02:30
+  (`tests/unit/test_features_parity.py`).
 - The 17:55 and 18:24 payloads the plan names were never recorded; `test_run_known_at` uses 18:07,
   18:35 and 18:41.
 - The fill signature catches a mistyped `P` only well below 12 h. On the 18:07, 18:35 and 18:41
@@ -125,10 +127,11 @@ each job-owned table's id, state and history before and after every score.
 
 ## Backtest (owner, 2026-11-18)
 
-The unscheduled `backtest` job scores every CDW session in `silver.prices_daily` from 2013-06-27 at
-horizon 0 and writes `gold.signal_backtest`: the `signal` columns plus `backtest_run_id`
+The unscheduled `backtest` job scores every primary session in `silver.prices_daily` from
+`signal_backtest.START`, 1991-01-10 (the seventh session of 1991, the first with a five-day return),
+at horizon 0 and writes `gold.signal_backtest`: the `signal` columns (`ticker` among them) plus `backtest_run_id`
 (`h0:<model>:<version>`), `input_kind` and `created_at`. A rerun replaces its run id's rows in one
-commit and leaves other run ids; `gold.signal` is not touched. No code sets `cdw_signal@champion`,
+commit and leaves other run ids; `gold.signal` is not touched. No code sets `stock_signal@champion`,
 so the live model on dev is AlwaysHold, which would hold every session; the backtest therefore
 scores an explicit model, `threshold_wf` version 1 (`backtest_fit`): a ThresholdModel refit at the
 first session of each calendar year, choosing the sign (+1 or -1) and threshold (0.5, 1, 1.5, 2 or
@@ -153,14 +156,35 @@ its SELECT grant is in the App bundle with the other `v_ui_*` grants, and it is 
 `VIEWS`, so the agent SQL gate, Genie and the snapshot don't see it. On dev the backtest job runs
 as the runner, as prod's jobs do, so the runner's MODIFY on the table is exercised there.
 
-Not fixed, stated: the 1991-2020 normals include years after some decision instants (every session
-before 2021 compares against a mean that used its own and later years). The observed value is the
+The 1961-1990 normals end before the first scored session, so no session compares against a mean
+that used its own or later years. Not fixed, stated: the observed value is the
 latest revision `weather_observed_daily` holds, not the value as first seen; ERA5 revisions are
 small, unmeasured here. The fit pools observed and forecast sessions as one feature, though they
 are different signals. Archived forecasts start 2021-03-24 on dev and cover only the cells the
 backfill has landed so far.
 The normals key on day of year, so after Feb 28 a leap year compares each day with the next
 calendar day's normal, and Dec 31 of a leap year has none; the live forecast index shares this.
+
+## Stock and history (wmt-switch, 2026-11-18)
+
+The traded stock is WMT, measured against SPY and XLP, from Yahoo's split-adjusted `quote.close`
+from 1991 and Alpha Vantage's daily bars after. `config.PRIMARY` and `config.BENCHMARKS` name them
+once, and the primary's features are `stock_ret_1d` and `stock_ret_5d` (`config.key`), so a change
+of stock touches `config` and the static labels (README, `index.html`, the dashboard, the Genie
+space) alone. Benchmark keys keep the ticker: `spy_ret_5d`, `xlp_ret_5d`. Signal and backtest rows
+carry a `ticker` column, set from `config.PRIMARY` by `score.row`; the views read `close`, `ret` and
+`ticker` from the rows, and the App and snapshot take their price labels from that `ticker`. The
+registered model is `stock_signal`. A benchmark's five-day return is null and does not hold a call
+while its five-back session precedes its first session (`<b>_unlisted = 1`; SPY 1993-01-29, XLP
+1998-12-22); after that a missing return holds `stale_prices` as before. Alpha Vantage slot 22 is
+SPY and 23 XLP, every other slot WMT. Normals are the 1961-1990 ERA5 mean per day of year with
+every year present. The metro study searches 1998-12-22 to 2012-12-31 and holds out 2013-01-01 to
+2026-11-17, with normals from before 1991-01-01; the windows were fixed before any WMT data was
+read. The App's measured-result caption is gone: the one evaluation on record was of the previous
+stock's run, whose id (`h0:threshold_wf:1`) the new run reuses.
+
+Not done here: the schema rename to `raw`, `daily`, `signals` and `app` (bootstrap), the agent's
+prompt and tools, and any look at whether WMT has an edge.
 
 ## Measured on the `dev` target
 

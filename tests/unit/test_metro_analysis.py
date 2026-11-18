@@ -60,14 +60,14 @@ def test_anomaly_is_the_value_minus_the_metros_own_seasonal_normal():
 def test_forward_targets_are_close_to_close_and_excess_over_the_benchmark():
     idx = pd.date_range("2020-01-01", periods=7, freq="B")
     closes = pd.DataFrame(
-        {"CDW": [100, 110, 99, 99, 99, 99, 120], "SPY": [10, 11, 11, 11, 11, 11, 11], "XLK": 1.0},
+        {"WMT": [100, 110, 99, 99, 99, 99, 120], "SPY": [10, 11, 11, 11, 11, 11, 11], "XLP": 1.0},
         index=idx,
     )
     t = forward_targets(closes)
-    assert t["cdw_1d"].iloc[0] == pytest.approx(0.10)
+    assert t["stock_1d"].iloc[0] == pytest.approx(0.10)
     assert t["xs_spy_1d"].iloc[0] == pytest.approx(0.0)
-    assert t["xs_xlk_5d"].iloc[1] == pytest.approx(120 / 110 - 1)
-    assert t["cdw_5d"].iloc[2:].isna().all() and t["cdw_1d"].iloc[-1:].isna().all()
+    assert t["xs_xlp_5d"].iloc[1] == pytest.approx(120 / 110 - 1)
+    assert t["stock_5d"].iloc[2:].isna().all() and t["stock_1d"].iloc[-1:].isna().all()
 
 
 def test_lag_reads_the_calendar_day_lag_days_before_the_session():

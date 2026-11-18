@@ -7,7 +7,7 @@ from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
 from weather_signal.asof import ERA5_BACKFILL_DELAY
-from weather_signal.index import MIN_FORECAST_WEIGHT, MIN_NORMAL_YEARS, N_METROS, NORMALS_YEARS
+from weather_signal.index import MIN_FORECAST_WEIGHT, N_METROS, NORMALS_YEARS, expected_years
 from weather_signal.ingest.validate import SPLIT_GUARD
 
 ENVELOPE_SCHEMA = T.StructType(
@@ -355,13 +355,14 @@ def temp_index_daily(observed: DataFrame, metros: DataFrame) -> DataFrame:
 
 def normals(index_daily: DataFrame) -> DataFrame:
     lo, hi = NORMALS_YEARS
+    expected = F.when(F.col("day_of_year") == 366, expected_years(366)).otherwise(expected_years(1))
     return (
         index_daily.where(F.year("date").between(lo, hi))
         .groupBy(F.dayofyear("date").alias("day_of_year"))
         .agg(F.avg("index_c").alias("mean_c"), F.countDistinct(F.year("date")).alias("n_years"))
         .select(
             "day_of_year",
-            F.when(F.col("n_years") >= MIN_NORMAL_YEARS, F.col("mean_c")).alias("normal_c"),
+            F.when(F.col("n_years") >= expected, F.col("mean_c")).alias("normal_c"),
             "n_years",
         )
     )

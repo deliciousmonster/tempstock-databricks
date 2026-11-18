@@ -1,4 +1,4 @@
-"""Per-metro anomalies against day-of-year normals built before a cutoff, and CDW return targets."""
+"""Per-metro anomalies against day-of-year normals built before a cutoff, and the stock's targets."""
 
 from __future__ import annotations
 
@@ -8,7 +8,12 @@ from datetime import date
 import numpy as np
 import pandas as pd
 
-TARGETS = ("cdw_1d", "cdw_5d", "xs_spy_1d", "xs_spy_5d", "xs_xlk_1d", "xs_xlk_5d")
+from weather_signal.config import BENCHMARKS, PRIMARY, key
+
+HS = (1, 5)
+TARGETS = tuple(
+    f"{name}_{h}d" for name in (key(PRIMARY), *(f"xs_{key(b)}" for b in BENCHMARKS)) for h in HS
+)
 LAGS = tuple(range(6))
 KINDS = ("level", "change")
 
@@ -56,14 +61,14 @@ def anomalies(obs: pd.DataFrame, normals: Normals) -> pd.DataFrame:
 
 
 def forward_targets(closes: pd.DataFrame) -> pd.DataFrame:
-    """Return from close t to close t+h for CDW, and CDW minus SPY and minus XLK over the same h."""
+    """Return from close t to close t+h for the primary, and the primary minus each benchmark."""
     c = closes.sort_index()
     out = {}
-    for h in (1, 5):
+    for h in HS:
         r = c.shift(-h) / c - 1
-        out[f"cdw_{h}d"] = r["CDW"]
-        out[f"xs_spy_{h}d"] = r["CDW"] - r["SPY"]
-        out[f"xs_xlk_{h}d"] = r["CDW"] - r["XLK"]
+        out[f"{key(PRIMARY)}_{h}d"] = r[PRIMARY]
+        for b in BENCHMARKS:
+            out[f"xs_{key(b)}_{h}d"] = r[PRIMARY] - r[b]
     return pd.DataFrame(out, index=c.index)[list(TARGETS)]
 
 

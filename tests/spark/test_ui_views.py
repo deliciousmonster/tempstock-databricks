@@ -34,7 +34,7 @@ def world(spark):
         "gold__signal": "SELECT CAST(NULL AS TIMESTAMP) as_of, CAST(NULL AS DATE) target_date, "
         "0 horizon_days, 'hold' action, 0D score, 0.5D confidence, array('x') reasons, "
         "'m' model_name, '1' model_version, CAST(NULL AS STRING) features, "
-        "CAST(NULL AS TIMESTAMP) inputs_max_known_at WHERE false",
+        "CAST(NULL AS TIMESTAMP) inputs_max_known_at, 'WMT' ticker WHERE false",
         "gold__recommendations": "SELECT CAST(NULL AS TIMESTAMP) as_of, CAST(NULL AS DATE) target_date, "
         "0 horizon_days, 'hold' signal_action, 'hold' action, 'r' rationale, "
         "CAST(NULL AS STRING) downgrade_reason, 't' trace_id, 'l' llm_model_id, 'v' agent_version, "
@@ -47,7 +47,7 @@ def world(spark):
         "gold__v_guard_hold": "SELECT false open_incident, CAST(NULL AS TIMESTAMP) post_verified_as_of, 2L tables",
         "gold__temp_index_daily": "SELECT CAST(NULL AS DATE) date, 0D index_c, 50L n_metros WHERE false",
         "gold__normals": "SELECT 1 day_of_year, 0D normal_c WHERE false",
-        "silver__prices_daily": "SELECT 'CDW' ticker, CAST(NULL AS DATE) trade_date, 0D close, "
+        "silver__prices_daily": "SELECT 'WMT' ticker, CAST(NULL AS DATE) trade_date, 0D close, "
         "CAST(NULL AS TIMESTAMP) known_at, 0D ret WHERE false",
         "silver__forecast_hourly": "SELECT CAST(NULL AS TIMESTAMP) known_at WHERE false",
         "gold__forecast_index": "SELECT CAST(NULL AS TIMESTAMP) known_at WHERE false",
@@ -67,7 +67,7 @@ def _rows(spark, view: str, order: str = "") -> list:
 
 
 def test_index_keeps_price_only_and_index_only_days(world):
-    """Review r4 M1: a CDW close with no index day, and an index day with no close, both appear."""
+    """Review r4 M1: a WMT close with no index day, and an index day with no close, both appear."""
     _base(
         world,
         "gold__temp_index_daily",
@@ -82,20 +82,16 @@ def test_index_keeps_price_only_and_index_only_days(world):
     _base(
         world,
         "silver__prices_daily",
-        "SELECT *, CAST(NULL AS TIMESTAMP) known_at FROM VALUES ('CDW', DATE'2013-06-27', 60.0D, 0.01D), "
-        "('CDW', DATE'2026-01-01', 200.0D, 0.0D), ('SPY', DATE'2026-01-01', 600.0D, 0.0D) "
+        "SELECT *, CAST(NULL AS TIMESTAMP) known_at FROM VALUES ('WMT', DATE'2013-06-27', 60.0D, 0.01D), "
+        "('WMT', DATE'2026-01-01', 200.0D, 0.0D), ('SPY', DATE'2026-01-01', 600.0D, 0.0D) "
         "AS t(ticker, trade_date, close, ret)",
     )
     got = {r["date"]: r for r in _rows(world, "v_ui_index")}
     assert set(got) == {date(2007, 12, 27), date(2013, 6, 27), date(2026, 1, 1)}
-    assert (
-        got[date(2007, 12, 27)]["cdw_close"] is None and got[date(2007, 12, 27)]["anomaly_c"] == 2.0
-    )
-    assert (
-        got[date(2013, 6, 27)]["cdw_close"] == 60.0 and got[date(2013, 6, 27)]["anomaly_c"] == 2.0
-    )
+    assert got[date(2007, 12, 27)]["close"] is None and got[date(2007, 12, 27)]["anomaly_c"] == 2.0
+    assert got[date(2013, 6, 27)]["close"] == 60.0 and got[date(2013, 6, 27)]["anomaly_c"] == 2.0
     price_only = got[date(2026, 1, 1)]
-    assert price_only["cdw_close"] == 200.0 and price_only["index_c"] is None
+    assert price_only["close"] == 200.0 and price_only["index_c"] is None
     assert price_only["normal_c"] == 0.5 and price_only["anomaly_c"] is None
 
 
@@ -166,7 +162,7 @@ def _signal(world, rows: str) -> None:
         "SELECT as_of, target_date, h AS horizon_days, action, 0.1D score, 0.6D confidence, "
         "array('r') reasons, 'm' model_name, '1' model_version, "
         '\'{"forecast_anomaly_c": 1.5, "last_close": 200.0}\' features, '
-        "CAST(NULL AS TIMESTAMP) inputs_max_known_at "
+        "CAST(NULL AS TIMESTAMP) inputs_max_known_at, 'WMT' ticker "
         f"FROM VALUES {rows} AS t(as_of, target_date, h, action)",
     )
 
@@ -223,18 +219,18 @@ def test_backtest_view_carries_the_input_kind_and_the_sessions_close(spark):
         "('h0:m:1', TIMESTAMP'2015-03-10 21:30:00', DATE'2015-03-10', 'sell', -3D, 1D, array(), "
         '\'m\', \'1\', \'{"forecast_anomaly_c": -3.0, "observed_date": "2015-03-02", '
         '"model_coef": -1.0, "model_threshold_c": 0.75}\', '
-        "TIMESTAMP'2015-03-10 00:00:00', 'observed', TIMESTAMP'2026-11-18 00:00:00') "
+        "TIMESTAMP'2015-03-10 00:00:00', 'WMT', 'observed', TIMESTAMP'2026-11-18 00:00:00') "
         "AS t(backtest_run_id, as_of, target_date, action, score, confidence, reasons, model_name, "
-        "model_version, features, inputs_max_known_at, input_kind, created_at)",
+        "model_version, features, inputs_max_known_at, ticker, input_kind, created_at)",
     )
     _base(
         spark,
         "silver__prices_daily",
-        "SELECT * FROM VALUES ('CDW', DATE'2015-03-10', 40D), ('SPY', DATE'2015-03-10', 200D) "
+        "SELECT * FROM VALUES ('WMT', DATE'2015-03-10', 40D), ('SPY', DATE'2015-03-10', 200D) "
         "AS t(ticker, trade_date, close)",
     )
     r = spark.sql(_local(views.backtest(N))).collect()
-    assert [(x.input_kind, x.anomaly_c, x.observed_date, x.cdw_close) for x in r] == [
+    assert [(x.input_kind, x.anomaly_c, x.observed_date, x.close) for x in r] == [
         ("observed", -3.0, date(2015, 3, 2), 40.0)
     ]
     assert [(x.model_coef, x.model_threshold_c) for x in r] == [(-1.0, 0.75)]

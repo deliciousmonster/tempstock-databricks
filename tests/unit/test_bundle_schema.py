@@ -103,7 +103,7 @@ def test_job_principal_grants(bundle):
     for s in ("bronze", "silver", "gold"):
         assert {"CREATE_TABLE", "CREATE_MATERIALIZED_VIEW"} <= g[("schemas", s)]
     assert g[("volumes", "seed")] == {"READ_VOLUME"}
-    assert g[("registered_models", "cdw_signal")] == {"EXECUTE"}
+    assert g[("registered_models", "stock_signal")] == {"EXECUTE"}
     assert not any("MODIFY" in v for (k, s), v in g.items() if s == "gold")
     sql = grants(Names("workspace", ""), RUNNER, AGENT)
     assert not any("recommendations" in q and RUNNER in q for q in sql)

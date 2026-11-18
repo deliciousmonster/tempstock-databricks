@@ -12,6 +12,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
+from weather_signal.config import PRIMARY
 from weather_signal.ui import sources
 
 log = logging.getLogger(__name__)
@@ -142,11 +143,12 @@ def build(
                 latest[key] = c
     history = [{k: c.get(k) for k in HISTORY_COLUMNS} for _, c in sorted(latest.items())]
     index_rows = clean(rows["v_ui_index"])
-    newest = max((r["date"] for r in index_rows if r.get("cdw_close") is not None), default=None)
+    newest = max((r["date"] for r in index_rows if r.get("close") is not None), default=None)
     first = (
         (date.fromisoformat(newest) - timedelta(days=HISTORY_DAYS)).isoformat() if newest else ""
     )
     payload: dict[str, Any] = {
+        "ticker": PRIMARY,
         "status": status[0] if status else None,
         "sources": clean(sources.strip(rows["v_ui_sources"], now)),
         "outlook": clean(rows["v_ui_outlook"]),

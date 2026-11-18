@@ -13,6 +13,7 @@ from weather_signal.guard import check
 from weather_signal.guard.acts import latest_or_none, perform
 from weather_signal.guard.catalog import Catalog, GuardRow
 from weather_signal.guard.repair import RepairRefused, _create_plan
+from weather_signal.model import STOCK_RET_5D
 from weather_signal.setup_ddl import (
     BACKTEST_VIEW,
     TableSpec,
@@ -107,7 +108,7 @@ def views_and_functions(n: Names) -> list[str]:
         "CAST(get_json_object(s.features, '$.forecast_known_at') AS TIMESTAMP), "
         "CAST(get_json_object(s.features, '$.last_close') AS DOUBLE), "
         "CAST(get_json_object(s.features, '$.last_close_date') AS DATE), "
-        "CAST(get_json_object(s.features, '$.cdw_ret_5d') AS DOUBLE), s.inputs_max_known_at "
+        f"CAST(get_json_object(s.features, '$.{STOCK_RET_5D}') AS DOUBLE), s.inputs_max_known_at "
         f"FROM {gold}.signal s WHERE s.as_of = fn_agent_inputs.as_of",
     ]
 

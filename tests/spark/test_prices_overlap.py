@@ -29,8 +29,8 @@ def test_history_time_when_sources_agree(spark):
     out = _daily(
         spark,
         [
-            ("yahoo", "CDW", D, 180.00, ts(2026, 11, 30)),
-            ("alphavantage", "CDW", D, 180.01, ts(2026, 12, 1, 0, 5)),
+            ("yahoo", "WMT", D, 180.00, ts(2026, 11, 30)),
+            ("alphavantage", "WMT", D, 180.01, ts(2026, 12, 1, 0, 5)),
         ],
     )
     assert out[D]["known_at"] == ts(2026, 11, 17, 21)
@@ -41,8 +41,8 @@ def test_disagreeing_source_lends_no_time_and_is_counted(spark):
     out = _daily(
         spark,
         [
-            ("yahoo", "CDW", D, 170.00, ts(2026, 11, 30)),
-            ("alphavantage", "CDW", D, 180.00, ts(2026, 12, 1, 0, 5)),
+            ("yahoo", "WMT", D, 170.00, ts(2026, 11, 30)),
+            ("alphavantage", "WMT", D, 180.00, ts(2026, 12, 1, 0, 5)),
         ],
     )
     assert out[D]["known_at"] == ts(2026, 12, 1, 0, 5)
@@ -53,8 +53,8 @@ def test_first_seen_close_kept_and_revision_counted(spark):
     out = _daily(
         spark,
         [
-            ("alphavantage", "CDW", D, 180.00, ts(2026, 11, 16, 22, 5)),
-            ("alphavantage", "CDW", D, 181.00, ts(2026, 11, 17, 3, 5)),
+            ("alphavantage", "WMT", D, 180.00, ts(2026, 11, 16, 22, 5)),
+            ("alphavantage", "WMT", D, 181.00, ts(2026, 11, 17, 3, 5)),
         ],
     )
     assert out[D]["close"] == 180.00 and out[D]["revisions"] == 1

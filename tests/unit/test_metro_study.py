@@ -17,6 +17,7 @@ CODES = ["35620", "33100", "32820", "41860", "14460"]
 def study(tmp_path, monkeypatch):
     monkeypatch.setattr(m, "TRAIN", (date(2001, 1, 1), date(2001, 12, 31)))
     monkeypatch.setattr(m, "HOLDOUT", (date(2002, 1, 1), date(2002, 12, 31)))
+    monkeypatch.setattr(m, "NORMALS_CUTOFF", date(2001, 1, 1))
     rng = np.random.default_rng(5)
     days = pd.date_range("2000-01-01", "2002-12-31", freq="D")
     obs = pd.DataFrame(
@@ -26,7 +27,7 @@ def study(tmp_path, monkeypatch):
     px = pd.concat(
         pd.DataFrame({"ticker": t, "trade_date": sessions,
                       "close": 100 * np.exp(np.cumsum(rng.normal(0, 0.01, len(sessions))))})
-        for t in ("CDW", "SPY", "XLK")
+        for t in ("WMT", "SPY", "XLP")
     )  # fmt: skip
     cut = pd.Timestamp("2002-01-01")
     obs[obs["date"] < cut].to_csv(tmp_path / "weather_train.csv.gz", index=False)
@@ -58,3 +59,18 @@ def test_holdout_refuses_picks_edited_after_freezing(study):
     picks.write_text(picks.read_text().replace('"lag": 0', '"lag": 1', 1) + " ")
     with pytest.raises(ValueError, match="changed after it was frozen"):
         m.run_holdout(out)
+
+
+def test_targets_and_windows_follow_the_stock_switch():
+    from weather_signal.analysis import metro_data as md
+
+    assert md.TARGETS == (
+        "stock_1d",
+        "stock_5d",
+        "xs_spy_1d",
+        "xs_spy_5d",
+        "xs_xlp_1d",
+        "xs_xlp_5d",
+    )
+    assert m.TRAIN == (date(1998, 12, 22), date(2012, 12, 31))
+    assert m.HOLDOUT[0] == date(2013, 1, 1) and m.NORMALS_CUTOFF == date(1991, 1, 1)

@@ -114,15 +114,36 @@ def test_a_visible_forecast_wins_over_the_observed(cal):
     assert (r["action"], r["input_kind"]) == ("buy", "forecast")
 
 
-def test_sessions_start_on_the_first_day_and_stop_before_now(cal):
-    prices = prices_at_close(cal, date(2013, 6, 1), date(2013, 7, 10))
-    now = datetime.combine(date(2013, 7, 3), time(21), tzinfo=asof.UTC)
+def test_start_is_the_seventh_session_of_1991(cal):
+    assert cal.between(date(1991, 1, 1), date(1991, 1, 31))[6] == signal_backtest.START
+    assert signal_backtest.START == date(1991, 1, 10)
+
+
+def test_sessions_start_at_start_and_stop_before_now(cal):
+    prices = prices_at_close(cal, date(1990, 12, 1), date(1991, 1, 20))
+    now = datetime.combine(date(1991, 1, 15), time(21), tzinfo=asof.UTC)
     assert signal_backtest.sessions(prices, now) == [
-        date(2013, 6, 27),
-        date(2013, 6, 28),
-        date(2013, 7, 1),
-        date(2013, 7, 2),
+        date(1991, 1, 10),
+        date(1991, 1, 11),
+        date(1991, 1, 14),
     ]
+
+
+def test_sessions_and_labels_read_the_primary_only(cal):
+    prices = prices_at_close(cal, date(1991, 1, 1), date(1991, 1, 20))
+    other = prices[prices["ticker"] == "SPY"].head(1).assign(trade_date=date(1991, 1, 19))
+    with_other = pd.concat([prices, other])
+    now = datetime.combine(date(1991, 1, 25), time(21), tzinfo=asof.UTC)
+    assert date(1991, 1, 19) not in signal_backtest.sessions(with_other, now)
+    wmt = prices[prices["ticker"] == "WMT"].sort_values("trade_date")
+    ret, _ = backtest_fit.labels(with_other)[date(1991, 1, 10)]
+    c = dict(zip(wmt["trade_date"], wmt["close"], strict=True))
+    assert ret == pytest.approx(c[date(1991, 1, 11)] / c[date(1991, 1, 10)] - 1)
+
+
+def test_rows_carry_the_primary_ticker(cal):
+    r = _row(cal, _forecast((3.0, AS_OF - timedelta(hours=1))), _observed())
+    assert r["ticker"] == "WMT" and signal_backtest.run_id(MODEL) == "h0:m:7"
 
 
 def test_row_matches_the_table_columns_in_order(cal):
@@ -145,7 +166,7 @@ def test_an_input_known_at_the_decision_is_used(cal, hours):
 
 
 def _walk_world(cal, last_2014_ret: float):
-    """CDW gains 1 % a session through 2014 and loses 1 % in 2015; the anomaly is +2 every day."""
+    """WMT gains 1 % a session through 2014 and loses 1 % in 2015; the anomaly is +2 every day."""
     days = cal.between(date(2014, 11, 3), date(2015, 1, 30))
     closes, c = {}, 100.0
     for d in cal.between(date(2014, 9, 1), date(2015, 2, 27)):
@@ -157,11 +178,11 @@ def _walk_world(cal, last_2014_ret: float):
             {
                 "ticker": t,
                 "trade_date": d,
-                "close": v if t == "CDW" else 100.0,
+                "close": v if t == "WMT" else 100.0,
                 "known_at": cal.close(d) + timedelta(hours=1),
             }
             for d, v in closes.items()
-            for t in ("CDW", "SPY", "XLK")
+            for t in ("WMT", "SPY", "XLP")
         ]
     )
     obs = _observed(*[(date(2014, 8, 1) + timedelta(days=i), 2.0) for i in range(200)])

@@ -89,7 +89,7 @@ def guard_phase(
 
 def champion(n: config.Names, client: Any = None) -> BaseSignalModel:
     """`@champion` once per run. Absent is AlwaysHold, logged; any other answer fails the run."""
-    name = f"{n.schema('gold')}.cdw_signal"
+    name = f"{n.schema('gold')}.{config.MODEL_NAME}"
     try:
         if client is None:
             import mlflow
@@ -210,7 +210,7 @@ def metrics(spark: Any, n: config.Names, today: date) -> list[check_report.Findi
     out = check_report.calendar_end(today, cal.end)
     d = spark.sql(
         f"SELECT coalesce(sum(disagreements), 0) AS n FROM (SELECT disagreements FROM "
-        f"{silver}.prices_daily WHERE ticker = 'CDW' ORDER BY trade_date DESC LIMIT 30)"
+        f"{silver}.prices_daily WHERE ticker = '{config.PRIMARY}' ORDER BY trade_date DESC LIMIT 30)"
     )
     out += check_report.disagreements(int(d.first()["n"]))
     return out + fill_findings(spark, n, datetime.now(UTC))

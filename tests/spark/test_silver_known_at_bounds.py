@@ -14,9 +14,9 @@ def test_price_bound_selects_a_forged_row(spark):
     close = ts(2026, 11, 16, 21)
     df = spark.createDataFrame(
         [
-            ("CDW", date(2026, 11, 16), close, close + timedelta(minutes=20)),
-            ("CDW", date(2026, 11, 16), close, close - timedelta(hours=48)),
-            ("CDW", date(2026, 11, 16), close, close + timedelta(minutes=5)),
+            ("WMT", date(2026, 11, 16), close, close + timedelta(minutes=20)),
+            ("WMT", date(2026, 11, 16), close, close - timedelta(hours=48)),
+            ("WMT", date(2026, 11, 16), close, close + timedelta(minutes=5)),
         ],
         "ticker string, trade_date date, close_utc timestamp, known_at timestamp",
     )

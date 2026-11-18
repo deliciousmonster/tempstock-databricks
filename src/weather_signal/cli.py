@@ -199,7 +199,7 @@ def parser() -> argparse.ArgumentParser:
     b.set_defaults(fn=cmd_backfill)
     y = sub.add_parser("history", help="one pass of the Yahoo per-ticker history backfill")
     y.add_argument("--state", type=Path, default=history.STATE_PATH)
-    y.add_argument("--tickers", help="comma-separated; default CDW,SPY,XLK")
+    y.add_argument("--tickers", help=f"comma-separated; default {','.join(config.TICKERS)}")
     y.set_defaults(fn=cmd_history)
     s = sub.add_parser("setup", help="create or reconcile tables, views, functions and grants")
     s.add_argument("--runner", help="the runner principal's application id")

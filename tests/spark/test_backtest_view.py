@@ -16,10 +16,10 @@ def _local(sql: str) -> str:
 
 
 def _rows(run: str, created: str, days: list[int]) -> str:
-    feats = '{"forecast_anomaly_c": null, "cdw_ret_5d": null, "observed_date": "2015-03-02"}'
+    feats = '{"forecast_anomaly_c": null, "stock_ret_5d": null, "observed_date": "2015-03-02"}'
     return ", ".join(
         f"('{run}', TIMESTAMP'2015-03-{d} 21:30:00', DATE'2015-03-{d}', 'hold', 0D, 0D, "
-        f"array('no_normal'), 'm', '1', '{feats}', TIMESTAMP'2015-03-{d} 00:00:00', 'observed', "
+        f"array('no_normal'), 'm', '1', '{feats}', TIMESTAMP'2015-03-{d} 00:00:00', 'WMT', 'observed', "
         f"TIMESTAMP'{created}')"
         for d in days
     )
@@ -33,15 +33,16 @@ def test_the_view_keeps_only_the_newest_run(spark):
     spark.sql(
         f"CREATE OR REPLACE TEMP VIEW gold__signal_backtest AS SELECT * FROM VALUES {old}, {new} "
         "AS t(backtest_run_id, as_of, target_date, action, score, confidence, reasons, model_name, "
-        "model_version, features, inputs_max_known_at, input_kind, created_at)"
+        "model_version, features, inputs_max_known_at, ticker, input_kind, created_at)"
     )
     spark.sql(
         "CREATE OR REPLACE TEMP VIEW silver__prices_daily AS SELECT * FROM VALUES "
-        "('CDW', DATE'2015-03-10', 40D) AS t(ticker, trade_date, close)"
+        "('WMT', DATE'2015-03-10', 40D), ('SPY', DATE'2015-03-10', 600D) "
+        "AS t(ticker, trade_date, close)"
     )
     r = spark.sql(_local(backtest_view(N))).collect()
     assert BACKTEST_VIEW == "v_ui_backtest"
-    assert [(x.backtest_run_id, x.target_date, x.cdw_close) for x in r] == [
-        ("h0:b:1", date(2015, 3, 10), 40.0)
+    assert [(x.backtest_run_id, x.target_date, x.ticker, x.close) for x in r] == [
+        ("h0:b:1", date(2015, 3, 10), "WMT", 40.0)
     ]
     assert (r[0].anomaly_c, r[0].observed_date) == (None, date(2015, 3, 2))

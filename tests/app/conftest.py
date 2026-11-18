@@ -47,7 +47,7 @@ def document() -> dict:
         "outlook": new,
         "evidence": prev + new,
         "history": prev + new,
-        "index": [{"date": "2026-11-17", "cdw_close": 200.0, "anomaly_c": None}],
+        "index": [{"date": "2026-11-17", "close": 200.0, "anomaly_c": None}],
         "runs": [],
         "traces": {},
     }

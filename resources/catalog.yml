@@ -48,11 +48,11 @@ resources:
           privileges: [READ_VOLUME]
 
   registered_models:
-    cdw_signal:
+    stock_signal:
       catalog_name: ${var.catalog}
       schema_name: ${resources.schemas.gold.name}
-      name: cdw_signal
-      comment: Deterministic CDW signal model; alias `champion` is what `score` loads.
+      name: stock_signal
+      comment: Deterministic signal model for the traded stock (WMT); alias `champion` is what `score` loads.
       grants:
         - principal: ${var.runner}
           privileges: [EXECUTE]

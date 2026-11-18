@@ -1,7 +1,7 @@
 """Alpha Vantage: one claimed slot an hour, at most 24 calls a UTC day, spaced from `sent_at` (F5, F5a, F6).
 
-Slot `22` is SPY and `23` is XLK, after the US close; every other slot is CDW, unless SPY or XLK is
-owed, in which case that CDW slot carries it. A claim is a create-if-absent file; a result file
+Slot `22` is the first benchmark and `23` the second, after the US close; every other slot is the
+primary, unless a benchmark is owed, in which case that slot carries it. A claim is a create-if-absent file; a result file
 records what the slot did, `sent_at` null when nothing was sent.
 """
 
@@ -14,11 +14,12 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal, Protocol
 
 from weather_signal.calendar import Calendar
+from weather_signal.config import BENCHMARKS, PRIMARY
 from weather_signal.ingest.files import Outcome, Unreadable
 
-SLOT_TICKER = {22: "SPY", 23: "XLK"}
-OWN_SLOT = {"SPY": 22, "XLK": 23}
-CARRY_ORDER = ("SPY", "XLK")
+OWN_SLOT = dict(zip(BENCHMARKS, (22, 23), strict=True))
+SLOT_TICKER = {slot: t for t, slot in OWN_SLOT.items()}
+CARRY_ORDER = BENCHMARKS
 MAX_CARRIES = 3
 CLAIM_WINDOW = timedelta(minutes=5)
 DAY = timedelta(days=1)
@@ -159,10 +160,10 @@ def pick(ledger: Ledger, tau: datetime, cal: Calendar) -> tuple[str, bool]:
         session = due_session(base, tau, cal)
         here = slot_start(tau.date(), tau.hour)
         done = any(_landed(r, base, session) for r in ledger.slots(_window(base, session), here))
-        return ("CDW", False) if done else (base, False)
+        return (PRIMARY, False) if done else (base, False)
     due = [t for t in CARRY_ORDER if owed(ledger, t, tau, cal)]
     if not due:
-        return "CDW", False
+        return PRIMARY, False
     if len(due) == 2 and _last_carried(ledger, tau) == due[0]:
         return due[1], True
     return due[0], True

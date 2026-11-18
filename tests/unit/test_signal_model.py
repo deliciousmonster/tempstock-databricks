@@ -31,7 +31,7 @@ def test_fresh_inputs_trade():
     [
         ({FORECAST_FEATURE: math.nan}, "stale_forecast"),
         ({"spy_ret_5d": math.nan}, "stale_prices"),
-        ({"cdw_ret_1d": math.nan}, "stale_prices"),
+        ({"stock_ret_1d": math.nan}, "stale_prices"),
     ],
 )
 def test_stale_holds(change, reason):
@@ -41,7 +41,7 @@ def test_stale_holds(change, reason):
 
 def test_missing_feature_is_stale_unknown():
     feats = dict(FULL)
-    del feats["xlk_ret_5d"]
+    del feats["xlp_ret_5d"]
     s = ThresholdModel(1.0, 1.0).predict(_x(feats))
     assert s.action == "hold" and s.reasons == ("stale_unknown",)
 

@@ -1,6 +1,6 @@
 # weather-signal
 
-Buy/sell/hold calls on CDW from US temperature, on Databricks. Personal, non-commercial demo.
+Buy/sell/hold calls on WMT (Walmart) from US temperature, against SPY and XLP, on Databricks. Personal, non-commercial demo.
 
 Raw responses land once, validated, as received. Each value carries the moment it became knowable,
 one function decides what a decision may see, and the signal is deterministic, versioned per row and

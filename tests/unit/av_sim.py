@@ -47,7 +47,7 @@ def simulate(
 
 
 def counts(reports: list[tuple[datetime, av.SlotReport]], day: date) -> dict[str, int]:
-    c = {"CDW": 0, "SPY": 0, "XLK": 0}
+    c = {"WMT": 0, "SPY": 0, "XLP": 0}
     for slot, r in reports:
         if slot.date() == day and r.sent_at is not None and r.ticker:
             c[r.ticker] += 1

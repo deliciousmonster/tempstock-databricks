@@ -10,7 +10,7 @@ import pandas as pd
 
 from weather_signal import asof
 from weather_signal.calendar import Calendar
-from weather_signal.config import TICKERS
+from weather_signal.config import BENCHMARK_FIRST, PRIMARY, TICKERS, key
 from weather_signal.model import FORECAST_FEATURE, NO_NORMAL, QUARANTINED
 
 NAN = math.nan
@@ -77,12 +77,15 @@ def build(
         prev5 = cal.previous(prev5)
     for t in TICKERS:
         closes = _closes(tables.prices, t, as_of)
-        key = t.lower()
-        if key == "cdw":
-            out.values["cdw_ret_1d"] = _ret(closes, prev, prev1)
+        k = key(t)
+        if t == PRIMARY:
+            out.values[f"{k}_ret_1d"] = _ret(closes, prev, prev1)
             if prev in closes:
                 out.extra |= {"last_close": closes[prev], "last_close_date": prev.isoformat()}
-        out.values[f"{key}_ret_5d"] = _ret(closes, prev, prev5)
+        out.values[f"{k}_ret_5d"] = _ret(closes, prev, prev5)
+        if t in BENCHMARK_FIRST:
+            # Before its sixth session a benchmark has no five-day return to be stale.
+            out.values[f"{k}_unlisted"] = 1.0 if prev5 < BENCHMARK_FIRST[t] else 0.0
         sub = tables.prices[
             (tables.prices["ticker"] == t)
             & (pd.to_datetime(tables.prices["trade_date"]).dt.date == prev)

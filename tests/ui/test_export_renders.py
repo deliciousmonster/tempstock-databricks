@@ -109,7 +109,7 @@ def check_two_axes(chart: dict, temp_axis: str) -> dict[str, dict]:
         "date axis drawn in the page's text colour, not uPlot's black"
     )
     assert (left["label"], left["scale"], left["side"]) == (temp_axis, "temp", 3)
-    assert (right["label"], right["scale"], right["side"]) == ("CDW close (USD)", "usd", 1)
+    assert (right["label"], right["scale"], right["side"]) == ("WMT close (USD)", "usd", 1)
     assert all(re.fullmatch(r"[+-]?\d+\.\d \u00b0C", t) for t in left["ticks"]), left["ticks"]
     assert all(re.fullmatch(r"\$\d+(\.\d\d)?", t) for t in right["ticks"] or []), right["ticks"]
     series = {s["label"]: s for s in chart["series"][1:]}
@@ -135,7 +135,7 @@ def test_the_history_chart_has_both_axes_and_past_trigger_dots(tmp_path):
     charts = probe(dom)
     assert len(charts) == 1
     s = check_two_axes(charts[0], "Temperature anomaly (\u00b0C)")
-    assert s["CDW close"]["n"] == 48 and s["Temperature index anomaly"]["n"] == 48
+    assert s["WMT close"]["n"] == 48 and s["Temperature index anomaly"]["n"] == 48
     dots = {k: v["n"] for k, v in s.items() if "(" in k}
     # PAST: one agent buy, one model sell, one model buy; the two holds are not drawn.
     assert dots == {

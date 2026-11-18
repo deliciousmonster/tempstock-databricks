@@ -1,4 +1,4 @@
-"""`gold.signal_backtest`: each CDW session since 2013-06-27 scored at horizon 0 with what was known.
+"""`gold.signal_backtest`: each primary session from `START` scored at horizon 0 with what was known.
 
 A session's decision sits at `asof.backtest_as_of`. The forecast feature is the archived lead the
 live frame would read; where none is visible, the latest observed ERA5 anomaly known by then.
@@ -19,6 +19,7 @@ import pandas as pd
 
 from weather_signal import asof, backtest_fit, score
 from weather_signal.calendar import Calendar
+from weather_signal.config import PRIMARY
 from weather_signal.features import Features, Tables, build
 from weather_signal.model import (
     FORECAST_FEATURE,
@@ -28,7 +29,8 @@ from weather_signal.model import (
     ThresholdModel,
 )
 
-START = date(2013, 6, 27)
+# The seventh session of 1991, the first with a five-day return on the primary's 1991-01-02 bar.
+START = date(1991, 1, 10)
 HORIZON = 0
 LEAD = asof.fitted_lead(HORIZON)
 PRICE_WINDOW = timedelta(days=21)
@@ -56,8 +58,8 @@ def run_id(model: BaseSignalModel) -> str:
 
 
 def sessions(prices: pd.DataFrame, now: datetime, start: date = START) -> list[date]:
-    """CDW trade dates from `start` whose decision instant has passed."""
-    days = {pd.Timestamp(d).date() for d in prices.loc[prices["ticker"] == "CDW", "trade_date"]}
+    """Primary trade dates from `start` whose decision instant has passed."""
+    days = {pd.Timestamp(d).date() for d in prices.loc[prices["ticker"] == PRIMARY, "trade_date"]}
     return sorted(d for d in days if d >= start and asof.backtest_as_of(d) <= now)
 
 

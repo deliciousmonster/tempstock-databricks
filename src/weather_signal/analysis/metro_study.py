@@ -33,10 +33,13 @@ from weather_signal.analysis.metro_search import (
     null_search,
     null_share,
 )
+from weather_signal.config import HISTORY_START, TICKERS
 
 log = logging.getLogger(__name__)
-TRAIN = (date(2013, 6, 27), date(2020, 12, 31))
-HOLDOUT = (date(2021, 1, 1), date(2026, 11, 17))
+# Fixed before any WMT data was read: the search starts at the last benchmark's first session.
+TRAIN = (date(1998, 12, 22), date(2012, 12, 31))
+HOLDOUT = (date(2013, 1, 1), date(2026, 11, 17))
+NORMALS_CUTOFF = HISTORY_START
 LASSO_TARGET = "xs_spy_1d"
 OWNER = {"35620": "New York", "33100": "Miami", "32820": "Memphis (TN-MS-AR)"}
 SEED_METROS = Path(__file__).resolve().parents[3] / "seed" / "metros.csv"
@@ -52,7 +55,7 @@ def extract(out: Path, profile: str = "weather-signal", prefix: str = "dev_") ->
     ).toPandas()
     px = spark.sql(
         f"SELECT ticker, trade_date, close FROM workspace.{prefix}silver.prices_daily "
-        "WHERE ticker IN ('CDW', 'SPY', 'XLK')"
+        f"WHERE ticker IN ({', '.join(repr(t) for t in TICKERS)})"
     ).toPandas()
     obs["date"], px["trade_date"] = pd.to_datetime(obs["date"]), pd.to_datetime(px["trade_date"])
     cut = pd.Timestamp(HOLDOUT[0])
@@ -200,7 +203,7 @@ def _top_combo_table(
 
 def run_search(out: Path, n_null: int = 200, seed: int = 0) -> str:
     obs, px = _read(out, "weather_train"), _read(out, "prices_train")
-    normals = normals_before(obs, TRAIN[0])
+    normals = normals_before(obs, NORMALS_CUTOFF)
     p = panel(anomalies(obs, normals), forward_targets(_closes(px)), *TRAIN)
     names = _names()
     search = Search(p)
@@ -257,7 +260,7 @@ def _test(p: Panel, pk: dict[str, Any], names: dict[str, str]) -> dict[str, Any]
 def run_holdout(out: Path) -> list[dict[str, Any]]:
     picks = mh.load_frozen(out / "picks.json")
     obs = pd.concat([_read(out, "weather_train"), _read(out, "weather_holdout")])
-    normals = normals_before(obs, TRAIN[0])
+    normals = normals_before(obs, NORMALS_CUTOFF)
     px = pd.concat([_read(out, "prices_train"), _read(out, "prices_holdout")])
     closes = _closes(px).loc[pd.Timestamp(HOLDOUT[0]) :]
     p = panel(anomalies(obs, normals), forward_targets(closes), *HOLDOUT)
