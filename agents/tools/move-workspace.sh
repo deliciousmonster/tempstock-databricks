@@ -6,8 +6,10 @@ set -euo pipefail
 OLD=${1:A}; NEW=${2:A}
 [[ -d $OLD/agents && -d $OLD/weather-signal ]] || { echo "not a workspace: $OLD"; exit 2; }
 [[ ! -e $NEW ]] || { echo "already exists: $NEW"; exit 2; }
-if lsof +D "$OLD" -t >/dev/null 2>&1; then
-  echo "processes still hold files under $OLD:"; lsof +D "$OLD" | awk 'NR>1{print $1, $2}' | sort -u; exit 3
+# A process whose only hold is its working directory survives a move; any open file does not.
+held=$(lsof +D "$OLD" 2>/dev/null | awk 'NR>1 && $4 != "cwd" {print $1, $2, $9}' | sort -u)
+if [[ -n $held ]]; then
+  echo "processes still hold files under $OLD:"; echo "$held"; exit 3
 fi
 mkdir -p "${NEW:h}"
 mv "$OLD" "$NEW"

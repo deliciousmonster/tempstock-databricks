@@ -1,0 +1,16 @@
+{
+ "url": "https://query1.finance.yahoo.com/v8/finance/chart/WMT",
+ "params": {
+  "period1": "662688000",
+  "period2": "1795046340",
+  "interval": "1d"
+ },
+ "attempts": 1,
+ "status": 200,
+ "fetched_at": "2026-11-18T21:21:37.714433+00:00",
+ "bytes": 970243,
+ "headers": {
+  "content-type": "application/json;charset=utf-8",
+  "date": "Wed, 18 Nov 2026 21:21:36 GMT"
+ }
+}

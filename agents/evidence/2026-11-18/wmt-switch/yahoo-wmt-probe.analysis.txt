@@ -1,0 +1,14 @@
+{'symbol': 'WMT', 'currency': 'USD', 'exchangeTimezoneName': 'America/New_York', 'firstTradeDate': 83597400, 'dataGranularity': '1d', 'range': ''}
+keys ['quote', 'adjclose'] False
+bars 9036 1991-01-02 2026-11-18 null closes 0
+missing sessions 0 []
+extra 0 []
+abs ret>=0.2 []
+1991-01-02 close 2.5 adjclose 1.5047131776809692
+1999-04-16 close 15.833333015441895 adjclose 10.009098052978516
+1999-04-19 close 14.958333015441895 adjclose 9.455967903137207
+1999-04-20 close 15.916666984558105 adjclose 10.06178092956543
+2024-02-23 close 58.52000045776367 adjclose 56.91615676879883
+2024-02-26 close 59.599998474121094 adjclose 57.966556549072266
+2024-02-27 close 59.59000015258789 adjclose 57.95683288574219
+last 2026-11-18 127.36000061035156 127.36000061035156
