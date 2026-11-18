@@ -118,6 +118,7 @@ def grants(n: Names, runner: str | None, agent: str | None) -> list[str]:
         out += [
             f"GRANT USE CATALOG ON CATALOG {n.catalog} TO {r}",
             f"GRANT MODIFY ON TABLE {gold}.signal TO {r}",
+            f"GRANT MODIFY ON TABLE {gold}.signal_backtest TO {r}",
             *(f"GRANT EXECUTE ON FUNCTION {gold}.{f} TO {r}" for f in FUNCTIONS),
         ]
         if not agent:
