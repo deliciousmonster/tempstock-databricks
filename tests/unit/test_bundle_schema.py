@@ -154,3 +154,10 @@ def test_dev_runs_the_backtest_as_the_runner_so_its_grants_are_exercised(bundle)
         "service_principal_name": "${var.runner}"
     }
     assert "run_as" not in dev["resources"]["jobs"]["score"]
+
+
+@pytest.mark.parametrize("target", ["dev", "prod"])
+def test_the_runner_may_read_the_bundle_root_where_it_runs(bundle, target):
+    # A job run as the runner installs the wheel from the bundle root; without this it cannot read it.
+    perms = _effective(bundle, target)["permissions"]
+    assert {"service_principal_name": "${var.runner}", "level": "CAN_VIEW"} in perms
