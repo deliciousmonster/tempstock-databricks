@@ -14,6 +14,17 @@ dependencies = [
     "mlflow-skinny>=2.16",
 ]
 
+[project.optional-dependencies]
+# The hourly agent on the Mac; the jobs' wheel environment never installs it.
+agent = [
+    "crewkit[agent-sdk,databricks]>=0.16.0",
+    "claude-agent-sdk==0.2.183",
+    "anyio>=4",
+    "mlflow-skinny>=3.14.0",
+    # mlflow.anthropic.autolog() imports it; the agent makes no direct API call.
+    "anthropic>=0.40",
+]
+
 [project.scripts]
 weather-signal = "weather_signal.cli:main"
 weather-signal-ingest = "weather_signal.ingest.job:main"
@@ -46,6 +57,9 @@ connect = ["databricks-connect==17.3.*"]
 default-groups = ["dev", "spark", "app", "mcp"]
 conflicts = [[{ group = "spark" }, { group = "connect" }]]
 
+[tool.uv.sources]
+crewkit = { git = "https://github.com/deliciousmonster/crewkit.git", tag = "v0.16.0" }
+
 [build-system]
 requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
@@ -58,7 +72,10 @@ packages = ["src/weather_signal"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["integration: needs the dev workspace through Databricks Connect"]
+markers = [
+    "integration: needs the dev workspace through Databricks Connect",
+    "live: spends Claude calls or touches launchd on this Mac",
+]
 addopts = "-p no:cacheprovider"
 
 [tool.ruff]
