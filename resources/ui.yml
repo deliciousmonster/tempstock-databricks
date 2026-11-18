@@ -1,8 +1,20 @@
 # The ui slug's resources in the main bundle; the App is in app/databricks.yml (no run_as).
 variables:
-  ui_app_principal:
-    description: The dev App's service principal (application id), after `app/` has deployed once.
+  # Grants on a bundle-managed schema or volume replace any others (measured 2026-11-18), so the App
+  # principal's grants live here per target; a target without an App lists the runner alone.
+  ui_app_dev:
+    description: The dev App's service principal (application id), read after app/ first deployed.
     default: 3d1e2e09-7d55-4b77-a326-0c291784c3a0
+  gold_grants:
+    description: Grants on the gold schema.
+    type: complex
+    default:
+      - {principal: "${var.runner}", privileges: [USE_SCHEMA, CREATE_TABLE, CREATE_MATERIALIZED_VIEW, SELECT]}
+  ui_volume_grants:
+    description: Grants on the ui volume.
+    type: complex
+    default:
+      - {principal: "${var.runner}", privileges: [READ_VOLUME, WRITE_VOLUME]}
   warehouse_id:
     description: The SQL warehouse the dashboard and the Genie space run on.
     default: 5614ef5d495acf76
@@ -14,9 +26,7 @@ resources:
       schema_name: ${resources.schemas.gold.name}
       name: ui
       comment: snapshot.json, written hourly by the ui_snapshot job and read by the App.
-      grants:
-        - principal: ${var.runner}
-          privileges: [READ_VOLUME, WRITE_VOLUME]
+      grants: ${var.ui_volume_grants}
 
   dashboards:
     ui_dashboard:
@@ -35,7 +45,7 @@ resources:
       # A file_path is not interpolated, so the schema could not follow the target; test_genie_space keeps
       # this equal to genie/space.json (compact, sorted keys).
       serialized_space: |-
-        {"config":{"sample_questions":[{"id":"2e515d48833a0d020e249c517be04ecf","question":["What did the agent call for each of the next seven days?"]},{"id":"6fb70f65a0ade8cf033fc68509a8d5dc","question":["Which agent runs failed in the last 48 hours, and why?"]},{"id":"82978fe396e0e60f5132401c2ae87d7d","question":["How often did the agent's call differ from the model signal in the last 30 days?"]},{"id":"f0903b73ee362748ea453fa18dbb7a81","question":["Show CDW closes and the temperature anomaly by month for the last two years."]}]},"data_sources":{"tables":[{"identifier":"${var.catalog}.${resources.schemas.gold.name}.v_ui_agent_runs"},{"identifier":"${var.catalog}.${resources.schemas.gold.name}.v_ui_calls"},{"identifier":"${var.catalog}.${resources.schemas.gold.name}.v_ui_index"},{"identifier":"${var.catalog}.${resources.schemas.gold.name}.v_ui_outlook"},{"identifier":"${var.catalog}.${resources.schemas.gold.name}.v_ui_sources"},{"identifier":"${var.catalog}.${resources.schemas.gold.name}.v_ui_status"}]},"instructions":{"example_question_sqls":[{"id":"5813fcecdebd817c2ae25cf5ef52950b","question":["What is the outlook?"],"sql":["SELECT target_date, horizon_days, shown_action, signal_action, downgrade_reason\n","FROM v_ui_outlook\n","ORDER BY horizon_days\n"]}],"text_instructions":[{"content":["weather-signal: hourly buy, sell or hold calls on CDW from a US temperature index. Personal demo, not investment advice. Weather data by Open-Meteo.com (CC BY 4.0).\n","* A call is shown_action, the agent's action. signal_action is the model signal, not a call; never present it as one.\n","* A row with shown_action null has no agent call; say so instead of using signal_action.\n","* Integrity (verified, held, flagged) is not in these views; never say a call is verified. v_ui_status has the guard inputs and read_at.\n","* v_ui_index has days with a close and no index (2008 to 2013) and days with an index and no close; anomaly_c is null where the normal has under 10 years or on day 366.\n","* Times are UTC. as_of is the hour a call was made; target_date is the day it is for; horizon_days is target_date minus the as_of date.\n"],"id":"cdf1e220d89c2dcd2e000c3d105bf93e"}]},"version":2}
+        {"config":{"sample_questions":[{"id":"2e515d48833a0d020e249c517be04ecf","question":["What did the agent call for each of the next seven days?"]},{"id":"6fb70f65a0ade8cf033fc68509a8d5dc","question":["Which agent runs failed in the last 48 hours, and why?"]},{"id":"82978fe396e0e60f5132401c2ae87d7d","question":["How often did the agent's call differ from the model signal in the last 30 days?"]},{"id":"f0903b73ee362748ea453fa18dbb7a81","question":["Show CDW closes and the temperature anomaly by month for the last two years."]}]},"data_sources":{"tables":[{"identifier":"${var.catalog}.${resources.schemas.gold.name}.v_ui_agent_runs"},{"identifier":"${var.catalog}.${resources.schemas.gold.name}.v_ui_calls"},{"identifier":"${var.catalog}.${resources.schemas.gold.name}.v_ui_index"},{"identifier":"${var.catalog}.${resources.schemas.gold.name}.v_ui_outlook"},{"identifier":"${var.catalog}.${resources.schemas.gold.name}.v_ui_sources"},{"identifier":"${var.catalog}.${resources.schemas.gold.name}.v_ui_status"}]},"instructions":{"example_question_sqls":[{"id":"5813fcecdebd817c2ae25cf5ef52950b","question":["What is the outlook?"],"sql":["SELECT target_date, horizon_days, shown_action, signal_action, downgrade_reason\n","FROM v_ui_outlook\n","ORDER BY horizon_days\n"]},{"id":"ca6709171442d8d57c49bffe3ee0ce89","question":["What did the agent call for each of the next seven days?"],"sql":["SELECT target_date, horizon_days, shown_action, signal_action\n","FROM v_ui_outlook\n","ORDER BY horizon_days"]}],"text_instructions":[{"content":["weather-signal: hourly buy, sell or hold calls on CDW from a US temperature index. Personal demo, not investment advice. Weather data by Open-Meteo.com (CC BY 4.0).\n","* A call is shown_action, the agent's action. signal_action is the model signal, not a call; never present it as one.\n","* A row with shown_action null has no agent call; say so instead of using signal_action.\n","* Integrity (verified, held, flagged) is not in these views; never say a call is verified. v_ui_status has the guard inputs and read_at.\n","* v_ui_index has days with a close and no index (2008 to 2013) and days with an index and no close; anomaly_c is null where the normal has under 10 years or on day 366.\n","* Times are UTC. as_of is the hour a call was made; target_date is the day it is for; horizon_days is target_date minus the as_of date.\n","* v_ui_outlook is the latest outlook: today (horizon 0) plus the next six days (horizons 1 to 6). \"The next seven days\" means all of v_ui_outlook; never filter it with target_date > CURRENT_DATE, which drops today.\n"],"id":"cdf1e220d89c2dcd2e000c3d105bf93e"}]},"version":2}
 
   jobs:
     ui_snapshot:
@@ -68,18 +78,12 @@ resources:
             entry_point: weather-signal-ui-snapshot
             parameters: [--catalog, "${var.catalog}", --schema-prefix, "${var.schema_prefix}"]
 
-# Grants on a bundle-managed schema or volume are authoritative: a main deploy after the App bundle's
-# removed the App principal's READ_VOLUME and USE_SCHEMA (measured 2026-11-18), so the main bundle holds them.
 targets:
   dev:
-    resources:
-      schemas:
-        gold:
-          grants:
-            - principal: ${var.ui_app_principal}
-              privileges: [USE_SCHEMA]
-      volumes:
-        ui:
-          grants:
-            - principal: ${var.ui_app_principal}
-              privileges: [READ_VOLUME]
+    variables:
+      gold_grants:
+        - {principal: "${var.runner}", privileges: [USE_SCHEMA, CREATE_TABLE, CREATE_MATERIALIZED_VIEW, SELECT]}
+        - {principal: "${var.ui_app_dev}", privileges: [USE_SCHEMA]}
+      ui_volume_grants:
+        - {principal: "${var.runner}", privileges: [READ_VOLUME, WRITE_VOLUME]}
+        - {principal: "${var.ui_app_dev}", privileges: [READ_VOLUME]}

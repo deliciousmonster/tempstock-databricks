@@ -1,4 +1,4 @@
-"""App tests run under Python 3.11 in .venv-app with app/requirements.txt; skipped where FastAPI is absent."""
+"""App tests. FastAPI comes from the `app` dependency group; a missing one is an error, never a skip."""
 
 from __future__ import annotations
 
@@ -9,11 +9,6 @@ from pathlib import Path
 
 import pytest
 
-try:
-    import fastapi  # noqa: F401
-    import httpx  # noqa: F401
-except ImportError:
-    collect_ignore_glob = ["test_*.py"]
 APP = Path(__file__).resolve().parents[2] / "app"
 sys.path.insert(0, str(APP))
 

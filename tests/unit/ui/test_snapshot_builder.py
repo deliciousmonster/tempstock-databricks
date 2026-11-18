@@ -98,3 +98,13 @@ def test_still_over_after_degrading_fails():
     a = datetime(2026, 11, 18, 11, 30)
     with pytest.raises(ValueError, match="without old evidence"):
         snapshot.build(rows([call(a, date(2026, 11, 19), 1, rationale=huge)]), {}, None, NOW)
+
+
+def test_degrading_has_one_step(caplog):
+    """Review build r1 S6: the old second step (null old rationales) acted only on evidence already dropped."""
+    huge = "x" * (5 * 1024 * 1024)
+    a = datetime(2026, 11, 18, 11, 30)
+    with pytest.raises(ValueError):
+        snapshot.build(rows([call(a, date(2026, 11, 19), 1, rationale=huge)]), {}, None, NOW)
+    assert "dropped evidence older than 7 days" in caplog.text
+    assert "rationale" not in caplog.text

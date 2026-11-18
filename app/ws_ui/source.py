@@ -18,6 +18,41 @@ RECHECK_S = 60
 LIVE_WAIT = "15s"
 
 
+INTS = {"BYTE", "SHORT", "INT", "LONG"}
+FLOATS = {"FLOAT", "DOUBLE", "DECIMAL"}
+NESTED = {"ARRAY", "MAP", "STRUCT"}
+
+
+def iso(v: str) -> str:
+    """A warehouse timestamp (`2014-04-02T07:30:00.000Z`) in the snapshot's shape, `...:00Z`."""
+    return v.replace(" ", "T")[:19] + "Z"
+
+
+def typed(columns: list[tuple[str, str]], data: list[list[str | None]]) -> list[dict[str, Any]]:
+    """Rows as the snapshot types them; the statement API returns every value as a string (r1 S1)."""
+    out = []
+    for row in data:
+        rec: dict[str, Any] = {}
+        for (name, kind), v in zip(columns, row, strict=True):
+            k = kind.upper()
+            if v is None:
+                rec[name] = None
+            elif k in INTS:
+                rec[name] = int(v)
+            elif k in FLOATS:
+                rec[name] = float(v)
+            elif k == "BOOLEAN":
+                rec[name] = v.lower() == "true"
+            elif k.startswith("TIMESTAMP"):
+                rec[name] = iso(v)
+            elif k in NESTED:
+                rec[name] = json.loads(v)
+            else:
+                rec[name] = v
+        out.append(rec)
+    return out
+
+
 class Unavailable(RuntimeError):
     """No good snapshot and no live answer; the route says so rather than guessing."""
 
@@ -97,6 +132,8 @@ class Source:
         )
         if r.status is None or r.status.state != StatementState.SUCCEEDED:
             raise Unavailable("warehouse_unavailable")
-        cols = [c.name for c in r.manifest.schema.columns]
-        data = (r.result.data_array if r.result else None) or []
-        return [dict(zip(cols, row, strict=True)) for row in data]
+        cols = [
+            (c.name, str(getattr(c.type_name, "value", c.type_name)))
+            for c in r.manifest.schema.columns
+        ]
+        return typed(cols, (r.result.data_array if r.result else None) or [])

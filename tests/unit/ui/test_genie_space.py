@@ -21,3 +21,17 @@ def test_inline_space_equals_the_file_and_names_only_ui_views():
     assert tables == sorted(tables)
     assert [t.rsplit(".", 1)[1] for t in tables] == sorted(views.VIEWS)
     assert all(t.startswith("${var.catalog}.${resources.schemas.gold.name}.") for t in tables)
+
+
+def test_the_next_seven_days_include_today():
+    """Review build r1 S5: Genie answered the sample with `target_date > CURRENT_DATE`, dropping horizon 0."""
+    space = json.loads((ROOT / "genie" / "space.json").read_text(encoding="utf-8"))
+    text = "".join(space["instructions"]["text_instructions"][0]["content"])
+    assert "today (horizon 0)" in text and "target_date > CURRENT_DATE" in text
+    samples = {q for s in space["config"]["sample_questions"] for q in s["question"]}
+    examples = {
+        e["question"][0]: "".join(e["sql"]) for e in space["instructions"]["example_question_sqls"]
+    }
+    for q in samples & examples.keys():
+        assert "CURRENT_DATE" not in examples[q]
+    assert "What did the agent call for each of the next seven days?" in examples

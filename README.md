@@ -21,7 +21,7 @@ append-only. The design, and what it does not cover, is in [docs/design.md](docs
 
     uv sync
     uv run ruff check . && uv run ruff format --check . && uv run mypy
-    uv run pytest -q tests/unit tests/contract tests/spark
+    uv run pytest -q tests/unit tests/contract tests/spark tests/app
     databricks bundle validate -t dev            # profile weather-signal
     databricks bundle deploy -t dev
     UV_PROJECT_ENVIRONMENT=.venv-connect uv sync --no-default-groups --group dev --group connect
@@ -69,8 +69,12 @@ databricks bundle deploy -t dev                                  # main bundle f
 (cd app && databricks bundle deploy -t dev && databricks bundle run -t dev ui_app)
 ```
 
-Grants on the main bundle's schemas and volumes replace whatever else is there, so the main bundle
-names the App principal's `USE_SCHEMA` on `gold` and `READ_VOLUME` on `ui` itself (variable
-`ui_app_principal`, `dev` only until a prod App exists). The Genie space `ui_genie` is inline in
+Grants on the main bundle's schemas and volumes replace whatever else is there, so the App
+principal's `USE_SCHEMA` on `gold` and `READ_VOLUME` on `ui` are in the main bundle, in the complex
+variables `gold_grants` and `ui_volume_grants`. Their default lists the runner alone; `dev` adds
+its App (`ui_app_dev`). A new target's first App deploy creates the principal and grants it itself;
+add its entry to that target's two variables, then deploy the main bundle again, or the next main
+deploy removes them. `prod` lists the runner alone until a prod App exists.
+The Genie space `ui_genie` is inline in
 `resources/ui.yml` because a `file_path` space is not interpolated; `genie/space.json` is its
 readable copy and `test_genie_space.py` keeps the two equal.

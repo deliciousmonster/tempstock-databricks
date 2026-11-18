@@ -60,7 +60,8 @@
           "* A row with shown_action null has no agent call; say so instead of using signal_action.\n",
           "* Integrity (verified, held, flagged) is not in these views; never say a call is verified. v_ui_status has the guard inputs and read_at.\n",
           "* v_ui_index has days with a close and no index (2008 to 2013) and days with an index and no close; anomaly_c is null where the normal has under 10 years or on day 366.\n",
-          "* Times are UTC. as_of is the hour a call was made; target_date is the day it is for; horizon_days is target_date minus the as_of date.\n"
+          "* Times are UTC. as_of is the hour a call was made; target_date is the day it is for; horizon_days is target_date minus the as_of date.\n",
+          "* v_ui_outlook is the latest outlook: today (horizon 0) plus the next six days (horizons 1 to 6). \"The next seven days\" means all of v_ui_outlook; never filter it with target_date > CURRENT_DATE, which drops today.\n"
         ]
       }
     ],
@@ -74,6 +75,17 @@
           "SELECT target_date, horizon_days, shown_action, signal_action, downgrade_reason\n",
           "FROM v_ui_outlook\n",
           "ORDER BY horizon_days\n"
+        ]
+      },
+      {
+        "id": "ca6709171442d8d57c49bffe3ee0ce89",
+        "question": [
+          "What did the agent call for each of the next seven days?"
+        ],
+        "sql": [
+          "SELECT target_date, horizon_days, shown_action, signal_action\n",
+          "FROM v_ui_outlook\n",
+          "ORDER BY horizon_days"
         ]
       }
     ]

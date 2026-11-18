@@ -16,9 +16,7 @@ resources:
     gold:
       catalog_name: ${var.catalog}
       name: ${var.schema_prefix}gold
-      grants:
-        - principal: ${var.runner}
-          privileges: [USE_SCHEMA, CREATE_TABLE, CREATE_MATERIALIZED_VIEW, SELECT]
+      grants: ${var.gold_grants}  # resources/ui.yml: the runner's, plus the App's once it exists
     ops:
       catalog_name: ${var.catalog}
       name: ${var.schema_prefix}ops

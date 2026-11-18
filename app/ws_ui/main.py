@@ -20,6 +20,7 @@ log = logging.getLogger("ws_ui")
 NOTICE = "Personal demo. Not investment advice. Weather data by Open-Meteo.com (CC BY 4.0)."
 STATIC = Path(__file__).resolve().parent.parent / "static"
 MAX_RANGE = timedelta(days=400)
+SNAPSHOT_HORIZONS = (0, 6)  # snapshot.py keeps these in `history`
 AS_OF = r"^\d{4}-\d{2}-\d{2}T\d{2}:30:00Z$"
 
 app = FastAPI(title="weather-signal", docs_url=None, redoc_url=None, openapi_url=None)
@@ -125,6 +126,18 @@ def calls(
 ) -> dict[str, Any]:
     doc = snap()
     lo, hi = _range(start, end)
+    since = datetime.now(UTC).date() - MAX_RANGE
+    if horizon not in SNAPSHOT_HORIZONS or lo < since:
+        # The snapshot holds horizons 0 and 6 for 400 days; anything else is a live read, never an empty 200.
+        try:
+            rows = source.live(
+                "calls", {"horizon": str(horizon), "start": lo.isoformat(), "end": hi.isoformat()}
+            )
+        except Unavailable as err:
+            raise HTTPException(503, str(err)) from err
+        return envelope(
+            calls_with_integrity(sorted(rows, key=lambda c: c["target_date"]), doc), doc, "live"
+        )
     hist = doc["payload"].get("history", [])
     rows = [
         c

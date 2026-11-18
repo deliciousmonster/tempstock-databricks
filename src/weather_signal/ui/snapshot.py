@@ -8,7 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
@@ -164,25 +164,13 @@ def _encode(doc: dict[str, Any]) -> bytes:
 
 
 def _fit(doc: dict[str, Any], now: datetime) -> dict[str, Any]:
-    """Over 4 MB: drop evidence older than 7 days, then rationales older than 7 days; log both."""
-    cutoff = (now.date() - timedelta(days=DEGRADE_DAYS)).isoformat()
-    steps: list[tuple[str, Callable[[Row], Row | None]]] = [
-        ("evidence older than 7 days", lambda c: c if c.get("target_date", "") >= cutoff else None),
-        (
-            "rationales older than 7 days",
-            lambda c: c if c.get("target_date", "") >= cutoff else {**c, "rationale": None},
-        ),
-    ]
-    dropped = []
-    for name, step in steps:
-        if len(_encode(doc)) <= MAX_BYTES:
-            break
+    """Over 4 MB: drop evidence older than 7 days and log it; still over is an error."""
+    if len(_encode(doc)) > MAX_BYTES:
+        cutoff = (now.date() - timedelta(days=DEGRADE_DAYS)).isoformat()
         ev = doc["payload"]["evidence"]
-        doc["payload"]["evidence"] = [x for x in (step(c) for c in ev) if x is not None]
-        dropped.append(name)
-    if dropped:
-        log.warning("snapshot over %d bytes; dropped %s", MAX_BYTES, ", ".join(dropped))
-        doc["degraded"] = dropped
+        doc["payload"]["evidence"] = [c for c in ev if c.get("target_date", "") >= cutoff]
+        log.warning("snapshot over %d bytes; dropped evidence older than 7 days", MAX_BYTES)
+        doc["degraded"] = ["evidence older than 7 days"]
     body = _encode(doc)
     if len(body) > MAX_BYTES:
         raise ValueError(f"snapshot is {len(body)} bytes without old evidence; limit {MAX_BYTES}")

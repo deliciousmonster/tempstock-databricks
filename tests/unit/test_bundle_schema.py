@@ -28,6 +28,24 @@ def bundle():
     return doc
 
 
+def _resolve(doc):
+    """Put each complex variable's value where `${var.<name>}` stands alone, as the CLI does."""
+    import copy
+
+    values = {k: v["default"] for k, v in doc["variables"].items() if v.get("type") == "complex"}
+
+    def walk(o):
+        if isinstance(o, dict):
+            return {k: walk(v) for k, v in o.items()}
+        if isinstance(o, list):
+            return [walk(v) for v in o]
+        if isinstance(o, str) and o.startswith("${var.") and o[6:-1] in values:
+            return copy.deepcopy(values[o[6:-1]])
+        return o
+
+    return {k: (v if k == "variables" else walk(v)) for k, v in doc.items()}
+
+
 def _effective(bundle, target):
     """The target's view of the bundle, overrides merged, as the CLI resolves it."""
     import copy
@@ -37,7 +55,7 @@ def _effective(bundle, target):
     t.pop("default", None)
     for k, v in t.pop("variables", {}).items():
         out["variables"][k]["default"] = v
-    return _merge(out, t)
+    return _resolve(_merge(out, t))
 
 
 @pytest.mark.parametrize("target", ["dev", "prod"])
@@ -48,7 +66,7 @@ def test_validates_against_the_saved_schema(bundle, target):
     validator = jsonschema.Draft202012Validator(json.loads(text))
     errors = list(validator.iter_errors(_effective(bundle, target)))
     assert not errors, [e.message[:200] for e in errors[:5]]
-    assert not list(validator.iter_errors({**bundle, "targets": {}}))
+    assert not list(validator.iter_errors(_resolve({**bundle, "targets": {}})))
 
 
 def test_prod_run_as_permissions_and_health(bundle):
@@ -71,7 +89,7 @@ def test_dev_pauses_every_schedule(bundle):
 
 def _runner_grants(bundle):
     out = {}
-    r = bundle["resources"]
+    r = _resolve(bundle)["resources"]
     for kind in ("schemas", "volumes", "registered_models"):
         for key, res in r[kind].items():
             for g in res.get("grants", []):
