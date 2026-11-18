@@ -1,0 +1,1 @@
+live 3369 4890 {'target_date': '2013-06-27', 'action': 'hold', 'anomaly_c': None, 'input_kind': 'none', 'model_coef': None, 'model_threshold_c': None, 'cdw_close': 18.3700008392334, 'backtest_run_id': 'h0:threshold_wf:1'} {'date': '2013-06-27', 'anomaly_c': 1.5448311103377748, 'cdw_close': 18.3700008392334}

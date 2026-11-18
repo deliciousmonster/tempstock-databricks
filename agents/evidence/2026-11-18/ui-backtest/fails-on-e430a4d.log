@@ -1,0 +1,2 @@
+FAILED tests/ui/test_history_backtest.py::test_lines_join_a_weekend_and_break_across_more_than_a_week
+1 failed, 8 deselected in 1.32s
