@@ -1,0 +1,6 @@
+tree: 1889638 src/pipelines + r7 tests, 2026-11-18T03:47:32Z
+FAILED tests/spark/test_fill_alert.py::test_the_check_task_reads_the_summary_spark_returns
+FAILED tests/spark/test_silver_known_at_bounds.py::test_a_heavy_metros_coincidence_leaves_the_cell_quarantined_without_a_value
+FAILED tests/spark/test_silver_known_at_bounds.py::test_a_cell_short_for_other_reasons_is_not_labelled_quarantined
+FAILED tests/unit/test_check_report.py::test_a_naive_fetched_at_from_spark_is_read_as_utc
+4 failed, 314 passed, 1 warning in 40.92s

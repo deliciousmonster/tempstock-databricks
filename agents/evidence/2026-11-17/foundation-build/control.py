@@ -182,11 +182,41 @@ MUTATIONS = [
      '[*FILL_KEY, "valid_time"], "left_anti"', '[*FILL_KEY, "valid_time"], "left_semi"',
      "tests/spark/test_silver_known_at_bounds.py"),
     ("index-needs-every-metro", "src/weather_signal/transform.py",
-     'return g.where(F.col("n_metros") >= least)', 'return g.where(F.col("n_metros") == N_METROS)',
+     "kept = share >= MIN_FORECAST_WEIGHT", "kept = share >= 0.9999",
+     "tests/spark/test_silver_known_at_bounds.py"),
+    ("index-floor-by-count", "src/weather_signal/transform.py",
+     "kept = share >= MIN_FORECAST_WEIGHT", 'kept = F.col("n_metros") >= 45',
      "tests/spark/test_silver_known_at_bounds.py"),
     ("quarantined-cell-not-flagged", "src/weather_signal/transform.py",
-     'F.col("index_c").isNull().alias("quarantined")', 'F.lit(False).alias("quarantined")',
+     "flagged = ~kept & (share + q_share >= MIN_FORECAST_WEIGHT)", "flagged = ~kept & F.lit(False)",
      "tests/spark/test_silver_known_at_bounds.py"),
+    ("any-short-cell-flagged", "src/weather_signal/transform.py",
+     "flagged = ~kept & (share + q_share >= MIN_FORECAST_WEIGHT)", "flagged = ~kept & (q_share > 0)",
+     "tests/spark/test_silver_known_at_bounds.py"),
+    ("alert-metros-6", "src/weather_signal/check_report.py",
+     "FILL_ALERT_METROS = 5", "FILL_ALERT_METROS = 6", "tests/unit/test_check_report.py"),
+    ("alert-window-30d", "src/weather_signal/check_report.py",
+     "FILL_ALERT_WINDOW = timedelta(days=7)", "FILL_ALERT_WINDOW = timedelta(days=30)",
+     "tests/unit/test_check_report.py"),
+    ("alert-window-1d", "src/weather_signal/check_report.py",
+     "FILL_ALERT_WINDOW = timedelta(days=7)", "FILL_ALERT_WINDOW = timedelta(days=1)",
+     "tests/unit/test_check_report.py"),
+    ("naive-not-utc", "src/weather_signal/check_report.py",
+     "return t.replace(tzinfo=UTC) if t.tzinfo is None else t", "return t",
+     "tests/unit/test_check_report.py"),
+    ("metrics-collects-naive", "src/weather_signal/jobs.py",
+     '| {"fetched_at": datetime.fromtimestamp(r["fetched_s"], UTC)}',
+     '| {"fetched_at": datetime.fromtimestamp(r["fetched_s"])}',
+     "tests/spark/test_fill_alert.py"),
+    ("lead-not-filled-halts", "pipelines/weather_signal.py",
+     '@dlt.expect("lead_not_filled"', '@dlt.expect_or_fail("lead_not_filled"',
+     "tests/spark/test_pipeline_graph.py"),
+    ("fill-one-metro-halts", "pipelines/weather_signal.py",
+     '@dlt.expect("fill_one_metro"', '@dlt.expect_or_fail("fill_one_metro"',
+     "tests/spark/test_pipeline_graph.py"),
+    ("fill-one-metro-50", "pipelines/weather_signal.py",
+     'f"n_metros < {check_report.FILL_ALERT_METROS}"', '"n_metros < 50"',
+     "tests/spark/test_fill_alert.py"),
     ("quarantine-reads-as-no-normal", "src/weather_signal/model.py",
      "    if f.get(QUARANTINED):", "    if False:",
      "tests/unit/test_signal_model.py tests/unit/test_features_parity.py"),
@@ -250,6 +280,8 @@ def main() -> None:
             text = f.read_text()
             assert text.count(old) >= 1, (name, "anchor not found")
             f.write_text(text.replace(old, new))
+            if rel.startswith("pipelines/"):  # tests read the staged pipeline, not the wheel
+                (t / rel).write_text(text.replace(old, new))
             try:
                 install(build, tmp, log)
                 r = pytest(t, test.split(), log)
@@ -258,6 +290,8 @@ def main() -> None:
                 summary.append(f"{name}: {verdict} - {test}: {last}")
             finally:
                 f.write_text(text)
+                if rel.startswith("pipelines/"):
+                    (t / rel).write_text(text)
     (OUT / "control-summary.txt").write_text("\n".join(summary) + "\n")
     print("\n".join(summary))
 

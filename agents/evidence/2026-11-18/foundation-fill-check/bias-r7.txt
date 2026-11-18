@@ -1,0 +1,20 @@
+11090 days, 50 metros; daily national anomaly sd 2.11
+left out        w out | national: mean  p95|.|  max|.| | per-metro: mean  p95|.|  max|.|
+NY alone        0.107 |          +0.36    0.99    2.07 |           -0.00    0.56    1.38
+top 2           0.175 |          +0.18    0.76    1.87 |           +0.01    0.64    1.71
+top 5           0.312 |          -0.00    0.57    1.46 |           -0.00    0.53    1.41
+bottom 5        0.032 |          +0.05    0.14    0.23 |           -0.00    0.07    0.15
+random 5 #0     0.078 |          +0.26    0.70    1.28 |           -0.00    0.32    0.70
+worst single metro: national 2.07, per-metro 1.38
+worst over the named and 20 random 5-metro drops: national 2.07, per-metro 1.71
+weight floor 0.9: single metros allowed 49; worst national bias among them 1.55
+weight floor 0.95: single metros allowed 47; worst national bias among them 0.93
+
+worst |bias| over drops of 1 to 5 metros that keep the weight share >= floor (all singles, 2000 random subsets)
+ floor  subsets | national p95    max | per-metro p95    max
+  0.00     2050 |         2.10   3.94 |          0.97   2.42
+  0.95      779 |         0.74   1.16 |          0.31   0.89
+  0.97      345 |         0.51   0.87 |          0.22   0.51
+  0.98      127 |         0.26   0.47 |          0.15   0.34
+  0.99       14 |         0.11   0.21 |          0.06   0.16
+weights: max 0.107, 5th largest 0.042, median 0.0137, smallest 0.0062
