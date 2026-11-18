@@ -22,7 +22,8 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 - Build: weather-signal agent (developer-engineer-python, build_change) in worktree ~/Developer/databricks/weather-signal-agent, branch `agent` off `foundation`; crewkit 0.16.0 by local path until tagged; no OAuth secret for the agent principal without the owner.
 
 - History load: done for 2026-11-17 (dev pipeline + score, after-counts measured). Chain 2 carries the rest.
-- UI: converged at 818c007 (break r4 reproduced no must-fix; Lead rerun 506 passed, gates pass). Engineer closing r4 should-fix (hard-link/atomic write, function qualifier, case-insensitive overlap, old marker, naive built_at, plan prod lines). Crew finding: `gates fails-on-base` hits its 300 s limit on this repo.
+- UI: converged at 818c007; r4 should-fix closed at f624f72 (Lead rerun 517 passed, gates pass). Crew finding: `gates fails-on-base` hits its 300 s limit on this repo.
+- Dev pipeline FAILED 02:38Z on forecast_fill_check `lead_not_filled` (Previous Runs 2022-04-20 chunk, lead 7 filled) and looped on RETRY_ON_FAILURE until the Lead stopped it; score refresh failed. Foundation Engineer investigating in .worktrees/foundation-r2 (quarantine not halt; dev `development: true`). Chain 2's final pipeline run will fail the same way until this lands and dev is redeployed.
 - Agent build committed a30b69f on `agent` (now at weather-signal/.worktrees/agent; not yet verified by the Lead); needs foundation changes 10-12 and a rebase onto foundation.
 - Layout (owner, 2026-11-18, "Nest checkouts in the repo"): checkouts live in `weather-signal/.worktrees/` (git-excluded). Moved: agent, ui. Now there too: foundation-r2 (break r4 fixes). Still beside it until their runs end: weather-signal-foundation (live backfill, chain 2 PID 34617); move each with `git worktree move` then rebuild its venv.
 

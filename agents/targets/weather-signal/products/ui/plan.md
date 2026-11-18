@@ -188,7 +188,7 @@ in "Item map". This round, profile `weather-signal`, warehouse already `RUNNING`
 | The round 3 `v_ui_sources` SQL (exactly the view body below, schemas substituted) on `dev` | 3.8 s, 15 rows; two envelope sources, four freshness rows, the last update `COMPLETED`, seven datasets' expectations with `prices_daily` checking 100 rows, not 500 | `v_ui_sources.sql`, `sources-r3.log` |
 | The evidence cut on the foundation's own `asof.decision_day`, `horizons` and `target_date`, every latest `as_of` of one day, P 24 and 30 | the previous hour's call for an outlook card's date is in the cut for 167 of 168 cards (P 24) and 162 of 163 (P 30); the miss is the date that first appears at horizon 6 on a new decision day; 237 to 245 evidence rows | `cut_model.py`, `cut-model.log` |
 | The main bundle (foundation 8265e9e plus `resources/ui.yml` with volume, dashboard, Genie space, snapshot job) | `bundle validate` OK on `dev` and on `prod` with its `run_as`; Genie `file_path` is read into `serialized_space` | `validate-main.log`, `ui.yml` |
-| `app/databricks.yml`, a bundle with only `ui_app`, no `run_as`, `app_prefix` declared | `bundle validate` OK on `dev` (`dev-weather-signal-ui`) and `prod` (`weather-signal-ui`); the main bundle still validates with it nested | `validate-app.log`, `app-databricks.yml` |
+| `app/databricks.yml`, a bundle with only `ui_app`, no `run_as`, `app_prefix` declared | `bundle validate` OK on `dev` (`dev-weather-signal-ui`) and, while the target existed, `prod` (`weather-signal-ui`); the main bundle still validates with it nested. Since bce323e the App bundle has no `prod` target (build r2 S1), so only `dev` validates | `validate-app.log`, `app-databricks.yml` |
 | The export's script from `file://` in headless Chrome, with a clock seam and hash routing | route `#/outlook` set and rendered; 23 fixture cards, 0 mismatches with the seam; mutation "stale renders verified" 4 mismatches; without the seam, on the real clock, 10 | `browser-seam.log` |
 
 Not measured, and why:
@@ -212,7 +212,7 @@ Round 4, same limits, evidence in `evidence/2026-11-17/ui-design-r4/`:
 | The integrity fixture, 34 cases, Python and JS (UTC, Tokyo), with two mutations | 0 mismatches each; equal case by case; mutations red as stated in U2 | `integrity-r4.log`, `integrity_cases.json`, `integrity.py`, `integrity.js` |
 | `SHOW GRANTS` on `system.ai`, `workspace.default`, catalog `workspace` | `account users`: `EXECUTE`, `SELECT`, `READ VOLUME`, `USE SCHEMA` on `system.ai`; workspace `users`: five `CREATE` privileges and `USE SCHEMA` on `workspace.default` | `grants-effective.log` |
 | Effective permissions of the runner and the agent principal | both effective on `workspace.default`: `CREATE_TABLE`, `CREATE_FUNCTION`, `CREATE_VOLUME`, `CREATE_MODEL`, `CREATE_MATERIALIZED_VIEW`, `USE_SCHEMA`, from the `users` group; on `system.ai` the API refuses the owner for lack of `READ METADATA` | `grants-effective.log` |
-| `app/databricks.yml` with all six view resources (review r3 should-fix) | `bundle validate` OK on `dev` and `prod`, no `run_as`, eight resources | `validate-app-r4.log`, `app-databricks.yml` |
+| `app/databricks.yml` with all six view resources (review r3 should-fix) | `bundle validate` OK on `dev` and, while the target existed, `prod`, no `run_as`, eight resources; since bce323e only `dev` (build r2 S1) | `validate-app-r4.log`, `app-databricks.yml` |
 | The `PreToolUse` gate's classifier, sqlglot 30.33.0 | 15 of 15 cases right | `sql_gate.py`, `sql-gate.log` |
 | A cold `dbsql` call (review r3, the reviewer's measurement) | `initialize` 0.6 s, `execute_sql` `SELECT 1` 4.8 s from `STOPPED`, warehouse `RUNNING` after | review-design-r3.md |
 
@@ -631,7 +631,7 @@ Round 2's tests stand with these changes:
 | `tests/unit/mcp/test_sql_gate.py` | unit | the gate's 15 cases (measured on the model); the hook's JSON contract: `deny` with a reason on stdin's `tool_input.query` |
 | `tests/unit/ui/test_wheel_contents.py` | unit | builds the wheel; `weather_signal/ui/integrity.py` equals `app/ws_ui/integrity.py` byte for byte; `app/static` is not in the wheel |
 | `tests/integration/ui/test_mcp_local.py` | integration | five tools; `calls` returns rows with `integrity` |
-| `tests/integration/test_bundle_validate.py` | integration | validates the main bundle and `app/` on `dev` and `prod`; `prod` of the App bundle has no `run_as`; the variables both declare agree; keys unique |
+| `tests/integration/test_bundle_validate.py` | integration | validates the main bundle on `dev` and `prod` and `app/` on `dev` (no App `prod` target until the prod App exists, build r2 S1); the App bundle has no `run_as`; the variables both declare agree; keys unique |
 
 Mutations added, each saved as a patch and expected to turn the named test red:
 
