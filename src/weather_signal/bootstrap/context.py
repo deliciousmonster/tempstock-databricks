@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -41,6 +42,8 @@ class Ctx:
     warehouse_id: str = ""
     principals: dict[str, str] = field(default_factory=dict)
     seed: list[Entry] = field(default_factory=list)
+    seed_skipped: Counter[str] = field(default_factory=Counter)
+    no_seed: bool = False
 
     def cli(self, *args: str) -> Any:
         return call_json(self.run, ["databricks", *args, "--profile", self.scope.profile])

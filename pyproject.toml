@@ -83,6 +83,8 @@ addopts = "-p no:cacheprovider"
 line-length = 100
 target-version = "py312"
 src = ["src", "tests"]
+# The crew record holds evidence scripts, not product code.
+extend-exclude = ["agents"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "BLE", "S110", "G", "T20", "A", "RUF100"]

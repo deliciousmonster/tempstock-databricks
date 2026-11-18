@@ -12,6 +12,10 @@ from weather_signal.bootstrap.scope import RAW_SCHEMA, SCRATCH_PREFIX
 MIN_CLI = (1, 26, 0)
 OLD_COMMIT = "9f88ad9"
 LOGIN = "databricks auth login --host https://<your-workspace-host> --profile {p}"
+NO_SEED = (
+    "pass --seed-from <archive> (e.g. ~/Developer/tempstock/data), or --no-seed to fetch "
+    "everything from the vendors, which spends Open-Meteo and Yahoo quota for days"
+)
 KEY = "Get a free key at https://www.alphavantage.co/support/#api-key and save it to {f}"
 
 
@@ -38,7 +42,9 @@ def check(ctx: Ctx) -> None:
     ctx.warehouse_id = _warehouse(ctx)
     _schemas(ctx)
     if ctx.seed_from is not None:
-        ctx.seed = seed.kept(ctx.seed_from, seed.load(ctx.seed_from))
+        ctx.seed, ctx.seed_skipped = seed.kept(ctx.seed_from, seed.load(ctx.seed_from))
+    elif not ctx.no_seed:
+        raise Stop(2, NO_SEED)
 
 
 def _cli_version(ctx: Ctx) -> None:

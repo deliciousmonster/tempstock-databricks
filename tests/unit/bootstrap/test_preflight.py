@@ -81,3 +81,17 @@ def test_dev_state_recording_the_old_commit_is_exit_2(ctx, ws):
 def test_dev_state_without_metadata_passes(ctx, ws):
     ws.metadata = None
     preflight.check(ctx)
+
+
+def test_doesnt_exist_is_the_cli_wording_of_absent(ctx, ws):
+    """Review break r1 M1: `workspace export` of a missing path says "doesn't exist"."""
+    from weather_signal.bootstrap.cli import not_found
+
+    assert not_found(Result(1, "", "Error: Path (/Workspace/x) doesn't exist.\n"))
+    assert not not_found(Result(1, "", "Error: connection reset"))
+
+
+def test_no_archive_and_no_no_seed_refuses_before_any_fetch(ctx):
+    """Review break r1 S1: an unseeded run spends vendor quota only when asked by name."""
+    ctx.no_seed = False
+    assert "--seed-from" in str(refused(ctx)) and "--no-seed" in str(refused(ctx))

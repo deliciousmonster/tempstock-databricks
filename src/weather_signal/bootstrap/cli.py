@@ -61,6 +61,10 @@ def call_json(run: Runner, argv: Sequence[str]) -> Any:
         raise Unknown(f"{' '.join(argv[:3])}: output is not JSON") from err
 
 
+NOT_FOUND = ("does not exist", "doesn't exist", "not found", "404")
+
+
 def not_found(r: Result) -> bool:
+    """A failed call whose text says the thing is absent; the CLI words it more than one way."""
     text = (r.err + r.out).lower()
-    return r.rc != 0 and ("does not exist" in text or "not found" in text or "404" in text)
+    return r.rc != 0 and any(t in text for t in NOT_FOUND)

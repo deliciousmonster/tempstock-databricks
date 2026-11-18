@@ -125,7 +125,10 @@ def seed_run(ctx: Ctx) -> None:
         return
     todo = seed.missing(ctx.seed, ctx.list_volume(ctx.scope.raw_volume), ctx.scope.raw_volume)
     n = seed.upload(ctx.seed_from, todo, ctx.store, ctx.scope.raw_volume)
-    ctx.say(f"seed: uploaded {n} of {len(ctx.seed)} archive files")
+    ctx.say(
+        f"seed: uploaded {n} of {len(ctx.seed)} archive files; {seed.skipped_line(ctx.seed_skipped)}; "
+        "the ledger volume starts empty (the archive holds raw files only)"
+    )
 
 
 def _seeded(ctx: Ctx) -> State:

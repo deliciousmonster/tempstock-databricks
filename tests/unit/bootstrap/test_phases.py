@@ -157,3 +157,35 @@ def test_an_unseeded_run_drives_both_loads_and_skips_the_seed(ctx, ws):
     assert phases.drive(ctx, phases.PHASES[4:7]) == 0
     assert ran == [["backfill", "--send"], ["history"]]
     assert ctx.store.puts == []
+
+
+def test_the_seed_line_names_skipped_tickers_and_the_empty_ledger(ctx, tmp_path):
+    """Review break r1 M2 and S2."""
+    from collections import Counter
+
+    from weather_signal.bootstrap.seed import Entry
+
+    (tmp_path / "raw").mkdir()
+    (tmp_path / "raw" / "a.gz").write_bytes(b"x")
+    ctx.seed_from, ctx.seed = tmp_path, [Entry("a.gz", 1, "")]
+    ctx.seed_skipped = Counter({"CDW": 3, "XLK": 2})
+    phases.seed_run(ctx)
+    assert ctx.lines[-1] == (
+        "seed: uploaded 1 of 1 archive files; 5 price envelopes for tickers outside config "
+        "skipped: CDW, XLK; the ledger volume starts empty (the archive holds raw files only)"
+    )
+
+
+def test_a_sql_error_is_unknown_not_a_traceback(monkeypatch):
+    """Review break r1 S3."""
+    from weather_signal import jobs
+    from weather_signal.bootstrap import command
+    from weather_signal.bootstrap.cli import Unknown
+
+    class Broken:
+        def sql(self, q):
+            raise RuntimeError("[TABLE_OR_VIEW_NOT_FOUND]")
+
+    monkeypatch.setattr(jobs, "spark_session", lambda profile: Broken())
+    with pytest.raises(Unknown, match="SQL did not answer"):
+        command._connect_sql("p")("SELECT 1")

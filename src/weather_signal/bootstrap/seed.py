@@ -9,6 +9,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -78,18 +79,29 @@ def ticker(env: Mapping[str, Any]) -> str:
 
 def kept(
     root: Path, files: Iterable[Entry], tickers: tuple[str, ...] = config.TICKERS
-) -> list[Entry]:
-    out = []
+) -> tuple[list[Entry], Counter[str]]:
+    """The entries to seed, and per ticker the price envelopes left out for naming another stock."""
+    out: list[Entry] = []
+    skipped: Counter[str] = Counter()
     for e in files:
         if e.path.split("/", 1)[0] in PRICE_SOURCES:
             try:
                 env = json.loads(gzip.decompress((root / "raw" / e.path).read_bytes()))
             except (OSError, ValueError) as err:
                 raise Unknown(f"cannot read raw/{e.path}") from err
-            if ticker(env) not in tickers:
+            t = ticker(env)
+            if t not in tickers:
+                skipped[t] += 1
                 continue
         out.append(e)
-    return out
+    return out, skipped
+
+
+def skipped_line(skipped: Counter[str]) -> str:
+    if not skipped:
+        return "no price envelope skipped"
+    names = ", ".join(sorted(skipped))
+    return f"{sum(skipped.values())} price envelopes for tickers outside config skipped: {names}"
 
 
 def missing(want: Iterable[Entry], have: Mapping[str, int], volume: str) -> list[Entry]:
@@ -136,7 +148,9 @@ def list_volume_sdk(profile: str) -> ListVolume:
                         out[str(f.path).removeprefix(root + "/")] = int(f.file_size or 0)
             except NotFound:
                 if d != root:
-                    raise
+                    raise Unknown(f"{d} vanished while it was listed") from None
+            except Exception as err:
+                raise Unknown(f"listing {d}: {type(err).__name__}") from err
         return out
 
     return run

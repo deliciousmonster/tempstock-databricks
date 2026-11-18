@@ -73,8 +73,11 @@ def test_an_archive_that_does_not_verify_is_exit_2(tmp_path, harm):
 
 def test_price_envelopes_of_tickers_outside_config_are_left_out(tmp_path):
     root = archive(tmp_path, FILES)
-    got = seed.kept(root, seed.load(root), tickers=("AAA", "SPY"))
+    got, skipped = seed.kept(root, seed.load(root), tickers=("AAA", "SPY"))
     assert {e.path.rsplit("/", 1)[1] for e in got} == {"a.json.gz", "aaa.json.gz", "spy.json.gz"}
+    assert skipped == {"WMT": 1, "XLP": 1}
+    line = seed.skipped_line(skipped)
+    assert line == "2 price envelopes for tickers outside config skipped: WMT, XLP"
 
 
 def test_a_price_envelope_without_a_ticker_is_unknown():

@@ -50,8 +50,9 @@ created when missing), the bundle, the Alpha Vantage secret (read from
 `~/.config/alphavantage/API_KEY`, sent over stdin), the raw volume from the archive, the pipeline,
 `setup` and its grants, the App, a `@champion` trained at `train.TRAIN_AS_OF`, the backtest and the
 snapshot. Each phase asks the workspace whether it is done first and prints one line; rerunning it
-on a finished workspace writes nothing but `setup`'s grants. Without `--seed-from` it fetches
-instead, with `backfill --send` and hourly `history` passes. `--target scratch --schema-prefix tN_`
+on a finished workspace writes nothing but `setup`'s grants. With `--no-seed` in place of
+`--seed-from` it fetches instead, with `backfill --send` and hourly `history` passes, spending vendor
+quota; with neither it refuses. `--target scratch --schema-prefix tN_`
 builds a throwaway copy, and `--destroy --yes` removes one. `--write-baseline <file> --cutoff
 <date>` and `--compare <file>` record and check row counts and digests. Exit codes: 0 done, 1 a
 phase failed or a probe did not answer, 2 an owner step is missing or the scope is refused, 75 a

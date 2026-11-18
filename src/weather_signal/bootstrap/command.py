@@ -29,6 +29,7 @@ def add_parser(sub: Any) -> None:
     b.add_argument("--catalog", dest="b_catalog", default="workspace")
     b.add_argument("--warehouse-name", help="the SQL warehouse, when there is more than one")
     b.add_argument("--seed-from", type=Path, help="an archive folder: manifest.json and raw/")
+    b.add_argument("--no-seed", action="store_true", help="fetch from the vendors; no archive")
     b.add_argument("--only", choices=["preflight"], help="run preflight alone; writes nothing")
     b.add_argument("--skip-app", action="store_true", help="leave the App undeployed")
     b.add_argument("--write-baseline", type=Path, help="write the scope's baseline to this file")
@@ -113,6 +114,7 @@ def real_ctx(s: scope.Scope, a: argparse.Namespace) -> Ctx:
         repo=Path.cwd(),
         seed_from=a.seed_from.expanduser() if a.seed_from else None,
         skip_app=a.skip_app,
+        no_seed=a.no_seed,
         warehouse_name=a.warehouse_name,
     )
 
@@ -125,7 +127,10 @@ def _connect_sql(profile: str) -> Any:
             from weather_signal.jobs import spark_session
 
             session.append(spark_session(profile))
-        return [r.asDict() for r in session[0].sql(q).collect()]
+        try:
+            return [r.asDict() for r in session[0].sql(q).collect()]
+        except Exception as err:
+            raise Unknown(f"SQL did not answer: {type(err).__name__}: {str(err)[:200]}") from err
 
     return sql
 

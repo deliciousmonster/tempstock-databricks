@@ -94,7 +94,11 @@ class Workspace:
         if verb == "apps get":
             return ok(self.app) if self.app else Result(1, "", "App does not exist")
         if verb == "workspace export":
-            return Result(0, self.metadata, "") if self.metadata else Result(1, "", "404 not found")
+            return (
+                Result(0, self.metadata, "")
+                if self.metadata
+                else Result(1, "", f"Error: Path ({a[3]}) doesn't exist.\n")
+            )
         return Result(0, "{}", "")
 
 
@@ -123,6 +127,7 @@ def ctx(ws: Workspace, tmp_path: Path) -> Ctx:
         say=lambda line: c.lines.append(line),  # type: ignore[attr-defined]
         key_file=key,
         repo=REPO,
+        no_seed=True,
     )
     c.setups = []  # type: ignore[attr-defined]
     c.lines = []  # type: ignore[attr-defined]
