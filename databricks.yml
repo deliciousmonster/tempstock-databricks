@@ -53,6 +53,10 @@ targets:
       jobs:
         # The backtest writes nothing live, so dev runs it as the runner and exercises its MODIFY.
         backtest: {run_as: {service_principal_name: "${var.runner}"}}
+    permissions:
+      # The runner reads the wheel under the bundle root when a job runs as it.
+      - service_principal_name: ${var.runner}
+        level: CAN_VIEW
 
   prod:
     mode: production
@@ -64,6 +68,8 @@ targets:
     permissions:
       - user_name: ${var.owner}
         level: CAN_MANAGE
+      - service_principal_name: ${var.runner}
+        level: CAN_VIEW
     resources:
       schemas:
         bronze: {lifecycle: {prevent_destroy: true}}
