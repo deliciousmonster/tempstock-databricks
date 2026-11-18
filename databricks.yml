@@ -56,9 +56,9 @@ targets:
     resources:
       # The raw files and the ledgers are what a recreation cannot refetch for free.
       schemas:
-        bronze: {lifecycle: {prevent_destroy: true}}
-      volumes:
         raw: {lifecycle: {prevent_destroy: true}}
+      volumes:
+        raw_files: {lifecycle: {prevent_destroy: true}}
         ledger: {lifecycle: {prevent_destroy: true}}
       pipelines:
         # development: one attempt per update, no retry loop; prod keeps production retries
@@ -101,12 +101,13 @@ targets:
         level: CAN_VIEW
     resources:
       schemas:
-        bronze: {lifecycle: {prevent_destroy: true}}
-        silver: {lifecycle: {prevent_destroy: true}}
-        gold: {lifecycle: {prevent_destroy: true}}
+        raw: {lifecycle: {prevent_destroy: true}}
+        daily: {lifecycle: {prevent_destroy: true}}
+        signals: {lifecycle: {prevent_destroy: true}}
+        app: {lifecycle: {prevent_destroy: true}}
         ops: {lifecycle: {prevent_destroy: true}}
       volumes:
-        raw: {lifecycle: {prevent_destroy: true}}
+        raw_files: {lifecycle: {prevent_destroy: true}}
         ledger: {lifecycle: {prevent_destroy: true}}
         seed: {lifecycle: {prevent_destroy: true}}
         ui: {lifecycle: {prevent_destroy: true}}

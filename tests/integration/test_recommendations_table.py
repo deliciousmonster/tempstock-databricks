@@ -1,4 +1,4 @@
-"""`gold.recommendations` (dev): the action comes from `gold.signal`; flips, NULLs and edits refused."""
+"""`signals.recommendations` (dev): the action comes from `signals.signal`; flips, NULLs and edits refused."""
 
 from datetime import timedelta
 
@@ -9,14 +9,14 @@ from weather_signal.jobs import write_signal
 
 def _merge(spark, n, args):
     q = AGENT_MERGE.format(
-        recs=n.table("gold", "recommendations"), signal=n.table("gold", "signal")
+        recs=n.table("signals", "recommendations"), signal=n.table("signals", "signal")
     )
     spark.sql(q, args=args).collect()
 
 
 def _rows(spark, n, as_of):
     return spark.sql(
-        f"SELECT * FROM {n.table('gold', 'recommendations')} "
+        f"SELECT * FROM {n.table('signals', 'recommendations')} "
         f"WHERE as_of = TIMESTAMP'{as_of.isoformat()}'"
     ).collect()
 
@@ -34,7 +34,7 @@ def test_action_from_signal_and_no_signal_no_row(spark, n, run_id):
 
 
 def test_flip_null_update_delete_refused(spark, n, run_id):
-    recs = n.table("gold", "recommendations")
+    recs = n.table("signals", "recommendations")
     t = scratch_as_of(run_id).isoformat()
     cols = "(as_of, target_date, signal_action, action, confidence)"
     flip = sql_error(
@@ -53,7 +53,7 @@ def test_flip_null_update_delete_refused(spark, n, run_id):
 
 
 def test_audit_view_lists_a_hand_inserted_row(spark, n, run_id):
-    view, recs = n.table("gold", "v_recommendation_audit"), n.table("gold", "recommendations")
+    view, recs = n.table("signals", "v_recommendation_audit"), n.table("signals", "recommendations")
     t = (scratch_as_of(run_id) + timedelta(minutes=2)).isoformat()
     q = f"SELECT count(*) AS c FROM {view} WHERE as_of = TIMESTAMP'{t}'"
     assert spark.sql(q).first()["c"] == 0

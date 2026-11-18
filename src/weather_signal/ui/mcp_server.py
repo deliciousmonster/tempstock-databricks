@@ -31,11 +31,11 @@ class Tools:
     """The tools' logic over `query(sql, {name: (value, type)})`, so it is tested without a warehouse."""
 
     def __init__(self, n: Names, query: Query, now: Callable[[], str] = now_iso) -> None:
-        self.gold, self.query, self.now = n.schema("gold"), query, now
+        self.app, self.query, self.now = n.schema("app"), query, now
         self.integrity = module("integrity")
 
     def _status(self) -> dict[str, Any]:
-        rows = self.query(f"SELECT * FROM {self.gold}.fn_ui_status()", {})
+        rows = self.query(f"SELECT * FROM {self.app}.fn_ui_status()", {})
         return rows[0] if rows else {}
 
     def _with_integrity(self, rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -47,13 +47,13 @@ class Tools:
         return {"computed_at": t, "read_at": status.get("read_at"), "rows": rows}
 
     def outlook(self) -> dict[str, Any]:
-        return self._with_integrity(self.query(f"SELECT * FROM {self.gold}.fn_ui_outlook()", {}))
+        return self._with_integrity(self.query(f"SELECT * FROM {self.app}.fn_ui_outlook()", {}))
 
     def calls(self, target_date: str) -> dict[str, Any]:
         if not (isinstance(target_date, str) and DAY.fullmatch(target_date)):
             raise ValueError("target_date is YYYY-MM-DD in ASCII digits")
         date.fromisoformat(target_date)  # a real calendar date, or ValueError (review build r2 S5)
-        sql = f"SELECT * FROM {self.gold}.fn_ui_calls(:target_date)"
+        sql = f"SELECT * FROM {self.app}.fn_ui_calls(:target_date)"
         return self._with_integrity(self.query(sql, {"target_date": (target_date, "DATE")}))
 
     def runs(self, hours: int = 24) -> dict[str, Any]:
@@ -61,12 +61,12 @@ class Tools:
             raise ValueError("hours is 1 to 168")
         return {
             "rows": self.query(
-                f"SELECT * FROM {self.gold}.fn_ui_runs(:hours)", {"hours": (str(hours), "INT")}
+                f"SELECT * FROM {self.app}.fn_ui_runs(:hours)", {"hours": (str(hours), "INT")}
             )
         }
 
     def sources(self) -> dict[str, Any]:
-        return {"rows": self.query(f"SELECT * FROM {self.gold}.fn_ui_sources()", {})}
+        return {"rows": self.query(f"SELECT * FROM {self.app}.fn_ui_sources()", {})}
 
     def status(self) -> dict[str, Any]:
         return {"rows": [self._status()]}

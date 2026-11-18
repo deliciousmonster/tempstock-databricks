@@ -21,7 +21,7 @@ def deployed():
 
 def test_datasets_carry_the_dev_schema(deployed):
     assert {(d.get("catalog"), d.get("schema")) for d in deployed["datasets"]} == {
-        ("workspace", "dev_gold")
+        ("workspace", "dev_signals")
     }
 
 

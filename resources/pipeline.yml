@@ -4,7 +4,7 @@ resources:
     weather_signal:
       name: ${var.schema_prefix}weather-signal
       catalog: ${var.catalog}
-      schema: ${resources.schemas.silver.name}
+      schema: ${resources.schemas.daily.name}
       serverless: true
       continuous: false
       channel: CURRENT
@@ -19,8 +19,8 @@ resources:
         weather_signal.catalog: ${var.catalog}
         weather_signal.schema_prefix: ${var.schema_prefix}
         weather_signal.p_hours: ${var.p_hours}
-        weather_signal.raw: /Volumes/${var.catalog}/${resources.schemas.bronze.name}/raw
-        weather_signal.seed: /Volumes/${var.catalog}/${resources.schemas.bronze.name}/seed
+        weather_signal.raw: /Volumes/${var.catalog}/${resources.schemas.raw.name}/raw
+        weather_signal.seed: /Volumes/${var.catalog}/${resources.schemas.raw.name}/seed
       event_log:
         catalog: ${var.catalog}
         schema: ${resources.schemas.ops.name}

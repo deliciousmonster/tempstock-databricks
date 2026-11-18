@@ -72,32 +72,32 @@ def reconcile(cat: Catalog, spec: TableSpec) -> str:
 
 
 def views_and_functions(n: Names) -> list[str]:
-    gold, ops, silver = n.schema("gold"), n.schema("ops"), n.schema("silver")
+    signals, ops, daily = n.schema("signals"), n.schema("ops"), n.schema("daily")
     return [
-        f"CREATE OR REPLACE VIEW {gold}.v_guard_hold AS SELECT "
+        f"CREATE OR REPLACE VIEW {signals}.v_guard_hold AS SELECT "
         "coalesce(max(CAST(open_incident AS INT)), 1) = 1 AS open_incident, "
         "CASE WHEN count(*) = count(post_verified_as_of) THEN min(post_verified_as_of) END "
         "AS post_verified_as_of, count(*) AS tables "
         f"FROM {ops}.guard_state",
-        f"CREATE OR REPLACE VIEW {gold}.v_recommendation_audit AS "
+        f"CREATE OR REPLACE VIEW {signals}.v_recommendation_audit AS "
         "SELECT r.as_of, r.target_date, r.signal_action, s.action AS scored_action, "
         "count(*) OVER (PARTITION BY r.as_of, r.target_date) AS copies, "
         "CASE WHEN s.action IS NULL THEN 'no_signal' "
         "WHEN r.signal_action <> s.action THEN 'signal_mismatch' "
         "WHEN r.action NOT IN (s.action, 'hold') THEN 'flip' END AS problem "
-        f"FROM {gold}.recommendations r LEFT JOIN {gold}.signal s "
+        f"FROM {signals}.recommendations r LEFT JOIN {signals}.signal s "
         "ON r.as_of = s.as_of AND r.target_date = s.target_date "
         "QUALIFY problem IS NOT NULL OR copies > 1",
-        f"CREATE OR REPLACE FUNCTION {gold}.fn_forecast_index(as_of TIMESTAMP) RETURNS TABLE "
+        f"CREATE OR REPLACE FUNCTION {signals}.fn_forecast_index(as_of TIMESTAMP) RETURNS TABLE "
         "(target_date DATE, lead_days INT, index_c DOUBLE, normal_c DOUBLE, anomaly_c DOUBLE, "
         "known_at TIMESTAMP) RETURN SELECT target_date, lead_days, index_c, normal_c, "
-        f"index_c - normal_c, known_at FROM {gold}.forecast_index f "
+        f"index_c - normal_c, known_at FROM {signals}.forecast_index f "
         "WHERE f.known_at <= fn_forecast_index.as_of",
-        f"CREATE OR REPLACE FUNCTION {gold}.fn_prices(ticker STRING, days INT) RETURNS TABLE "
+        f"CREATE OR REPLACE FUNCTION {signals}.fn_prices(ticker STRING, days INT) RETURNS TABLE "
         "(trade_date DATE, close DOUBLE, known_at TIMESTAMP) RETURN SELECT trade_date, close, known_at "
-        f"FROM {silver}.prices_daily p WHERE p.ticker = fn_prices.ticker "
+        f"FROM {daily}.prices_daily p WHERE p.ticker = fn_prices.ticker "
         "AND p.trade_date >= date_sub(current_date(), fn_prices.days)",
-        f"CREATE OR REPLACE FUNCTION {gold}.fn_agent_inputs(as_of TIMESTAMP) RETURNS TABLE "
+        f"CREATE OR REPLACE FUNCTION {signals}.fn_agent_inputs(as_of TIMESTAMP) RETURNS TABLE "
         "(target_date DATE, horizon_days INT, signal_action STRING, score DOUBLE, "
         "signal_confidence DOUBLE, reasons ARRAY<STRING>, model_name STRING, model_version STRING, "
         "forecast_anomaly_c DOUBLE, forecast_known_at TIMESTAMP, last_close DOUBLE, "
@@ -109,30 +109,30 @@ def views_and_functions(n: Names) -> list[str]:
         "CAST(get_json_object(s.features, '$.last_close') AS DOUBLE), "
         "CAST(get_json_object(s.features, '$.last_close_date') AS DATE), "
         f"CAST(get_json_object(s.features, '$.{STOCK_RET_5D}') AS DOUBLE), s.inputs_max_known_at "
-        f"FROM {gold}.signal s WHERE s.as_of = fn_agent_inputs.as_of",
+        f"FROM {signals}.signal s WHERE s.as_of = fn_agent_inputs.as_of",
     ]
 
 
 def grants(n: Names, runner: str | None, agent: str | None) -> list[str]:
     """Catalog and table grants the bundle cannot express; no `agent` means the one-principal fallback."""
-    gold = n.schema("gold")
+    signals = n.schema("signals")
     out = []
     if runner:
         r = f"`{runner}`"
         out += [
             f"GRANT USE CATALOG ON CATALOG {n.catalog} TO {r}",
-            f"GRANT MODIFY ON TABLE {gold}.signal TO {r}",
-            f"GRANT MODIFY ON TABLE {gold}.signal_backtest TO {r}",
-            *(f"GRANT EXECUTE ON FUNCTION {gold}.{f} TO {r}" for f in FUNCTIONS),
+            f"GRANT MODIFY ON TABLE {signals}.signal TO {r}",
+            f"GRANT MODIFY ON TABLE {signals}.signal_backtest TO {r}",
+            *(f"GRANT EXECUTE ON FUNCTION {signals}.{f} TO {r}" for f in FUNCTIONS),
         ]
         if not agent:
-            out += [f"GRANT MODIFY ON TABLE {gold}.{t} TO {r}" for t in AGENT_TABLES]
+            out += [f"GRANT MODIFY ON TABLE {signals}.{t} TO {r}" for t in AGENT_TABLES]
     if agent:
         a = f"`{agent}`"
         out += [
             f"GRANT USE CATALOG ON CATALOG {n.catalog} TO {a}",
-            f"GRANT USE SCHEMA, SELECT, EXECUTE ON SCHEMA {gold} TO {a}",
-            *(f"GRANT MODIFY ON TABLE {gold}.{t} TO {a}" for t in AGENT_TABLES),
+            f"GRANT USE SCHEMA, SELECT, EXECUTE ON SCHEMA {signals} TO {a}",
+            *(f"GRANT MODIFY ON TABLE {signals}.{t} TO {a}" for t in AGENT_TABLES),
         ]
     return out
 
@@ -147,7 +147,7 @@ def run(cat: Catalog, n: Names) -> dict[str, str]:
         cat.execute(step.sql)
     cat.execute(signal_backtest(n))
     cat.execute(
-        f"CREATE OR REPLACE VIEW {n.schema('gold')}.{BACKTEST_VIEW} AS {backtest_view(n).strip()}"
+        f"CREATE OR REPLACE VIEW {n.schema('app')}.{BACKTEST_VIEW} AS {backtest_view(n).strip()}"
     )
     for sql in views_and_functions(n) + ui_views.statements(n):
         cat.execute(sql)

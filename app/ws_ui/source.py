@@ -67,10 +67,10 @@ class Source:
     def __init__(self) -> None:
         self.local = os.environ.get("WS_UI_LOCAL") == "1"
         self.catalog = os.environ.get("WS_UI_CATALOG", "workspace")
-        self.gold = os.environ.get("WS_UI_GOLD_SCHEMA", "gold")
+        self.schema = os.environ.get("WS_UI_SCHEMA", "app")
         self.warehouse = os.environ.get("WS_UI_WAREHOUSE_ID", "")
         self.path = os.environ.get(
-            "WS_UI_SNAPSHOT", f"/Volumes/{self.catalog}/{self.gold}/ui/snapshot.json"
+            "WS_UI_SNAPSHOT", f"/Volumes/{self.catalog}/signals/ui/snapshot.json"
         )
         self._doc: dict[str, Any] | None = None
         self._checked = 0.0
@@ -125,7 +125,7 @@ class Source:
             statement=SQL[key],
             warehouse_id=self.warehouse,
             catalog=self.catalog,
-            schema=self.gold,
+            schema=self.schema,
             parameters=[StatementParameterListItem(name=k, value=v) for k, v in params.items()],
             wait_timeout=LIVE_WAIT,
             on_wait_timeout=ExecuteStatementRequestOnWaitTimeout.CANCEL,

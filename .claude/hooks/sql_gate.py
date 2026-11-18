@@ -1,7 +1,7 @@
 """PreToolUse gate for `execute_sql`: an allowlist, one plain read of the six `v_ui_*` views and five `fn_ui_*`.
 
-Names must be exact, in the configured catalog and gold schema (`WS_UI_CATALOG`, `WS_UI_GOLD_SCHEMA`;
-by default `workspace` and `gold` or `dev_gold`). Weaker than the reader's grants: it parses the
+Names must be exact, in the configured catalog and app schema (`WS_UI_CATALOG`, `WS_UI_SCHEMA`;
+by default `workspace` and `app` or `dev_app`). Weaker than the reader's grants: it parses the
 model's text. It never allows on its own; an allowed statement still meets Claude Code's prompt.
 """
 
@@ -22,9 +22,9 @@ FUNCTIONS = frozenset(
 
 
 def _place() -> tuple[str, frozenset[str]]:
-    schema = os.environ.get("WS_UI_GOLD_SCHEMA", "").lower()
+    schema = os.environ.get("WS_UI_SCHEMA", "").lower()
     return os.environ.get("WS_UI_CATALOG", "workspace").lower(), frozenset(
-        {schema} if schema else {"gold", "dev_gold"}
+        {schema} if schema else {"app", "dev_app"}
     )
 
 

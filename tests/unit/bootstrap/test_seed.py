@@ -10,7 +10,7 @@ from tests.unit.fakes import FakeStore
 from weather_signal.bootstrap import seed
 from weather_signal.bootstrap.cli import Stop, Unknown
 
-VOL = "/Volumes/workspace/dev_bronze/raw"
+VOL = "/Volumes/workspace/dev_raw/raw"
 
 
 def envelope(source, ticker):

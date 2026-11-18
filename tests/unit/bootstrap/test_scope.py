@@ -8,7 +8,7 @@ from weather_signal.bootstrap import scope
 def test_dev_is_dev_prefixed():
     s = scope.build("p", "dev", None, "workspace")
     assert (s.prefix, s.app_prefix, s.app_name) == ("dev_", "dev-", "dev-weather-signal-ui")
-    assert s.raw_volume == "/Volumes/workspace/dev_bronze/raw"
+    assert s.raw_volume == "/Volumes/workspace/dev_raw/raw"
 
 
 @pytest.mark.parametrize(
@@ -40,4 +40,4 @@ def test_scratch_args_carry_every_variable_the_bundle_lacks_a_default_for():
     args = s.bundle_args("wh-1")
     assert args[:4] == ["--profile", "p", "-t", "scratch"]
     assert {"schema_prefix=t12_", "app_prefix=t12-", "warehouse_id=wh-1"} <= set(args)
-    assert s.fq("gold", "signal") == "`workspace`.`t12_gold`.`signal`"
+    assert s.fq("signals", "signal") == "`workspace`.`t12_signals`.`signal`"

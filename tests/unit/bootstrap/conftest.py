@@ -38,7 +38,7 @@ class Workspace:
             {"displayName": "weather-signal-runner", "applicationId": "r-1"},
             {"displayName": "weather-signal-agent", "applicationId": "a-1"},
         ]
-        self.schemas = ["dev_bronze", "dev_silver", "dev_gold", "dev_ops"]
+        self.schemas = ["dev_raw", "dev_daily", "dev_signals", "dev_ops"]
         self.secrets = [{"key": config.SECRET_KEY}]
         self.plan: dict[str, Any] = {
             "plan_version": 2,
@@ -46,7 +46,7 @@ class Workspace:
         }
         self.tables = {
             s: sorted(t for sch, t in phases.pipeline_tables(REPO) if sch == s)
-            for s in ("bronze", "silver", "gold")
+            for s in ("raw", "daily", "signals")
         }
         self.app: dict[str, Any] | None = {
             "name": "dev-weather-signal-ui",
@@ -112,7 +112,7 @@ def ctx(ws: Workspace, tmp_path: Path) -> Ctx:
     key = tmp_path / "API_KEY"
     key.write_text("k-123\n", encoding="utf-8")
     store = FakeStore()
-    store.files["/Volumes/workspace/dev_gold/ui/snapshot.json"] = b"{}"
+    store.files["/Volumes/workspace/dev_signals/ui/snapshot.json"] = b"{}"
     c = Ctx(
         scope=scope.build("p", "dev", None, "workspace"),
         run=ws,

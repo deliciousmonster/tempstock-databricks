@@ -100,19 +100,19 @@ def _runner_grants(bundle):
 
 def test_job_principal_grants(bundle):
     g = _runner_grants(bundle)
-    for s in ("bronze", "silver", "gold"):
+    for s in ("raw", "daily", "signals"):
         assert {"CREATE_TABLE", "CREATE_MATERIALIZED_VIEW"} <= g[("schemas", s)]
     assert g[("volumes", "seed")] == {"READ_VOLUME"}
     assert g[("registered_models", "stock_signal")] == {"EXECUTE"}
-    assert not any("MODIFY" in v for (k, s), v in g.items() if s == "gold")
+    assert not any("MODIFY" in v for (k, s), v in g.items() if s == "signals")
     sql = grants(Names("workspace", ""), RUNNER, AGENT)
     assert not any("recommendations" in q and RUNNER in q for q in sql)
-    assert f"GRANT MODIFY ON TABLE workspace.gold.signal TO `{RUNNER}`" in sql
+    assert f"GRANT MODIFY ON TABLE workspace.signals.signal TO `{RUNNER}`" in sql
 
 
 def test_runner_may_rewrite_a_backtest_table_setup_created():
     sql = grants(Names("workspace", ""), RUNNER, AGENT)
-    assert f"GRANT MODIFY ON TABLE workspace.gold.signal_backtest TO `{RUNNER}`" in sql
+    assert f"GRANT MODIFY ON TABLE workspace.signals.signal_backtest TO `{RUNNER}`" in sql
     assert not any("signal_backtest" in q and AGENT in q and "MODIFY" in q for q in sql)
 
 
@@ -121,24 +121,24 @@ def test_agent_principal_grants_only_its_tables():
     modify = [q for q in sql if "MODIFY" in q]
     assert sorted(modify) == sorted(
         [
-            f"GRANT MODIFY ON TABLE workspace.gold.{t} TO `{AGENT}`"
+            f"GRANT MODIFY ON TABLE workspace.signals.{t} TO `{AGENT}`"
             for t in ("recommendations", "agent_runs")
         ]
     )
-    assert not any(s in q for q in sql for s in (".ops", ".bronze", ".silver", "VOLUME"))
+    assert not any(s in q for q in sql for s in (".ops", ".raw", ".daily", "VOLUME"))
 
 
 def test_one_principal_fallback_has_no_agent_grants():
     sql = grants(Names("workspace", ""), RUNNER, None)
     assert not any(AGENT in q for q in sql)
-    assert f"GRANT MODIFY ON TABLE workspace.gold.recommendations TO `{RUNNER}`" in sql
+    assert f"GRANT MODIFY ON TABLE workspace.signals.recommendations TO `{RUNNER}`" in sql
 
 
 def test_prod_prevent_destroy_on_schemas_and_volumes(bundle):
     prod = bundle["targets"]["prod"]["resources"]
     for kind, keys in (
-        ("schemas", ("bronze", "silver", "gold", "ops")),
-        ("volumes", ("raw", "ledger", "seed")),
+        ("schemas", ("raw", "daily", "signals", "app", "ops")),
+        ("volumes", ("raw_files", "ledger", "seed")),
     ):
         for k in keys:
             assert prod[kind][k]["lifecycle"]["prevent_destroy"] is True, (kind, k)

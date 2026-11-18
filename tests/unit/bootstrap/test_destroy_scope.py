@@ -35,10 +35,10 @@ def test_cli_refuses_dev_destroy_before_building_anything(monkeypatch, capsys):
 
 def test_residue_is_listed_and_exit_1(ctx, ws):
     ctx.scope = scope.build("p", "scratch", "t1_", "workspace")
-    ws.schemas = ["t1_gold", "dev_gold"]
+    ws.schemas = ["t1_signals", "dev_signals"]
     assert destroy.destroy(ctx) == 1
     assert ws.writes()[0][1:3] == ["bundle", "destroy"] and "--auto-approve" in ws.writes()[0]
-    assert "destroy: still present: schema t1_gold" in ctx.lines
+    assert "destroy: still present: schema t1_signals" in ctx.lines
 
 
 def test_nothing_left_is_exit_0(ctx, ws):

@@ -57,7 +57,9 @@ def cmd_ui_export(a: argparse.Namespace) -> int:
             if not isinstance(doc, dict):
                 raise export.ExportError(f"{a.from_file} is not a snapshot object")
         else:
-            doc = export.download(f"{_names(a).volume_path('gold', 'ui')}/snapshot.json", a.profile)
+            doc = export.download(
+                f"{_names(a).volume_path('signals', 'ui')}/snapshot.json", a.profile
+            )
         now = datetime.now(UTC)
         say(str(export.write(doc, Path(a.out), force=a.force, now=now, stale_ok=a.stale_ok)))
     except (export.ExportError, OSError, ValueError) as err:

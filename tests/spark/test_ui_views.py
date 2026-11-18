@@ -24,34 +24,34 @@ def _base(spark, name: str, sql: str) -> None:
 
 def _build(spark) -> None:
     for name, body in views.selects(N).items():
-        spark.sql(f"CREATE OR REPLACE TEMP VIEW gold__{name} AS {_local(body)}")
+        spark.sql(f"CREATE OR REPLACE TEMP VIEW app__{name} AS {_local(body)}")
 
 
 @pytest.fixture
 def world(spark):
     """An empty world; each test fills the tables it reads."""
     empty = {
-        "gold__signal": "SELECT CAST(NULL AS TIMESTAMP) as_of, CAST(NULL AS DATE) target_date, "
+        "signals__signal": "SELECT CAST(NULL AS TIMESTAMP) as_of, CAST(NULL AS DATE) target_date, "
         "0 horizon_days, 'hold' action, 0D score, 0.5D confidence, array('x') reasons, "
         "'m' model_name, '1' model_version, CAST(NULL AS STRING) features, "
         "CAST(NULL AS TIMESTAMP) inputs_max_known_at, 'WMT' ticker WHERE false",
-        "gold__recommendations": "SELECT CAST(NULL AS TIMESTAMP) as_of, CAST(NULL AS DATE) target_date, "
+        "signals__recommendations": "SELECT CAST(NULL AS TIMESTAMP) as_of, CAST(NULL AS DATE) target_date, "
         "0 horizon_days, 'hold' signal_action, 'hold' action, 'r' rationale, "
         "CAST(NULL AS STRING) downgrade_reason, 't' trace_id, 'l' llm_model_id, 'v' agent_version, "
         "CAST(NULL AS TIMESTAMP) written_at WHERE false",
-        "gold__v_recommendation_audit": "SELECT CAST(NULL AS TIMESTAMP) as_of, "
+        "signals__v_recommendation_audit": "SELECT CAST(NULL AS TIMESTAMP) as_of, "
         "CAST(NULL AS DATE) target_date, CAST(NULL AS STRING) problem, 1L copies WHERE false",
-        "gold__agent_runs": "SELECT 'r' run_id, CAST(NULL AS TIMESTAMP) as_of, "
+        "signals__agent_runs": "SELECT 'r' run_id, CAST(NULL AS TIMESTAMP) as_of, "
         "CAST(NULL AS TIMESTAMP) started_at, CAST(NULL AS TIMESTAMP) finished_at, 'x' route, "
         "'ok' outcome, 'd' detail WHERE false",
-        "gold__v_guard_hold": "SELECT false open_incident, CAST(NULL AS TIMESTAMP) post_verified_as_of, 2L tables",
-        "gold__temp_index_daily": "SELECT CAST(NULL AS DATE) date, 0D index_c, 50L n_metros WHERE false",
-        "gold__normals": "SELECT 1 day_of_year, 0D normal_c WHERE false",
-        "silver__prices_daily": "SELECT 'WMT' ticker, CAST(NULL AS DATE) trade_date, 0D close, "
+        "signals__v_guard_hold": "SELECT false open_incident, CAST(NULL AS TIMESTAMP) post_verified_as_of, 2L tables",
+        "signals__temp_index_daily": "SELECT CAST(NULL AS DATE) date, 0D index_c, 50L n_metros WHERE false",
+        "signals__normals": "SELECT 1 day_of_year, 0D normal_c WHERE false",
+        "daily__prices_daily": "SELECT 'WMT' ticker, CAST(NULL AS DATE) trade_date, 0D close, "
         "CAST(NULL AS TIMESTAMP) known_at, 0D ret WHERE false",
-        "silver__forecast_hourly": "SELECT CAST(NULL AS TIMESTAMP) known_at WHERE false",
-        "gold__forecast_index": "SELECT CAST(NULL AS TIMESTAMP) known_at WHERE false",
-        "bronze__raw_envelopes": "SELECT 'x' source, CAST(NULL AS TIMESTAMP) fetched_at, "
+        "daily__forecast_hourly": "SELECT CAST(NULL AS TIMESTAMP) known_at WHERE false",
+        "signals__forecast_index": "SELECT CAST(NULL AS TIMESTAMP) known_at WHERE false",
+        "raw__raw_envelopes": "SELECT 'x' source, CAST(NULL AS TIMESTAMP) fetched_at, "
         "true sha_ok, 200 http_status WHERE false",
         "ops__pipeline_events": "SELECT named_struct('update_id', 'u') origin, "
         "CAST(NULL AS TIMESTAMP) timestamp, 'x' event_type, '{}' details WHERE false",
@@ -63,25 +63,25 @@ def world(spark):
 
 def _rows(spark, view: str, order: str = "") -> list:
     _build(spark)
-    return spark.sql(f"SELECT * FROM gold__{view} {order}").collect()
+    return spark.sql(f"SELECT * FROM app__{view} {order}").collect()
 
 
 def test_index_keeps_price_only_and_index_only_days(world):
     """Review r4 M1: a WMT close with no index day, and an index day with no close, both appear."""
     _base(
         world,
-        "gold__temp_index_daily",
+        "signals__temp_index_daily",
         "SELECT * FROM VALUES (DATE'2007-12-27', 3.0D, 50L), (DATE'2013-06-27', 20.0D, 50L) "
         "AS t(date, index_c, n_metros)",
     )
     _base(
         world,
-        "gold__normals",
+        "signals__normals",
         "SELECT * FROM VALUES (361, 1.0D), (178, 18.0D), (1, 0.5D) AS t(day_of_year, normal_c)",
     )
     _base(
         world,
-        "silver__prices_daily",
+        "daily__prices_daily",
         "SELECT *, CAST(NULL AS TIMESTAMP) known_at FROM VALUES ('WMT', DATE'2013-06-27', 60.0D, 0.01D), "
         "('WMT', DATE'2026-01-01', 200.0D, 0.0D), ('SPY', DATE'2026-01-01', 600.0D, 0.0D) "
         "AS t(ticker, trade_date, close, ret)",
@@ -98,11 +98,13 @@ def test_index_keeps_price_only_and_index_only_days(world):
 def test_index_anomaly_is_null_where_the_normal_is_null(world):
     """Day 366 has too few leap years for a normal; the view leaves the anomaly null, not zero."""
     _base(
-        world, "gold__temp_index_daily", "SELECT DATE'2028-12-31' date, 4.0D index_c, 50L n_metros"
+        world,
+        "signals__temp_index_daily",
+        "SELECT DATE'2028-12-31' date, 4.0D index_c, 50L n_metros",
     )
     _base(
         world,
-        "gold__normals",
+        "signals__normals",
         "SELECT * FROM VALUES (365, 1.0D), (366, CAST(NULL AS DOUBLE)) AS t(day_of_year, normal_c)",
     )
     (row,) = _rows(world, "v_ui_index")
@@ -125,8 +127,8 @@ def _events(world, state: str, expectations: str) -> None:
 
 EXPECT_TWO_OVER_100 = (
     '{"flow_progress":{"data_quality":{"expectations":['
-    '{"name":"close_positive","dataset":"workspace.dev_silver.prices_daily","passed_records":100,"failed_records":0},'
-    '{"name":"date_known","dataset":"workspace.dev_silver.prices_daily","passed_records":98,"failed_records":2}]}}}'
+    '{"name":"close_positive","dataset":"workspace.dev_daily.prices_daily","passed_records":100,"failed_records":0},'
+    '{"name":"date_known","dataset":"workspace.dev_daily.prices_daily","passed_records":98,"failed_records":2}]}}}'
 )
 
 
@@ -147,7 +149,7 @@ def test_sources_carries_a_failed_update_state(world):
 def test_sources_counts_a_null_sha_as_bad(world):
     _base(
         world,
-        "bronze__raw_envelopes",
+        "raw__raw_envelopes",
         "SELECT * FROM VALUES ('alphavantage', TIMESTAMP'2026-11-17 10:05:00', CAST(NULL AS BOOLEAN), 200), "
         "('alphavantage', TIMESTAMP'2026-11-17 11:05:00', true, 200) AS t(source, fetched_at, sha_ok, http_status)",
     )
@@ -158,7 +160,7 @@ def test_sources_counts_a_null_sha_as_bad(world):
 def _signal(world, rows: str) -> None:
     _base(
         world,
-        "gold__signal",
+        "signals__signal",
         "SELECT as_of, target_date, h AS horizon_days, action, 0.1D score, 0.6D confidence, "
         "array('r') reasons, 'm' model_name, '1' model_version, "
         '\'{"forecast_anomaly_c": 1.5, "last_close": 200.0}\' features, '
@@ -176,14 +178,14 @@ def test_calls_signal_only_is_no_call_and_duplicates_are_named(world):
     )
     _base(
         world,
-        "gold__recommendations",
+        "signals__recommendations",
         f"SELECT {a1} as_of, DATE'2026-11-18' target_date, 1 horizon_days, 'buy' signal_action, "
         "'hold' action, 'why' rationale, 'low confidence' downgrade_reason, 'tr-1' trace_id, "
         "'sonnet' llm_model_id, '1' agent_version, TIMESTAMP'2026-11-17 10:41:00' written_at",
     )
     _base(
         world,
-        "gold__v_recommendation_audit",
+        "signals__v_recommendation_audit",
         f"SELECT {a1} as_of, DATE'2026-11-18' target_date, CAST(NULL AS STRING) problem, 2L copies",
     )
     got = {(r["as_of"], r["target_date"]): r for r in _rows(world, "v_ui_calls")}
@@ -214,7 +216,7 @@ def test_status_carries_the_guard_inputs_and_read_at(world):
 def test_backtest_view_carries_the_input_kind_and_the_sessions_close(spark):
     _base(
         spark,
-        "gold__signal_backtest",
+        "signals__signal_backtest",
         "SELECT * FROM VALUES "
         "('h0:m:1', TIMESTAMP'2015-03-10 21:30:00', DATE'2015-03-10', 'sell', -3D, 1D, array(), "
         '\'m\', \'1\', \'{"forecast_anomaly_c": -3.0, "observed_date": "2015-03-02", '
@@ -225,7 +227,7 @@ def test_backtest_view_carries_the_input_kind_and_the_sessions_close(spark):
     )
     _base(
         spark,
-        "silver__prices_daily",
+        "daily__prices_daily",
         "SELECT * FROM VALUES ('WMT', DATE'2015-03-10', 40D), ('SPY', DATE'2015-03-10', 200D) "
         "AS t(ticker, trade_date, close)",
     )

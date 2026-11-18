@@ -15,9 +15,9 @@ each job-owned table's id, state and history before and after every score.
 
 1. Plan line 317 says the agent principal could unset `appendOnly` "on its own table". Read it as
    "on a table it holds `MODIFY` on (owned by the owner)": the probe shows a capability that comes
-   with `MODIFY`, not with ownership. `gold.v_guard_hold` is owned by the owner too.
-2. `setup` creates `gold.agent_runs` as the owner (`setup_ddl.agent_runs`), so the agent principal
-   needs no `CREATE TABLE` on `gold`. It is not guarded: it is a run log, not a decision. Its
+   with `MODIFY`, not with ownership. `signals.v_guard_hold` is owned by the owner too.
+2. `setup` creates `signals.agent_runs` as the owner (`setup_ddl.agent_runs`), so the agent principal
+   needs no `CREATE TABLE` on `signals`. It is not guarded: it is a run log, not a decision. Its
    `outcome` and `route` CHECKs are added by `ALTER` after the create, as on the guarded tables.
 3. The wheel path. Measured at the first `dev` deploy (2026-11-17): both jobs' environment and the
    pipeline's environment resolve `../dist/*.whl` to
@@ -33,7 +33,7 @@ each job-owned table's id, state and history before and after every score.
   the dev target instead sets `schema_prefix: dev_`, pauses triggers by preset and uses its own
   secret scope, `weather-signal-dev`.
 - **Seeds come from the wheel.** The pipeline reads `metros.csv` and `sessions.csv` packaged in the
-  wheel; the `bronze.seed` volume is created and granted but holds nothing yet.
+  wheel; the `raw.seed` volume is created and granted but holds nothing yet.
 - **No `normals` row-count expectation yet.** The plan's "366 rows (fail)" would fail every update
   until the ERA5 backfill lands; it goes in with stage 4.
 - **ERA5 from 1961, in four anchored segments (wmt-switch, 2026-11-18).** `ERA5_START` is
@@ -49,7 +49,7 @@ each job-owned table's id, state and history before and after every score.
   one on or after the start, each with a close, refuses a bar before the start or on a non-session
   day, and refuses a close-to-close move of 40% or more, the pipeline's own split guard, so a bad
   body is refused at landing. `seed/sessions.csv` starts 1990.
-- **Normals are the 1961 to 1990 mean, every year present (wmt-switch).** `gold.normals` keeps
+- **Normals are the 1961 to 1990 mean, every year present (wmt-switch).** `signals.normals` keeps
   `n_years`, the distinct years averaged per day of year, and leaves `normal_c` null unless every
   window year that has the day contributes: 30 for days 1 to 365, the 7 leap years 1964 to 1988 for
   day 366 (`index.expected_years`). A partial ERA5 fetch therefore leaves days null instead of
@@ -59,7 +59,7 @@ each job-owned table's id, state and history before and after every score.
   incomplete at fetch time, so a forged envelope reaches the `known_at` bound and fails the update
   instead of vanishing. Landing still validates first.
 - **`score` without a champion scores `AlwaysHold`**, and says so in the log; nothing is registered
-  under `gold.stock_signal@champion` yet.
+  under `signals.stock_signal@champion` yet.
 - **Every task of one score run uses the run's trigger time** for `as_of`, so a slow `refresh`
   cannot move `score` and `check` to another hour.
 - **`setup` order:** on a fresh target the pipeline must run once before `setup`, since the
@@ -69,7 +69,7 @@ each job-owned table's id, state and history before and after every score.
   to its last day, with every column as long as `time` and no lead column null at every location; a
   body that makes a check raise is invalid. ERA5 chunks then use the steady null rule; a Previous Runs
   chunk lands with `flag = interior_null` when it holds nulls, since a hole in history does not fill
-  on refetch and silver drops null points. Measured: the 2021-03-24 chunk has no lead 2 at 00:00, runs
+  on refetch and daily drops null points. Measured: the 2021-03-24 chunk has no lead 2 at 00:00, runs
   before the archive start.
 - **The backfill ledger is the local file.** Every Mac call is written there before it is sent, one
   attempt per call, so a retry waits for a later pass and its pacing; each chunk's outcome follows as
@@ -77,7 +77,7 @@ each job-owned table's id, state and history before and after every score.
   time holds a `flock` on `om-ledger.jsonl.lock`. Landed envelopes are not re-read, and
   `X-RateLimit-Remaining` is not consulted. Measured: the header cost equals the formula on both chunk
   shapes (391.07 and 50). The steady jobs still retry inside one envelope, which counts once.
-- **Backfilled ERA5 days are known at date + 8 d.** `silver.era5_first_seen` takes, per day, the
+- **Backfilled ERA5 days are known at date + 8 d.** `daily.era5_first_seen` takes, per day, the
   earliest of a steady envelope's fetch and a backfill chunk's (slot `a..b`) date + 8 d, the
   midnight built in UTC whatever the session zone. Previous Runs history needs no rule of its own:
   its `known_at` comes from valid time and lead. Open-Meteo's zone-less hours, the session seed's
@@ -93,11 +93,11 @@ each job-owned table's id, state and history before and after every score.
 - The fill signature catches a mistyped `P` only well below 12 h. On the 18:07, 18:35 and 18:41
   payloads, `max_run` is 2 at `P` from 19 to 30 h, 4 at 12 h, 6 at 10 h and 10 at 6 h. The plan's
   "12 h gives `max_run >= 6`" does not reproduce; a mistype down to 11 h passes the check
-  (`tests/spark/test_silver_known_at_bounds.py`).
+  (`tests/spark/test_daily_known_at_bounds.py`).
 - **The fill signature quarantines one metro at a time; it does not halt.** `lead_not_filled` is a
-  counted expectation on `silver.forecast_fill_check`. Every hour in a run of 6 or more equal to
-  lead 0 goes to `silver.forecast_fill_quarantine` (reason `lead_equals_lead0_6h`) and out of
-  `forecast_daily` for that metro alone. `gold.forecast_index` averages over the metros present and
+  counted expectation on `daily.forecast_fill_check`. Every hour in a run of 6 or more equal to
+  lead 0 goes to `daily.forecast_fill_quarantine` (reason `lead_equals_lead0_6h`) and out of
+  `forecast_daily` for that metro alone. `signals.forecast_index` averages over the metros present and
   keeps a cell when they carry at least 0.97 of the population weight (`MIN_FORECAST_WEIGHT`). A
   dropped metro biases the anomaly, since the normal is the 50-metro index's. Measured on dev's
   observed daily temperatures (11,090 days, `bias.py` in the fill-check evidence): over every single
@@ -117,7 +117,7 @@ each job-owned table's id, state and history before and after every score.
   41860 (an offshore grid point near San Francisco), 2022-04-29 05:00 to 10:00 UTC at 10.0 to
   10.2 °C, with leads 1 to 6 off by 0.2 to 1.1 °C. That is the weather matching a 7-day forecast to
   0.1 °C, not a filled column; the parse reads the column the request names. A filled column or a
-  mistyped `P` repeats across metros: `silver.forecast_fill_summary` counts metros per envelope and
+  mistyped `P` repeats across metros: `daily.forecast_fill_summary` counts metros per envelope and
   lead, its `fill_one_metro` expectation counts in the event log, and the score job's `check` task
   fails with `forecast_filled` when an envelope fetched in the last 7 days has a lead quarantined at
   5 or more metros, which mails the owner through the job's failure notification, once per
@@ -128,11 +128,11 @@ each job-owned table's id, state and history before and after every score.
 
 ## Backtest (owner, 2026-11-18)
 
-The unscheduled `backtest` job scores every primary session in `silver.prices_daily` from
+The unscheduled `backtest` job scores every primary session in `daily.prices_daily` from
 `signal_backtest.START`, 1991-01-10 (the seventh session of 1991, the first with a five-day return),
-at horizon 0 and writes `gold.signal_backtest`: the `signal` columns (`ticker` among them) plus `backtest_run_id`
+at horizon 0 and writes `signals.signal_backtest`: the `signal` columns (`ticker` among them) plus `backtest_run_id`
 (`h0:<model>:<version>`), `input_kind` and `created_at`. A rerun replaces its run id's rows in one
-commit and leaves other run ids; `gold.signal` is not touched. No code sets `stock_signal@champion`,
+commit and leaves other run ids; `signals.signal` is not touched. No code sets `stock_signal@champion`,
 so the live model on dev is AlwaysHold, which would hold every session; the backtest therefore
 scores an explicit model, `threshold_wf` version 1 (`backtest_fit`): a ThresholdModel refit at the
 first session of each calendar year, choosing the sign (+1 or -1) and threshold (0.5, 1, 1.5, 2 or
@@ -151,7 +151,7 @@ kind and by those two reasons, and fails without writing when they pass 1% of se
 forecast or normals table cannot pass as a quiet run of holds. `features` is strict JSON (a NaN is
 null), since Spark's `get_json_object` returns null for a whole document with a bare NaN.
 
-`gold.v_ui_backtest`, which `setup` creates beside the table, shows only the newest run (by
+`app.v_ui_backtest`, which `setup` creates over the table, shows only the newest run (by
 `created_at`), so two run ids never double a session in the App's History. Only the App reads it:
 its SELECT grant is in the App bundle with the other `v_ui_*` grants, and it is not in the UI's
 `VIEWS`, so the agent SQL gate, Genie and the snapshot don't see it. On dev the backtest job runs
@@ -207,7 +207,7 @@ prompt and tools, and any look at whether WMT has an edge.
   the first envelope for an hour is filled and quarantined, a later clean envelope never replaces
   it; only a full refresh of the streaming table recovers the cell.
 - The app does not show `signal.reasons`, so `forecast_quarantined` (like every model reason) is
-  visible in `gold.signal` and `v_ui_outlook` but not on screen; that is the UI's change to make.
+  visible in `signals.signal` and `v_ui_outlook` but not on screen; that is the UI's change to make.
 - `ops.fill_alerts` is written before the task fails; if the failure mail is lost, the envelope is
   not reported again. A heavy metro (ranks 1 to 9, over 0.03) short for any reason other than the
   quarantine removes its cell with no row, and the signal holds as `stale_forecast`.

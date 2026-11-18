@@ -70,7 +70,8 @@ def test_a_fresh_registry_registers_checks_and_sets_the_alias(fitted):
     inp, m = fitted
     reg = Reg()
     assert (
-        train.train(inp, cal([date(2026, 11, 9)]), reg, f"workspace.t1_gold.{train.MODEL}") == "1"
+        train.train(inp, cal([date(2026, 11, 9)]), reg, f"workspace.t1_signals.{train.MODEL}")
+        == "1"
     )
     assert reg.registered == [train.tags(m)] and reg.aliased == ["1"]
 

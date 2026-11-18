@@ -64,12 +64,12 @@ def test_a_variable_overrides_file_is_exit_2(ctx, tmp_path):
 
 def test_another_throwaway_prefix_alive_is_exit_2_with_its_destroy_line(ctx, ws):
     ctx.scope = scope.build("p", "scratch", "t2_", "workspace")
-    ws.schemas += ["t1_gold", "t1_ops"]
+    ws.schemas += ["t1_signals", "t1_ops"]
     assert "--schema-prefix t1_ --destroy --yes" in str(refused(ctx))
 
 
 def test_dev_ops_without_the_raw_schema_is_the_old_set(ctx, ws):
-    ws.schemas = ["dev_ops", "dev_gold"]
+    ws.schemas = ["dev_ops", "dev_signals"]
     assert "old dev set" in str(refused(ctx))
 
 

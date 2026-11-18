@@ -73,7 +73,7 @@ def _run(a: argparse.Namespace, ctx: Ctx) -> int:
 def _baseline(a: argparse.Namespace, ctx: Ctx) -> int:
     from weather_signal import train
 
-    name = ctx.scope.names.table("gold", train.MODEL)
+    name = ctx.scope.names.table("signals", train.MODEL)
 
     def read(cutoff: date) -> Mapping[str, Any]:
         return baseline.write(ctx.sql, ctx.scope, cutoff, ctx.champion_tags(ctx.scope))
@@ -163,7 +163,7 @@ def connect_setup(s: scope.Scope, runner: str, agent: str, app_sp: str) -> None:
         cat.execute(q)
     if app_sp:
         for v in (*VIEWS, BACKTEST_VIEW):
-            cat.execute(f"GRANT SELECT ON TABLE {n.table('gold', v)} TO `{app_sp}`")
+            cat.execute(f"GRANT SELECT ON TABLE {n.table('app', v)} TO `{app_sp}`")
 
 
 def champion_tags(s: scope.Scope) -> Mapping[str, str] | None:
@@ -174,7 +174,7 @@ def champion_tags(s: scope.Scope) -> Mapping[str, str] | None:
     mlflow.set_registry_uri(f"databricks-uc://{s.profile}")
     try:
         mv = mlflow.MlflowClient().get_model_version_by_alias(
-            s.names.table("gold", train.MODEL), "champion"
+            s.names.table("signals", train.MODEL), "champion"
         )
     except Exception as err:
         if getattr(err, "error_code", None) == "RESOURCE_DOES_NOT_EXIST":

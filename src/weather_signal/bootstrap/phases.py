@@ -200,8 +200,8 @@ def train_run(ctx: Ctx) -> None:
 
 def refresh_done(ctx: Ctx) -> State:
     n = ctx.scope.names
-    rows = ctx.sql(f"SELECT count(*) AS n FROM {n.table('gold', 'signal_backtest')}")
-    snap = ctx.store.exists(f"{n.volume_path('gold', 'ui')}/snapshot.json")
+    rows = ctx.sql(f"SELECT count(*) AS n FROM {n.table('signals', 'signal_backtest')}")
+    snap = ctx.store.exists(f"{n.volume_path('signals', 'ui')}/snapshot.json")
     if snap == "unknown":
         raise Unknown("snapshot.json presence did not answer")
     return _is(bool(rows) and int(rows[0]["n"]) > 0 and snap == "present")

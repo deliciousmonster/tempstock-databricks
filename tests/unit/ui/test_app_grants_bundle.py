@@ -15,10 +15,10 @@ def load(name: str) -> dict:
     return yaml.safe_load((ROOT / name).read_text(encoding="utf-8"))
 
 
-def test_gold_and_ui_grants_come_from_the_variables():
+def test_signals_and_ui_grants_come_from_the_variables():
     assert (
-        load("resources/catalog.yml")["resources"]["schemas"]["gold"]["grants"]
-        == "${var.gold_grants}"
+        load("resources/catalog.yml")["resources"]["schemas"]["signals"]["grants"]
+        == "${var.signals_grants}"
     )
     assert (
         load("resources/ui.yml")["resources"]["volumes"]["ui"]["grants"]
@@ -28,7 +28,7 @@ def test_gold_and_ui_grants_come_from_the_variables():
 
 def test_the_default_is_the_runner_alone():
     ui = load("resources/ui.yml")
-    for var in ("gold_grants", "ui_volume_grants"):
+    for var in ("signals_grants", "ui_volume_grants"):
         assert [g["principal"] for g in ui["variables"][var]["default"]] == [RUNNER]
 
 
@@ -36,7 +36,10 @@ def test_every_app_target_grants_its_own_app_and_keeps_the_runner():
     """Review build r2 S1: an App the main bundle omits loses its grants on the next deploy."""
     default = load("resources/ui.yml")["variables"]
     for target, body in load("resources/app.yml")["targets"].items():
-        for var, priv in (("gold_grants", ["USE_SCHEMA"]), ("ui_volume_grants", ["READ_VOLUME"])):
+        for var, priv in (
+            ("signals_grants", ["USE_SCHEMA"]),
+            ("ui_volume_grants", ["READ_VOLUME"]),
+        ):
             got = body["variables"][var]
             assert got[0] == default[var]["default"][0], target
             assert {"principal": APP_SP, "privileges": priv} in got, target

@@ -11,7 +11,7 @@ TARGETS = ("dev", "scratch")
 SCRATCH_PREFIX = re.compile(r"t[0-9]{1,3}_")
 CATALOG = re.compile(r"[a-z_][a-z0-9_]{0,254}")
 # The raw volume's schema; the rename commit changes this one name with the rest.
-RAW_SCHEMA = "bronze"
+RAW_SCHEMA = "raw"
 
 
 class ScopeError(ValueError):

@@ -3,8 +3,12 @@
 targets:
   dev:
     variables: &app_grants
-      gold_grants:
+      signals_grants:
         - {principal: "${var.runner}", privileges: [USE_SCHEMA, CREATE_TABLE, CREATE_MATERIALIZED_VIEW, SELECT]}
+        - {principal: "${var.agent}", privileges: [USE_SCHEMA, SELECT, EXECUTE]}
+        - {principal: "${resources.apps.ui_app.service_principal_client_id}", privileges: [USE_SCHEMA]}
+      app_grants:
+        - {principal: "${var.runner}", privileges: [USE_SCHEMA, CREATE_TABLE, SELECT]}
         - {principal: "${var.agent}", privileges: [USE_SCHEMA, SELECT, EXECUTE]}
         - {principal: "${resources.apps.ui_app.service_principal_client_id}", privileges: [USE_SCHEMA]}
       ui_volume_grants:
@@ -20,13 +24,14 @@ targets:
             command: [python, -m, ws_ui]
             env:
               - {name: WS_UI_CATALOG, value: "${var.catalog}"}
-              - {name: WS_UI_GOLD_SCHEMA, value: "${resources.schemas.gold.name}"}
+              - {name: WS_UI_SCHEMA, value: "${resources.schemas.app.name}"}
+              - {name: WS_UI_SNAPSHOT, value: "/Volumes/${var.catalog}/${resources.schemas.signals.name}/ui/snapshot.json"}
               - {name: WS_UI_WAREHOUSE_ID, value_from: sql-warehouse}
           resources:
             - name: sql-warehouse
               sql_warehouse: {id: "${var.warehouse_id}", permission: CAN_USE}
             - name: ui-volume
-              uc_securable: {securable_full_name: "${var.catalog}.${var.schema_prefix}gold.ui", securable_type: VOLUME, permission: READ_VOLUME}
+              uc_securable: {securable_full_name: "${var.catalog}.${var.schema_prefix}signals.ui", securable_type: VOLUME, permission: READ_VOLUME}
   scratch:
     variables: *app_grants
     resources: *app

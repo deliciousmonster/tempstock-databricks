@@ -13,7 +13,7 @@ CADENCE: dict[str, timedelta | None] = {
     "open-meteo-era5": timedelta(hours=24),
     "yahoo": None,
 }
-# A gold freshness row carries the newest data day, not a landing time (review r4).
+# A signals freshness row carries the newest data day, not a landing time (review r4).
 DAY_DATASETS = frozenset({"temp_index_daily"})
 
 
@@ -50,7 +50,7 @@ def strip(rows: Iterable[Mapping[str, Any]], now: datetime) -> list[dict[str, An
             out.append(
                 {
                     "kind": "source",
-                    "layer": "bronze",
+                    "layer": "raw",
                     "name": name,
                     "at": None,
                     "state": "not landed",

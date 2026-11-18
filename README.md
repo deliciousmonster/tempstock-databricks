@@ -61,7 +61,7 @@ lock is held or Apps hit the free daily limit. The design is in
 
 ## The UI (`ui` branch)
 
-`setup` also creates the `gold.v_ui_*` views and `gold.fn_ui_*` functions every UI surface reads
+`setup` also creates the `app.v_ui_*` views and `app.fn_ui_*` functions every UI surface reads
 (`src/weather_signal/ui/views.py`). `resources/ui.yml` adds the `ui` volume and the AI/BI dashboard
 `ui_dashboard`, whose datasets read only `v_ui_*`, unqualified, with catalog and schema from the
 target.
@@ -71,7 +71,7 @@ is merged into `foundation`, a `dev` deploy from a checkout without `resources/u
 `ui` volume and the dashboard (a new deploy gives the dashboard a new URL). Deploy `dev` from the
 `ui` checkout, or from `foundation` only once it contains `ui`.
 
-The `ui_snapshot` job writes `/Volumes/<catalog>/<prefix>gold/ui/snapshot.json` at :15 each hour
+The `ui_snapshot` job writes `/Volumes/<catalog>/<prefix>signals/ui/snapshot.json` at :15 each hour
 (paused in `dev`); the App in `app/` serves it. The App is declared in the main bundle
 (`resources/app.yml`) for `dev` and `scratch`, the targets without `run_as`, which an App refuses:
 
@@ -81,8 +81,8 @@ databricks bundle run -t dev --var warehouse_id=<id> ui_app
 ```
 
 Grants on the main bundle's schemas and volumes replace whatever else is there, so the App
-principal's `USE_SCHEMA` on `gold` and `READ_VOLUME` on `ui` sit in the complex variables
-`gold_grants` and `ui_volume_grants`, which `resources/app.yml` sets per App target by reference to
+principal's `USE_SCHEMA` on `signals` and `app` and `READ_VOLUME` on `ui` sit in the complex variables
+`signals_grants`, `app_grants` and `ui_volume_grants`, which `resources/app.yml` sets per App target by reference to
 `${resources.apps.ui_app.service_principal_client_id}`; no principal id is pinned. Their default
 lists the runner alone, which is what `prod` gets until it carries an App. The App's `SELECT` on the
 `v_ui_*` views is granted by `setup`, since the views do not exist at a fresh land's first deploy.
@@ -110,7 +110,7 @@ App's rule at call time. Every tool uses the credentials of `--profile`, which h
 the owner's `weather-signal`, or `weather-signal-reader` once the owner creates the reader.
 
 `.claude/hooks/sql_gate.py` is the `PreToolUse` fallback for `execute_sql`: it allows only one plain
-`SELECT` over `v_ui_*` and `fn_ui_*` in a gold schema, with no other function, and never allows on
+`SELECT` over `v_ui_*` and `fn_ui_*` in an app schema, with no other function, and never allows on
 its own. The `|| exit 2` blocks the call when the gate cannot run at all. It is not wired in; to
 wire it, add to `.claude/settings.json`:
 

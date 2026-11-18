@@ -26,12 +26,12 @@ def test_skip_is_no_change():
 @pytest.mark.parametrize(
     "key",
     [
-        "resources.schemas.bronze",
+        "resources.schemas.raw",
         "resources.volumes.raw",
         "resources.apps.ui_app",
         "resources.registered_models.stock_signal",
         "resources.secret_scopes.alphavantage",
-        "resources.schemas.gold.grants",
+        "resources.schemas.signals.grants",
         "resources.pipelines.weather_signal",
     ],
 )

@@ -15,8 +15,8 @@ sys.path.insert(0, str(HOOK.parent))
 import sql_gate  # noqa: E402
 
 CASES = [
-    ("SELECT * FROM workspace.gold.fn_ui_status()", True),
-    ("WITH c AS (SELECT * FROM workspace.gold.v_ui_calls) SELECT * FROM c", True),
+    ("SELECT * FROM workspace.app.fn_ui_status()", True),
+    ("WITH c AS (SELECT * FROM workspace.app.v_ui_calls) SELECT * FROM c", True),
     ("select 1 -- trailing comment", True),
     ("CREATE TABLE workspace.default.x (a INT)", False),
     ("INSERT INTO workspace.default.x VALUES (1)", False),
@@ -36,13 +36,13 @@ CASES = [
     ("SELECT java_method('java.lang.Runtime', 'getRuntime')", False),
     ("SELECT * FROM read_files('s3://bucket/x')", False),
     ("SELECT ai_query('m', 'p')", False),
-    ("SELECT TRANSFORM(a) USING 'cat' FROM workspace.gold.v_ui_calls", False),
+    ("SELECT TRANSFORM(a) USING 'cat' FROM workspace.app.v_ui_calls", False),
     ("SELECT 1 INTO t", False),
-    ("SELECT * FROM workspace.gold.signal", False),
+    ("SELECT * FROM workspace.signals.signal", False),
     ("SELECT * FROM workspace.dev_ops.v_ui_calls", False),
-    ("WITH c AS (SELECT 1) SELECT * FROM workspace.gold.c", False),
-    ("(SELECT * FROM workspace.dev_gold.v_ui_status)", True),
-    ("SELECT * FROM workspace.dev_gold.fn_ui_calls(DATE'2026-11-19')", True),
+    ("WITH c AS (SELECT 1) SELECT * FROM workspace.signals.c", False),
+    ("(SELECT * FROM workspace.dev_app.v_ui_status)", True),
+    ("SELECT * FROM workspace.dev_app.fn_ui_calls(DATE'2026-11-19')", True),
     (
         "SELECT target_date, count(*) FROM v_ui_calls GROUP BY 1 UNION ALL SELECT target_date, 0 FROM v_ui_outlook",
         True,
@@ -51,19 +51,19 @@ CASES = [
     ("WITH obs AS (SELECT * FROM obs) SELECT * FROM obs", False),
     ("SELECT * FROM (WITH t AS (SELECT 1) SELECT * FROM t) x, t", False),
     ("WITH a AS (SELECT * FROM b), b AS (SELECT * FROM v_ui_calls) SELECT * FROM a", False),
-    ("SELECT * FROM other_cat.gold.v_ui_calls", False),
-    ("SELECT * FROM `other`.`gold`.`v_ui_calls`", False),
-    ("SELECT * FROM evil_gold.v_ui_calls", False),
-    ("SELECT * FROM workspace.gold.v_ui_x_secret", False),
-    ("SELECT * FROM workspace.dev_gold.fn_ui_evil()", False),
+    ("SELECT * FROM other_cat.app.v_ui_calls", False),
+    ("SELECT * FROM `other`.`signals`.`v_ui_calls`", False),
+    ("SELECT * FROM evil_signals.v_ui_calls", False),
+    ("SELECT * FROM workspace.app.v_ui_x_secret", False),
+    ("SELECT * FROM workspace.dev_app.fn_ui_evil()", False),
     # Review build r4 S2: a function's qualifier, as a table's.
-    ("SELECT other.gold.fn_ui_calls(1)", False),
-    ("SELECT bronze.fn_ui_calls()", False),
+    ("SELECT other.app.fn_ui_calls(1)", False),
+    ("SELECT raw.fn_ui_calls()", False),
     ("SELECT * FROM v_ui_calls WHERE x = evil.fn_ui_outlook(1)", False),
-    ("SELECT workspace.dev_gold.fn_ui_status()", True),
-    ("SELECT gold.fn_ui_status()", True),
+    ("SELECT workspace.dev_app.fn_ui_status()", True),
+    ("SELECT app.fn_ui_status()", True),
     (
-        "WITH a AS (SELECT * FROM workspace.gold.v_ui_calls), b AS (SELECT * FROM a) SELECT * FROM b",
+        "WITH a AS (SELECT * FROM workspace.app.v_ui_calls), b AS (SELECT * FROM a) SELECT * FROM b",
         True,
     ),
     ("SELECT * FROM (WITH t AS (SELECT * FROM v_ui_calls) SELECT * FROM t) x", True),
@@ -102,7 +102,7 @@ def test_a_write_is_denied_with_a_reason():
 
 
 def test_a_read_is_left_to_claude_codes_own_prompt():
-    assert run({"tool_input": {"query": "SELECT * FROM workspace.gold.v_ui_status"}}) == ""
+    assert run({"tool_input": {"query": "SELECT * FROM workspace.app.v_ui_status"}}) == ""
 
 
 @pytest.mark.parametrize("event", [{}, {"tool_input": {"query": 1}}, {"tool_input": None}])
@@ -112,10 +112,10 @@ def test_a_malformed_event_is_denied(event):
 
 def test_the_configured_place_is_exact(monkeypatch):
     monkeypatch.setenv("WS_UI_CATALOG", "main")
-    monkeypatch.setenv("WS_UI_GOLD_SCHEMA", "dev_gold")
-    assert sql_gate.verdict("SELECT * FROM main.dev_gold.v_ui_calls") is None
-    assert sql_gate.verdict("SELECT * FROM workspace.dev_gold.v_ui_calls") is not None
-    assert sql_gate.verdict("SELECT * FROM main.gold.v_ui_calls") is not None
+    monkeypatch.setenv("WS_UI_SCHEMA", "dev_app")
+    assert sql_gate.verdict("SELECT * FROM main.dev_app.v_ui_calls") is None
+    assert sql_gate.verdict("SELECT * FROM workspace.dev_app.v_ui_calls") is not None
+    assert sql_gate.verdict("SELECT * FROM main.app.v_ui_calls") is not None
 
 
 def test_the_allowed_names_are_the_views_and_the_mcp_functions():

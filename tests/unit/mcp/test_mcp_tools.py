@@ -74,7 +74,7 @@ def test_values_reach_the_warehouse_only_as_parameters(tools):
     t.calls("2026-11-19")
     t.runs(6)
     for sql, _ in rec.sent:
-        assert sql.startswith("SELECT * FROM workspace.dev_gold.fn_ui_") and "2026" not in sql
+        assert sql.startswith("SELECT * FROM workspace.dev_app.fn_ui_") and "2026" not in sql
     assert ("2026-11-19", "DATE") in [v for _, p in rec.sent for v in p.values()]
 
 

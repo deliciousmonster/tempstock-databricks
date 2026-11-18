@@ -44,15 +44,15 @@ class Names:
 
     @property
     def raw(self) -> str:
-        return self.volume_path("bronze", "raw")
+        return self.volume_path("raw", "raw")
 
     @property
     def ledger(self) -> str:
-        return self.volume_path("bronze", "ledger")
+        return self.volume_path("raw", "ledger")
 
     @property
     def guarded(self) -> tuple[str, str]:
-        return (self.table("gold", "signal"), self.table("gold", "recommendations"))
+        return (self.table("signals", "signal"), self.table("signals", "recommendations"))
 
     @classmethod
     def from_env(cls) -> Names:

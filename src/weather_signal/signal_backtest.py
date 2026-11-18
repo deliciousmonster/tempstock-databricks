@@ -1,4 +1,4 @@
-"""`gold.signal_backtest`: each primary session from `START` scored at horizon 0 with what was known.
+"""`signals.signal_backtest`: each primary session from `START` scored at horizon 0 with what was known.
 
 A session's decision sits at `asof.backtest_as_of`. The forecast feature is the archived lead the
 live frame would read; where none is visible, the latest observed ERA5 anomaly known by then.

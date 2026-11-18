@@ -9,7 +9,7 @@ from tests.unit.fakes import FakeClock, FakeStore
 from weather_signal.calendar import Calendar
 from weather_signal.ingest import av_ledger as av
 
-ROOT = "/Volumes/c/bronze/ledger"
+ROOT = "/Volumes/c/raw/ledger"
 
 
 def served(cal: Calendar, now: datetime, lag_h: float) -> date:

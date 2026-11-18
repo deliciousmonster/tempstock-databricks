@@ -17,18 +17,18 @@ from weather_signal.bootstrap.scope import RAW_SCHEMA, Scope
 
 # (schema, table) -> the column the cutoff applies to, or None for the whole table.
 COMPARED: dict[tuple[str, str], str | None] = {
-    ("silver", "metros"): None,
-    ("silver", "sessions"): "session_date",
-    ("silver", "weather_observed_daily"): "date",
-    ("silver", "prices_daily"): "trade_date",
-    ("gold", "temp_index_daily"): "date",
-    ("gold", "normals"): None,
-    ("gold", "forecast_index"): "known_at",
+    ("daily", "metros"): None,
+    ("daily", "sessions"): "session_date",
+    ("daily", "weather_observed_daily"): "date",
+    ("daily", "prices_daily"): "trade_date",
+    ("signals", "temp_index_daily"): "date",
+    ("signals", "normals"): None,
+    ("signals", "forecast_index"): "known_at",
 }
 # Clocks of the fetch, not of the data; named, never "and the like".
 EXCLUDED = {
-    ("silver", "weather_observed_daily"): {"fetched_at"},
-    ("silver", "prices_daily"): {"known_at"},
+    ("daily", "weather_observed_daily"): {"fetched_at"},
+    ("daily", "prices_daily"): {"known_at"},
 }
 FLOATS = ("double", "float")
 FORMAT = 1
@@ -93,7 +93,7 @@ def table_digest(sql: Sql, scope: Scope, schema: str, table: str, cutoff: date) 
 
 
 def backtest_calls(sql: Sql, scope: Scope, cutoff: date) -> dict[str, Any]:
-    t = scope.fq("gold", "signal_backtest")
+    t = scope.fq("signals", "signal_backtest")
     row = sql(
         "SELECT count(*) AS n, coalesce(sum(xxhash64(target_date, action)), 0) AS digest "
         f"FROM {t} WHERE target_date <= DATE'{cutoff.isoformat()}'"

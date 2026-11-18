@@ -89,7 +89,7 @@ def guard_phase(
 
 def champion(n: config.Names, client: Any = None) -> BaseSignalModel:
     """`@champion` once per run. Absent is AlwaysHold, logged; any other answer fails the run."""
-    name = f"{n.schema('gold')}.{config.MODEL_NAME}"
+    name = f"{n.schema('signals')}.{config.MODEL_NAME}"
     try:
         if client is None:
             import mlflow
@@ -107,14 +107,14 @@ def champion(n: config.Names, client: Any = None) -> BaseSignalModel:
 
 
 def load_tables(spark: Any, n: config.Names, as_of: datetime) -> Tables:
-    gold, silver = n.schema("gold"), n.schema("silver")
+    signals, daily = n.schema("signals"), n.schema("daily")
     since = (as_of - timedelta(days=PRICE_DAYS)).date().isoformat()
     fc = spark.sql(
-        f"SELECT target_date, lead_days, anomaly_c, known_at, quarantined FROM {gold}.forecast_index "
+        f"SELECT target_date, lead_days, anomaly_c, known_at, quarantined FROM {signals}.forecast_index "
         f"WHERE target_date >= DATE'{as_of.date().isoformat()}'"
     ).toPandas()
     px = spark.sql(
-        f"SELECT ticker, trade_date, close, known_at FROM {silver}.prices_daily "
+        f"SELECT ticker, trade_date, close, known_at FROM {daily}.prices_daily "
         f"WHERE trade_date >= DATE'{since}'"
     ).toPandas()
     return Tables(fc, px)
@@ -124,7 +124,7 @@ def write_signal(spark: Any, n: config.Names, rows: list[dict[str, Any]]) -> Non
     from pyspark.sql import Row
 
     score.assert_unique(rows)
-    table = n.table("gold", "signal")
+    table = n.table("signals", "signal")
     df = spark.createDataFrame([Row(**r) for r in rows], schema=spark.table(table).schema)
     view = f"signal_frame_{rows[0]['as_of']:%Y%m%d%H%M}"
     df.createOrReplaceTempView(view)
@@ -155,20 +155,20 @@ def _epoch_known(df: Any) -> Any:
 
 
 def backtest_inputs(spark: Any, n: config.Names) -> signal_backtest.Inputs:
-    gold, silver = n.schema("gold"), n.schema("silver")
+    signals, daily = n.schema("signals"), n.schema("daily")
     since = (signal_backtest.START - timedelta(days=40)).isoformat()
     fc = spark.sql(
         "SELECT target_date, lead_days, anomaly_c, quarantined, unix_timestamp(known_at) AS known_s "
-        f"FROM {gold}.forecast_index WHERE lead_days = {signal_backtest.LEAD}"
+        f"FROM {signals}.forecast_index WHERE lead_days = {signal_backtest.LEAD}"
     )
     px = spark.sql(
         "SELECT ticker, trade_date, close, unix_timestamp(known_at) AS known_s "
-        f"FROM {silver}.prices_daily WHERE trade_date >= DATE'{since}' AND known_at IS NOT NULL"
+        f"FROM {daily}.prices_daily WHERE trade_date >= DATE'{since}' AND known_at IS NOT NULL"
     )
     obs = spark.sql(
         "SELECT t.date, t.index_c - m.normal_c AS anomaly_c, unix_timestamp(e.known_at) AS known_s "
-        f"FROM {gold}.temp_index_daily t JOIN {silver}.era5_first_seen e ON e.date = t.date "
-        f"LEFT JOIN {gold}.normals m ON m.day_of_year = dayofyear(t.date) "
+        f"FROM {signals}.temp_index_daily t JOIN {daily}.era5_first_seen e ON e.date = t.date "
+        f"LEFT JOIN {signals}.normals m ON m.day_of_year = dayofyear(t.date) "
         f"WHERE t.date >= DATE'{since}'"
     )
     return signal_backtest.Inputs(_epoch_known(fc), _epoch_known(px), _epoch_known(obs))
@@ -179,7 +179,7 @@ def write_backtest(spark: Any, n: config.Names, rows: list[dict[str, Any]]) -> N
     from pyspark.sql import Row
     from pyspark.sql import functions as F
 
-    table = n.table("gold", "signal_backtest")
+    table = n.table("signals", "signal_backtest")
     spark.sql(signal_backtest_ddl(n))
     ids = {r["backtest_run_id"] for r in rows}
     if len(ids) != 1:
@@ -205,12 +205,12 @@ def backtest_task(spark: Any, n: config.Names, now: datetime) -> int:
 
 
 def metrics(spark: Any, n: config.Names, today: date) -> list[check_report.Finding]:
-    silver = n.schema("silver")
+    daily = n.schema("daily")
     cal = load_calendar()
     out = check_report.calendar_end(today, cal.end)
     d = spark.sql(
         f"SELECT coalesce(sum(disagreements), 0) AS n FROM (SELECT disagreements FROM "
-        f"{silver}.prices_daily WHERE ticker = '{config.PRIMARY}' ORDER BY trade_date DESC LIMIT 30)"
+        f"{daily}.prices_daily WHERE ticker = '{config.PRIMARY}' ORDER BY trade_date DESC LIMIT 30)"
     )
     out += check_report.disagreements(int(d.first()["n"]))
     return out + fill_findings(spark, n, datetime.now(UTC))
@@ -224,7 +224,7 @@ def fill_findings(spark: Any, n: config.Names, now: datetime) -> list[check_repo
     # Epoch seconds: a Connect client's collect() gives naive local time, not UTC.
     s = spark.sql(
         "SELECT path, lead_days, n_metros, hours, unix_timestamp(fetched_at) AS fetched_s "
-        f"FROM {n.schema('silver')}.forecast_fill_summary"
+        f"FROM {n.schema('daily')}.forecast_fill_summary"
     ).collect()
     rows = [r.asDict() | {"fetched_at": datetime.fromtimestamp(r["fetched_s"], UTC)} for r in s]
     new = sorted({r["path"] for r in rows if check_report.forecast_filled([r], now, seen)})

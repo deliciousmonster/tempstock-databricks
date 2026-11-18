@@ -167,6 +167,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     n = config.Names(a.catalog, a.schema_prefix)
     reg = MlflowRegistry(f"/Shared/weather-signal-{a.schema_prefix}train")
     inp = backtest_inputs(spark_session(a.profile), n)
-    out = train(inp, load_calendar(), reg, n.table("gold", MODEL))
-    log.info("train %s at %s: %s", n.table("gold", MODEL), as_of_tag(), out)
+    out = train(inp, load_calendar(), reg, n.table("signals", MODEL))
+    log.info("train %s at %s: %s", n.table("signals", MODEL), as_of_tag(), out)
     return 0

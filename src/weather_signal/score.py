@@ -1,4 +1,4 @@
-"""`score`: one `as_of` scored into the append-only `gold.signal` by an insert-only MERGE (F10, F11)."""
+"""`score`: one `as_of` scored into the append-only `signals.signal` by an insert-only MERGE (F10, F11)."""
 
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ def row(
     f: Features | None,
     now: datetime | None,
 ) -> dict[str, Any]:
-    """One `gold.signal` row, in the table's column order."""
+    """One `signals.signal` row, in the table's column order."""
     features = {**f.values, **f.extra} if f else {}
     return {
         "as_of": as_of,

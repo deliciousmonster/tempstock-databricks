@@ -31,12 +31,12 @@ def test_the_view_keeps_only_the_newest_run(spark):
         _rows("h0:b:1", "2026-11-18 11:00:00", [10]),
     )
     spark.sql(
-        f"CREATE OR REPLACE TEMP VIEW gold__signal_backtest AS SELECT * FROM VALUES {old}, {new} "
+        f"CREATE OR REPLACE TEMP VIEW signals__signal_backtest AS SELECT * FROM VALUES {old}, {new} "
         "AS t(backtest_run_id, as_of, target_date, action, score, confidence, reasons, model_name, "
         "model_version, features, inputs_max_known_at, ticker, input_kind, created_at)"
     )
     spark.sql(
-        "CREATE OR REPLACE TEMP VIEW silver__prices_daily AS SELECT * FROM VALUES "
+        "CREATE OR REPLACE TEMP VIEW daily__prices_daily AS SELECT * FROM VALUES "
         "('WMT', DATE'2015-03-10', 40D), ('SPY', DATE'2015-03-10', 600D) "
         "AS t(ticker, trade_date, close)"
     )

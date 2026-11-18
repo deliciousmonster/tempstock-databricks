@@ -45,7 +45,7 @@ def test_resources_are_the_warehouse_and_the_volume_read_only():
     ]
     assert [r["uc_securable"] for r in res if "uc_securable" in r] == [
         {
-            "securable_full_name": "${var.catalog}.${var.schema_prefix}gold.ui",
+            "securable_full_name": "${var.catalog}.${var.schema_prefix}signals.ui",
             "securable_type": "VOLUME",
             "permission": "READ_VOLUME",
         }

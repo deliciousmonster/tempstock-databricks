@@ -10,9 +10,9 @@
 from weather_signal.analysis import stats
 from weather_signal.config import BENCHMARKS, PRIMARY
 
-gold, silver = "workspace.gold", "workspace.silver"
-idx = spark.table(f"{gold}.temp_index_daily").toPandas().set_index("date")["index_c"]
-px = spark.table(f"{silver}.prices_daily").toPandas()
+signals, daily = "workspace.signals", "workspace.daily"
+idx = spark.table(f"{signals}.temp_index_daily").toPandas().set_index("date")["index_c"]
+px = spark.table(f"{daily}.prices_daily").toPandas()
 closes = px.pivot(index="trade_date", columns="ticker", values="close").sort_index()
 
 # COMMAND ----------

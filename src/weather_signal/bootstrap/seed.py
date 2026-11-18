@@ -1,4 +1,4 @@
-"""Phase seed: the archive `agents/tools/archive-bronze.py` writes, verified and uploaded to raw (B4, B5).
+"""Phase seed: the archive `agents/tools/archive-raw.py` writes, verified and uploaded to raw (B4, B5).
 
 The manifest lists `files[]` with `path` (`raw/<source>/...`), `bytes` and `sha256`. Price envelopes
 for a ticker outside `config.TICKERS` stay in the archive and are not uploaded.

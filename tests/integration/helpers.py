@@ -59,7 +59,7 @@ def frame(as_of: datetime) -> list[dict]:
 
 
 def scratch_spec(n: Names, base: str, run_id: str) -> TableSpec:
-    s = specs(n)[n.table("gold", base)]
+    s = specs(n)[n.table("signals", base)]
     return TableSpec(f"{s.name}_it_{run_id}", s.columns, s.key, s.constraints, s.cluster_by)
 
 

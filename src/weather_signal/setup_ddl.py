@@ -80,8 +80,8 @@ def _in(col: str, values: tuple[str, ...]) -> str:
 
 
 def specs(n: Names) -> dict[str, TableSpec]:
-    signal = n.table("gold", "signal")
-    recs = n.table("gold", "recommendations")
+    signal = n.table("signals", "signal")
+    recs = n.table("signals", "recommendations")
     return {
         signal: TableSpec(
             signal,
@@ -112,7 +112,7 @@ def specs(n: Names) -> dict[str, TableSpec]:
 def agent_runs(n: Names) -> TableSpec:
     """The agent's run log; created here by the owner so the agent principal needs no CREATE TABLE."""
     return TableSpec(
-        n.table("gold", "agent_runs"),
+        n.table("signals", "agent_runs"),
         AGENT_RUNS_COLUMNS,
         ("run_id",),
         {
@@ -126,7 +126,9 @@ def agent_runs(n: Names) -> TableSpec:
 
 def signal_backtest(n: Names) -> str:
     """Rebuilt per run id by the `backtest` task, so neither append-only nor guarded."""
-    return f"CREATE TABLE IF NOT EXISTS {n.table('gold', 'signal_backtest')} ({BACKTEST_COLUMNS})"
+    return (
+        f"CREATE TABLE IF NOT EXISTS {n.table('signals', 'signal_backtest')} ({BACKTEST_COLUMNS})"
+    )
 
 
 BACKTEST_VIEW = "v_ui_backtest"
@@ -137,7 +139,7 @@ def backtest_view(n: Names) -> str:
 
     Not in the UI's `VIEWS`, so the SQL gate, Genie and the snapshot never read it.
     """
-    gold, silver = n.schema("gold"), n.schema("silver")
+    signals, daily = n.schema("signals"), n.schema("daily")
     return f"""
 SELECT b.backtest_run_id, b.as_of, b.target_date, b.action, b.score, b.confidence, b.reasons,
        b.model_name, b.model_version, b.input_kind,
@@ -146,9 +148,9 @@ SELECT b.backtest_run_id, b.as_of, b.target_date, b.action, b.score, b.confidenc
        CAST(get_json_object(b.features, '$.model_coef') AS DOUBLE) AS model_coef,
        CAST(get_json_object(b.features, '$.model_threshold_c') AS DOUBLE) AS model_threshold_c,
        b.inputs_max_known_at, b.ticker, p.close AS close, b.created_at
-FROM {gold}.signal_backtest b
-LEFT JOIN {silver}.prices_daily p ON p.ticker = b.ticker AND p.trade_date = b.target_date
-WHERE b.backtest_run_id = (SELECT max_by(backtest_run_id, created_at) FROM {gold}.signal_backtest)"""
+FROM {signals}.signal_backtest b
+LEFT JOIN {daily}.prices_daily p ON p.ticker = b.ticker AND p.trade_date = b.target_date
+WHERE b.backtest_run_id = (SELECT max_by(backtest_run_id, created_at) FROM {signals}.signal_backtest)"""
 
 
 def norm(expr: str) -> str:

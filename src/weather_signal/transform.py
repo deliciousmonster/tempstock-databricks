@@ -48,7 +48,7 @@ DAILY = T.StructType(
 AGREE_WITHIN = 0.005
 
 
-def bronze(df: DataFrame, path: Column) -> DataFrame:
+def raw(df: DataFrame, path: Column) -> DataFrame:
     """The envelope as landed, its hash checked, its body parsed once to VARIANT."""
     return df.select(
         "*",

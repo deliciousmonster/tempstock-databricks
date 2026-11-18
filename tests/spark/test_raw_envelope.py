@@ -23,15 +23,15 @@ def test_envelope_hash_check_and_variant(spark, tmp_path):
     good = _land(tmp_path, fixture_bytes("prevruns-1807.json"))
     _land(tmp_path, fixture_bytes("prevruns-1807.json"), tamper=True)
     df = spark.read.schema(transform.ENVELOPE_SCHEMA).json(str(tmp_path / "*.json.gz"))
-    out = transform.bronze(df, F.col("_metadata.file_path")).orderBy("path").collect()
+    out = transform.raw(df, F.col("_metadata.file_path")).orderBy("path").collect()
     assert [r["sha_ok"] for r in out] == [True, False]
     k = out[0]
     assert k["body_text"] == good["body_text"]
-    schema = transform.bronze(df, F.col("_metadata.file_path")).schema
+    schema = transform.raw(df, F.col("_metadata.file_path")).schema
     assert isinstance(schema["body"].dataType, T.VariantType)
     assert isinstance(schema["body_text"].dataType, T.StringType)
     lat = (
-        transform.bronze(df, F.col("_metadata.file_path"))
+        transform.raw(df, F.col("_metadata.file_path"))
         .where("sha_ok")
         .select(F.expr("variant_get(body, '$.latitude', 'double')").alias("lat"))
         .first()["lat"]

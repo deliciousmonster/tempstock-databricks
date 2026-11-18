@@ -146,7 +146,7 @@ def test_a_champion_at_another_instant_is_retrained(ctx, ws):
 
 
 def test_an_unknown_snapshot_presence_stops(ctx, ws):
-    ctx.store.unknown_heads.add("/Volumes/workspace/dev_gold/ui/snapshot.json")
+    ctx.store.unknown_heads.add("/Volumes/workspace/dev_signals/ui/snapshot.json")
     assert phases.drive(ctx, phases.PHASES[11:12]) == 1
     assert ws.writes() == [] and "a probe did not answer" in ctx.lines[-1]
 
@@ -168,11 +168,11 @@ def test_the_seed_line_names_skipped_tickers_and_the_empty_ledger(ctx, tmp_path)
     (tmp_path / "raw").mkdir()
     (tmp_path / "raw" / "a.gz").write_bytes(b"x")
     ctx.seed_from, ctx.seed = tmp_path, [Entry("a.gz", 1, "")]
-    ctx.seed_skipped = Counter({"CDW": 3, "XLK": 2})
+    ctx.seed_skipped = Counter({"AAA": 3, "BBB": 2})
     phases.seed_run(ctx)
     assert ctx.lines[-1] == (
         "seed: uploaded 1 of 1 archive files; 5 price envelopes for tickers outside config "
-        "skipped: CDW, XLK; the ledger volume starts empty (the archive holds raw files only)"
+        "skipped: AAA, BBB; the ledger volume starts empty (the archive holds raw files only)"
     )
 
 
