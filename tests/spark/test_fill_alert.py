@@ -1,5 +1,6 @@
 """The fill alert's thresholds as the pipeline and the `check` task evaluate them, on Spark rows."""
 
+import time
 from datetime import UTC, datetime, timedelta
 
 from tests.spark.pipeline_graph import load
@@ -12,8 +13,11 @@ def test_fill_one_metro_passes_one_metro_and_fails_five(spark):
     assert sorted(r["n_metros"] for r in df.where(cond).collect()) == [1, 4]
 
 
-def test_the_check_task_reads_the_summary_spark_returns(spark, tmp_path):
-    """`collect()` gives naive timestamps; `metrics` must not compare them with an aware now."""
+def test_the_check_task_reads_the_summary_spark_returns(spark, tmp_path, monkeypatch):
+    """`collect()` gives naive timestamps, in local time on a Connect client; the Mac's zone
+    here, with a fill 6 d 20 h old that a local-as-UTC reading would put past the window."""
+    monkeypatch.setenv("TZ", "America/Los_Angeles")
+    time.tzset()
     n = config.Names("spark_catalog", "t7_")
     silver = n.schema("silver")
     spark.sql(f"CREATE DATABASE IF NOT EXISTS {silver} LOCATION '{tmp_path}'")
@@ -21,7 +25,7 @@ def test_the_check_task_reads_the_summary_spark_returns(spark, tmp_path):
         spark.sql(
             f"CREATE TABLE {silver}.prices_daily (ticker string, trade_date date, disagreements int)"
         )
-        fresh = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=1)
+        fresh = datetime.now(UTC) - timedelta(days=6, hours=20)
         rows = [("p", 7, 50, 300, fresh), ("q", 3, 1, 6, fresh)]
         schema = "path string, lead_days int, n_metros int, hours int, fetched_at timestamp"
         spark.createDataFrame(rows, schema).write.saveAsTable(f"{silver}.forecast_fill_summary")
@@ -31,3 +35,5 @@ def test_the_check_task_reads_the_summary_spark_returns(spark, tmp_path):
         ]
     finally:
         spark.sql(f"DROP DATABASE IF EXISTS {silver} CASCADE")
+        monkeypatch.undo()
+        time.tzset()
