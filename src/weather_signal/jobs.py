@@ -191,7 +191,7 @@ def write_backtest(spark: Any, n: config.Names, rows: list[dict[str, Any]]) -> N
 def backtest_task(spark: Any, n: config.Names, now: datetime) -> int:
     inp = backtest_inputs(spark, n)
     days = signal_backtest.sessions(inp.prices, now)
-    rows = signal_backtest.rows(days, inp, load_calendar(), champion(n), now)
+    rows = signal_backtest.rows(days, inp, load_calendar(), None, now)
     if not rows:
         raise TaskFailed("no_signal_rows: no session to backtest")
     write_backtest(spark, n, rows)
