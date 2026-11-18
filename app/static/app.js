@@ -171,9 +171,9 @@
     var kinds = [["buy", "agent call"], ["sell", "agent call"], ["buy", "model signal"], ["sell", "model signal"]];
     var data = [o.xs, o.temp, o.price], series = [
       { label: "Date", value: function (u, v) { return v === null ? "none" : day(v); } },
-      { label: o.tempLabel, scale: "temp", stroke: COLOR.temp, width: 2, spanGaps: false,
+      { label: o.tempLabel, scale: "temp", stroke: COLOR.temp, width: 2, spanGaps: false, points: { show: false },
         value: function (u, v) { return v === null ? "none" : degC(v); } },
-      { label: o.priceLabel, scale: "usd", stroke: COLOR.usd, width: 2, spanGaps: false, dash: o.priceDash,
+      { label: o.priceLabel, scale: "usd", stroke: COLOR.usd, width: 2, spanGaps: false, dash: o.priceDash, points: { show: false },
         value: function (u, v) { return v === null ? "none" : usd(v); } }
     ];
     kinds.forEach(function (k) {

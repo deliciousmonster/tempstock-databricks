@@ -29,6 +29,7 @@ PROBE = (
     " text: getComputedStyle(document.body).color,"
     " series: u.series.map(function (s, i) { return { label: s.label, scale: s.scale,"
     " stroke: typeof s.stroke === 'function' ? s.stroke(u, i) : s.stroke,"
+    " dots: !!(s.points && (typeof s.points.show === 'function' ? s.points.show(u, i) : s.points.show)),"
     " n: u.data[i].filter(function (v) { return v !== null; }).length }; }) }; }));"
     " document.body.appendChild(p); }, 1500);</script>"
 )
@@ -115,6 +116,10 @@ def check_two_axes(chart: dict, temp_axis: str) -> dict[str, dict]:
         if s["scale"] == "usd" and "(" not in s["label"] or "carried" in s["label"]
     ]
     assert len(lines) == 1 and lines[0]["stroke"] == right["stroke"] != left["stroke"]
+    dotted = sorted(k for k, s in series.items() if s["dots"])
+    assert dotted == sorted(k for k in series if "(" in k and "carried" not in k), (
+        "only triggers are dots"
+    )
     return series
 
 
