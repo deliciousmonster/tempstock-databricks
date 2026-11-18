@@ -1,0 +1,12 @@
+src/pipelines from 93a74d7, tests from cc399f2, own venv, 2026-11-18T03:13:48Z
+ M pipelines/weather_signal.py
+ M src/weather_signal/check_report.py
+ M src/weather_signal/features.py
+FAILED tests/spark/test_gold_views.py::test_forecast_index_drops_days_under_the_metro_minimum_and_subtracts_normals
+FAILED tests/spark/test_silver_known_at_bounds.py::test_one_metros_coincidence_keeps_the_national_cell_over_the_other_metros
+FAILED tests/spark/test_silver_known_at_bounds.py::test_a_lead_filled_at_most_metros_leaves_a_quarantined_cell_without_a_value
+FAILED tests/spark/test_silver_known_at_bounds.py::test_the_fill_summary_counts_metros_per_envelope_and_lead
+FAILED tests/unit/test_check_report.py::test_a_lead_quarantined_across_metros_fails_the_check_and_one_metro_does_not
+FAILED tests/unit/test_features_parity.py::test_a_visible_quarantined_cell_holds_as_forecast_quarantined
+FAILED tests/unit/test_signal_model.py::test_a_quarantined_forecast_holds_under_its_own_reason
+7 failed, 302 passed, 1 warning in 47.47s
