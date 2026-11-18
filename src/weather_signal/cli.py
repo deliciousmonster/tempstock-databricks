@@ -118,10 +118,13 @@ def cmd_ui_export(a: argparse.Namespace) -> int:
     try:
         if a.from_file:
             doc = json.loads(Path(a.from_file).read_text(encoding="utf-8"))
+            if not isinstance(doc, dict):
+                raise export.ExportError(f"{a.from_file} is not a snapshot object")
         else:
             doc = export.download(f"{_names(a).volume_path('gold', 'ui')}/snapshot.json", a.profile)
-        say(str(export.write(doc, Path(a.out), force=a.force)))
-    except export.ExportError as err:
+        now = datetime.now(UTC)
+        say(str(export.write(doc, Path(a.out), force=a.force, now=now, stale_ok=a.stale_ok)))
+    except (export.ExportError, OSError, ValueError) as err:
         say(f"not exported: {err}")
         return 1
     return 0
@@ -208,6 +211,9 @@ def parser() -> argparse.ArgumentParser:
     e.add_argument("--from", dest="from_file", help="a local snapshot.json instead of the volume")
     e.add_argument(
         "--force", action="store_true", help="write into a non-empty folder the export did not make"
+    )
+    e.add_argument(
+        "--stale-ok", action="store_true", help="export a snapshot older than the 75 min bound"
     )
     e.set_defaults(fn=cmd_ui_export)
     return ap

@@ -88,3 +88,21 @@ def test_a_read_is_left_to_claude_codes_own_prompt():
 @pytest.mark.parametrize("event", [{}, {"tool_input": {"query": 1}}, {"tool_input": None}])
 def test_a_malformed_event_is_denied(event):
     assert json.loads(run(event))["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
+def test_the_configured_place_is_exact(monkeypatch):
+    monkeypatch.setenv("WS_UI_CATALOG", "main")
+    monkeypatch.setenv("WS_UI_GOLD_SCHEMA", "dev_gold")
+    assert sql_gate.verdict("SELECT * FROM main.dev_gold.v_ui_calls") is None
+    assert sql_gate.verdict("SELECT * FROM workspace.dev_gold.v_ui_calls") is not None
+    assert sql_gate.verdict("SELECT * FROM main.gold.v_ui_calls") is not None
+
+
+def test_the_allowed_names_are_the_views_and_the_mcp_functions():
+    import re
+
+    from weather_signal.ui import views
+
+    mcp = (ROOT / "src/weather_signal/ui/mcp_server.py").read_text(encoding="utf-8")
+    assert sql_gate.VIEWS == set(views.VIEWS)
+    assert sql_gate.FUNCTIONS == set(re.findall(r"\.(fn_ui_\w+)\(", mcp))

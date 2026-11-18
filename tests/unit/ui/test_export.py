@@ -16,7 +16,7 @@ def test_writes_the_pages_and_the_snapshot(tmp_path):
     src = tmp_path / "snapshot.json"
     src.write_text(json.dumps(doc), encoding="utf-8")
     out = tmp_path / "out"
-    assert cli.main(["ui-export", "--out", str(out), "--from", str(src)]) == 0
+    assert cli.main(["ui-export", "--out", str(out), "--from", str(src), "--stale-ok"]) == 0
     assert (out / "index.html").is_file() and (out / "static" / "app.js").is_file()
     assert (out / "static" / "integrity.js").is_file() and (
         out / "static" / "vendor" / "uPlot.iife.min.js"
@@ -70,18 +70,95 @@ def test_the_page_source_is_refused(tmp_path):
     assert sorted(p.name for p in static.iterdir()) == ["app.js", "index.html"]
 
 
-def test_a_second_export_removes_only_files_it_wrote_before(tmp_path):
+def _marked(tmp_path):
+    out = tmp_path / "out"
+    export.write(document(), out)
+    return out
+
+
+@pytest.mark.parametrize(
+    "entry", ["../victim/important.txt", "ABS", "static/../../victim/important.txt"]
+)
+def test_a_forged_marker_is_refused_and_removes_nothing(tmp_path, entry):
+    """Review build r3 M1: marker entries were unlinked as `out / rel`, so `..` and absolute paths escaped."""
+    victim = tmp_path / "victim" / "important.txt"
+    victim.parent.mkdir()
+    victim.write_text("SECRET", encoding="utf-8")
+    out = _marked(tmp_path)
+    entry = str(victim) if entry == "ABS" else entry
+    (out / export.MARKER).write_text(json.dumps(["index.html", entry]), encoding="utf-8")
+    with pytest.raises(export.ExportError, match="does not write"):
+        export.write(document(), out)
+    assert victim.read_text(encoding="utf-8") == "SECRET"
+
+
+def test_a_former_file_is_left_alone_not_removed(tmp_path):
     static = tmp_path / "src" / "static"
     static.mkdir(parents=True)
     for name in ("app.js", "index.html", "old.js"):
         (static / name).write_text(name, encoding="utf-8")
     out = tmp_path / "out"
     export.write(document(), out, static)
-    (out / "notes.txt").write_text("mine", encoding="utf-8")
     (static / "old.js").unlink()
-    export.write(document(), out, static)
-    assert not (out / "static" / "old.js").exists()
-    assert (out / "notes.txt").read_text(encoding="utf-8") == "mine"
+    with pytest.raises(export.ExportError, match="does not write"):
+        export.write(document(), out, static)
+    assert (out / "static" / "old.js").read_text(encoding="utf-8") == "old.js"
+
+
+@pytest.mark.parametrize("link", ["index.html", "static", "static/vendor", "snapshot.js"])
+def test_a_symlink_on_a_written_path_is_refused(tmp_path, link):
+    """Review build r3 M1: write_bytes followed a symlink at index.html or under static/."""
+    victim = tmp_path / "victim"
+    victim.mkdir()
+    (victim / "target.txt").write_text("mine", encoding="utf-8")
+    out = _marked(tmp_path)
+    path = out / link
+    if path.is_dir():
+        import shutil
+
+        shutil.rmtree(path)
+    else:
+        path.unlink()
+    path.symlink_to(victim / "target.txt" if "." in link else victim)
+    with pytest.raises(export.ExportError, match="symlink"):
+        export.write(document(), out)
+    assert sorted(p.name for p in victim.iterdir()) == ["target.txt"]
+    assert (victim / "target.txt").read_text(encoding="utf-8") == "mine"
+
+
+@pytest.mark.parametrize("body", ["{not", '"abc"', "[1, 2]"])
+def test_a_corrupt_marker_says_why_and_exits_1(tmp_path, capsys, body):
+    """Review build r3 S3: a corrupt marker printed a traceback."""
+    out = _marked(tmp_path)
+    (out / export.MARKER).write_text(body, encoding="utf-8")
+    src = tmp_path / "snapshot.json"
+    src.write_text(json.dumps(document()), encoding="utf-8")
+    assert cli.main(["ui-export", "--out", str(out), "--from", str(src), "--stale-ok"]) == 1
+    assert "not exported:" in capsys.readouterr().out
+
+
+def test_a_file_as_out_says_why_and_exits_1(tmp_path, capsys):
+    (tmp_path / "f").write_text("x", encoding="utf-8")
+    src = tmp_path / "snapshot.json"
+    src.write_text(json.dumps(document()), encoding="utf-8")
+    assert (
+        cli.main(["ui-export", "--out", str(tmp_path / "f"), "--from", str(src), "--stale-ok"]) == 1
+    )
+    assert "not exported:" in capsys.readouterr().out and (tmp_path / "f").read_text() == "x"
+
+
+def test_a_snapshot_older_than_the_bound_is_refused_unless_asked(tmp_path):
+    """Review build r3 S7: the export had no age bound."""
+    from datetime import UTC, datetime, timedelta
+
+    from tests.ui.export_fixture import NOW
+
+    built = NOW.replace(tzinfo=UTC)
+    export.write(document(), tmp_path / "a", now=built + timedelta(minutes=75))
+    with pytest.raises(export.ExportError, match="min old"):
+        export.write(document(), tmp_path / "b", now=built + timedelta(minutes=76))
+    assert not (tmp_path / "b").exists()
+    export.write(document(), tmp_path / "b", now=datetime(2030, 1, 1, tzinfo=UTC), stale_ok=True)
 
 
 def test_the_cli_says_why_and_exits_1(tmp_path, capsys):

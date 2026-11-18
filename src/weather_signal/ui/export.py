@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+import os
 import threading
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from weather_signal.ui import snapshot
+from weather_signal.ui import appcode, snapshot
 
 BOUND_S = 60
 # The pages live in the checkout's app/, not in the wheel; the export runs from the checkout.
@@ -58,43 +60,97 @@ def _files(static: Path) -> dict[str, Path]:
     return out
 
 
-def _guard(out: Path, static: Path, force: bool) -> list[str]:
-    """What the last export wrote here; refuses a folder the export did not make (review build r2 M1)."""
+def _check_marker(out: Path, wrote: set[str]) -> None:
+    """The marker may list only the export's own files; it never drives a removal (build r3 M1)."""
+    try:
+        listed = json.loads((out / MARKER).read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, ValueError) as err:
+        raise ExportError(f"{out / MARKER} is unreadable: {err}") from err
+    if not isinstance(listed, list) or not all(isinstance(x, str) for x in listed):
+        raise ExportError(f"{out / MARKER} is not a list of paths")
+    if odd := sorted(set(listed) - wrote):
+        raise ExportError(f"{out / MARKER} lists files this export does not write: {odd[:3]}")
+
+
+def _no_links(out: Path, wrote: set[str]) -> None:
+    """Refuses a symlink on any path the export writes, and anywhere under out/static."""
+    for rel in (*wrote, MARKER):
+        p = out
+        for part in Path(rel).parts:
+            p = p / part
+            if p.is_symlink():
+                raise ExportError(f"{p} is a symlink; the export writes through none")
+    for root, dirs, files in os.walk(out / "static", followlinks=False):
+        for name in dirs + files:
+            if (Path(root) / name).is_symlink():
+                raise ExportError(
+                    f"{Path(root) / name} is a symlink; the export writes through none"
+                )
+
+
+def _guard(out: Path, static: Path, force: bool, wrote: set[str]) -> None:
+    """Refuses a folder the export did not make, one overlapping the pages, and symlinks (r2, r3 M1)."""
     src, dst = static.resolve().parent, out.resolve()
     if dst == src or src in dst.parents or dst in src.parents:
         raise ExportError(f"{out} overlaps the page source {src}")
-    marker = out / MARKER
-    if marker.is_file():
-        return list(json.loads(marker.read_text(encoding="utf-8")))
-    if out.exists() and any(out.iterdir()) and not force:
+    if out.is_symlink() or (out.exists() and not out.is_dir()):
+        raise ExportError(f"{out} is not a folder")
+    if (out / MARKER).is_symlink():
+        raise ExportError(f"{out / MARKER} is a symlink")
+    if (out / MARKER).is_file():
+        _check_marker(out, wrote)
+    elif out.exists() and any(out.iterdir()) and not force:
         raise ExportError(
             f"{out} is not empty and has no {MARKER}; name an empty folder or pass --force"
         )
-    return []
+    _no_links(out, wrote)
+
+
+def _age(doc: dict[str, Any], now: datetime | None, stale_ok: bool) -> None:
+    """Refuses a snapshot built more than the App's MAX_AGE before `now` unless asked (build r3 S7)."""
+    if now is None or stale_ok:
+        return
+    try:
+        built = datetime.fromisoformat(str(doc["built_at"]).replace("Z", "+00:00"))
+    except (KeyError, ValueError) as err:
+        raise ExportError("snapshot has no readable built_at") from err
+    bound = appcode.module("integrity").MAX_AGE
+    if now - built > bound:
+        mins = (now - built).total_seconds() / 60
+        raise ExportError(
+            f"snapshot is {mins:.0f} min old, over {bound}; pass --stale-ok to export it"
+        )
 
 
 def write(
-    doc: dict[str, Any], out: Path, static: Path = APP_STATIC, *, force: bool = False
+    doc: dict[str, Any],
+    out: Path,
+    static: Path = APP_STATIC,
+    *,
+    force: bool = False,
+    now: datetime | None = None,
+    stale_ok: bool = False,
 ) -> Path:
     """Checks the document, then writes index.html, static/ and snapshot.js under `out`.
 
-    Only the export's own files are written or removed; anything else in `out` is left alone.
+    Only the export's own files are written, never through a symlink; nothing is removed.
     """
     if not snapshot.verify(doc):
         raise ExportError("snapshot failed its sha256 or schema check")
+    _age(doc, now, stale_ok)
     if not (static / "app.js").is_file():
         raise ExportError(f"{static} has no app.js; run from the repository checkout")
-    before = _guard(out, static, force)
     files = _files(static)
-    out.mkdir(parents=True, exist_ok=True)
-    for rel, src in files.items():
-        (out / rel).parent.mkdir(parents=True, exist_ok=True)
-        (out / rel).write_bytes(src.read_bytes())
+    wrote = {*files, "snapshot.js"}
+    _guard(out, static, force, wrote)
     body = json.dumps(doc, sort_keys=True, separators=(",", ":"))
-    (out / "snapshot.js").write_text(f"window.WS_SNAPSHOT = {body};\n", encoding="utf-8")
-    wrote = [*files, "snapshot.js"]
-    for rel in set(before) - set(wrote):
-        if (out / rel).is_file():
-            (out / rel).unlink()
-    (out / MARKER).write_text(json.dumps(sorted(wrote), indent=1) + "\n", encoding="utf-8")
+    try:
+        out.mkdir(parents=True, exist_ok=True)
+        for rel, src in files.items():
+            (out / rel).parent.mkdir(parents=True, exist_ok=True)
+            (out / rel).write_bytes(src.read_bytes())
+        (out / "snapshot.js").write_text(f"window.WS_SNAPSHOT = {body};\n", encoding="utf-8")
+        (out / MARKER).write_text(json.dumps(sorted(wrote), indent=1) + "\n", encoding="utf-8")
+    except OSError as err:
+        raise ExportError(f"{out}: {err}") from err
     return out / "index.html"

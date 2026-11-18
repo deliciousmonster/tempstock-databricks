@@ -1,19 +1,31 @@
-"""PreToolUse gate for `execute_sql`: an allowlist, one plain read of the `v_ui_*` views and `fn_ui_*`.
+"""PreToolUse gate for `execute_sql`: an allowlist, one plain read of the six `v_ui_*` views and five `fn_ui_*`.
 
-Weaker than the reader's grants: it parses the model's text. It never allows on its own; an
-allowed statement still meets Claude Code's prompt.
+Names must be exact, in the configured catalog and gold schema (`WS_UI_CATALOG`, `WS_UI_GOLD_SCHEMA`;
+by default `workspace` and `gold` or `dev_gold`). Weaker than the reader's grants: it parses the
+model's text. It never allows on its own; an allowed statement still meets Claude Code's prompt.
 """
 
 from __future__ import annotations
 
 import json
-import re
+import os
 import sys
 from typing import Any
 
-UI_VIEW = re.compile(r"v_ui_\w+", re.IGNORECASE)
-UI_FN = re.compile(r"fn_ui_\w+", re.IGNORECASE)
-GOLD = re.compile(r"(\w+_)?gold", re.IGNORECASE)
+# Equal to weather_signal.ui.views.VIEWS and the MCP server's functions (test_sql_gate checks).
+VIEWS = frozenset(
+    {"v_ui_calls", "v_ui_outlook", "v_ui_status", "v_ui_index", "v_ui_agent_runs", "v_ui_sources"}
+)
+FUNCTIONS = frozenset(
+    {"fn_ui_status", "fn_ui_outlook", "fn_ui_calls", "fn_ui_runs", "fn_ui_sources"}
+)
+
+
+def _place() -> tuple[str, frozenset[str]]:
+    schema = os.environ.get("WS_UI_GOLD_SCHEMA", "").lower()
+    return os.environ.get("WS_UI_CATALOG", "workspace").lower(), frozenset(
+        {schema} if schema else {"gold", "dev_gold"}
+    )
 
 
 def verdict(sql: str) -> str | None:
@@ -34,11 +46,31 @@ def verdict(sql: str) -> str | None:
         tree = tree.this
     if not isinstance(tree, exp.Select | exp.Union | exp.Intersect | exp.Except):
         return "only a SELECT, WITH ... SELECT or set operation may run"
-    ctes = {c.alias_or_name.lower() for c in tree.find_all(exp.CTE)}
-    return next((why for node in tree.walk() if (why := _node(node, ctes))), None)
+    return next((why for node in tree.walk() if (why := _node(node))), None)
 
 
-def _node(node: Any, ctes: set[str]) -> str | None:
+def _cte_in_scope(node: Any, name: str) -> bool:
+    """True when a WITH enclosing `node` defines `name` before the CTE `node` sits in (build r3 S1)."""
+    from sqlglot import exp
+
+    child, cte, parent = node, None, node.parent
+    while parent is not None:
+        if isinstance(parent, exp.CTE):
+            cte = parent
+        elif isinstance(parent, exp.With):
+            ctes = list(parent.expressions)
+            upto = next((i for i, c in enumerate(ctes) if c is cte), len(ctes))
+            if name in {c.alias_or_name.lower() for c in ctes[:upto]}:
+                return True
+            cte = None
+        elif (w := parent.args.get("with_")) is not None and child is not w:
+            if name in {c.alias_or_name.lower() for c in w.expressions}:
+                return True
+        child, parent = parent, parent.parent
+    return False
+
+
+def _node(node: Any) -> str | None:
     """Why one node of a read may not run, or None."""
     from sqlglot import exp
 
@@ -46,17 +78,19 @@ def _node(node: Any, ctes: set[str]) -> str | None:
     denied += (exp.Merge, exp.Create, exp.Drop, exp.Alter, exp.TruncateTable)
     if isinstance(node, denied):
         return f"{type(node).__name__} is not a read"
-    if isinstance(node, exp.Anonymous) and not UI_FN.fullmatch(node.name):
-        return f"function {node.name} is not one of fn_ui_*"
+    if isinstance(node, exp.Anonymous) and node.name.lower() not in FUNCTIONS:
+        return f"function {node.name} is not one of the five fn_ui_*"
     if not isinstance(node, exp.Table):
         return None
-    if node.db and not GOLD.fullmatch(node.db):
-        return f"schema {node.db} is not gold"
+    catalog, schemas = _place()
+    if node.catalog and node.catalog.lower() != catalog:
+        return f"catalog {node.catalog} is not {catalog}"
+    if node.db and node.db.lower() not in schemas:
+        return f"schema {node.db} is not {' or '.join(sorted(schemas))}"
     name = node.name.lower()
-    if isinstance(node.this, exp.Identifier) and not (
-        UI_VIEW.fullmatch(name) or (name in ctes and not node.db)
-    ):
-        return f"{node.name} is not one of v_ui_*"
+    if isinstance(node.this, exp.Identifier) and name not in VIEWS:
+        if node.db or not _cte_in_scope(node, name):
+            return f"{node.name} is not one of the six v_ui_* views or a CTE in scope"
     return None
 
 

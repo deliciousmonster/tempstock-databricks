@@ -75,10 +75,11 @@ variables `gold_grants` and `ui_volume_grants`. Their default lists the runner a
 its App (`ui_app_dev`). A new target's first App deploy creates the principal and grants it itself;
 add its entry to that target's two variables, then deploy the main bundle again, or the next main
 deploy removes them. `prod` lists the runner alone, and `app/databricks.yml` has no `prod`
-target, until the owner creates the prod App. Creating it means: add the `prod` target to
-`app/databricks.yml`, deploy it, add the new principal (a `ui_app_prod` variable) to
-`targets.prod.variables` for both grant lists in `resources/ui.yml`, then deploy the main bundle to
-prod. `test_app_grants_bundle.py` fails while an App target lacks its principal in those lists.
+target, until the owner creates the prod App. Creating the prod App: uncomment the `prod` target
+kept at the end of `app/databricks.yml` and deploy it; declare a `ui_app_prod` variable in
+`resources/ui.yml` set to the new App's principal, and add `{principal: "${var.ui_app_prod}"}`
+entries (`USE_SCHEMA`, `READ_VOLUME`) to `targets.prod.variables` for both grant lists; then deploy
+the main bundle to prod. Until then only `-t dev` validates for the App bundle. `test_app_grants_bundle.py` fails while an App target lacks its principal in those lists.
 The Genie space `ui_genie` is inline in
 `resources/ui.yml` because a `file_path` space is not interpolated; `genie/space.json` is its
 readable copy and `test_genie_space.py` keeps the two equal.
@@ -88,8 +89,10 @@ refuses it unless its sha256 checks, and writes `index.html`, `static/` and `sna
 folder opens from `file://` with no workspace (`--from <file>` exports a local copy). It reads the
 pages from this checkout's `app/static`. It writes only into an empty folder or one it made (it
 leaves `.weather-signal-export` there, listing its files), refuses any folder overlapping `app/`,
-and removes only files a previous export wrote; `--force` writes into a non-empty folder beside
-what is there. A failure prints `not exported: <why>` and exits 1.
+a marker listing anything but its own files, and a symlink anywhere it would write; it removes
+nothing. `--force` writes into a non-empty folder beside what is there. It refuses a snapshot
+built more than 75 min ago (the App's `MAX_AGE`) unless `--stale-ok`. A failure prints
+`not exported: <why>` and exits 1.
 
 `weather-signal-mcp --schema-prefix dev_` is the Claude beat's local stdio MCP server: `outlook`,
 `calls`, `runs`, `sources` and `status` over `fn_ui_*`, each call row with `integrity` from the
