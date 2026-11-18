@@ -78,3 +78,22 @@ deploy removes them. `prod` lists the runner alone until a prod App exists.
 The Genie space `ui_genie` is inline in
 `resources/ui.yml` because a `file_path` space is not interpolated; `genie/space.json` is its
 readable copy and `test_genie_space.py` keeps the two equal.
+
+`weather-signal --schema-prefix dev_ ui-export --out <dir>` downloads that snapshot within 60 s,
+refuses it unless its sha256 checks, and writes `index.html`, `static/` and `snapshot.js`; the
+folder opens from `file://` with no workspace (`--from <file>` exports a local copy). It reads the
+pages from this checkout's `app/static`.
+
+`weather-signal-mcp --identity owner --schema-prefix dev_` is the Claude beat's local stdio MCP
+server: `outlook`, `calls`, `runs`, `sources` and `status` over `fn_ui_*`, each call row with
+`integrity` from the App's rule at call time. `--identity reader` waits on the reader principal,
+which is the owner's to create.
+
+`.claude/hooks/sql_gate.py` is the `PreToolUse` fallback for `execute_sql`: it denies anything
+but one read-only statement and never allows on its own. It is not wired in; to wire it, add to
+`.claude/settings.json`:
+
+```json
+{"hooks": {"PreToolUse": [{"matcher": "mcp__databricks-sql__execute_sql",
+  "hooks": [{"type": "command", "command": "uv run --quiet python .claude/hooks/sql_gate.py"}]}]}}
+```

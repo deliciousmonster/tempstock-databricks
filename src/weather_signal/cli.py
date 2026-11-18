@@ -112,6 +112,17 @@ def cmd_setup(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_ui_export(a: argparse.Namespace) -> int:
+    from weather_signal.ui import export
+
+    if a.from_file:
+        doc = json.loads(Path(a.from_file).read_text(encoding="utf-8"))
+    else:
+        doc = export.download(f"{_names(a).volume_path('gold', 'ui')}/snapshot.json", a.profile)
+    say(str(export.write(doc, Path(a.out))))
+    return 0
+
+
 def cmd_guard_status(a: argparse.Namespace) -> int:
     cat = _catalog(a)
     for r in cat.guard_rows():
@@ -188,6 +199,10 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--agent", help="the agent principal's application id; omit for the fallback")
     s.set_defaults(fn=cmd_setup)
     _guard_parser(sub.add_parser("guard"))
+    e = sub.add_parser("ui-export", help="the pages and the latest snapshot, for file://")
+    e.add_argument("--out", required=True, help="folder to write index.html into")
+    e.add_argument("--from", dest="from_file", help="a local snapshot.json instead of the volume")
+    e.set_defaults(fn=cmd_ui_export)
     return ap
 
 
