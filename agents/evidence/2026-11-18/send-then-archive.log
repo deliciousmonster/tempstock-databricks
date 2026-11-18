@@ -1,3 +1,6 @@
 pid 69192 start 2026-11-18T22:31:39Z
 INFO:databricks.sdk:loading weather-signal profile from ~/.databrickscfg: host, account_id, workspace_id, auth_type
 INFO:databricks.sdk:Using Databricks CLI authentication
+pid 80186 start 2026-11-18T22:35:14Z
+INFO:databricks.sdk:loading weather-signal profile from ~/.databrickscfg: host, account_id, workspace_id, auth_type
+INFO:databricks.sdk:Using Databricks CLI authentication
