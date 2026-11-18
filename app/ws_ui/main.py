@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Any
@@ -20,6 +21,7 @@ log = logging.getLogger("ws_ui")
 NOTICE = "Personal demo. Not investment advice. Weather data by Open-Meteo.com (CC BY 4.0)."
 STATIC = Path(__file__).resolve().parent.parent / "static"
 MAX_RANGE = timedelta(days=400)
+BACKTEST_TTL_S = 900
 SNAPSHOT_HORIZONS = (0, 6)  # snapshot.py keeps these in `history`
 AS_OF = r"^\d{4}-\d{2}-\d{2}T\d{2}:30:00Z$"
 
@@ -216,6 +218,22 @@ def index(
     except Unavailable as err:
         raise HTTPException(503, str(err)) from err
     return envelope(live, doc, "live")
+
+
+_backtest: dict[str, Any] = {}
+
+
+@app.get("/api/backtest")
+def backtest() -> dict[str, Any]:
+    """The newest backtest run and the full-range index for the History chart, live, kept 15 minutes."""
+    doc = snap()
+    if not _backtest or time.monotonic() - _backtest["at"] > BACKTEST_TTL_S:
+        try:
+            rows = {"backtest": source.live("backtest", {}), "index": source.live("index_full", {})}
+        except Unavailable as err:
+            raise HTTPException(503, str(err)) from err
+        _backtest.update(at=time.monotonic(), data=rows)
+    return envelope(_backtest["data"], doc, "live")
 
 
 @app.get("/api/runs")

@@ -30,7 +30,10 @@ PROBE = (
     " series: u.series.map(function (s, i) { return { label: s.label, scale: s.scale,"
     " stroke: typeof s.stroke === 'function' ? s.stroke(u, i) : s.stroke,"
     " dots: !!(s.points && (typeof s.points.show === 'function' ? s.points.show(u, i) : s.points.show)),"
-    " n: u.data[i].filter(function (v) { return v !== null; }).length }; }) }; }));"
+    " n: u.data[i].filter(function (v) { return v !== null; }).length, size: s.points ? s.points.size : null,"
+    " hover: (function () { var k = u.data[i].findIndex(function (v) { return v !== null; });"
+    " return k < 0 || i === 0 ? null : s.value(u, u.data[i][k], i, k); })() }; }),"
+    " x: [u.scales.x.min, u.scales.x.max] }; }));"
     " document.body.appendChild(p); }, 1500);</script>"
 )
 

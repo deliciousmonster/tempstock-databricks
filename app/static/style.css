@@ -37,3 +37,7 @@ dt { color: var(--muted); }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
 th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 4px 6px; }
 .chart { margin: 12px 0 20px; overflow-x: auto; }
+.range { margin: 4px 0 8px; }
+.range button { margin-right: 6px; font: inherit; font-size: 13px; padding: 2px 10px; background: var(--card);
+  color: var(--fg); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+.caption { font-size: 13px; max-width: 1040px; }

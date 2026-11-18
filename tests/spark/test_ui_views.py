@@ -221,7 +221,8 @@ def test_backtest_view_carries_the_input_kind_and_the_sessions_close(spark):
         "gold__signal_backtest",
         "SELECT * FROM VALUES "
         "('h0:m:1', TIMESTAMP'2015-03-10 21:30:00', DATE'2015-03-10', 'sell', -3D, 1D, array(), "
-        "'m', '1', '{\"forecast_anomaly_c\": -3.0, \"observed_date\": \"2015-03-02\"}', "
+        '\'m\', \'1\', \'{"forecast_anomaly_c": -3.0, "observed_date": "2015-03-02", '
+        '"model_coef": -1.0, "model_threshold_c": 0.75}\', '
         "TIMESTAMP'2015-03-10 00:00:00', 'observed', TIMESTAMP'2026-11-18 00:00:00') "
         "AS t(backtest_run_id, as_of, target_date, action, score, confidence, reasons, model_name, "
         "model_version, features, inputs_max_known_at, input_kind, created_at)",
@@ -236,3 +237,4 @@ def test_backtest_view_carries_the_input_kind_and_the_sessions_close(spark):
     assert [(x.input_kind, x.anomaly_c, x.observed_date, x.cdw_close) for x in r] == [
         ("observed", -3.0, date(2015, 3, 2), 40.0)
     ]
+    assert [(x.model_coef, x.model_threshold_c) for x in r] == [(-1.0, 0.75)]

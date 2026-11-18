@@ -136,4 +136,16 @@ class Source:
             (c.name, str(getattr(c.type_name, "value", c.type_name)))
             for c in r.manifest.schema.columns
         ]
-        return typed(cols, (r.result.data_array if r.result else None) or [])
+        return typed(cols, self._all_chunks(r))
+
+    def _all_chunks(self, r: Any) -> list[list[str | None]]:
+        """A result past one inline chunk names the next; read each one in turn."""
+        data = list((r.result.data_array if r.result else None) or [])
+        nxt = r.result.next_chunk_index if r.result else None
+        while nxt is not None:
+            chunk = self.client().statement_execution.get_statement_result_chunk_n(
+                r.statement_id, nxt
+            )
+            data += chunk.data_array or []
+            nxt = chunk.next_chunk_index
+        return data
