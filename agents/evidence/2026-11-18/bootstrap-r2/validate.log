@@ -1,0 +1,96 @@
+== -t scratch --var scratch_prefix=t9_ --var scratch_app_prefix=t9- --var warehouse_id=0000000000000000
+rc=0
+Warning: The "development" property of pipelines is deprecated. Use "mode: development" in your databricks.yml instead. See https://docs.databricks.com/dev-tools/bundles/deployment-modes.
+  at resources.pipelines.weather_signal.development
+  in databricks.yml:78:39
+
+root /Workspace/Users/jaxonrepp@gmail.com/.bundle/weather-signal/scratch-t9_
+runner 1b895fd1-ff55-476c-80dc-d420fa2f3fd4 agent 1d4f74a4-5668-406b-bcbe-9373c9244fb8
+['t9_bronze', 't9_gold', 't9_ops', 't9_silver']
+gold grants [{"principal": "1b895fd1-ff55-476c-80dc-d420fa2f3fd4", "privileges": ["USE_SCHEMA", "CREATE_TABLE", "CREATE_MATERIALIZED_VIEW", "SELECT"]}, {"principal": "1d4f74a4-5668-406b-bcbe-9373c9244fb8", "privileges": ["USE_SCHEMA", "SELECT", "EXECUTE"]}, {"principal": "${resources.apps.ui_app.service_principal_client_id}", "privileges": ["USE_SCHEMA"]}]
+app t9-weather-signal-ui {'name': 'WS_UI_GOLD_SCHEMA', 'value': '${resources.schemas.gold.name}'}
+mps {"agent_claude": {"config": {"allow_all_targets": true, "anthropic": {"relayed": {}}, "provider_type": "EXTERNAL_MODEL_PROVIDER_TYPE_ANTHROPIC"}, "model_provider_service_id": "claude_agent", "parent": "workspace.${resources.schemas.gold.name}"}}
+scope weather-signal-t9_
+== -t scratch --var warehouse_id=0000000000000000
+rc=1
+== -t prod --var warehouse_id=0000000000000000
+rc=1
+run_as {'service_principal_name': '${var.runner}'}
+app True
+== -t dev --var warehouse_id=0000000000000000
+rc=1
+${var.app_prefix}weather-signal-ui ['${var.schema_prefix}bronze', '${var.schema_prefix}gold', '${var.schema_prefix}ops', '${var.schema_prefix}silver']
+== -t scratch
+rc=1
+Error:  scratch: no such target. Available targets: dev, scratch, prod
+/Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target} ${var.app_prefix}weather-signal-ui ['${var.schema_prefix}bronze', '${var.schema_prefix}gold', '${var.schema_prefix}ops', '${var.schema_prefix}silver'] ${var.secret_scope} None
+== -t scratch --var schema_prefix=t9_ --var app_prefix=t9-
+rc=1
+Error:  scratch --var schema_prefix=t9_ --var app_prefix=t9-: no such target. Available targets: prod, dev, scratch
+/Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target} ${var.app_prefix}weather-signal-ui ['${var.schema_prefix}bronze', '${var.schema_prefix}gold', '${var.schema_prefix}ops', '${var.schema_prefix}silver'] ${var.secret_scope} None
+== -t dev
+rc=1
+Error:  dev: no such target. Available targets: prod, dev, scratch
+/Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target} ${var.app_prefix}weather-signal-ui ['${var.schema_prefix}bronze', '${var.schema_prefix}gold', '${var.schema_prefix}ops', '${var.schema_prefix}silver'] ${var.secret_scope} None
+== -t prod
+rc=1
+Error:  prod: no such target. Available targets: prod, dev, scratch
+/Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target} ${var.app_prefix}weather-signal-ui ['${var.schema_prefix}bronze', '${var.schema_prefix}gold', '${var.schema_prefix}ops', '${var.schema_prefix}silver'] ${var.secret_scope} None
+(the four entries above failed on shell quoting, not on the bundle)
+== validate -t scratch
+rc=1
+Error: no value assigned to required variable schema_prefix. Variables are usually assigned in databricks.yml, and they can be overridden using "--var", the BUNDLE_VAR_schema_prefix environment variable, or .databricks/bundle/<target>/variable-overrides.json
+/Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/scratch-${var.schema_prefix} ${var.app_prefix}weather-signal-ui ['${var.schema_prefix}bronze', '${var.schema_prefix}gold', '${var.schema_prefix}ops', '${var.schema_prefix}silver'] ${var.secret_scope} None
+== validate -t scratch --var schema_prefix=t9_ --var app_prefix=t9-
+rc=0
+/Workspace/Users/jaxonrepp@gmail.com/.bundle/weather-signal/scratch-t9_ t9-weather-signal-ui ['t9_bronze', 't9_gold', 't9_ops', 't9_silver'] weather-signal-t9_ None
+== validate -t dev
+rc=0
+/Workspace/Users/jaxonrepp@gmail.com/.bundle/weather-signal/dev dev-weather-signal-ui ['dev_bronze', 'dev_gold', 'dev_ops', 'dev_silver'] weather-signal-dev None
+== validate -t prod
+rc=1
+Error: apps do not support a setting a run_as user that is different from the owner.
+/Workspace/Users/jaxonrepp@gmail.com/.bundle/weather-signal/prod weather-signal-ui ['bronze', 'gold', 'ops', 'silver'] weather-signal {'service_principal_name': '1b895fd1-ff55-476c-80dc-d420fa2f3fd4'}
+== validate (App per target in resources/app.yml) -t scratch --var schema_prefix=t9_ --var app_prefix=t9-
+rc=0
+t9-weather-signal-ui [{"principal": "1b895fd1-ff55-476c-80dc-d420fa2f3fd4", "privileges": ["USE_SCHEMA", "CREATE_TABLE", "CREATE_MATERIALIZED_VIEW", "SELECT"]}, {"principal": "1d4f74a4-5668-406b-bcbe-9373c9244fb8", "privileges": ["USE_SCHEMA", "SELECT", "EXECUTE"]}, {"principal": "${resources.apps.ui_app.service_principal_client_id}", "privileges": ["USE_SCHEMA"]}] [{"principal": "1b895fd1-ff55-476c-80dc-d420fa2f3fd4", "privileges": ["READ_VOLUME", "WRITE_VOLUME"]}, {"principal": "${resources.apps.ui_app.service_principal_client_id}", "privileges": ["READ_VOLUME"]}]
+== validate (App per target in resources/app.yml) -t dev
+rc=0
+dev-weather-signal-ui [{"principal": "1b895fd1-ff55-476c-80dc-d420fa2f3fd4", "privileges": ["USE_SCHEMA", "CREATE_TABLE", "CREATE_MATERIALIZED_VIEW", "SELECT"]}, {"principal": "1d4f74a4-5668-406b-bcbe-9373c9244fb8", "privileges": ["USE_SCHEMA", "SELECT", "EXECUTE"]}, {"principal": "${resources.apps.ui_app.service_principal_client_id}", "privileges": ["USE_SCHEMA"]}] [{"principal": "1b895fd1-ff55-476c-80dc-d420fa2f3fd4", "privileges": ["READ_VOLUME", "WRITE_VOLUME"]}, {"principal": "${resources.apps.ui_app.service_principal_client_id}", "privileges": ["READ_VOLUME"]}]
+== validate (App per target in resources/app.yml) -t prod
+rc=0
+None [{"principal": "1b895fd1-ff55-476c-80dc-d420fa2f3fd4", "privileges": ["USE_SCHEMA", "CREATE_TABLE", "CREATE_MATERIALIZED_VIEW", "SELECT"]}, {"principal": "1d4f74a4-5668-406b-bcbe-9373c9244fb8", "privileges": ["USE_SCHEMA", "SELECT", "EXECUTE"]}] [{"principal": "1b895fd1-ff55-476c-80dc-d420fa2f3fd4", "privileges": ["READ_VOLUME", "WRITE_VOLUME"]}]
+== plan -t scratch t9_ -o json
+rc=0
+Building weather_signal...
+['plan_version', 'cli_version', 'plan']
+29
+resources.apps.ui_app create
+resources.dashboards.ui_dashboard create
+resources.genie_spaces.ui_genie create
+resources.jobs.backtest create
+resources.jobs.ingest create
+resources.jobs.score create
+resources.jobs.ui_snapshot create
+resources.model_provider_services.agent_claude create
+resources.pipelines.weather_signal create
+resources.registered_models.cdw_signal create
+resources.registered_models.cdw_signal.grants create
+resources.schemas.bronze create
+resources.schemas.bronze.grants create
+resources.schemas.gold create
+resources.schemas.gold.grants create
+resources.schemas.ops create
+resources.schemas.ops.grants create
+resources.schemas.silver create
+resources.schemas.silver.grants create
+resources.secret_scopes.alphavantage create
+resources.secret_scopes.alphavantage.permissions create
+resources.volumes.ledger create
+resources.volumes.ledger.grants create
+resources.volumes.raw create
+resources.volumes.raw.grants create
+resources.volumes.seed create
+resources.volumes.seed.grants create
+resources.volumes.ui create
+resources.volumes.ui.grants create

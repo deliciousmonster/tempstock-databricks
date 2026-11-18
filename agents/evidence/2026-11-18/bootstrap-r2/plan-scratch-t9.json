@@ -1,0 +1,93 @@
+{
+ "plan_version": 2,
+ "cli_version": "1.26.0",
+ "plan": {
+  "resources.apps.ui_app": {
+   "action": "create"
+  },
+  "resources.dashboards.ui_dashboard": {
+   "action": "create"
+  },
+  "resources.genie_spaces.ui_genie": {
+   "action": "create"
+  },
+  "resources.jobs.backtest": {
+   "action": "create"
+  },
+  "resources.jobs.ingest": {
+   "action": "create"
+  },
+  "resources.jobs.score": {
+   "action": "create"
+  },
+  "resources.jobs.ui_snapshot": {
+   "action": "create"
+  },
+  "resources.model_provider_services.agent_claude": {
+   "action": "create"
+  },
+  "resources.pipelines.weather_signal": {
+   "action": "create"
+  },
+  "resources.registered_models.cdw_signal": {
+   "action": "create"
+  },
+  "resources.registered_models.cdw_signal.grants": {
+   "action": "create"
+  },
+  "resources.schemas.bronze": {
+   "action": "create"
+  },
+  "resources.schemas.bronze.grants": {
+   "action": "create"
+  },
+  "resources.schemas.gold": {
+   "action": "create"
+  },
+  "resources.schemas.gold.grants": {
+   "action": "create"
+  },
+  "resources.schemas.ops": {
+   "action": "create"
+  },
+  "resources.schemas.ops.grants": {
+   "action": "create"
+  },
+  "resources.schemas.silver": {
+   "action": "create"
+  },
+  "resources.schemas.silver.grants": {
+   "action": "create"
+  },
+  "resources.secret_scopes.alphavantage": {
+   "action": "create"
+  },
+  "resources.secret_scopes.alphavantage.permissions": {
+   "action": "create"
+  },
+  "resources.volumes.ledger": {
+   "action": "create"
+  },
+  "resources.volumes.ledger.grants": {
+   "action": "create"
+  },
+  "resources.volumes.raw": {
+   "action": "create"
+  },
+  "resources.volumes.raw.grants": {
+   "action": "create"
+  },
+  "resources.volumes.seed": {
+   "action": "create"
+  },
+  "resources.volumes.seed.grants": {
+   "action": "create"
+  },
+  "resources.volumes.ui": {
+   "action": "create"
+  },
+  "resources.volumes.ui.grants": {
+   "action": "create"
+  }
+ }
+}

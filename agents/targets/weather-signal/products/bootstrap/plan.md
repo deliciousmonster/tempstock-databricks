@@ -3,501 +3,619 @@ slug: bootstrap
 target: weather-signal
 task: design
 track: products
-round: 1
+round: 2
 written: 2026-11-18
+previous: scratch/plan-r1.md (round 1)
 status: design, no code
-repository: ~/Developer/databricks/weather-signal (read at ui 0069e0d plus its uncommitted diff, agent a30b69f, foundation-r2 bfeb2d2)
+repository: ~/Developer/databricks/weather-signal (read at ui 1c0499d, agent a30b69f; experiments in a scratch clone of ui 1c0499d)
 modules:
-  - src/weather_signal/bootstrap/ (new; phases, preflight registry, workspace lookups, wait loops, destroy, compare)
-  - src/weather_signal/cli.py (one `bootstrap` subparser registered from the new package)
-  - databricks.yml, resources/ui.yml, app/databricks.yml (pinned IDs and the per-target profile removed; a `scratch` target)
-  - src/weather_signal/agent/launchd.py (profile and schema prefix into the plist)
-  - docs/install.md (new; owner steps and phases rendered from the registry)
-python: "3.12 (requires-python >=3.12,<3.13); runs from the Databricks Connect venv"
+  - src/weather_signal/bootstrap/ (new: scope, steps registry, phases, loops, baseline and compare, destroy, acceptance runner)
+  - src/weather_signal/train.py and entry point weather-signal-train (new: the deterministic champion fit and registration)
+  - src/weather_signal/cli.py (one `bootstrap` subparser; `--profile` default removed, line 184)
+  - src/weather_signal/ui/mcp_server.py (warehouse default line 151 and profile default line 145 removed)
+  - src/weather_signal/setup.py (grants only on objects setup creates: tables, views, functions; the App's SELECT on the v_ui_* views)
+  - src/weather_signal/agent/launchd.py (profile, prefix, label per target)
+  - databricks.yml, resources/*.yml, new resources/app.yml and resources/train.yml; app/databricks.yml deleted
+  - tests/integration/ui/test_mcp_local.py:9, test_dashboard_datasets.py:11 (warehouse from the lookup)
+  - docs/install.md (new, executable by the acceptance runner)
+python: "3.12 (requires-python >=3.12,<3.13); bootstrap runs from the Databricks Connect venv"
 inputs:
   - brief.md, "Mechanical recreation (owner, 2026-11-18)"
-  - 'state/decisions.md: "Gateway first, direct fallback"; "Try a second principal, fall back to one"; "Managed MCP: owner enabled it"; "dbsql bound: Create the read-only principal"; the 2026-11-18 mechanical-recreation entry'
-  - 'owner survey 2026-11-18 via the Lead: "Prefixes now, 2nd later (Recommended)"'
-  - state/findings.md (Free Edition App daily limit, measured 2026-11-18)
-  - products/gateway-probe/findings.md; evidence/2026-11-17/foundation-build/service-principals.md; evidence/2026-11-17/agent-build/identity.md; products/foundation/repro-round3.md (R3-2); products/ui/plan.md ("The reader principal", "Grants")
+  - review-design-r1.md (M1 to M9, should-fix 1 to 8) and repro-design-r1.md (all nine reproduced)
+  - framing.md (verdict better-alternative; changes 1 to 8)
+  - 'owner survey 2026-11-18: "Prefixes now, 2nd later (Recommended)"; "Train and register it (Recommended)"'
+  - evidence/2026-11-18/backtest/evaluation.txt (threshold_wf v1)
+  - evidence/2026-11-18/bootstrap-r2/ (this round's bundle validate and plan runs)
+  - state/decisions.md, state/findings.md, products/gateway-probe/findings.md, foundation/repro-round3.md R3-2
   - scratchpad hl-backfill2.sh, refresh-dev.sh, app-retry.sh (session 5c423971)
-context_brief: none written for this slug; the Databricks APIs and CLI commands it calls are in "Platform calls"
+context_brief: none as a separate file; framing.md's sources D1 to D12 and this round's measurements stand in for it, listed under "Platform calls"
 layers:
   - name: unit
     path: "tests/unit/bootstrap/test_*.py"
+  - name: unit-train
+    path: "tests/unit/test_train.py"
   - name: integration
     path: "tests/integration/bootstrap/test_*.py"
 tests:
-  - {name: tests/unit/bootstrap/test_install_doc.py, ci: [linux]}
+  - {name: tests/unit/bootstrap/test_scope.py, ci: [linux]}
+  - {name: tests/unit/bootstrap/test_steps_doc.py, ci: [linux]}
+  - {name: tests/unit/bootstrap/test_hand_steps_covered.py, ci: [linux]}
   - {name: tests/unit/bootstrap/test_no_pinned_ids.py, ci: [linux]}
   - {name: tests/unit/bootstrap/test_phase_registry.py, ci: [linux]}
+  - {name: tests/unit/bootstrap/test_phase3_done.py, ci: [linux]}
   - {name: tests/unit/bootstrap/test_unknown_stops.py, ci: [linux]}
+  - {name: tests/unit/bootstrap/test_plan_parse.py, ci: [linux]}
   - {name: tests/unit/bootstrap/test_backfill_loop.py, ci: [linux]}
   - {name: tests/unit/bootstrap/test_history_loop.py, ci: [linux]}
   - {name: tests/unit/bootstrap/test_app_phase.py, ci: [linux]}
-  - {name: tests/unit/bootstrap/test_overrides_file.py, ci: [linux]}
+  - {name: tests/unit/bootstrap/test_busy_workspace.py, ci: [linux]}
   - {name: tests/unit/bootstrap/test_destroy_scope.py, ci: [linux]}
   - {name: tests/unit/bootstrap/test_preflight.py, ci: [linux]}
   - {name: tests/unit/bootstrap/test_compare.py, ci: [linux]}
+  - {name: tests/unit/bootstrap/test_acceptance_runner.py, ci: [linux]}
+  - {name: tests/unit/test_train.py, ci: [linux]}
   - {name: tests/unit/agent/test_launchd_plist.py, ci: [linux]}
-  - {name: tests/integration/bootstrap/test_lookups_live.py, ci: [macos-local]}
-  - {name: tests/integration/bootstrap/test_bundle_vars_live.py, ci: [macos-local]}
+  - {name: tests/integration/bootstrap/test_bundle_targets_live.py, ci: [macos-local]}
+  - {name: tests/integration/bootstrap/test_grants_live.py, ci: [macos-local]}
+  - {name: tests/integration/bootstrap/test_baseline_live.py, ci: [macos-local]}
 ---
 
-# weather-signal bootstrap: the project recreated from the folder alone
+# weather-signal bootstrap, round 2: the project recreated from a clone
 
-On 2026-11-18 the answer to the owner's question was no. The code sits on five branches, the order of
-work is prose, two loops live in a scratchpad under `/private/tmp`, about a dozen setup acts were
-done by hand and recorded only in the crew's notes, and four workspace IDs are pinned in YAML. This
-plan closes each gap with one command, `weather-signal bootstrap`, and one document,
-`docs/install.md`, which a test keeps equal to what the command checks.
+Round 1 built in Python four things the bundle already does. This round hands them back: one bundle
+holds the App, its principal's grants by reference, the agent's Claude provider service and the
+champion's training job; `bundle plan` says whether a deploy is current; `bundle run` starts each run;
+`lookup:` names the principals. What stays in `weather-signal bootstrap` is what has no declarative
+form on Free Edition: owner checks, creating two principals, one secret value, the warehouse by
+count, `setup`'s tables and views, the quota-bound loops, the launchd agent, the comparison with a
+recorded baseline, and the prefix guard around destroy. The owner ruled on 2026-11-18 that the
+project includes a trained model, so bootstrap fits `threshold_wf` deterministically, registers it
+and sets `@champion`, and the acceptance compares calls.
 
 ## The invariant
 
-A workspace the owner has signed up for, and a Mac carrying the owner-only prerequisites
-`install.md` lists, reach the state dev is in today by running
-`weather-signal bootstrap --profile <p> --target <t>` until it exits 0, with no other command and no
-judgement. Every phase decides whether it is done by asking the workspace, never a local record, so
-a rerun after any failure resumes where the workspace stands. A probe that cannot answer stops the
-run; it never creates, deletes or starts anything.
+From a fresh `git clone` of `main`, a workspace the owner signed up for and a Mac carrying the
+owner-only prerequisites, the commands in `docs/install.md`, run in order by a script that fails on
+any prompt, reach a project equal to the recorded baseline under the pass criteria below. Each phase
+decides whether it is done by asking the workspace or the bundle, never a local record. A probe that
+cannot answer stops the run with nothing created, deleted, started or spent.
 
-The code breaks this today in these places, each read from the source at the commits above:
+Where the code breaks this, read at `ui` 1c0499d unless noted:
 
 | Where | What breaks it |
 |---|---|
-| branches `foundation`, `foundation-r2`, `ui`, `agent` | no single checkout holds the project; `main` is the empty commit `cec6c55` |
-| `README.md` "Commands" and "The UI" | the order of work and the two-pass App grant are prose |
-| scratchpad `hl-backfill2.sh`, `refresh-dev.sh`, `app-retry.sh` | the backfill, refresh and App-start loops, with dev's pipeline ID `0e6763d6-...` and job IDs `108295920566839`, `775942202350103` |
-| `databricks.yml` `runner` default `1b895fd1-...` | the runner's application ID |
-| `resources/ui.yml` `ui_app_dev` `3d1e2e09-...`, `warehouse_id` `5614ef5d495acf76`; `app/databricks.yml` `warehouse_id` | the dev App's principal and this workspace's warehouse |
-| `databricks.yml`, `app/databricks.yml` `workspace.profile: weather-signal` per target | the owner's profile name, so a second workspace cannot be reached |
-| `cli.py` `setup --runner --agent` | the principals' IDs typed by hand |
-| `agent/launchd.py` `PROFILES`, `GATEWAY_PROFILE`, `environment()` | profile names fixed to this Mac's; no `WEATHER_SIGNAL_SCHEMA_PREFIX`, so the installed agent reads the unprefixed (prod) names, read from `config.Names.from_env` |
-| `docs/agent.md`, "The agent principal" | tells the owner to use the account console, which Free Edition does not offer ("No access to the account console or account-level APIs", Free Edition limitations page, read 2026-11-18) |
+| branch `agent` | the agent and launchd job are on a separate branch from `ui` |
+| `README.md` "Commands", "The UI" | the order of work and the two-pass App grant are prose |
+| scratchpad loops | backfill, refresh and App start, with dev's pipeline and job IDs |
+| `databricks.yml:17`, `resources/ui.yml:7,20`, `app/databricks.yml:18`, `ui/mcp_server.py:151`, `tests/integration/ui/test_dashboard_datasets.py:11`, `test_mcp_local.py:9` | pinned runner, App principal and warehouse IDs |
+| `databricks.yml`, `app/databricks.yml` `workspace.profile`; `cli.py:184`, `mcp_server.py:145` | the owner's profile name |
+| `databricks.yml:11` `schema_prefix` default `""` | a target that loses its prefix deploys to the unprefixed (prod) names (measured, repro M6.2) |
+| `resources/ui.yml` `gold_grants` without the agent | dev's agent has lost `USE_SCHEMA` on `dev_gold` while keeping `MODIFY` on `recommendations` (measured, repro M2) |
+| no file calls `set_registered_model_alias` | `jobs.champion` scores `AlwaysHold` on dev (review r1, champion section) |
+| `agent/launchd.py` | profile names fixed; no schema prefix in the plist, so the installed agent reads unprefixed names |
 
 ## Branches
 
-Measured on 2026-11-18 with `git merge-base --is-ancestor` and `git merge-tree --write-tree`:
-`main` is an ancestor of `foundation`, `foundation` of `foundation-r2` and of `ui`; `ui` lacks two
-commits of `foundation-r2` (`c502edf`, `bfeb2d2`) and merges with it cleanly; `agent` forks at
-`6ff283f` and conflicts with `ui` only in `uv.lock`. `pyproject.toml` auto-merges, keeping
-`mlflow-skinny>=2.16` in the core list and `>=3.14.0` in the `agent` extra.
+Measured on 2026-11-18: `ui` at 1c0499d contains `foundation-r2` 227c8fe and `main` cec6c55
+(`git merge-base --is-ancestor` both succeed); `foundation` is an ancestor of `ui`; `agent` a30b69f
+forks at 6ff283f and conflicts with `ui` only in `uv.lock` (`git merge-tree --write-tree ui agent`).
 
-The merge order, done by the Lead, each step followed by the full suite and the gates on `main`:
+The order, done by the Lead, each step followed by the suite and the gates on `main`:
 
-1. `ui` commits its uncommitted change first (four files, `v_ui_backtest` in the App bundle and
-   views; the UI lane's, not this plan's). Nothing below starts on a dirty `.worktrees/ui`.
-2. `main` fast-forwards to `foundation` (`c46d2e0`).
-3. `main` fast-forwards to `foundation-r2` (`bfeb2d2`, or its head when its lane closes).
-4. `ui` merges into `main` with a merge commit (clean, measured on the trees above).
-5. `agent` is rebased onto `main` by its own lane after its review and foundation changes 10 to 12,
-   which `state.md` says it still needs; `uv.lock` is regenerated with `uv lock` at the pinned uv,
-   never hand-merged. Then `main` fast-forwards to it. Until this step, `bootstrap`'s `agent`
-   phase is built against the rebased branch and lands with it.
-6. `bootstrap` is cut from `main` in `.worktrees/bootstrap`.
+1. `main` fast-forwards to `ui`. That brings `foundation` and `foundation-r2` with it.
+2. `agent` is rebased onto `main` by its own lane after its review and its foundation changes 10 to
+   12; `uv.lock` is regenerated with `uv lock`, never hand-merged. `main` fast-forwards to it.
+3. `bootstrap` is cut from `main` in `.worktrees/bootstrap`. Until step 2 lands, the build's agent
+   phase is written against the rebased `agent` branch and lands after it.
 
-Deleted after, with `git branch -d` only, which refuses an unmerged branch: `foundation`,
-`foundation-r2`, `ui`, `agent`, and their worktrees with `git worktree remove` (`.worktrees/ui`,
-`.worktrees/agent`, `.worktrees/foundation-r2`, `~/Developer/databricks/weather-signal-foundation`).
-The last one holds the live backfill chain 2 (PID 34617, `state.md`) and its `.venv-connect`; it is
-removed only after `ps -p 34617` shows the process gone and `git status` is clean. The README's rule
-"deploy dev only from the ui checkout" goes in the same commit as step 4; dev then deploys from
-`main`.
+Deleted after step 2, with `git branch -d` only: `foundation`, `foundation-r2`, `ui`, `agent`, and
+their worktrees with `git worktree remove`. `~/Developer/databricks/weather-signal-foundation` goes
+only once the backfill chain it runs (PID 34617, `state.md`) is gone from `ps` and `git status` is
+clean. The README's "deploy dev only from the ui checkout" goes in step 1's follow-up commit.
+
+## Bundle and CLI: who owns what
+
+Measured this round in a scratch clone of `ui` 1c0499d, CLI 1.26.0, profile `weather-signal`, with
+`bundle validate` and one `bundle plan` on a throwaway target `scratch` with prefix `t9_`; nothing
+deployed. Output and the experimental config are in `evidence/2026-11-18/bootstrap-r2/`.
+
+| Question | Result |
+|---|---|
+| `lookup: service_principal: weather-signal-runner` and `-agent` | resolve to `1b895fd1-...` and `1d4f74a4-...`, the application IDs `service-principals.md` records |
+| `${var.schema_prefix}` in `workspace.root_path` | interpolates: `.../.bundle/weather-signal/scratch-t9_` |
+| `schema_prefix` with no default, set by `dev` and `prod` only | `-t scratch` without `--var` is refused: "no value assigned to required variable schema_prefix"; `dev` and `prod` validate |
+| the App in the main bundle under `prod`'s `run_as` | refused: "apps do not support a setting a run_as user that is different from the owner." |
+| the App declared under `targets.dev.resources` and `targets.scratch.resources` only | `dev`, `scratch` and `prod` all validate; `prod` has no App and its grant lists name runner and agent only |
+| grants naming `${resources.apps.ui_app.service_principal_client_id}` | `bundle plan` orders `schemas.gold.grants` and `volumes.ui.grants` after `apps.ui_app` (their `depends_on`), so one deploy suffices |
+| `model_provider_services` with `anthropic.relayed` | in the plan as a create, parent `workspace.t9_gold` |
+| `bundle plan -o json` shape | `{plan_version: 2, cli_version, plan: {<resource key>: {action, depends_on, new_state}}}`; 29 entries, all `create` |
+| an App `uc_securable` naming a view that does not exist | not answerable by `validate` or `plan`; both accepted it. Settled by design below, not by measurement |
+
+The App therefore moves into the main bundle, declared per target in `resources/app.yml` for `dev`,
+`scratch` and `accept`, and `app/databricks.yml` is deleted. `prod` keeps `run_as` and no App, which
+is where it stands today; the README's prod-App procedure is replaced by "a prod App needs `prod`
+without `run_as`, or a bundle of its own; the owner's call at go-live".
+
+Because the App is created in the same deploy that creates the schemas, and `setup` makes the views
+later, the App's per-view `uc_securable` resources are dropped. The App keeps two resources, the
+warehouse (`CAN_USE`) and the `ui` volume (`READ_VOLUME`), and `setup` grants `SELECT` on each
+`v_ui_*` view to the App principal, which it reads by App name with `apps get`. The views are not
+bundle-managed, so no deploy replaces those grants. This changes the UI design's App resource list
+(`products/ui/plan.md`, "Grants"); the UI lane's tests `test_app_bundle.py` and
+`test_app_grants_bundle.py` move with it.
+
+The bundle owns: schemas, volumes, the registered model, the secret scope, the pipeline, the jobs
+(`ingest`, `score`, `backtest`, `ui_snapshot`, and the new `train`), the dashboard, the Genie space,
+the App, the provider service, and every grant on those, principals by `lookup:` and the App by
+reference. Every grant on a bundle-managed securable lives in the bundle's grant variables; `setup`
+grants only on what it creates. `bundle.engine: direct` is set explicitly.
+
+The provider service becomes `resources.model_provider_services.agent_claude` under the target's gold
+schema (`<prefix>gold.claude_agent`), so `--destroy` removes a scratch copy's and every iteration
+tests the create branch. `launchd.py`'s `CREW_DATABRICKS_SERVICE` takes `<catalog>.<prefix>gold.claude_agent`
+from the target. Dev's existing `workspace.default.weather_signal_agent` is left in place and unused
+once the dev agent is reinstalled; deleting it is a one-line owner act, listed in "What this does not
+do". The `parent` field's accepted form is unverified until the first scratch deploy; `plan` shows
+`workspace.t9_gold`, while the REST probe used `schemas/workspace.default`.
+
+The overrides file is gone: principals come from `lookup:`, the App by reference, the warehouse by
+`--var warehouse_id`. Preflight refuses when any `.databricks/bundle/<target>/variable-overrides.json`
+exists, since it outranks target variables (measured, repro M6.3); a fresh clone has none.
 
 ## `weather-signal bootstrap`
 
 ```
-weather-signal bootstrap --profile <p> --target dev|scratch [--schema-prefix tN_] [--catalog workspace]
-                         [--warehouse-name <name>] [--from <phase>] [--only <phase>]
+weather-signal bootstrap --profile <p> --target dev|scratch|accept [--schema-prefix tN_] [--catalog workspace]
+                         [--warehouse-name <name>] [--only preflight|verify] [--refresh]
                          [--skip-app] [--no-wait] [--passes 6] [--history-deadline 72h]
-                         [--issue-secret agent|reader] [--compare-with dev_ --cutoff <date>]
+weather-signal bootstrap --profile <p> --target dev|accept --write-baseline <file> --cutoff <date>
 weather-signal bootstrap --profile <p> --target scratch --schema-prefix tN_ --destroy --yes
 ```
 
-- `--profile` is required. Every Databricks call, the bundle commands, Databricks Connect and the
-  installed agent take it; nothing reads `DATABRICKS_*` from the environment or assumes a host. The
-  bundle targets lose `workspace.profile`, and `bootstrap` passes `--profile` to each `databricks
-  bundle` command (expected to work; `test_bundle_vars_live.py` proves it, below).
-- `--target dev` uses prefix `dev_`. `--target scratch` requires `--schema-prefix` matching
-  `^t[0-9]{1,3}_$`. `prod` is refused with `refused: prod is the owner's go-live; bootstrap builds dev
-  and scratch only`, since a prod deploy runs unpaused schedules.
-- `--catalog` defaults to `workspace`; preflight checks it exists on the profile's workspace, so a
-  second workspace with another default catalog is named, not assumed. Free Edition's default catalog
-  is `workspace` here (measured, `knowledge/workspace-weather-signal.md`); on another account it is
-  unverified.
-- Exit codes: 0 every phase done; 1 a phase failed or a probe could not answer, and a rerun may clear
-  it; 2 an owner step is missing (preflight printed its instruction) or a usage error; 65 the
-  backfill holds chunks only `--retry-held` can send; 75 another `bootstrap` or sender holds the lock,
-  or `--no-wait` met a wait (quota, App limit, the next :20).
-- One flock per target and prefix, `bootstrap-<prefix>.lock`, from the existing `ingest.lock`
-  pattern; the backfill and history commands keep their own locks inside it.
-- Each phase appends one line to `~/.local/state/weather-signal/bootstrap-<prefix>.jsonl` (start,
-  end, outcome). The file is history only and is never read to skip a phase.
+**Scope.** One frozen `Scope(profile, target, prefix, catalog, app_prefix)` is built before any call,
+and every phase, bundle command and SQL string takes it. Rules, each a `test_scope.py` case:
+`--profile` is required, with no default anywhere in the CLI; `dev` means prefix `dev_`, `accept`
+means `acc_`, `scratch` requires a prefix that passes `re.fullmatch(r"t[0-9]{1,3}_", p)` (so `"t1_\n"`
+fails, measured in repro M6.1); `prod` is refused; `app_prefix` is the prefix with `_` as `-`. Every
+bundle command gets `--profile`, `-t`, `--var schema_prefix`, `--var app_prefix` and `--var
+warehouse_id` from the scope, and the bundle refuses a scratch command missing the prefix by itself.
+
+**Exit codes**, rendered into `install.md` from the module's constants: 0 done; 1 a phase failed or a
+probe could not answer, and a rerun may clear it; 2 an owner step is missing or a usage error; 3
+verify ran and the project is incomplete (`--skip-app`, or a soft owner step absent); 65 the backfill
+held chunks twice (below); 75 another run holds the lock, or `--no-wait` met a wait.
+
+**Lock and log.** One flock per scope, `bootstrap-<target>-<prefix>.lock`, from the `ingest.lock`
+pattern. Each phase appends one line to `~/.local/state/weather-signal/bootstrap-<target>-<prefix>.jsonl`;
+the file is history, never read to skip a phase.
 
 ### Phases
 
-Each phase is a pair of functions taking a context (profile, names, workspace client, clock, sleep,
-runner of subprocesses) as an argument: `done(ctx) -> Done | NotDone | Unknown` and `run(ctx)`. The
-driver runs `done`; on `NotDone` it runs `run`, then `done` again, and a phase whose second `done`
-is not `Done` fails with exit 1. `Unknown` at either point stops the run with exit 1 and names the
-probe. Phases run in this order:
+A phase is `checked` or `reconcile`, and `test_phase_registry.py` asserts the kind. A `checked` phase
+has `done(scope) -> Done | NotDone | Unknown` and `run(scope)`; the driver runs `done`, on `NotDone`
+runs `run`, then `done` again, and a second answer other than `Done` is exit 1. A `reconcile` phase
+has no `done`: it runs every time and is safe by construction. `Unknown` anywhere stops the run with
+exit 1 naming the probe.
 
-1. **preflight.** Runs every owner check in "Hand steps" and every machine check: `databricks
-   version`, `uv --version`, the Connect venv, a clean tree on `main` (`git status --porcelain`
-   empty, `git rev-parse --abbrev-ref HEAD` is `main`; `--allow-dirty` for a lane), the catalog, the
-   App count, and for `scratch` that no other `t*_` prefix's schemas exist. A missing hard step
-   prints its instruction and exits 2. It writes nothing.
-2. **bundle.** Code-able steps first: look up or create the runner and agent principals by display
-   name and their two entitlements; create the target's secret scope through the bundle and put
-   `alphavantage-api-key` from the key file over stdin when absent; resolve the warehouse ID; write
-   `.databricks/bundle/<target>/variable-overrides.json` (git-ignored already) atomically with the
-   grant lists for the principals known so far. Then `databricks bundle deploy`. Done when `databricks
-   bundle summary -o json` lists the pipeline and the four jobs with IDs and the deploy exited 0.
-   A rerun redeploys; the bundle reconciles.
-3. **pipeline.** Done when the tables `setup`'s functions read exist (`gold.forecast_index`,
-   `silver.prices_daily`, `gold.signal`). Run: `pipelines start-update` on the ID from the bundle
-   summary, poll every 30 s to a terminal state with a 40 min bound (refresh-dev.sh's loop).
-4. **setup.** Always runs, since `setup.run` is a reconcile under guard acts and `setup.grants` are
-   idempotent `GRANT`s; the runner and agent IDs come from the lookup in phase 2, so `--runner` and
-   `--agent` remain only as overrides. An open incident raises `RepairRefused`; the phase prints the
-   `guard repair` line and exits 1. Done when every spec table has a guard row and the `v_ui_*`
-   views exist.
-5. **app** (skipped by `--skip-app`). `app/` bundle deploy with the warehouse ID and the App name
-   `<app_prefix>weather-signal-ui`, where `app_prefix` is the schema prefix with `_` as `-` (`dev-`,
-   `t1-`; App names take no underscore). Read the App's `service_principal_client_id` with `apps
-   get`, rewrite the overrides file with the App's grant entries, redeploy the main bundle (the
-   second pass the README describes), then `bundle run ui_app`. A refusal carrying "free daily limit"
-   waits 30 min and retries up to 20 times (app-retry.sh), or exits 75 under `--no-wait`. Done when
-   `apps get` shows `app_status` RUNNING, the active deployment SUCCEEDED, and `SHOW GRANTS` on the
-   gold schema lists the App principal.
-6. **backfill.** The loop below, until the backfill exits 0.
-7. **history.** The loop below, until `history` exits 0.
-8. **refresh** (pipeline, score and snapshot). Runs the jobs from the bundle summary in order:
-   `ingest` once (one Alpha Vantage call under the volume ledger, and the current forecast), `score`
-   (its `refresh` task updates the pipeline), `backtest`, `ui_snapshot`. Done when `gold.signal`
-   has rows for the latest `as_of`, `gold.signal_backtest` is not empty, and `snapshot.json` in the
-   `ui` volume was built under 75 min ago. Score is not rerun when a signal row exists for the current
-   hour, so a resume never doubles an hour.
-9. **agent.** Creates the relayed provider service `workspace.default.weather_signal_agent` when
-   absent (the REST call the gateway probe measured), then on `--target dev` runs
-   `python -m weather_signal.agent install --profile <p> --schema-prefix <prefix> --yes`. On
-   `scratch` it never installs, since the launchd label is one per Mac and would repoint the dev
-   agent; it runs `agent run --dry-run --as-of <last HH:30Z>` instead. Done on dev when the plist on
-   disk equals the rendered one and `launchctl print gui/$(id -u)/dev.weather-signal.agent` exits 0.
-10. **verify.** Reads, writes nothing: no open guard incident (`guard status`), each table in the
-    comparison list below non-empty, the dashboard and Genie space present in the bundle summary, the
-    App RUNNING unless skipped, the snapshot fresh. With `--compare-with`, runs the comparison. Prints
-    the App URL and the one browser step left to the owner (consent).
+Each `done` is structural: it exists, has its shape, is granted. Freshness (a recent snapshot, a
+running App, a current signal) is reported by verify and acted on only under `--refresh`, so a rerun
+on dev starts nothing and spends nothing.
 
-`--from` and `--only` exist for an operator who knows what a rerun would do anyway; neither is
-needed to resume.
+1. **preflight** (checked, writes nothing). The owner steps from the registry, the machine checks
+   (CLI at least 1.26.0, `uv`, the Connect venv, a clean tree, no overrides file), the catalog, the
+   warehouse, the App count, a busy workspace (below), and for `scratch` that no other `t*_` prefix
+   exists (schemas, Apps, jobs).
+2. **principals and secret** (checked). Done when both principals exist exactly once with their two
+   entitlements and the scope's key exists. Run creates a missing principal (`service-principals
+   create`, SCIM `PATCH` for `databricks-sql-access` and `workspace-access`, measured R3-2) and puts
+   the key over stdin when the scope exists; on a first run the scope does not exist yet, so the put
+   happens after phase 3 and phase 2's done is rechecked there.
+3. **bundle** (checked). Done when `bundle plan -o json` has no entry with an action other than the
+   no-change action; run is `bundle deploy`. The no-change action's spelling is unverified (this
+   round saw only `create`); `test_plan_parse.py` uses a fixture recorded from dev at build, and an
+   unrecognized action or a missing key is `Unknown`. The App is created here with no deployment.
+4. **pipeline** (checked). Done when the pipeline's own tables exist: the `fq(...)` names in
+   `pipelines/weather_signal.py`, which `test_phase3_done.py` extracts from the source so the list
+   cannot name a `setup` table (M1). Run is `bundle run weather_signal` under a 40 min subprocess
+   bound.
+5. **setup** (reconcile). `setup.run`, then grants on what setup created: the runner's and agent's
+   table and function grants, and `SELECT` on each `v_ui_*` view to the App principal, looked up by
+   App name. `RepairRefused` cannot occur on a new prefix (no guard row); on dev it prints the repair
+   line and exits 1.
+6. **app** (checked; `--skip-app` skips it and verify then exits 3). Done when the App has an active
+   deployment that SUCCEEDED from the current source (`apps get`: `active_deployment.status.state`
+   and its `source_code_path` under this target's bundle root). Run is `bundle run ui_app`, which
+   starts the App and deploys its source. A refusal carrying "free daily limit" retries every 30 min
+   until 00:30 UTC after the next midnight, or exits 75 under `--no-wait`. Free Edition stops an App
+   "up to 24 hours after being started, updated, or redeployed" (limitations page); a stopped App with
+   a SUCCEEDED deployment is done, and verify reports it stopped. `lifecycle.started` is not used: its
+   effect on an App Free Edition stopped is unverified, and each deploy restarting it could spend the
+   daily limit.
+7. **backfill** (checked by the backfill's own exit 0). The loop below.
+8. **history** (checked by `history`'s exit 0). The loop below. Its truth is the volume:
+   `still_landed` rechecks each ticker's file (`ingest/history.py:122`). `history.json` hands a new
+   target the old untargeted state (`history.py:50`); that only changes backoff, and
+   `test_history_loop.py` runs a scratch prefix with an untargeted entry present to show the phase
+   still waits on the volume.
+9. **train** (checked). Done when `@champion` on `<prefix>gold.cdw_signal` exists and its version's
+   tags equal the fit's: `params` JSON, `train_as_of`, `fit`. Run is `bundle run train`. Detail in
+   "The champion".
+10. **refresh** (checked). Done when `gold.signal` has at least one row, `gold.signal_backtest` has
+    rows through the training cutoff, and `snapshot.json` exists in the `ui` volume. Run, or any run
+    under `--refresh`: `bundle run ingest` (one Alpha Vantage call under the volume ledger, the
+    current forecast), `bundle run score` (its `refresh` task updates the pipeline), `bundle run
+    backtest`, `bundle run ui_snapshot`. `score` is skipped when a signal row exists for the current
+    hour, so a resume never doubles an hour.
+11. **agent** (checked). On `dev`: done when the plist on disk equals the rendered one and `launchctl
+    print gui/$(id -u)/dev.weather-signal.agent` exits 0; run is `install --yes`. On `accept` and
+    `scratch`: nothing is installed. The phase renders the plist for label
+    `dev.weather-signal.agent.<target>` without `--yes`, checks it parses with the scope's profile,
+    prefix and service, and runs one `agent run --dry-run --as-of <last HH:30Z>`. The Mac's dev label
+    is never touched from another target.
+12. **verify** (reads only). Compares with the baseline (below), reports freshness, prints the App URL
+    and the one browser step left (consent).
 
-### The loops absorbed from the scratchpad
+### The loops
 
-`bootstrap/loops.py` takes the command, the clock and `sleep` as arguments, so the units drive it
-with a fake clock.
+`bootstrap/loops.py` takes the command, clock and `sleep` as arguments.
 
-**Backfill** (from `hl-backfill2.sh`, with the README's exit codes). Before each pass it prints the
-outstanding weighted cost (`backfill.plan` minus landed) and the earliest send time from
-`Ledger.earliest_send`, so an operator sees a quota wait coming. Then `backfill --send` in-process:
+**Backfill**, from `hl-backfill2.sh` and the README's codes. Before each pass it prints the
+outstanding weighted cost and the earliest send from `Ledger.earliest_send`.
 
 | Exit | Meaning (README) | Loop does |
 |---|---|---|
-| 0 | nothing outstanding | phase done |
-| 1 | a call failed, a body was invalid or a presence unknown | sleep 600 s, next pass; after `--passes` (6, the script's bound) exit 1 |
-| 65 | only held chunks remain | exit 65 printing `weather-signal --profile <p> --schema-prefix <prefix> backfill --send --retry-held`, once; never passed automatically |
+| 0 | nothing outstanding | done |
+| 1 | a failure a rerun may clear | sleep 600 s; after `--passes` (6) exit 1 |
+| 65 | only held chunks remain | first time: wait to 00:00 UTC (the next quota day), run once with `--retry-held`, log it; a second 65 exits 65 |
 | 75 | another sender holds the lock | exit 75 |
 
-The ceilings are waited out inside `Driver.run`, which sleeps to the next minute, hour or 00:00 UTC
-window. With `--no-wait`, the loop exits 75 when the next send is more than 5 min away, so a
-scheduled rerun resumes. Dev's load spent 6,948 weighted on 2026-11-17 and 6,984 on 2026-11-18 with
-about 5,650 left (`state.md`, measured), so a full backfill runs about three days of quota. The
-ledger stays one file per Mac, since Open-Meteo's limit is per caller, not per prefix.
+The automatic `--retry-held` once a quota day is this plan's rule for should-fix 1; the Lead may put
+it to the owner, and `install.md` says what happens either way. Ceiling waits happen inside
+`Driver.run`; under `--no-wait` the loop exits 75 when the next send is over 5 min away. Dev spent
+6,948 weighted on 2026-11-17 and 6,984 on 2026-11-18 with about 5,650 left (`state.md`), so a full
+backfill takes about three quota days. The ledger is one file per Mac, since Open-Meteo counts per
+caller.
 
-**History** (the README's ":20 until exit 0"). Run `history`; on 0 the phase is done; on 1 sleep to
-the next :20 UTC and rerun; past `--history-deadline` (72 h) exit 1 with the per-ticker summary; 75
-exits 75. Backoff state stays per target in `history.json`, as the command keeps it.
+**History**: run; 0 done; 1 sleep to the next :20 UTC; past `--history-deadline` exit 1 with the
+summary; 75 exits 75.
 
-**Pipeline poll** (from `refresh-dev.sh`): every 30 s to COMPLETED, FAILED or CANCELED, bounded at
-40 min; only COMPLETED passes. **Job runs**: `jobs run-now --timeout 40m`, passing only on result
-state SUCCESS.
+**A busy workspace.** Free Edition allows "One active pipeline per pipeline type" and "Max of 5
+concurrent job tasks per account" (limitations page, cited by framing). Before phases 4, 9 and 10,
+bootstrap lists active pipeline updates and active job runs on the profile (`pipelines list-updates`
+per weather-signal pipeline, `jobs list-runs --active-only`). Any active run of another prefix's
+pipeline, or any active weather-signal run at all, waits 60 s up to 60 min, then exits 75. Whether
+"active" means running or merely existing is unverified; the first scratch iteration runs while dev's
+pipeline exists idle and records whether its update is accepted.
+
+## The champion
+
+The owner ruled "Train and register it (Recommended)" on 2026-11-18. The model is `threshold_wf` v1 as
+the backtest built it (`backtest_fit.py`, commit 227c8fe): sign and threshold chosen from a fixed grid
+(`GRID_C`, coefficient plus or minus 1, `MIN_TRADES` 30) by the most next-session return over
+sessions whose next close was known at the fit time. The grid search uses no random draw, so it is
+deterministic given its inputs; the only randomness in the evaluation is the random-trader baseline,
+which the train job runs with seed 0 and records.
+
+The live champion is the fit at one fixed instant, `TRAIN_AS_OF`, kept in `config.py` and in the
+baseline file, so dev and every copy fit on the same labels. It changes only by a commit, which the
+analysis stage makes when it picks another model.
+
+`train.py` (in the wheel; job `train`, entry point `weather-signal-train`, in `resources/train.yml`):
+
+1. Read the backtest inputs (`jobs.backtest_inputs`) and build examples with `backtest_fit.labels`
+   and the session features, as the backtest does.
+2. `backtest_fit.fit(examples, TRAIN_AS_OF)`.
+3. Compare with the current `@champion`'s tags. Equal: exit 0, nothing written.
+4. Otherwise log an MLflow run under the target's experiment
+   (`/Shared/weather-signal-<prefix>train`) with the params, the fit's figures and a pyfunc wrapper
+   of `ThresholdModel` with an input signature; register it as a new version of
+   `<catalog>.<prefix>gold.cdw_signal`; tag the version with `params`
+   (`{"kind": "threshold", "coef": ..., "threshold": ...}`, the form `model.from_params` reads),
+   `train_as_of`, `fit=threshold_wf v1` and the git commit; then set `@champion`. Each step is
+   checked on rerun by tag, so a run killed between registration and alias resumes at the alias.
+
+Whether a Unity Catalog model version can be created on Free Edition is unverified; the first scratch
+iteration measures it, and a refusal there sends the slug back to the owner, since the ruling then
+cannot be met on this edition. `score` already loads `@champion` (`jobs.champion`), so no scoring code
+changes. The baseline records the champion's params; the copy must equal them.
 
 ## Failure semantics
 
-| Probe or act | Yes | No | Unknown (error, timeout, permission) |
+| Probe or act | Yes | No | Unknown |
 |---|---|---|---|
-| owner check (each, "Hand steps") | continue | print its instruction, exit 2 (soft checks: warn, continue) | exit 1 naming the check; never treated as no |
-| clean tree on `main` | continue | exit 2: deploying another checkout can delete resources it lacks (README, measured with the dashboard) | exit 1 |
-| another `t*_` prefix alive (scratch) | exit 2 naming it and the `--destroy` line | continue | exit 1 |
-| App count below 3 when the App is absent | continue | exit 2: Free Edition allows "Up to 3 Databricks Apps per account" (limitations page) | exit 1 |
-| principal by display name | use its application ID | create it, set `databricks-sql-access` and `workspace-access`, then look up again; a second miss is exit 1 | exit 1; no create, since a second principal of the same name breaks every later lookup |
-| two principals of that name | n/a | n/a | exit 1 naming both IDs; the owner deletes one |
-| secret key present in scope | skip | put from the key file over stdin | exit 1; no put |
-| warehouse | exactly one, or one named `--warehouse-name`: use it | none: exit 2 with the warehouse instruction; never create (Free Edition allows "One SQL warehouse", limitations page) | exit 1 |
-| several warehouses, no name given | n/a | n/a | exit 2 asking for `--warehouse-name` |
-| overrides file write | written to a temp name, renamed into place | n/a | rename fails: exit 1, old file intact |
-| bundle deploy | continue | exit 1 with the CLI's last lines | exit 1 |
-| pipeline update | COMPLETED | FAILED or CANCELED: exit 1 with the update ID | 40 min bound or poll error: exit 1; the update is not cancelled |
-| `setup` | continue | `RepairRefused`: print the repair line, exit 1 | exit 1 |
-| App start | RUNNING | "free daily limit": wait and retry, or 75 | other refusal or bound: exit 1 |
-| App principal ID | write the grant entries | App absent after deploy: exit 1 | exit 1; overrides file untouched |
-| backfill, history | as the loop tables | | |
-| signal row for current hour | skip `score` | run it | exit 1; never run `score` blind |
-| provider service by name | skip | create (relayed) | exit 1; no create |
-| launchd job | plist equal: skip | write and bootstrap via `install --yes` | exit 1 |
-| destroy: prefix | matches `^t[0-9]{1,3}_$` | refuse, exit 2 | n/a |
-| destroy: residual schema listing | drop only the four exact names found twice | nothing to drop | exit 1; nothing dropped |
+| hard owner check | continue | print instruction, exit 2 | exit 1 naming it |
+| soft owner check | continue | warning with the raw answer; verify exits 3 | warning with the raw answer; never stops (M7) |
+| clean tree, no overrides file | continue | exit 2 | exit 1 |
+| another `t*_` prefix alive | exit 2 naming it and its `--destroy` line | continue | exit 1 |
+| App count below 3 when this scope's App is absent | continue | exit 2 ("Up to 3 Databricks Apps per account") | exit 1 |
+| principal by name | use it | create, set entitlements, look up again; a second miss is exit 1 | exit 1, no create |
+| two principals of one name | n/a | n/a | exit 2 naming both IDs; `lookup:` errors the same way |
+| secret key present | skip | put over stdin | exit 1, no put |
+| warehouse | one, or the named one | none: exit 2; never create ("One SQL warehouse") | exit 1 |
+| `bundle plan` | no changes: done | changes: `bundle deploy` | unparsed action or key: exit 1, no deploy |
+| `bundle deploy` | recheck plan | exit 1 with the CLI's last lines | exit 1 |
+| pipeline tables present | done | `bundle run weather_signal` | exit 1 |
+| `bundle run` of a pipeline or job | succeeded | exit 1 with the run URL | bound reached: exit 1, the run is not cancelled |
+| App deployment | SUCCEEDED from this source | `bundle run ui_app` | exit 1 |
+| "free daily limit" | n/a | wait to 00:30 UTC next day, or 75 | n/a |
+| busy workspace | wait, then 75 | continue | exit 1 |
+| champion tags equal the fit | done | `bundle run train` | exit 1, nothing registered |
+| signal row this hour | skip `score` | run it | exit 1, no `score` |
+| launchd (dev) | skip | `install --yes` | exit 1 |
+| destroy scope | target `scratch` and a `fullmatch` prefix | exit 2 before any call | n/a |
+| destroy residue listing | delete only exact `tN_`/`tN-` names seen in two listings | nothing left | exit 1, nothing deleted |
 
 ## Hand steps
 
-Every act taken by hand so far, from `decisions.md`, `findings.md`, the gateway probe, the foundation
-and UI evidence and the scratchpad, sorted into what becomes code and what only the owner can do.
+`bootstrap/steps.py` holds one registry, `HAND_STEPS`, each with an id, an owner (`code` or
+`owner`), and for owner steps the probe argv template, the expected answer, hard or soft, and the
+instruction. Preflight executes exactly those argv; `install.md` renders exactly those fields (M9).
 
-### Steps that become code
+### Steps that became code
 
-| Step | Taken by hand when | Becomes | Evidence it works on Free Edition |
+| Id | Step | Now | Evidence it works on Free Edition |
 |---|---|---|---|
-| Principals `weather-signal-runner`, `weather-signal-agent` | 2026-11-17, foundation build | phase 2: `service-principals list --filter`, `create`, SCIM `PATCH` for the two entitlements | measured: `foundation-build/service-principals.md`; create and entitlements, `foundation/repro-round3.md` R3-2 |
-| Alpha Vantage key into the secret scope | 2026-11-17 | phase 2: `secrets put-secret <scope> alphavantage-api-key` with the key on stdin | stdin accepted, read from `put-secret --help` (`foundation/plan.md` r2 row); the put itself is unverified until the first scratch run |
-| Warehouse ID `5614ef5d495acf76` | pinned at UI build | phase 2: `warehouses list`, by count or `--warehouse-name`; passed as `--var warehouse_id` | one warehouse per workspace, limitations page |
-| Runner ID `1b895fd1-...` | pinned at foundation build | phase 2 lookup, passed as `--var runner` | as the principals |
-| App principal `3d1e2e09-...` and the second main deploy | 2026-11-18, `deploy-main-dev-4-app-grants.log` | phase 5, overrides file | measured on dev, 2026-11-18 |
-| `setup --runner --agent` | 2026-11-17 | phase 4 from the lookups | measured, `dev-setup-1.txt` |
-| Provider service `workspace.default.weather_signal_agent` | 2026-11-17, agent build | phase 9, `POST /api/2.1/unity-catalog/model-provider-services` with `relayed` | measured, `gateway-probe/findings.md` steps 2 to 4 |
-| Pipeline, job and App loops | scratchpad scripts | phases 3, 5 to 8 | measured on dev |
-| launchd install | agent build | phase 9, with profile and prefix | measured by the agent build on this Mac |
-| OAuth secret for the agent or reader principal | not taken; owner-gated | `--issue-secret agent|reader`: `service-principal-secrets-proxy create` piped to the keychain or to `~/.databrickscfg` without argv (`ui/plan.md` "The reader principal" design) | secret through the workspace proxy, measured R3-2. It runs only when the owner passes the flag, which names the act |
+| C1 | runner and agent principals, entitlements | phase 2 | measured, `service-principals.md`, R3-2 |
+| C2 | Alpha Vantage key into the scope | phase 2 or after 3, stdin | stdin per `put-secret --help`; the put itself is measured on the first iteration |
+| C3 | warehouse ID | preflight, `--var warehouse_id` | "One SQL warehouse" (limitations page) |
+| C4 | runner and agent IDs | `lookup:` | measured this round |
+| C5 | App principal and its grants, the second deploy | `${resources.apps.ui_app.service_principal_client_id}`, one deploy | `plan` ordering measured this round; the deploy itself on the first iteration |
+| C6 | `setup --runner --agent` | phase 5 | measured on dev |
+| C7 | the agent's lost `USE_SCHEMA` on gold | in `gold_grants` | loss measured, repro M2 |
+| C8 | provider service | `model_provider_services` | the REST create measured (gateway probe); the bundle create on the first iteration |
+| C9 | pipeline, job and App loops | `bundle run` and the loops | measured on dev |
+| C10 | champion | phase 9 | unverified on Free Edition until t1 |
+| C11 | launchd | phase 11 | measured on this Mac |
 
-`workspace.default.claude_subscription` was the probe's own service and nothing reads it; bootstrap
-does not create it.
+`--issue-secret` is cut (should-fix 6). The agent runs as the owner's profile until the owner names
+the secret act; O8 says so.
 
 ### Steps only the owner can do
 
-Each has a preflight check and the exact text printed when it fails. "Hard" stops with exit 2; "soft"
-warns and continues.
-
-| # | Step | Kind | Check | Printed instruction | Source |
+| Id | Step | Kind | Probe | Instruction printed | Source |
 |---|---|---|---|---|---|
-| O1 | Sign up for Databricks Free Edition | hard | `databricks current-user me --profile <p> -o json` exits 0 | `Sign up at https://www.databricks.com/learn/free-edition, then run O2.` | owner's act; Free Edition auth is "email OTP, Sign in with Google, and Sign in with Microsoft" (limitations page) |
-| O2 | CLI login for the profile | hard | as O1, plus `databricks auth describe --profile <p>` exits 0 | `Run: databricks auth login --host https://<your-workspace-host> --profile <p>  (a browser opens; sign in as the workspace owner).` | measured on this Mac, `workspace-weather-signal.md` |
-| O3 | Alpha Vantage key file | hard | `~/.config/alphavantage/API_KEY` exists, is non-empty and has mode 600 (`stat -f %Lp`); the key is never read into argv | `Get a free key at https://www.alphavantage.co/support/#api-key and save it: umask 077; pbpaste > ~/.config/alphavantage/API_KEY` | decisions 2026-11-17 |
-| O4 | Claude Code signed in on the subscription | hard for phase 9, soft otherwise | `claude auth status` exits 0 and names a claude.ai login | `Run: claude auth login  (the hourly agent relays your subscription through the workspace gateway).` | measured in the gateway probe; the status output's format is unverified across Claude Code versions |
-| O5 | Managed MCP Servers preview | soft (only the Claude Code beat uses it) | `POST https://<host>/ai-gateway/mcp-services/system.ai.dbsql` `initialize` with the profile's token returns 200 | `Optional: as workspace admin, open Settings > Previews and turn on Managed MCP Servers.` | docs: "a workspace administrator must enable Managed MCP Servers on the workspace Previews page", no API named (managed-mcp page, read 2026-11-18); the 200 path measured, `ui/plan.md`; the status when disabled is unverified |
-| O6 | App OAuth consent on first open | none possible from the CLI; printed by verify | n/a | `Open <app url> in the browser signed in as the owner and allow the requested scopes once.` | docs: "When a user first accesses an app, Databricks prompts them to grant the app permission" (Apps auth page); recorded in the record only in `brief.md`, so its occurrence here is unverified |
-| O7 | Free Edition App daily limit | no preflight check (seen only on start) | phase 5's refusal text | `Free Edition stopped Apps for today ("free daily limit"). bootstrap retries every 30 min; or rerun tomorrow, it resumes at the app phase. Use --skip-app to go on without it.` | measured 2026-11-18, `findings.md`. How the owner "raised the limit" that day is not recorded; unverified, the Lead asks |
-| O8 | Name the OAuth secret act for the agent principal | soft | `databricks auth describe --profile <p>-agent` exits 0 | `The agent runs as you until you run: weather-signal bootstrap --profile <p> --target dev --issue-secret agent` | decision "Try a second principal, fall back to one"; `agent-build/identity.md` |
-| O9 | Access to crewkit's git source | hard for phase 9 | `git ls-remote https://github.com/deliciousmonster/crewkit.git refs/tags/v0.16.0` exits 0 | `crewkit is not reachable: make the repository public (decided, the act is yours) or log in with gh auth login.` | `pyproject.toml` `[tool.uv.sources]` on `agent`; decisions "Make crewkit public" |
-| O10 | A Mac that does not sleep | none (stated) | n/a | printed once by verify on dev | owner, decisions 2026-11-17 |
+| O1 | sign up for Free Edition | hard | `databricks current-user me --profile <p> -o json` exits 0 | `Sign up at https://www.databricks.com/learn/free-edition, then do O2.` | sign-in methods, limitations page |
+| O2 | CLI login | hard | `databricks auth describe --profile <p>` exits 0 | `databricks auth login --host https://<your-workspace-host> --profile <p>  (a browser opens; sign in as the workspace owner)` | measured on this Mac |
+| O3 | Alpha Vantage key file | hard: readable and non-empty; soft: mode wider than 600 | `test -s ~/.config/alphavantage/API_KEY`; `stat -f %Lp` | missing: `Get a free key at https://www.alphavantage.co/support/#api-key and save it to ~/.config/alphavantage/API_KEY`; wide mode: `chmod 600 ~/.config/alphavantage/API_KEY` | the file is 644 today (measured, repro M3) |
+| O4 | Claude Code signed in | hard for phase 11, soft otherwise | `claude auth status` exits 0 | `claude auth login` | gateway probe; the output format across versions is unverified, so only the exit code is read |
+| O5 | Managed MCP Servers preview | soft | `initialize` on `/ai-gateway/mcp-services/system.ai.dbsql` returns 200 | `Optional: as workspace admin, Settings > Previews > Managed MCP Servers` | managed-mcp docs; 200 measured, `ui/plan.md` |
+| O6 | App consent on first open | none from the CLI; printed by verify | n/a | `Open <app url> signed in as the owner and allow the requested scopes once.` | Apps auth page; occurrence here recorded only in `brief.md`, unverified |
+| O7 | Free Edition App stops and daily limit | none; phase 6 handles it | n/a | `Free Edition stopped Apps for today; bootstrap waits until 00:30 UTC, or rerun then. Apps also stop 24 h after a start or deploy; start it with weather-signal bootstrap ... --refresh.` | limitations page (24 h, 3 Apps); "free daily limit" measured, `findings.md`; how the limit was raised on 2026-11-18 is not recorded |
+| O8 | name the agent principal's secret act | soft | `databricks auth describe --profile <p>-agent` exits 0 | `The agent runs as you until you create its OAuth secret (docs/agent.md).` | decision "Try a second principal, fall back to one" |
+| O9 | reach crewkit's git source | hard for phase 11 | `git ls-remote https://github.com/deliciousmonster/crewkit.git refs/tags/v0.16.0` exits 0 | `crewkit is not reachable: make it public (decided; the act is yours) or gh auth login.` | `pyproject.toml` on `agent` |
+| O10 | a Mac that does not sleep | none; stated by verify on dev | n/a | printed once | decisions 2026-11-17 |
 
-Out of the list on purpose: revoking the `users` group's `CREATE` on `workspace.default` and
-`account users`' grants on `system.ai`. They are platform defaults the owner may change, dev runs
-with them in place, and recreating dev does not require touching them (`ui/plan.md` "Grants").
+`docs/agent.md`'s account-console instruction is replaced by a pointer to O8, since Free Edition has
+"No access to the account console" and the workspace secrets proxy is the measured path.
 
-### One gap the record cannot close
-
-No code in the repository sets the `champion` alias on `gold.cdw_signal` (grep of `src/` and
-`notebooks/` at `ui` 0069e0d), and `jobs.champion` scores `AlwaysHold` when it is absent. Whether dev
-has a champion is not in the record. The Lead checks with
-`databricks registered-models get workspace.dev_gold.cdw_signal --include-aliases --profile weather-signal`.
-If it has one, its registration was a hand step and becomes a phase between `setup` and `refresh`
-before this plan is built; if not, dev's outlook holds are the AlwaysHold model, which the analysis
-note should say.
+Left out: revoking the `users` and `account users` defaults on `workspace.default` and `system.ai`
+(`ui/plan.md`, "Grants"); dev runs with them, so recreation does not touch them.
 
 ## Pinned IDs
 
-Removed, each replaced by a lookup `bootstrap` makes and passes as a bundle variable:
-
-- `databricks.yml` `runner`: no default; `bootstrap` passes it. An owner deploying by hand runs
-  `weather-signal bootstrap ... --only bundle`.
-- `resources/ui.yml` `warehouse_id` and `app/databricks.yml` `warehouse_id`: no default.
-- `resources/ui.yml` `ui_app_dev` and the `dev` target's grant lists: removed. `gold_grants` and
-  `ui_volume_grants` come from the overrides file, which the bundle docs support for complex
-  variables ("You can also define complex variables in the variable-overrides.json file", variables
-  page, read 2026-11-18).
-- `workspace.profile` in both bundles' targets: removed; `--profile` on each command.
-- The `scratch` target: `schema_prefix` from `--var`, `secret_scope` `weather-signal-${var.schema_prefix}`,
-  root path `.../${bundle.name}/scratch-${var.schema_prefix}`.
-
-The bundle's own `lookup: warehouse:` and `lookup: service_principal:` exist (variables page) and
-were considered. They need a name fixed in YAML, and the starter warehouse's name on a second account
-is unverified, so the lookup lives in Python, where the count rule above can run. Whether
-`${var.*}` interpolates in `workspace.root_path` is unverified (the page shows no example);
-`test_bundle_vars_live.py` checks it, and the fallback is one target per prefix generated into the
-overrides directory.
-
-`test_no_pinned_ids.py` scans every tracked file outside `tests/fixtures/` and `uv.lock` for a UUID
-or a 16-hex warehouse ID in YAML and Python and fails on any.
+All eight sites in the table above are removed. Principals come from `lookup:`, the App principal by
+reference, the warehouse from preflight as `--var warehouse_id`, the profile from `--profile`.
+`mcp_server.py` takes `--warehouse-id` as required, and the two integration tests read it from the
+same lookup. `test_no_pinned_ids.py` scans tracked YAML and Python outside `tests/fixtures/` and
+`uv.lock` with Python's `\b[0-9a-f]{16}\b` and the UUID pattern, so the 32-hex Genie ids in the
+`serialized_space` string do not match.
 
 ## Docs
 
-`docs/install.md` holds, in order: what the owner needs (O1 to O10, each with its check and the
-instruction), the two commands that build the Connect venv and run `bootstrap`, what each phase does
-and how long the quota makes it take, the exit codes, `--destroy`, and what `bootstrap` does not do.
-The owner-step table and the phase list sit between `<!-- generated: bootstrap.steps -->` markers and
-are rendered from `bootstrap/steps.py`, the same registry preflight runs:
+`docs/install.md` is written to be run. Each command the owner or the acceptance runs sits in a
+fenced block tagged `sh run`, with placeholders only from a fixed set (`<p>`, `<host>`, `<target>`,
+`<prefix>`). Between `<!-- generated -->` markers it carries the owner-step table, the phase list,
+the exit-code table and the flag list, rendered from `HAND_STEPS`, `PHASES`, the exit constants and
+the `argparse` parser.
+
+Tests:
+- `test_steps_doc.py` renders the generated blocks and fails on any difference; runs preflight
+  against a fake runner and asserts the argv it executes equals the argv the doc shows (M9).
+- `test_hand_steps_covered.py`: every id C1 to C11 and O1 to O10 is in `HAND_STEPS`, and every
+  `owner` step has a probe or is marked printed-only.
+- `test_acceptance_runner.py`: the runner extracts the `sh run` blocks in order, refuses an unknown
+  placeholder, runs with stdin closed, and stops on the first non-zero exit.
+
+## Acceptance
+
+**The baseline.** `bootstrap --target dev --write-baseline tests/fixtures/baseline/dev-<date>.json
+--cutoff D` reads dev and writes, with principals named by role (runner, agent, app) and the prefix
+stripped:
+- the resource inventory from `bundle plan` and the workspace: every bundle resource key, every table,
+  view and function in the four schemas;
+- `SHOW GRANTS` on each schema, volume, view, function and the model, per role;
+- per table in the comparison list, the count and an order-independent digest of its key columns for
+  rows dated at or before `D`;
+- the champion's tags and `TRAIN_AS_OF`;
+- the backtest's calls: per session at or before `D`, the action and the model's coef and threshold,
+  as a digest and as the per-year action table (today's run: 1,591 buy, 972 hold, 806 sell over
+  3,369 sessions, `evaluation.txt`).
+
+Dev must first be brought to the design: deployed from `main` with the agent's gold grant restored
+and the champion trained, both by bootstrap on dev itself. The baseline is committed by the Lead.
+
+**Pass criteria.** verify exits 0 only when every line holds:
+1. The inventory equals the baseline's, by key.
+2. Grants equal the baseline's per role and securable.
+3. Counts and digests equal for `silver.metros`, `silver.sessions`, `silver.weather_observed_daily`,
+   `silver.prices_daily`, `gold.temp_index_daily`, `gold.normals`, `gold.forecast_index` (rows known
+   at or before `D`).
+4. The champion's `params` equal the baseline's.
+5. The backtest's calls at or before `D` equal the baseline's, session by session.
+6. `gold.signal`, `recommendations` and `agent_runs` have at least one row each; they are not compared,
+   since dev keeps 2014 test rows by decision and live forecasts differ by fetch time.
+7. The App has a SUCCEEDED deployment, the snapshot exists and parses under the snapshot contract,
+   and the dashboard and Genie space exist. `--skip-app` makes this line fail with exit 3.
+8. On `accept` and `scratch`, the rendered plist parses and the dry-run hour exits 0.
+
+Equality of history-derived rows is expected, not measured: ERA5 and the Previous Runs archive at
+dates before `D` are assumed stable between fetches.
+
+**The mutation check.** Once per series, on a scratch copy, the acceptance removes one thing and
+expects verify to fail on the matching line: revoke the agent's gold `USE_SCHEMA` (line 2), drop one
+`fn_ui_*` function (line 1), unset `@champion` (line 4). Each is put back by rerunning bootstrap.
+
+**Iterations in this workspace** (owner: "Prefixes now"). From a fresh clone in an empty folder:
 
 ```
-UV_PROJECT_ENVIRONMENT=.venv-connect uv sync --no-default-groups --group dev --group connect --extra agent
-.venv-connect/bin/weather-signal bootstrap --profile <p> --target dev
+git clone ~/Developer/databricks/weather-signal /tmp/ws-accept-tN && cd /tmp/ws-accept-tN
+python -m weather_signal.bootstrap.acceptance --install docs/install.md --profile weather-signal --target scratch --prefix tN_
 ```
 
-`weather-signal bootstrap --print-install` prints the rendered blocks. `test_install_doc.py` renders
-the registry and fails when the text between the markers differs, when a step's check command or
-instruction is missing from the file, or when a phase in `PHASES` has no heading. Editing a step in
-code without the doc, or the doc without the code, turns it red. `docs/agent.md`'s owner step is
-replaced by a pointer to O8, which drops the account-console instruction.
+then verify against the baseline and `--destroy`. One throwaway prefix at a time. The App phase runs
+on the first iteration and the last before the second workspace; the others pass `--skip-app` and
+accept exit 3 on line 7 only. With dev's App, one throwaway App makes two of the three Free Edition
+allows. What counts toward the daily limit is unverified.
 
-## Iterations and acceptance
+Costs, expected from dev's measurements: about three Open-Meteo quota days for the backfill, during
+which dev's daily resume competes, so the first iteration starts after dev's backfill is done; one
+Alpha Vantage call per `ingest` run; serverless use that may reach the Free Edition quota, after which
+compute is "shut down and unavailable for the rest of the day", dev's included.
 
-The owner ruled "Prefixes now, 2nd later (Recommended)" on 2026-11-18.
+**`--destroy`.** Accepts only target `scratch` and a prefix passing the scope rule, checked before any
+call (`--target dev --destroy`, `--target accept --destroy`, `dev_`, `""`, `prod`, `t1`, `x1_`,
+`"t1_\n"` are each a `test_destroy_scope.py` case). Then:
+1. `bundle destroy` on that scope, which removes the schemas with their tables, the volumes, the
+   model, the provider service under `tN_gold`, the jobs, the pipeline, the dashboard, the Genie
+   space, the scope `weather-signal-tN_`, the App (its principal goes with it, Apps auth page) and the
+   bundle's workspace folder. The pipeline sets `cascade_on_destroy` explicitly (framing).
+2. A residue listing by exact name: schemas `tN_bronze` to `tN_ops`, Apps `tN-weather-signal-ui`, jobs
+   and pipelines named `tN_weather-signal*`, dashboards and Genie spaces titled `tN_weather-signal`,
+   scopes `weather-signal-tN_`, the folder `.bundle/weather-signal/scratch-tN_`, the experiment
+   `/Shared/weather-signal-tN_train`. Anything seen in two listings is deleted by its own CLI verb
+   (`DROP SCHEMA ... CASCADE` for a schema); an error in either listing deletes nothing.
+3. Never touched: the runner, agent and reader principals, anything in `workspace.default`, the
+   warehouse, the dev-prefixed or unprefixed names, the Mac's Open-Meteo ledger.
 
-**Iterations in this workspace.** Each runs as
-`weather-signal bootstrap --profile weather-signal --target scratch --schema-prefix tN_`, then verify
-with `--compare-with dev_ --cutoff <D>`, then
-`weather-signal bootstrap --profile weather-signal --target scratch --schema-prefix tN_ --destroy --yes`.
-Only one throwaway prefix is alive at a time (preflight refuses a second), which keeps the local
-bundle cache and the App count simple. The operator who runs it reads `install.md` and the command's
-output only.
-
-`--destroy` removes exactly what carries the prefix:
-- the main bundle's resources for that prefix, by `bundle destroy` on the `scratch` target: schemas
-  `tN_bronze`, `tN_silver`, `tN_gold`, `tN_ops` with their tables, views, functions, volumes and the
-  registered model; the jobs and pipeline named `tN_weather-signal*`; the dashboard and Genie space
-  titled `tN_weather-signal`; the secret scope `weather-signal-tN_`; the bundle's workspace folder;
-- the App bundle's resources: the App `tN-weather-signal-ui`, whose principal the platform deletes
-  with it ("When you delete the app, Databricks deletes the service principal", Apps auth page);
-- what `bundle destroy` leaves: it lists schemas again, and drops with `CASCADE` only those four exact
-  names, after a second listing confirms each;
-- the overrides file it wrote for that target.
-
-It refuses an empty prefix, `dev_`, and any prefix not matching `^t[0-9]{1,3}_$`, before any call. It
-never touches the runner, agent or reader principals, the provider services in `workspace.default`,
-the MLflow experiment `/Shared/weather-signal-agent`, the warehouse, or the Mac's Open-Meteo ledger,
-which records quota really spent. `history.json`'s entry for the prefix stays; a new iteration takes
-a new prefix.
-
-**The App cap.** Free Edition allows three Apps per account and stopped this one's for a day on
-2026-11-18. Each iteration's App is its own, named `tN-weather-signal-ui`, so dev's App and one
-throwaway App make two. Iterations that change nothing the App reads run with `--skip-app`; the App
-phase runs on the first iteration and on the one before the final acceptance. What counts toward the
-daily limit (creates, starts or deploys) is unverified.
-
-**What an iteration costs.** About three days of Open-Meteo quota for the full backfill (dev's
-measured spend), during which dev's daily resume competes for the same quota; so the first iteration
-starts after dev's backfill is done. Serverless compute for a second copy may meet the Free Edition
-quota, after which "your workspace's compute resources will be shut down and unavailable for the
-rest of the day" (limitations page); that would stop dev too. One Alpha Vantage call per run of
-`ingest`.
-
-**The comparison.** `bootstrap --compare-with dev_ --cutoff D` reads both prefixes over Connect and
-exits 1 on a mismatch:
-- equal counts for rows dated at or before `D`: `silver.metros`, `silver.sessions`,
-  `silver.weather_observed_daily`, `gold.temp_index_daily`, `gold.normals`, `silver.prices_daily`,
-  and `gold.signal_backtest` (deterministic over history for a given champion state);
-- reported, not compared: forecast tables, since dev's ingest-landed forecasts add rows a fresh copy
-  lacks and the Previous Runs tail changes daily; `gold.signal`, `recommendations` and `agent_runs`
-  (dev keeps 2014 test rows by decision); `ops.*` and the event log.
-
-The build's first step reads each table's date column at the merged head and fixes the SQL; this
-plan names the rule, not the columns.
-
-**Final acceptance, later, on a second workspace.** The owner signs up for a second Free Edition
-account, runs O1 to O9 from `install.md`, and runs `bootstrap --profile <second> --target dev`. It
-exercises what the in-workspace prefixes cannot: every create branch (principals, the provider
-service, the secret scope, the App's first principal), the owner steps O1, O2, O5 and O6 on a fresh
-workspace, its catalog and its starter warehouse's name, and the absence of anything this workspace
-carries by history. It shares this Mac's Open-Meteo quota, since the ledger counts per caller. It is
-not torn down by `--destroy`, which refuses `dev_`; deleting the account is the owner's.
+**Final acceptance on a second workspace** (owner: "2nd later"). Target `accept`, prefix `acc_`, the
+second account's own profile. It runs the same acceptance runner from a fresh clone and `install.md`
+alone, does O1 to O9 there, compares with the same baseline, and installs no launchd job (phase 11),
+so this Mac's dev agent is never repointed. It adds what one account cannot: principal creation,
+the warehouse and catalog of another account, and the owner steps on a fresh workspace. It shares
+this Mac's Open-Meteo quota. `--destroy` refuses `accept`; deleting that account is the owner's.
 
 ## Platform calls
 
-`databricks current-user me`, `auth describe`, `version`; `service-principals list|create` and the
-SCIM `PATCH` for entitlements; `service-principal-secrets-proxy create` (only under
-`--issue-secret`); `secrets list-secrets|put-secret`; `warehouses list`; `catalogs get`;
-`schemas list`; `apps list|get`; `bundle deploy|summary|run|destroy`; `pipelines start-update|get-update`;
-`jobs run-now`; `api post /api/2.1/unity-catalog/model-provider-services` and its GET;
-`registered-models get`; Databricks Connect `SHOW GRANTS`, `SHOW TABLES`, `count(*)`, `DROP SCHEMA ...
-CASCADE` (destroy only); `launchctl print|bootout|bootstrap`. The shape of `bundle summary -o json`
-is read from the CLI, not documented here; `test_bundle_vars_live.py` pins it.
+`databricks current-user me`, `auth describe`, `version`; `service-principals list|create`, SCIM
+`PATCH`; `secrets list-secrets|put-secret`; `warehouses list`; `catalogs get`; `schemas list`; `apps
+list|get`; `pipelines list-pipelines|list-updates`; `jobs list|list-runs`; `lakeview list`; `genie
+list-spaces`; `bundle plan|deploy|run|destroy` with `--profile`, `-t`, `--var`; MLflow
+`MlflowClient` for the model version, tags and alias; Connect `SHOW GRANTS`, `SHOW TABLES`, digests,
+`DROP SCHEMA ... CASCADE` (destroy residue only); `launchctl print|bootout|bootstrap`. Bundle
+resources from framing's D2, D3, D5 and D6, at CLI 1.26.0.
 
 ## Alternatives
 
-- **Do less: a shell script in `scripts/`** composing today's commands. It is what the scratchpad
-  loops were; it cannot tell unknown from no, and no unit test reaches it. Rejected.
-- **The bundle's `lookup:` for every ID.** Covers the warehouse and principals by fixed name, not the
-  App's principal or the provider service, and puts this workspace's warehouse name in YAML. Kept as
-  the fallback if the Python lookup meets a problem the build finds.
-- **Terraform's Databricks provider for principals and provider services.** A second toolchain for
-  three objects the CLI and one REST call create. Rejected.
-- **A local state file to resume from.** It can disagree with the workspace after a hand fix or a
-  teardown. Rejected; each phase asks the workspace.
-- **Copying dev's landed volume into a prefix** to skip the three-day backfill. It would not test
-  recreation from scratch. Rejected for acceptance; an operator may still do it by hand for a quick
-  iteration, outside `bootstrap`.
+- **A shell script composing today's commands.** The scratchpad loops were this; no unknown, no unit
+  test. Rejected.
+- **The App in its own bundle**, as now. Needs the two-pass deploy and an overrides file, and that
+  sequence lost a grant on dev. Rejected; the measured `run_as` refusal is answered by declaring the
+  App per target instead.
+- **`lifecycle.started`** in place of `bundle run ui_app`. Unknown effect on an App Free Edition
+  stopped; rejected until measured.
+- **`job_run` resources** for the refresh: they fire on deploy, and a refresh must not run twice in an
+  hour. Rejected.
+- **`lookup: warehouse:`**: needs the warehouse's name in YAML, which another account may not share.
+  Rejected; the count rule runs in preflight.
+- **A UC `secret` resource for the key**: the direct engine records configuration in its state file,
+  which would hold the key. Rejected; `put-secret` over stdin.
+- **Terraform for principals**: a second tool for two objects. Rejected.
+- **Training with a fresh fit at each run's `now`**: copies made on different days would fit on
+  different labels and never compare equal. Rejected for `TRAIN_AS_OF`.
+- **Copying dev's landed volume into a prefix**: does not test recreation. Rejected.
 
 ## What this does not do
 
-- It does not take anything live: no prod deploy, no unpaused schedule. Those are the owner's.
-- It issues no OAuth secret unless the owner passes `--issue-secret`.
-- It does not enable the MCP preview, sign anyone up, consent to the App, or raise a limit.
-- It does not revoke the `users` or `account users` grants.
-- It does not create the reader principal's Claude Code wiring (`tools/reader-token`, `.mcp.json`);
-  they are not built yet.
-- It does not decide the champion model; it flags the gap above.
+- No prod deploy, no unpaused schedule, no prod App.
+- No OAuth secret for any principal; no reader principal or Claude Code MCP wiring.
+- No MCP preview, sign-up, App consent or limit change.
+- No revoke of the platform's default grants.
+- It does not delete dev's `workspace.default.weather_signal_agent` or `claude_subscription`; the owner
+  may, once the dev agent runs on `dev_gold.claude_agent`.
+- It does not choose the model; the analysis does, by changing `TRAIN_AS_OF` or the fit in a commit.
 - It does not run the second-workspace acceptance; that waits on the owner's sign-up.
-- It does not delete the shared principals, provider services or experiment, and `--destroy` touches
-  only a `tN_` prefix.
 
 ## Design note (for docs/design.md)
 
-`bootstrap` builds a target from the repository: each phase asks the workspace whether it is done,
-does its work if not and asks again, and stops when it cannot tell. The owner's own steps are
-listed in `install.md`, which a test renders from the list `bootstrap` checks. Throwaway copies run
-under a `tN_` prefix and are removed with `--destroy`, which touches nothing else.
+The bundle owns every object it can declare and every grant on those, the App's by reference.
+`weather-signal bootstrap` adds what the bundle cannot: owner checks, two principals, one secret, the
+quota-bound loads, the champion fit at a fixed instant, the agent's launchd job, and a comparison with
+a recorded baseline. Each phase asks the workspace whether it is done and stops when it cannot tell.
+Throwaway copies run under a `tN_` prefix and leave with `--destroy`, which touches nothing else.
 
 ## Tests
 
 | Test | Layer | CI | Mechanism | Fails on base because |
 |---|---|---|---|---|
-| `test_install_doc.py` | unit | linux | renders `steps.OWNER_STEPS` and `PHASES`, compares with the marked blocks of `docs/install.md` | no doc, no registry |
-| `test_no_pinned_ids.py` | unit | linux | tracked YAML and Python scanned for UUIDs and warehouse IDs | `1b895fd1-...`, `3d1e2e09-...`, `5614ef5d495acf76` |
-| `test_phase_registry.py` | unit | linux | order equals the ten names; each phase has `done` and `run`; a phase whose second `done` is not `Done` fails the run | no registry |
-| `test_unknown_stops.py` | unit | linux | every lookup raising: no create, put, deploy, drop or start is called (spies assert zero calls), exit 1 | no bootstrap |
-| `test_backfill_loop.py` | unit | linux | fake sender returning 1,1,0; 65; 75; six 1s; fake clock with a quota wait under `--no-wait` | loops live in a script |
-| `test_history_loop.py` | unit | linux | next :20 from several clocks; the 72 h deadline; 75 | as above |
-| `test_app_phase.py` | unit | linux | "free daily limit" text retries 20 times at 30 min; `--no-wait` exits 75; `--skip-app` calls nothing | app-retry.sh |
-| `test_overrides_file.py` | unit | linux | temp file then rename; a rename failure leaves the old file; runner and App entries | no file |
-| `test_destroy_scope.py` | unit | linux | `""`, `dev_`, `prod`, `t1`, `x1_` refused before any call; a listing error drops nothing; only the four exact names are dropped | no destroy |
-| `test_preflight.py` | unit | linux | each owner check fed exit 0, nonzero and a raised error gives pass, its exact instruction, or exit 1 | no preflight |
-| `test_compare.py` | unit | linux | equal, unequal and missing tables over fixture counts | no compare |
-| `test_launchd_plist.py` (changed) | unit | linux | seven names, with `WEATHER_SIGNAL_SCHEMA_PREFIX`; profile any configured name | six names, fixed profiles |
-| `test_lookups_live.py` | integration | macos-local | on dev, read-only: the warehouse, both principals, the App principal, the bundle summary IDs equal what dev shows | no lookups |
-| `test_bundle_vars_live.py` | integration | macos-local | `bundle validate --profile weather-signal -t scratch --var schema_prefix=t9_` resolves the prefix in the root path and names; `bundle summary -o json` has the fields used | no scratch target |
-
-The acceptance run is not a pytest test; it is the commands below, run by the Lead with the
-owner's go-ahead, since it spends quota for days.
+| `test_scope.py` | unit | linux | target and prefix pairs, `fullmatch`, required profile, `app_prefix` | no scope |
+| `test_steps_doc.py` | unit | linux | generated blocks equal; preflight's executed argv equals the doc's | no doc |
+| `test_hand_steps_covered.py` | unit | linux | C1 to C11, O1 to O10 present | no registry |
+| `test_no_pinned_ids.py` | unit | linux | ID patterns over tracked files | eight pinned sites |
+| `test_phase_registry.py` | unit | linux | order, kinds, second-`done` rule | no registry |
+| `test_phase3_done.py` | unit | linux | done list equals the pipeline source's `fq(...)` names; `gold.signal` absent | no phase |
+| `test_unknown_stops.py` | unit | linux | each probe raising: zero calls to every create, put, deploy, run, delete spy | no bootstrap |
+| `test_plan_parse.py` | unit | linux | the recorded `plan -o json` fixtures; unknown action or missing key is Unknown | no parser |
+| `test_backfill_loop.py` | unit | linux | 1,1,0; 65 then wait then retry-held then 0; 65 twice; 75; `--no-wait` | script |
+| `test_history_loop.py` | unit | linux | next :20; deadline; untargeted entry with an empty volume stays NotDone | script |
+| `test_app_phase.py` | unit | linux | limit text waits to 00:30 UTC next day; `--no-wait` 75; stopped with SUCCEEDED is done | script |
+| `test_busy_workspace.py` | unit | linux | active runs wait then 75 | none |
+| `test_destroy_scope.py` | unit | linux | refused pairs before any call; residue deleted only on two listings | none |
+| `test_preflight.py` | unit | linux | hard and soft outcomes on yes, no, error; O3 mode 644 warns | none |
+| `test_compare.py` | unit | linux | each pass line fails on its own mutation of a fixture | none |
+| `test_acceptance_runner.py` | unit | linux | `sh run` extraction, placeholders, closed stdin, first failure stops | none |
+| `test_train.py` | unit-train | linux | fixed examples give the same params twice; tags equal means no write; labels after `TRAIN_AS_OF` excluded | no train |
+| `test_launchd_plist.py` (changed) | unit | linux | seven names with the prefix; label per target; service from the scope | six names |
+| `test_bundle_targets_live.py` | integration | macos-local | `validate` for dev, scratch with and without prefix, accept, prod (no App); `plan` keys; the App reference in grants | one bundle per App |
+| `test_grants_live.py` | integration | macos-local | dev's `SHOW GRANTS` on gold includes the agent after a deploy | agent grant lost |
+| `test_baseline_live.py` | integration | macos-local | `--write-baseline` to a temp file twice gives equal digests | none |
 
 ## Verification, as commands
 
 ```sh
 cd ~/Developer/databricks/weather-signal/.worktrees/bootstrap
-uv run pytest -q tests/unit/bootstrap tests/unit/agent/test_launchd_plist.py
+uv run pytest -q tests/unit/bootstrap tests/unit/test_train.py tests/unit/agent/test_launchd_plist.py
 uv run ruff check . && uv run ruff format --check . && uv run mypy
 UV_PROJECT_ENVIRONMENT=.venv-connect uv run --no-sync pytest -q tests/integration/bootstrap
 uv run --project ~/Developer/crews/developercrew developer gates all --profile python --dir . --base main
 uv run --project ~/Developer/crews/developercrew developer gates test-layers --repo . --base main \
   --plan ~/Developer/databricks/agents/targets/weather-signal/products/bootstrap/plan.md
-# preflight alone, on dev: writes nothing
 .venv-connect/bin/weather-signal bootstrap --profile weather-signal --target dev --only preflight
-# rerun on dev: every phase reports done, nothing created
+# control: a second dev run reports every checked phase Done and its log lists no create, put, run or delete
 .venv-connect/bin/weather-signal bootstrap --profile weather-signal --target dev
-# iteration t1, after dev's backfill is done
-.venv-connect/bin/weather-signal bootstrap --profile weather-signal --target scratch --schema-prefix t1_
-.venv-connect/bin/weather-signal bootstrap --profile weather-signal --target scratch --schema-prefix t1_ --only verify --compare-with dev_ --cutoff <D>
+.venv-connect/bin/weather-signal bootstrap --profile weather-signal --target dev --write-baseline /tmp/b1.json --cutoff <D>
+# iteration, from a fresh clone (Acceptance), then:
 .venv-connect/bin/weather-signal bootstrap --profile weather-signal --target scratch --schema-prefix t1_ --destroy --yes
-databricks schemas list workspace --profile weather-signal -o json   # no t1_ schema
-databricks apps list --profile weather-signal -o json                 # no t1- App
+databricks schemas list workspace --profile weather-signal -o json; databricks apps list --profile weather-signal -o json
+databricks jobs list --profile weather-signal -o json; databricks pipelines list-pipelines --profile weather-signal -o json
+databricks secrets list-scopes --profile weather-signal -o json        # no t1_ or t1- name in any
 ```
 
-The dev rerun is the control: on dev every phase's `done` must answer `Done` and the run must make no
-create, put, start or drop (the phase log lists none).
+## Item map
+
+| Item | Where answered |
+|---|---|
+| M1 | phase 4 done from the pipeline source; `test_phase3_done.py` |
+| M2 | agent in `gold_grants`; App by reference, one deploy; `test_grants_live.py`, pass line 2 |
+| M3 | O3 split into hard readable and soft mode |
+| M4 | structural done, `--refresh`, 24 h stop in phase 6 and O7 |
+| M5 | `checked` and `reconcile` kinds; phase 3 by `bundle plan` |
+| M6 | `Scope` with `fullmatch`; `schema_prefix` without default (measured); no overrides file; destroy only on `scratch` |
+| M7 | soft unknown is a warning |
+| M8 | recorded baseline, pass lines 1 to 8, mutation check, exit 3, no launchd off dev, champion compared |
+| M9 | argv as data, doc rendered from it, executed by the acceptance runner |
+| S1 | retry-held once per quota day; stops listed in install.md |
+| S2 | Branches rewritten from 1c0499d |
+| S3 | eight sites listed; `\b` stated |
+| S4 | residue listing across every type |
+| S5 | App retry bounded by the clock |
+| S6 | `--issue-secret` cut |
+| S7 | history truth is the volume; test added |
+| S8 | `plan` parse with fixtures; Unknown on a missing key |
+| framing 1 | sources and this round's measurements; `engine: direct` |
+| framing 2, 3 | App in the main bundle per target; grants by reference; `run_as` refusal recorded |
+| framing 4 | `model_provider_services` per prefix |
+| framing 5 | `lookup: service_principal` (measured) |
+| framing 6 | `bundle run`; `bundle plan` |
+| framing 7 | pipeline and job-task limits, busy-workspace wait |
+| framing 8 | fresh clone, baseline, no launchd on `accept` |
+| owner, champion | phase 9 and "The champion" |

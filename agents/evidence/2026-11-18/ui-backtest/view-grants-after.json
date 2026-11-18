@@ -1,0 +1,10 @@
+{
+  "privilege_assignments": [
+    {
+      "principal": "3d1e2e09-7d55-4b77-a326-0c291784c3a0",
+      "privileges": [
+        "SELECT"
+      ]
+    }
+  ]
+}
