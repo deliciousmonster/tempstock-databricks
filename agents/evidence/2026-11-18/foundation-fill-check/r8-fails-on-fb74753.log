@@ -1,0 +1,4 @@
+tree: fb74753 src/pipelines + r8 tests, 2026-11-18T04:34:11Z
+FAILED tests/spark/test_fill_alert.py::test_the_check_task_reads_the_summary_spark_returns
+FAILED tests/unit/test_check_report.py::test_an_envelope_already_alerted_on_is_not_alerted_again
+2 failed, 321 passed, 1 warning in 46.67s

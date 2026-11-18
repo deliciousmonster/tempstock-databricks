@@ -23,7 +23,7 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 
 - History load: done for 2026-11-17 (dev pipeline + score, after-counts measured). Chain 2 carries the rest.
 - UI: converged at 818c007; r4 should-fix closed at f624f72 (Lead rerun 517 passed, gates pass). Crew finding: `gates fails-on-base` hits its 300 s limit on this repo.
-- Fill-check: converged at fb74753 (break r8 reproduced no must-fix; dev score run 45660406726693 SUCCESS incl. check). On dev via `ui`; `foundation` at fb74753. Engineer closing r8 should-fix (pin 0.97 floor, stand-in dlt coverage, as_utc under non-UTC zone, per-season sd) and r7 S-E (alert once per envelope). App `reasons` display is a UI item.
+- Fill-check: converged at fb74753 (break r8 clean). Should-fix closed at c46d2e0 (alert once per envelope via ops.fill_alerts; pins; Lead: 323 passed, gates pass), merged into `ui` (545 passed, gates pass), dev redeployed; Lead score run in flight; break r9 on the new fill_alerts state. App `reasons` display is a UI item.
 - Agent build committed a30b69f on `agent` (now at weather-signal/.worktrees/agent; not yet verified by the Lead); needs foundation changes 10-12 and a rebase onto foundation.
 - Layout (owner, 2026-11-18, "Nest checkouts in the repo"): checkouts live in `weather-signal/.worktrees/` (git-excluded). Moved: agent, ui. Now there too: foundation-r2 (break r4 fixes). Still beside it until their runs end: weather-signal-foundation (live backfill, chain 2 PID 34617); move each with `git worktree move` then rebuild its venv.
 
