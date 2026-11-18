@@ -1,0 +1,4 @@
+FAILED tests/ui/test_export_renders.py::test_the_history_chart_has_both_axes_and_past_trigger_dots
+FAILED tests/ui/test_export_renders.py::test_the_outlook_chart_has_both_axes_and_recommended_dots
+FAILED tests/ui/test_export_renders.py::test_the_outlook_dots_sit_on_the_carried_close
+3 failed, 4 passed in 6.92s
