@@ -7,7 +7,7 @@ from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
 from weather_signal.asof import ERA5_BACKFILL_DELAY
-from weather_signal.index import MIN_FORECAST_METROS, MIN_NORMAL_YEARS, N_METROS, NORMALS_YEARS
+from weather_signal.index import MIN_FORECAST_WEIGHT, MIN_NORMAL_YEARS, N_METROS, NORMALS_YEARS
 
 ENVELOPE_SCHEMA = T.StructType(
     [
@@ -332,17 +332,21 @@ def split_ok() -> Column:
     return F.col("ret").isNull() | (F.abs(F.col("ret")) < SPLIT_GUARD)
 
 
-def weighted(
-    df: DataFrame, metros: DataFrame, by: list[str], value: str, least: int = N_METROS
-) -> DataFrame:
-    """Weighted mean over the metros present; groups with fewer than `least` metros are dropped."""
+def _weighted(df: DataFrame, metros: DataFrame, by: list[str], value: str) -> DataFrame:
+    """Weighted mean over the metros present, with their count and summed weight."""
     j = df.join(metros.select("cbsa_code", "weight"), "cbsa_code")
-    g = j.groupBy(*by).agg(
+    return j.groupBy(*by).agg(
         (F.sum(F.col(value) * F.col("weight")) / F.sum("weight")).alias("index_c"),
         F.countDistinct("cbsa_code").alias("n_metros"),
+        F.sum("weight").alias("w_present"),
         *([F.max("known_at").alias("known_at")] if "known_at" in df.columns else []),
     )
-    return g.where(F.col("n_metros") >= least)
+
+
+def weighted(df: DataFrame, metros: DataFrame, by: list[str], value: str) -> DataFrame:
+    """The weighted mean where every metro is present."""
+    g = _weighted(df, metros, by, value)
+    return g.where(F.col("n_metros") == N_METROS).drop("w_present")
 
 
 def temp_index_daily(observed: DataFrame, metros: DataFrame) -> DataFrame:
@@ -366,20 +370,35 @@ def normals(index_daily: DataFrame) -> DataFrame:
 def forecast_index(
     daily: DataFrame, metros: DataFrame, norms: DataFrame, quarantined: DataFrame
 ) -> DataFrame:
-    """The index over at least MIN_FORECAST_METROS metros; a cell short of them for a quarantine
-    is kept without a value, flagged `quarantined`, so the signal holds under its own reason."""
+    """The index where the metros present carry MIN_FORECAST_WEIGHT of the weight. A cell the
+    quarantine alone put under it is kept without a value, flagged `quarantined`."""
     by = ["target_date", "lead_days"]
-    idx = weighted(daily, metros, by, "temp_c", MIN_FORECAST_METROS)
-    q = quarantined.groupBy(*by).agg(
-        F.countDistinct("cbsa_code").alias("n_quarantined"), F.max("known_at").alias("q_known_at")
+    idx = _weighted(daily, metros, by, "temp_c")
+    q = (
+        quarantined.join(metros.select("cbsa_code", "weight"), "cbsa_code")
+        .groupBy(*by)
+        .agg(
+            F.countDistinct("cbsa_code").alias("n_quarantined"),
+            F.sum("weight").alias("w_quarantined"),
+            F.max("known_at").alias("q_known_at"),
+        )
     )
-    out = idx.join(q, by, "full").select(
+    total = metros.agg(F.sum("weight").alias("w_total"))
+    out = idx.join(q, by, "full").crossJoin(total)
+    share = F.coalesce("w_present", F.lit(0.0)) / F.col("w_total")
+    q_share = F.coalesce("w_quarantined", F.lit(0.0)) / F.col("w_total")
+    kept = share >= MIN_FORECAST_WEIGHT
+    flagged = ~kept & (share + q_share >= MIN_FORECAST_WEIGHT)
+    out = out.where(kept | flagged).select(
         *by,
-        "index_c",
+        F.when(kept, F.col("index_c")).alias("index_c"),
         "n_metros",
-        F.coalesce("known_at", "q_known_at").alias("known_at"),
+        share.alias("w_share"),
+        F.when(kept, F.col("known_at"))
+        .otherwise(F.greatest("known_at", "q_known_at"))
+        .alias("known_at"),
         F.coalesce("n_quarantined", F.lit(0)).alias("n_quarantined"),
-        F.col("index_c").isNull().alias("quarantined"),
+        flagged.alias("quarantined"),
     )
     out = out.withColumn("day_of_year", F.dayofyear("target_date"))
     return (
