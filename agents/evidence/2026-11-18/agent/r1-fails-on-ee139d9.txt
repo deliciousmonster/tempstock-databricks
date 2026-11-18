@@ -1,0 +1,5 @@
+FAILED tests/unit/agent/test_route.py::test_first_attempt_keeps_the_route_crewkit_took[direct-direct]
+FAILED tests/unit/agent/test_reconcile_guard.py::test_a_rejected_row_is_kept_and_the_rest_insert
+FAILED tests/unit/test_setup_ddl.py::test_reconcile_adds_missing_replaces_changed_leaves_matching
+FAILED tests/unit/test_setup_ddl.py::test_agent_runs_checks_outcome_and_route
+4 failed, 55 passed in 1.13s
