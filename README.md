@@ -60,3 +60,17 @@ One bundle, one `dev` deployment: whichever checkout deploys `-t dev` last defin
 is merged into `foundation`, a `dev` deploy from a checkout without `resources/ui.yml` deletes the
 `ui` volume and the dashboard (a new deploy gives the dashboard a new URL). Deploy `dev` from the
 `ui` checkout, or from `foundation` only once it contains `ui`.
+
+The `ui_snapshot` job writes `/Volumes/<catalog>/<prefix>gold/ui/snapshot.json` at :15 each hour
+(paused in `dev`); the App in `app/` serves it. The App is a bundle of its own with no `run_as`:
+
+```sh
+databricks bundle deploy -t dev                                  # main bundle first
+(cd app && databricks bundle deploy -t dev && databricks bundle run -t dev ui_app)
+```
+
+Grants on the main bundle's schemas and volumes replace whatever else is there, so the main bundle
+names the App principal's `USE_SCHEMA` on `gold` and `READ_VOLUME` on `ui` itself (variable
+`ui_app_principal`, `dev` only until a prod App exists). The Genie space `ui_genie` is inline in
+`resources/ui.yml` because a `file_path` space is not interpolated; `genie/space.json` is its
+readable copy and `test_genie_space.py` keeps the two equal.
