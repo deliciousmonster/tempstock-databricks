@@ -6,6 +6,7 @@ live frame would read; where none is visible, the latest observed ERA5 anomaly k
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -14,10 +15,10 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from weather_signal import asof, score
+from weather_signal import asof, backtest_fit, score
 from weather_signal.calendar import Calendar
 from weather_signal.features import Features, Tables, build
-from weather_signal.model import FORECAST_FEATURE, BaseSignalModel, SignalInput
+from weather_signal.model import FORECAST_FEATURE, BaseSignalModel, SignalInput, ThresholdModel
 
 START = date(2013, 6, 27)
 HORIZON = 0
@@ -77,22 +78,45 @@ class _Index:
         return True
 
 
-def _day_row(
-    day: date, idx: _Index, cal: Calendar, model: BaseSignalModel, now: datetime
-) -> dict[str, Any]:
+def _features(day: date, idx: _Index, cal: Calendar) -> tuple[Features, str]:
     as_of = asof.backtest_as_of(day)
     f = build(day, day, idx.tables(day), as_of=as_of, cal=cal)
     kind = FORECAST if "forecast_known_at" in f.extra else NO_INPUT
     if kind == NO_INPUT and idx.use_observed(f, as_of):
         kind = OBSERVED
     asof.assert_no_lookahead([{"known_at": k} for k in f.known_at], as_of)
+    return f, kind
+
+
+def _row(
+    day: date, f: Features, kind: str, model: BaseSignalModel, now: datetime
+) -> dict[str, Any]:
+    as_of = asof.backtest_as_of(day)
     sig = model.predict(SignalInput(as_of, day, HORIZON, f.values, f.inputs_known_at or as_of))
     row = score.row(as_of, day, HORIZON, sig, model, f, now)
     return row | {"backtest_run_id": run_id(model), "input_kind": kind, "created_at": now}
 
 
 def rows(
-    days: Iterable[date], inp: Inputs, cal: Calendar, model: BaseSignalModel, now: datetime
+    days: Iterable[date],
+    inp: Inputs,
+    cal: Calendar,
+    model: BaseSignalModel | None,
+    now: datetime,
 ) -> list[dict[str, Any]]:
-    idx = _Index(inp)
-    return [_day_row(d, idx, cal, model, now) for d in days]
+    """Score `days` in order; with no `model`, `backtest_fit` refits one each calendar year."""
+    idx, labels = _Index(inp), backtest_fit.labels(inp.prices)
+    seen: list[backtest_fit.Example] = []
+    out: list[dict[str, Any]] = []
+    year, m = None, model or backtest_fit.fit([], now)
+    for day in days:
+        f, kind = _features(day, idx, cal)
+        if model is None and day.year != year:
+            year, m = day.year, backtest_fit.fit(seen, asof.backtest_as_of(day))
+        if isinstance(m, ThresholdModel):
+            f.extra |= {"model_coef": m.coef, "model_threshold_c": m.threshold}
+        out.append(_row(day, f, kind, m, now))
+        x = f.values.get(FORECAST_FEATURE, math.nan)
+        if not math.isnan(x) and day in labels:
+            seen.append(backtest_fit.Example(x, *labels[day]))
+    return out

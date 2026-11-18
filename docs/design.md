@@ -119,10 +119,16 @@ each job-owned table's id, state and history before and after every score.
 ## Backtest (owner, 2026-11-18)
 
 The unscheduled `backtest` job scores every CDW session in `silver.prices_daily` from 2013-06-27 at
-horizon 0 with the `@champion` model (AlwaysHold when none is registered), and writes
-`gold.signal_backtest`: the `signal` columns plus `backtest_run_id` (`h0:<model>:<version>`),
-`input_kind` and `created_at`. A rerun replaces its run id's rows in one commit and leaves other
-run ids; `gold.signal` is not touched. Each session decides at 21:30 UTC (`asof.backtest_as_of`)
+horizon 0 and writes `gold.signal_backtest`: the `signal` columns plus `backtest_run_id`
+(`h0:<model>:<version>`), `input_kind` and `created_at`. A rerun replaces its run id's rows in one
+commit and leaves other run ids; `gold.signal` is not touched. No code sets `cdw_signal@champion`,
+so the live model on dev is AlwaysHold, which would hold every session; the backtest therefore
+scores an explicit model, `threshold_wf` version 1 (`backtest_fit`): a ThresholdModel refit at the
+first session of each calendar year, choosing the sign (+1 or -1) and threshold (0.5, 1, 1.5, 2 or
+3 °C) whose trades earned the most next-session return over every earlier session whose next close
+was known at that refit, with at least 30 trades; with no such pair it holds (all of 2013). Each
+row's `features` records `model_coef` and `model_threshold_c`. The grid, the yearly cadence and the
+objective were set before looking at results; they are not tuned. Each session decides at 21:30 UTC (`asof.backtest_as_of`)
 and sees only rows whose `known_at` is at or before it, as the live frame does. The forecast feature
 is the lead-2 cell for the session (`input_kind = 'forecast'`) when one is visible; otherwise it is
 the latest observed ERA5 anomaly known by then (`'observed'`), which is the day about 8 days before
@@ -133,7 +139,8 @@ neither was known, and the row holds as `stale_forecast`.
 Not fixed, stated: the 1991-2020 normals include years after some decision instants (every session
 before 2021 compares against a mean that used its own and later years). The observed value is the
 latest revision `weather_observed_daily` holds, not the value as first seen; ERA5 revisions are
-small, unmeasured here. Archived forecasts start 2021-03-24 on dev and cover only the cells the
+small, unmeasured here. The fit pools observed and forecast sessions as one feature, though they
+are different signals. Archived forecasts start 2021-03-24 on dev and cover only the cells the
 backfill has landed so far.
 
 ## Measured on the `dev` target
