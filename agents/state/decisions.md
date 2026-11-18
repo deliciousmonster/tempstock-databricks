@@ -56,3 +56,5 @@ words where they gave them.
 - UI build starts now (owner, 2026-11-18: "when are you going to build it?"). Lead ruling: review r4 M1 (v_ui_index full outer join on date) and M2 (offset/year fixture parity) are fixed in the build, with tests, not another design round. Build order: views and the AI/BI dashboard on dev first, then the App.
 - Folder layout: "Nest checkouts in the repo" (2026-11-18). Top level is agents/ and weather-signal/; checkouts in weather-signal/.worktrees/. Foundation break r4 M-1 reproduced (latent on UTC serverless); Lead ruling: fixed now with the should-fix items.
 - Dev test rows (2014 as_of, written 2026-11-17 by integration and agent tests) stay; no view filter. Foundation follow-up: integration tests write to scratch tables, not dev_gold. Deploy rule until ui merges into foundation: deploy dev only from the ui checkout (README 07f7ecd).
+
+- 2026-11-18, owner: "the ui charts have no labels on the axis." UI Engineer adds titled, unit-bearing axes to every App chart and the dashboard's widgets, folds in the `signal.reasons` display, redeploys the dev App and rechecks it in headless Chrome.
