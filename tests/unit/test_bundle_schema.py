@@ -147,3 +147,10 @@ def test_dev_pipeline_is_development_and_prod_is_not(bundle):
     assert dev.get("development") is True
     assert not prod.get("development", False)
 
+
+def test_dev_runs_the_backtest_as_the_runner_so_its_grants_are_exercised(bundle):
+    dev = _effective(bundle, "dev")
+    assert dev["resources"]["jobs"]["backtest"]["run_as"] == {
+        "service_principal_name": "${var.runner}"
+    }
+    assert "run_as" not in dev["resources"]["jobs"]["score"]
