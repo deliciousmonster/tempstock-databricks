@@ -17,6 +17,9 @@ VIEWS = (
     "v_ui_sources",
 )
 
+# Read by the App alone; the agent's gate, Genie and the snapshot keep to VIEWS.
+BACKTEST_VIEW = "v_ui_backtest"
+
 CALL_COLUMNS = (
     "as_of TIMESTAMP, target_date DATE, horizon_days INT, signal_action STRING, "
     "signal_confidence DOUBLE, forecast_anomaly_c DOUBLE, last_close DOUBLE, agent_action STRING, "
@@ -146,6 +149,19 @@ UNION ALL SELECT 'expectations', CASE WHEN d.dataset = 'raw_envelopes' THEN 'bro
 FROM per_ds d CROSS JOIN upd_state u"""
 
 
+def backtest(n: Names) -> str:
+    """Backtest rows with the session's close; `input_kind` says forecast, observed or none."""
+    gold, silver = n.schema("gold"), n.schema("silver")
+    return f"""
+SELECT b.backtest_run_id, b.as_of, b.target_date, b.action, b.score, b.confidence, b.reasons,
+       b.model_name, b.model_version, b.input_kind,
+       CAST(get_json_object(b.features, '$.forecast_anomaly_c') AS DOUBLE) AS anomaly_c,
+       CAST(get_json_object(b.features, '$.observed_date') AS DATE) AS observed_date,
+       b.inputs_max_known_at, p.close AS cdw_close, b.created_at
+FROM {gold}.signal_backtest b
+LEFT JOIN {silver}.prices_daily p ON p.ticker = 'CDW' AND p.trade_date = b.target_date"""
+
+
 def selects(n: Names) -> dict[str, str]:
     """Each view's body by name, in creation order (`v_ui_outlook` reads `v_ui_calls`)."""
     return {
@@ -192,5 +208,6 @@ def functions(n: Names) -> list[str]:
 
 def statements(n: Names) -> list[str]:
     gold = n.schema("gold")
-    views = [f"CREATE OR REPLACE VIEW {gold}.{k} AS {v.strip()}" for k, v in selects(n).items()]
+    bodies = selects(n) | {BACKTEST_VIEW: backtest(n)}
+    views = [f"CREATE OR REPLACE VIEW {gold}.{k} AS {v.strip()}" for k, v in bodies.items()]
     return views + functions(n)

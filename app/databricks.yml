@@ -46,6 +46,8 @@ resources:
           uc_securable: {securable_full_name: "${var.catalog}.${var.schema_prefix}gold.v_ui_agent_runs", securable_type: TABLE, permission: SELECT}
         - name: v-ui-sources
           uc_securable: {securable_full_name: "${var.catalog}.${var.schema_prefix}gold.v_ui_sources", securable_type: TABLE, permission: SELECT}
+        - name: v-ui-backtest
+          uc_securable: {securable_full_name: "${var.catalog}.${var.schema_prefix}gold.v_ui_backtest", securable_type: TABLE, permission: SELECT}
 
 targets:
   dev:

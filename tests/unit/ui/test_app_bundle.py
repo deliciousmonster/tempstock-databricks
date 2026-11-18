@@ -1,4 +1,4 @@
-"""The App bundle: no run_as anywhere, variables equal to the main bundle's per target, six views and the volume."""
+"""The App bundle: no run_as anywhere, variables equal to the main bundle's per target, six views, the backtest view and the volume."""
 
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ def test_app_name_is_valid(target):
     assert re.fullmatch(r"[a-z0-9-]{2,30}", name), name
 
 
-def test_resources_are_the_warehouse_the_volume_and_the_six_views_read_only():
+def test_resources_are_the_warehouse_the_volume_and_the_views_read_only():
     res = load("app/databricks.yml")["resources"]["apps"]["ui_app"]["resources"]
     gold = "${var.catalog}.${var.schema_prefix}gold."
     tables = {
@@ -62,7 +62,7 @@ def test_resources_are_the_warehouse_the_volume_and_the_six_views_read_only():
         for r in res
         if r.get("uc_securable", {}).get("securable_type") == "TABLE"
     }
-    assert tables == {gold + v for v in views.VIEWS}
+    assert tables == {gold + v for v in (*views.VIEWS, views.BACKTEST_VIEW)}
     perms = {
         (r["uc_securable"]["securable_type"], r["uc_securable"]["permission"])
         for r in res
@@ -70,4 +70,4 @@ def test_resources_are_the_warehouse_the_volume_and_the_six_views_read_only():
     }
     assert perms == {("TABLE", "SELECT"), ("VOLUME", "READ_VOLUME")}
     assert [r["sql_warehouse"]["permission"] for r in res if "sql_warehouse" in r] == ["CAN_USE"]
-    assert len(res) == 1 + 1 + len(views.VIEWS)
+    assert len(res) == 1 + 1 + len(views.VIEWS) + 1

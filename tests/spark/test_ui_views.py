@@ -213,3 +213,26 @@ def test_status_carries_the_guard_inputs_and_read_at(world):
         2,
     )
     assert row["read_at"] is not None
+
+
+def test_backtest_view_carries_the_input_kind_and_the_sessions_close(spark):
+    _base(
+        spark,
+        "gold__signal_backtest",
+        "SELECT * FROM VALUES "
+        "('h0:m:1', TIMESTAMP'2015-03-10 21:30:00', DATE'2015-03-10', 'sell', -3D, 1D, array(), "
+        "'m', '1', '{\"forecast_anomaly_c\": -3.0, \"observed_date\": \"2015-03-02\"}', "
+        "TIMESTAMP'2015-03-10 00:00:00', 'observed', TIMESTAMP'2026-11-18 00:00:00') "
+        "AS t(backtest_run_id, as_of, target_date, action, score, confidence, reasons, model_name, "
+        "model_version, features, inputs_max_known_at, input_kind, created_at)",
+    )
+    _base(
+        spark,
+        "silver__prices_daily",
+        "SELECT * FROM VALUES ('CDW', DATE'2015-03-10', 40D), ('SPY', DATE'2015-03-10', 200D) "
+        "AS t(ticker, trade_date, close)",
+    )
+    r = spark.sql(_local(views.backtest(N))).collect()
+    assert [(x.input_kind, x.anomaly_c, x.observed_date, x.cdw_close) for x in r] == [
+        ("observed", -3.0, date(2015, 3, 2), 40.0)
+    ]
