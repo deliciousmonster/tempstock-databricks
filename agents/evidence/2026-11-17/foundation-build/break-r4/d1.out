@@ -1,0 +1,5 @@
+1 old-start slots reproduced: 17 1991-01-01..1991-12-31 2006-12-28..2007-12-27
+1 new era5: 14 2013-06-27..2014-06-26 2026-06-24..2026-11-10 overlap with old: set()
+1 gap never planned: 2007-12-28 .. 2013-06-26
+2 dev send (old landed): ['2013-06-27', '2014-06-27', '2015-06-27'] Report(landed=3, present=0, unknown=0, invalid=0, failed=0, held=0)
+3 contiguous: True last end 2026-11-10 chunk days [140, 365]

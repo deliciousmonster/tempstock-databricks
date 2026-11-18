@@ -1,0 +1,17 @@
+WARNING:weather_signal.ingest.backfill:backfill open-meteo-era5 2013-06-27..2014-06-26 not landed: time 2013-06-27..2013-07-10, expected 2013-06-27 00:00:00..2014-06-26 00:00:00
+WARNING:weather_signal.ingest.backfill:backfill open-meteo-era5 2013-06-27..2014-06-26 not landed: time 2013-06-27..2013-07-10, expected 2013-06-27 00:00:00..2014-06-26 00:00:00
+WARNING:weather_signal.ingest.backfill:backfill open-meteo-era5 2013-06-27..2014-06-26 not landed: time 2013-06-27..2013-07-10, expected 2013-06-27 00:00:00..2014-06-26 00:00:00
+WARNING:weather_signal.ingest.backfill:backfill open-meteo-era5 2013-06-27..2014-06-26 held: invalid 3 times
+WARNING:weather_signal.ingest.backfill:backfill open-meteo-era5 2013-06-27..2014-06-26 held: invalid 3 times
+WARNING:weather_signal.ingest.backfill:backfill open-meteo-era5 2013-06-27..2014-06-26 held: invalid 3 times
+WARNING:weather_signal.ingest.backfill:backfill open-meteo-era5 2013-06-27..2014-06-26 held: invalid 3 times
+WARNING:weather_signal.ingest.backfill:backfill open-meteo-era5 2013-06-27..2014-06-26 held: invalid 3 times
+WARNING:weather_signal.ingest.backfill:backfill open-meteo-era5 2013-06-27..2014-06-26 not landed: time 2013-06-27..2013-07-10, expected 2013-06-27 00:00:00..2014-06-26 00:00:00
+WARNING:weather_signal.ingest.backfill:backfill open-meteo-era5 2013-06-27..2014-06-26 not landed: time 2013-06-27..2013-07-10, expected 2013-06-27 00:00:00..2014-06-26 00:00:00
+WARNING:weather_signal.ingest.backfill:backfill open-meteo-era5 2013-06-27..2014-06-26 not landed: time 2013-06-27..2013-07-10, expected 2013-06-27 00:00:00..2014-06-26 00:00:00
+WARNING:weather_signal.ingest.backfill:backfill open-meteo-era5 2013-06-27..2014-06-26 not landed: time 2013-06-27..2013-07-10, expected 2013-06-27 00:00:00..2014-06-26 00:00:00
+WARNING:weather_signal.ingest.backfill:backfill open-meteo-era5 2013-06-27..2014-06-26 held: invalid 3 times
+1 loop of 8 passes, exit codes: [1, 1, 1, 1, 1, 1, 1, 1] server calls: ['2013-06-27', '2014-06-27', '2013-06-27', '2013-06-27']
+2 loop with --retry-held x4 exit codes: [1, 1, 1, 1] extra calls to the bad chunk: 4
+3 chunk A now on the volume; exit code: 1 (report counts it held while nothing is outstanding)
+4 invalid/failed alternating x3 held: []

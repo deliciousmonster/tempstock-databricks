@@ -1,0 +1,11 @@
+history SPY: landing gone from the volume, fetching again
+history SPY: landing gone from the volume, fetching again
+history SPY: landing gone from the volume, fetching again
+1 dev calls: ['SPY']
+1 second target calls (README: only the first target adopts): ['SPY']
+1 keys: ['untargeted', '/Volumes/workspace/dev_bronze/raw', '/Volumes/workspace/bronze/raw']
+2 /Volumes/workspace/dev_bronze/ landed_path in volume: True
+2 /Volumes/workspace/bronze/raw landed_path in volume: True
+3 subset run keeps XLK: ['SPY', 'XLK']
+4 after SPY file deleted: ['SPY', 'XLK']
+5 volume files: 5

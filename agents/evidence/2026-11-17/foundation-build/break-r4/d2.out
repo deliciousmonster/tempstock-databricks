@@ -1,0 +1,11 @@
+A doy 60 pandas n 24 normal 2004.25 | spark n 24 2004.25
+A doy 177 pandas n 24 normal 2004.25 | spark n 24 2004.25
+A doy 178 pandas n 25 normal 2004.6 | spark n 25 2004.6
+A doy 300 pandas n 25 normal 2004.6 | spark n 25 2004.6
+A doy 362 pandas n 24 normal 2004.5 | spark n 24 2004.5
+A doy 365 pandas n 24 normal 2004.5 | spark n 24 2004.5
+A doy 366 pandas n 6 normal None | spark n 6 None
+A rows pandas/spark 366 366 null normals 1 1
+B fresh target: max n_years 8 non-null normals pandas 0 spark 0 of 366
+C doy 366 n_years 6 leap years present [1992, 1996, 2000, 2004, 2016, 2020] normal nan
+D doy 5: n_years 10 (only 1 year has a value) pandas normal 2000.0 spark nan
