@@ -1184,6 +1184,11 @@ Built in `~/Developer/databricks/weather-signal-agent`; evidence in
   `agent-sdk,databricks`, in an `agent` extra so the jobs' wheel never carries the SDK.
 - **Deadline backstop.** `faulthandler`'s dump was measured hanging once mid-dump while MLflow's
   telemetry thread ran; a watchdog process SIGKILLs the worker 15 s past the deadline.
+- **launchd's group kill is SIGTERM only (measured).** A job child that ignores SIGTERM lived on
+  after the job exited, with or without `ExitTimeOut`; `scratch/r5` measured only a child that
+  dies on SIGTERM. So the watchdog ignores SIGTERM itself and, when the worker leads its process
+  group (as under launchd), SIGKILLs the group once the worker is gone. `test_launchd_job` leg b
+  failed before this and passes after; `test_deadline`'s group-leader leg holds it off launchd.
 - **MLflow** telemetry off in the worker (it posted to MLflow's host on the first run), and the
   worker `chdir`s to its cache, since `mlflow.anthropic.autolog` writes `.claude/mlflow/` under the cwd.
 - **Budget floor** applies to the hour's remainder, not to the cap, so an injected short cap works.

@@ -1,0 +1,5 @@
+tree: b1a0bc6 src + era5-start tests, 2026-11-17T23:44:32Z
+FAILED tests/unit/test_index.py::test_normals_count_the_years_present_and_leave_thin_days_null
+FAILED tests/unit/test_backfill_send.py::test_era5_is_planned_from_the_price_history_start_only
+FAILED tests/spark/test_gold_views.py::test_normals_count_the_years_present_and_leave_thin_days_null
+3 failed, 28 passed in 16.40s

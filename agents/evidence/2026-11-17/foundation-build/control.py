@@ -150,6 +150,14 @@ MUTATIONS = [
      'return F.col("known_at") >= utc_midnight(F.col(date_col), 5)',
      'return F.col("known_at") >= F.col(date_col).cast("timestamp") + F.expr("INTERVAL 5 DAYS")',
      "tests/spark/test_backfill_known_at.py"),
+    ("era5-from-1991", "src/weather_signal/ingest/backfill.py",
+     "ERA5_START = HISTORY_START", "ERA5_START = date(1991, 1, 1)",
+     "tests/unit/test_backfill_send.py tests/unit/test_backfill_driver.py"),
+    ("normals-average-one-year", "src/weather_signal/index.py",
+     'out["n_years"] >= MIN_NORMAL_YEARS', 'out["n_years"] >= 1', "tests/unit/test_index.py"),
+    ("spark-normals-average-one-year", "src/weather_signal/transform.py",
+     'F.col("n_years") >= MIN_NORMAL_YEARS', 'F.col("n_years") >= 1',
+     "tests/spark/test_gold_views.py"),
 ]
 
 

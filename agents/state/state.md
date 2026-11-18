@@ -16,17 +16,17 @@ Agent runtime: Claude Agent SDK on the Mac under launchd, on the Claude subscrip
 Each runs as the named `developer-<role>` agent type; its brief is the task's
 `developer render task <task>` entry plus the product's plan.md and latest review file.
 
-- Foundation: r2 fixes on `foundation-r2` f62c67f (Lead rerun 285 passed, gates pass); break round 3 running. Fast-forward `foundation` after the backfill chain ends (then ~400 weighted resend + 3 Yahoo calls on the next pass).
+- Foundation: should-fix r3 fixed and ERA5 start moved (62e481a; Lead rerun 295 passed, gates pass); `foundation` fast-forwarded to 62e481a and dev redeployed. Next: break round 4 on b1a0bc6..62e481a.
 - crewkit-usage-hook: both crews on v0.15.0 and pushed (developercrew 6fdaabc, employmentcrew f76fd69); Stop hook installed for developercrew. V-int: the owner restarts Claude Code and checks the line; then commit C in each crew.
 - Parity: crewkit 0.16.0 (developer-maintainer) on `agent-sdk` 258ef9b vs v0.15.0.
 - Build: weather-signal agent (developer-engineer-python, build_change) in worktree ~/Developer/databricks/weather-signal-agent, branch `agent` off `foundation`; crewkit 0.16.0 by local path until tagged; no OAuth secret for the agent principal without the owner.
 
-- History load (developer-devops): send path built (8b5e2cd); Open-Meteo backfill sending under 7,000/day, Yahoo history retried hourly at :20. Pipeline/score wait for the known_at fix.
-- UI design round 3 written (dbsql via /ai-gateway/mcp-services/system.ai.dbsql; App in its own bundle). Review r3 and framing r3 running; reviewer checks whether a Unity Gateway policy can make dbsql read-only.
+- History load: done for 2026-11-17 (dev pipeline + score, after-counts measured). Chain 2 carries the rest.
+- UI design round 4 written (reader principal designed, not created: Lead runs it with the owner; workspace `users` holds CREATE on workspace.default, revoke is the owner's). Next: review r4.
 
 ## Standing loops
 
-- Backfill chain PID 11049 (scratchpad hl-backfill.sh, Open-Meteo, today to ~6,948 weighted) (Yahoo loop PID 11050 exited: CDW, SPY and XLK history landed at 22:20Z, 0 throttles), started by the history-load DevOps 22:15Z. Resume Open-Meteo daily from 2026-11-18 00:00 UTC: `cd ~/Developer/databricks/weather-signal-foundation && .venv-connect/bin/weather-signal --schema-prefix dev_ backfill --send` (about 3 more days).
+- Backfill chain 2 PID 34617 (scratchpad hl-backfill2.sh, log hl-backfill2.log), started 2026-11-18 00:00Z on foundation 62e481a: ERA5 from 2013-06-27 (owner) plus Previous Runs, about 12,600 weighted, ~1.8 days at 7,000/day; then one dev pipeline update and one score run. Chain 1 (PID 11049) ended 23:21Z; dev pipeline and score ran 23:20Z (counts in evidence/2026-11-17/history-load/).
 
 ## Status
 
