@@ -94,3 +94,14 @@ def test_disagreements_and_calendar_end():
     assert cr.disagreements(6)[0].level == "fail" and cr.disagreements(5) == []
     assert cr.calendar_end(date(2035, 7, 5), date(2035, 12, 31))[0].level == "warn"
     assert cr.calendar_end(date(2026, 12, 2), date(2035, 12, 31)) == []
+
+
+def test_a_lead_quarantined_across_metros_fails_the_check_and_one_metro_does_not():
+    now = utc(2026, 11, 18, 3)
+    row = {"path": "p", "lead_days": 7, "n_metros": 1, "hours": 6, "fetched_at": now}
+    assert cr.forecast_filled([row], now) == []
+    wide = {**row, "n_metros": cr.FILL_ALERT_METROS, "hours": 300}
+    found = cr.forecast_filled([wide], now)
+    assert [(f.level, f.name) for f in found] == [("fail", "forecast_filled")]
+    old = {**wide, "fetched_at": now - cr.FILL_ALERT_WINDOW - timedelta(hours=1)}
+    assert cr.forecast_filled([old], now) == []

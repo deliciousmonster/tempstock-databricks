@@ -107,7 +107,7 @@ def load_tables(spark: Any, n: config.Names, as_of: datetime) -> Tables:
     gold, silver = n.schema("gold"), n.schema("silver")
     since = (as_of - timedelta(days=PRICE_DAYS)).date().isoformat()
     fc = spark.sql(
-        f"SELECT target_date, lead_days, anomaly_c, known_at FROM {gold}.forecast_index "
+        f"SELECT target_date, lead_days, anomaly_c, known_at, quarantined FROM {gold}.forecast_index "
         f"WHERE target_date >= DATE'{as_of.date().isoformat()}'"
     ).toPandas()
     px = spark.sql(
@@ -151,7 +151,8 @@ def metrics(spark: Any, n: config.Names, today: date) -> list[check_report.Findi
         f"{silver}.prices_daily WHERE ticker = 'CDW' ORDER BY trade_date DESC LIMIT 30)"
     )
     out += check_report.disagreements(int(d.first()["n"]))
-    return out
+    s = spark.sql(f"SELECT * FROM {silver}.forecast_fill_summary").collect()
+    return out + check_report.forecast_filled([r.asDict() for r in s], datetime.now(UTC))
 
 
 def _main(task: str, argv: Sequence[str] | None) -> int:

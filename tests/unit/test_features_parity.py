@@ -125,11 +125,24 @@ def test_horizon_6_is_unavailable(cal):
     assert six and six[0]["action"] == "hold" and six[0]["reasons"] == ["horizon_unavailable"]
 
 
-def test_a_visible_forecast_without_a_normal_holds_as_no_normal(cal):
+def _valueless_reasons(cal, **cols):
+    """The freshness reasons at every horizon when every visible cell has no value."""
     tabs = _tabs(cal, 30)
     tabs.forecast["anomaly_c"] = float("nan")
+    for c, v in cols.items():
+        tabs.forecast[c] = v
     as_of = asof.live_as_of(utc(2026, 12, 2, 21, 5))
     for k, f in _feats(cal, tabs, as_of, 30).items():
         target = asof.target_date(D, k)
-        reasons = freshness(SignalInput(as_of, target, k, f.values, as_of))
+        yield freshness(SignalInput(as_of, target, k, f.values, as_of))
+
+
+def test_a_visible_forecast_without_a_normal_holds_as_no_normal(cal):
+    for reasons in _valueless_reasons(cal):
         assert "no_normal" in reasons and "stale_forecast" not in reasons
+
+
+def test_a_visible_quarantined_cell_holds_as_forecast_quarantined(cal):
+    for reasons in _valueless_reasons(cal, quarantined=True):
+        assert "forecast_quarantined" in reasons
+        assert "stale_forecast" not in reasons and "no_normal" not in reasons

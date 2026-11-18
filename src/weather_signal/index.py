@@ -7,6 +7,7 @@ import pandas as pd
 N_METROS = 50
 NORMALS_YEARS = (1991, 2020)
 MIN_NORMAL_YEARS = 10
+MIN_FORECAST_METROS = 45
 
 
 def weighted_index(

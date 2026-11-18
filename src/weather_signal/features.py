@@ -11,7 +11,7 @@ import pandas as pd
 from weather_signal import asof
 from weather_signal.calendar import Calendar
 from weather_signal.config import TICKERS
-from weather_signal.model import FORECAST_FEATURE, NO_NORMAL
+from weather_signal.model import FORECAST_FEATURE, NO_NORMAL, QUARANTINED
 
 NAN = math.nan
 
@@ -49,6 +49,11 @@ def _ret(closes: dict[date, float], end: date, start: date) -> float:
     return NAN
 
 
+def _why_no_value(vis: pd.DataFrame) -> str:
+    """A visible cell without a value was quarantined, or its day has no normal."""
+    return QUARANTINED if "quarantined" in vis and bool(vis["quarantined"].iloc[0]) else NO_NORMAL
+
+
 def build(
     decision_day: date, target: date, tables: Tables, *, as_of: datetime, cal: Calendar
 ) -> Features:
@@ -61,7 +66,7 @@ def build(
     if len(vis):
         out.values[FORECAST_FEATURE] = float(vis["anomaly_c"].iloc[0])
         if math.isnan(out.values[FORECAST_FEATURE]):
-            out.values[NO_NORMAL] = 1.0  # the forecast is visible; its day has no normal
+            out.values[_why_no_value(vis)] = 1.0
         out.known_at.append(pd.Timestamp(vis["known_at"].iloc[0]).to_pydatetime())
         out.extra["forecast_known_at"] = out.known_at[-1].isoformat()
     else:

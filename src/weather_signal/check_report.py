@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Literal
 
 Level = Literal["warn", "fail"]
@@ -14,6 +14,8 @@ BOUNDARY_MARGIN_H = 2.0
 UNREACHABLE_RUN = 3
 DISAGREE_FAIL = 5
 CALENDAR_WARN = timedelta(days=180)
+FILL_ALERT_METROS = 5
+FILL_ALERT_WINDOW = timedelta(days=7)
 
 
 @dataclass(frozen=True)
@@ -100,6 +102,19 @@ def lineage(
             out.append(
                 Finding("warn", "unexpected_writer", f"{table} written by {', '.join(extra)}")
             )
+    return out
+
+
+def forecast_filled(summary: Iterable[Mapping[str, object]], now: datetime) -> list[Finding]:
+    """A lead quarantined at FILL_ALERT_METROS or more metros in one recent envelope is a fill."""
+    out = []
+    for r in summary:
+        recent = r["fetched_at"] >= now - FILL_ALERT_WINDOW  # type: ignore[operator]
+        if recent and int(r["n_metros"]) >= FILL_ALERT_METROS:  # type: ignore[call-overload]
+            detail = (
+                f"lead {r['lead_days']} at {r['n_metros']} metros, {r['hours']} h in {r['path']}"
+            )
+            out.append(Finding("fail", "forecast_filled", detail))
     return out
 
 
