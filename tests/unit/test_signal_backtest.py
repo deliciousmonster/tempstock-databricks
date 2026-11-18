@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import math
 import re
 from datetime import date, datetime, time, timedelta
 
@@ -67,7 +69,40 @@ def test_an_observed_day_known_after_the_decision_is_not_used(cal):
 
 def test_nothing_known_holds_and_says_so(cal):
     r = _row(cal, _forecast(), _observed((DAY - timedelta(days=7), 3.0)))
-    assert (r["action"], r["input_kind"], r["reasons"]) == ("hold", "none", ["stale_forecast"])
+    assert (r["action"], r["input_kind"], r["reasons"]) == ("hold", "none", ["no_input"])
+
+
+def test_an_observed_day_without_a_normal_holds_and_names_it(cal):
+    # Dec 31 of a leap year is day 366, which the normals leave null; the anomaly is NaN.
+    r = _row(cal, _forecast(), _observed((DAY - timedelta(days=8), math.nan)))
+    assert (r["action"], r["input_kind"], r["reasons"]) == ("hold", "observed", ["no_normal"])
+
+
+def test_features_are_strict_json_so_sql_can_read_them(cal):
+    r = _row(cal, _forecast(), _observed((DAY - timedelta(days=8), math.nan)))
+    f = json.loads(r["features"], parse_constant=lambda c: pytest.fail(f"bare {c} in features"))
+    assert f["forecast_anomaly_c"] is None and f["observed_date"] == "2015-03-02"
+
+
+def test_the_summary_counts_each_kind_and_each_missing_input(cal):
+    obs = _observed((DAY - timedelta(days=8), math.nan))
+    rows = [
+        _row(cal, _forecast((3.0, AS_OF - timedelta(hours=1))), _observed()),
+        _row(cal, _forecast(), obs),
+        _row(cal, _forecast(), _observed()),
+    ]
+    got = signal_backtest.summary(rows)
+    assert got == {
+        "rows": 3,
+        "forecast": 1,
+        "observed": 1,
+        "none": 1,
+        "no_input": 1,
+        "no_normal": 1,
+    }
+    with pytest.raises(signal_backtest.TooManyMissing, match="2 of 3"):
+        signal_backtest.check_missing(got)
+    signal_backtest.check_missing(got | {"rows": 1000})
 
 
 def test_a_visible_forecast_wins_over_the_observed(cal):

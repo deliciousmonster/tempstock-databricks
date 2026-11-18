@@ -194,6 +194,12 @@ def backtest_task(spark: Any, n: config.Names, now: datetime) -> int:
     rows = signal_backtest.rows(days, inp, load_calendar(), None, now)
     if not rows:
         raise TaskFailed("no_signal_rows: no session to backtest")
+    s = signal_backtest.summary(rows)
+    log.info("backtest summary %s", s)
+    try:
+        signal_backtest.check_missing(s)
+    except signal_backtest.TooManyMissing as e:
+        raise TaskFailed(f"backtest_missing_input: {e}") from e
     write_backtest(spark, n, rows)
     return len(rows)
 

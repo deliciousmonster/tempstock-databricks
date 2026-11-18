@@ -14,8 +14,10 @@ from weather_signal.guard.acts import latest_or_none, perform
 from weather_signal.guard.catalog import Catalog, GuardRow
 from weather_signal.guard.repair import RepairRefused, _create_plan
 from weather_signal.setup_ddl import (
+    BACKTEST_VIEW,
     TableSpec,
     agent_runs,
+    backtest_view,
     reconcile_plan,
     signal_backtest,
     specs,
@@ -141,6 +143,9 @@ def run(cat: Catalog, n: Names) -> dict[str, str]:
     runs = agent_runs(n)
     cat.execute(runs.create_sql())
     cat.execute(signal_backtest(n))
+    cat.execute(
+        f"CREATE OR REPLACE VIEW {n.schema('gold')}.{BACKTEST_VIEW} AS {backtest_view(n).strip()}"
+    )
     for sql in views_and_functions(n) + ui_views.statements(n):
         cat.execute(sql)
     return ids

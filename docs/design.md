@@ -134,7 +134,17 @@ is the lead-2 cell for the session (`input_kind = 'forecast'`) when one is visib
 the latest observed ERA5 anomaly known by then (`'observed'`), which is the day about 8 days before
 the session, since a backfilled ERA5 day is known at its date plus 8 days. An observed row is a
 persistence input, not a forecast: it says what the weather was a week earlier. `'none'` means
-neither was known, and the row holds as `stale_forecast`.
+neither was known, and the row holds as `no_input`; an observed day with no normal (Dec 31 of a
+leap year is day 366, which the normals leave null) holds as `no_normal`. The task logs the rows by
+kind and by those two reasons, and fails without writing when they pass 1% of sessions, so an empty
+forecast or normals table cannot pass as a quiet run of holds. `features` is strict JSON (a NaN is
+null), since Spark's `get_json_object` returns null for a whole document with a bare NaN.
+
+`gold.v_ui_backtest`, which `setup` creates beside the table, shows only the newest run (by
+`created_at`), so two run ids never double a session in the App's History. Only the App reads it:
+its SELECT grant is in the App bundle with the other `v_ui_*` grants, and it is not in the UI's
+`VIEWS`, so the agent SQL gate, Genie and the snapshot don't see it. On dev the backtest job runs
+as the runner, as prod's jobs do, so the runner's MODIFY on the table is exercised there.
 
 Not fixed, stated: the 1991-2020 normals include years after some decision instants (every session
 before 2021 compares against a mean that used its own and later years). The observed value is the
@@ -142,6 +152,8 @@ latest revision `weather_observed_daily` holds, not the value as first seen; ERA
 small, unmeasured here. The fit pools observed and forecast sessions as one feature, though they
 are different signals. Archived forecasts start 2021-03-24 on dev and cover only the cells the
 backfill has landed so far.
+The normals key on day of year, so after Feb 28 a leap year compares each day with the next
+calendar day's normal, and Dec 31 of a leap year has none; the live forecast index shares this.
 
 ## Measured on the `dev` target
 

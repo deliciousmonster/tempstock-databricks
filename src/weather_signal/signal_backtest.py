@@ -6,7 +6,9 @@ live frame would read; where none is visible, the latest observed ERA5 anomaly k
 
 from __future__ import annotations
 
+import json
 import math
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -18,13 +20,26 @@ import pandas as pd
 from weather_signal import asof, backtest_fit, score
 from weather_signal.calendar import Calendar
 from weather_signal.features import Features, Tables, build
-from weather_signal.model import FORECAST_FEATURE, BaseSignalModel, SignalInput, ThresholdModel
+from weather_signal.model import (
+    FORECAST_FEATURE,
+    BaseSignalModel,
+    Signal,
+    SignalInput,
+    ThresholdModel,
+)
 
 START = date(2013, 6, 27)
 HORIZON = 0
 LEAD = asof.fitted_lead(HORIZON)
 PRICE_WINDOW = timedelta(days=21)
 FORECAST, OBSERVED, NO_INPUT = "forecast", "observed", "none"
+# Why a session with no usable anomaly holds; a forecast keeps the model's own reason.
+MISSING = {NO_INPUT: "no_input", OBSERVED: "no_normal"}
+MAX_MISSING_SHARE = 0.01
+
+
+class TooManyMissing(RuntimeError):
+    """More sessions held for a missing input than a sound run has; an input table is short."""
 
 
 @dataclass(frozen=True)
@@ -93,8 +108,47 @@ def _row(
 ) -> dict[str, Any]:
     as_of = asof.backtest_as_of(day)
     sig = model.predict(SignalInput(as_of, day, HORIZON, f.values, f.inputs_known_at or as_of))
+    if kind in MISSING and _missing(f.values.get(FORECAST_FEATURE)):
+        prices = tuple(r for r in sig.reasons if r == "stale_prices")
+        sig = Signal("hold", 0.0, 0.0, (MISSING[kind], *prices))
     row = score.row(as_of, day, HORIZON, sig, model, f, now)
-    return row | {"backtest_run_id": run_id(model), "input_kind": kind, "created_at": now}
+    return row | {
+        "features": _strict(row["features"]),
+        "backtest_run_id": run_id(model),
+        "input_kind": kind,
+        "created_at": now,
+    }
+
+
+def _missing(x: float | None) -> bool:
+    return x is None or not math.isfinite(x)
+
+
+def _strict(features: str) -> str:
+    """NaN as null: Spark's `get_json_object` returns null for a whole document with a bare NaN."""
+    d = json.loads(features)
+    return json.dumps(
+        {k: None if isinstance(v, float) and _missing(v) else v for k, v in d.items()}
+    )
+
+
+def summary(rows: list[dict[str, Any]]) -> dict[str, int]:
+    """Rows by `input_kind`, and the sessions held for each missing input."""
+    kinds = Counter(r["input_kind"] for r in rows)
+    held = Counter(
+        r["reasons"][0] for r in rows if r["reasons"] and r["reasons"][0] in MISSING.values()
+    )
+    return (
+        {"rows": len(rows)}
+        | {k: kinds[k] for k in (FORECAST, OBSERVED, NO_INPUT)}
+        | {m: held[m] for m in sorted(set(MISSING.values()))}
+    )
+
+
+def check_missing(s: dict[str, int]) -> None:
+    held = sum(s[m] for m in set(MISSING.values()))
+    if held > MAX_MISSING_SHARE * s["rows"]:
+        raise TooManyMissing(f"{held} of {s['rows']} sessions held for a missing input: {s}")
 
 
 def rows(

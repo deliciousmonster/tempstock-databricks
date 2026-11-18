@@ -7,6 +7,8 @@ is what `setup` runs. JSON fields are read with `get_json_object`, which local S
 from __future__ import annotations
 
 from weather_signal.config import Names
+from weather_signal.setup_ddl import BACKTEST_VIEW as BACKTEST_VIEW
+from weather_signal.setup_ddl import backtest_view
 
 VIEWS = (
     "v_ui_calls",
@@ -17,8 +19,8 @@ VIEWS = (
     "v_ui_sources",
 )
 
-# Read by the App alone; the agent's gate, Genie and the snapshot keep to VIEWS.
-BACKTEST_VIEW = "v_ui_backtest"
+# Read by the App alone; setup makes it beside its table. The gate, Genie and the snapshot keep to VIEWS.
+backtest = backtest_view
 
 CALL_COLUMNS = (
     "as_of TIMESTAMP, target_date DATE, horizon_days INT, signal_action STRING, "
@@ -149,21 +151,6 @@ UNION ALL SELECT 'expectations', CASE WHEN d.dataset = 'raw_envelopes' THEN 'bro
 FROM per_ds d CROSS JOIN upd_state u"""
 
 
-def backtest(n: Names) -> str:
-    """Backtest rows with the session's close and that year's fit; `input_kind` says forecast, observed or none."""
-    gold, silver = n.schema("gold"), n.schema("silver")
-    return f"""
-SELECT b.backtest_run_id, b.as_of, b.target_date, b.action, b.score, b.confidence, b.reasons,
-       b.model_name, b.model_version, b.input_kind,
-       CAST(get_json_object(b.features, '$.forecast_anomaly_c') AS DOUBLE) AS anomaly_c,
-       CAST(get_json_object(b.features, '$.observed_date') AS DATE) AS observed_date,
-       CAST(get_json_object(b.features, '$.model_coef') AS DOUBLE) AS model_coef,
-       CAST(get_json_object(b.features, '$.model_threshold_c') AS DOUBLE) AS model_threshold_c,
-       b.inputs_max_known_at, p.close AS cdw_close, b.created_at
-FROM {gold}.signal_backtest b
-LEFT JOIN {silver}.prices_daily p ON p.ticker = 'CDW' AND p.trade_date = b.target_date"""
-
-
 def selects(n: Names) -> dict[str, str]:
     """Each view's body by name, in creation order (`v_ui_outlook` reads `v_ui_calls`)."""
     return {
@@ -210,6 +197,5 @@ def functions(n: Names) -> list[str]:
 
 def statements(n: Names) -> list[str]:
     gold = n.schema("gold")
-    bodies = selects(n) | {BACKTEST_VIEW: backtest(n)}
-    views = [f"CREATE OR REPLACE VIEW {gold}.{k} AS {v.strip()}" for k, v in bodies.items()]
+    views = [f"CREATE OR REPLACE VIEW {gold}.{k} AS {v.strip()}" for k, v in selects(n).items()]
     return views + functions(n)

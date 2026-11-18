@@ -50,6 +50,9 @@ targets:
       pipelines:
         # development: one attempt per update, no retry loop; prod keeps production retries
         weather_signal: {development: true}
+      jobs:
+        # The backtest writes nothing live, so dev runs it as the runner and exercises its MODIFY.
+        backtest: {run_as: {service_principal_name: "${var.runner}"}}
 
   prod:
     mode: production
