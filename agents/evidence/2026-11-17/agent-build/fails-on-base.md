@@ -3,10 +3,10 @@
 The agent's test files copied into a detached worktree of `foundation` (6ff283f), run with the agent
 venv's interpreter and `PYTHONPATH=<base>/src:<base>`, so `weather_signal` resolves to the base source.
 
-    11 failed, 1 passed, 3 skipped, 23 errors
+    13 failed, 1 passed, 3 skipped, 23 errors (final tests; 11 failed before the trace-id and group-leader legs)
 
 - 23 collection errors: `ModuleNotFoundError: No module named 'weather_signal.agent'`.
-- 11 failed: the process tests, each at the worker's `python -m weather_signal.agent` (no module).
+- 13 failed: the process tests, each at the worker's `python -m weather_signal.agent` (no module).
 - 1 passed: `test_fake_cli_contract.py::test_initialize_keys`. It checks the fake CLI against the keys
   recorded from CLI 2.1.326 and imports no agent code; its sibling leg (connect with the agent's hook)
   fails on base. A harness self-check, so it can't fail on base; named here rather than forced.
