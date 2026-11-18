@@ -11,7 +11,7 @@ import pandas as pd
 from weather_signal import asof
 from weather_signal.calendar import Calendar
 from weather_signal.config import TICKERS
-from weather_signal.model import FORECAST_FEATURE
+from weather_signal.model import FORECAST_FEATURE, NO_NORMAL
 
 NAN = math.nan
 
@@ -60,6 +60,8 @@ def build(
     vis = asof.visible(rows, as_of, ["target_date", "lead_days"])
     if len(vis):
         out.values[FORECAST_FEATURE] = float(vis["anomaly_c"].iloc[0])
+        if math.isnan(out.values[FORECAST_FEATURE]):
+            out.values[NO_NORMAL] = 1.0  # the forecast is visible; its day has no normal
         out.known_at.append(pd.Timestamp(vis["known_at"].iloc[0]).to_pydatetime())
         out.extra["forecast_known_at"] = out.known_at[-1].isoformat()
     else:

@@ -151,7 +151,8 @@ def fill_runs(landed: DataFrame) -> DataFrame:
 
 
 def forecast_daily(hourly: DataFrame) -> DataFrame:
-    g = hourly.groupBy("cbsa_code", F.to_date("valid_time").alias("target_date"), "lead_days").agg(
+    utc_day = F.date_from_unix_date(F.floor(F.unix_timestamp("valid_time") / 86400))
+    g = hourly.groupBy("cbsa_code", utc_day.alias("target_date"), "lead_days").agg(
         F.avg("temp_c").alias("temp_c"),
         F.count("*").alias("hours"),
         F.max("known_at").alias("known_at"),
