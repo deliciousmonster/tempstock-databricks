@@ -17,7 +17,7 @@ modules:
 python: "3.12 for the wheel (foundation pin); the App runs 3.11.18 (measured, review r1), so app/ targets >=3.11"
 inputs:
   - targets/weather-signal/PLAN.md ("Architecture", "API and UI", stage 7, "Cost")
-  - state/decisions.md, 2026-11-17: "Outlook: 7 days"; "UI and history"; "On-demand Claude: Claude Code + MCP on the Mac"; "Managed MCP: owner enabled it"; "dbsql bound: Create the read-only principal"
+  - 'state/decisions.md, 2026-11-17: "Outlook: 7 days"; "UI and history"; "On-demand Claude: Claude Code + MCP on the Mac"; "Managed MCP: owner enabled it"; "dbsql bound: Create the read-only principal"'
   - products/ui/review-design-r3.md (M1, impossible dates; should-fix list) and framing-r3.md (revise, changes 1 and 2)
   - products/ui/review-design-r2.md, repro-design-r2.md (M1 to M3 reproduced and binding; should-fix list)
   - products/ui/framing-r2.md (round 2, verdict revise)

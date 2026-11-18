@@ -1,0 +1,9 @@
+FAILED tests/unit/ui/test_app_env.py::test_the_app_group_is_a_default_group_and_tests_app_never_skips_itself
+FAILED tests/unit/ui/test_app_grants_bundle.py::test_gold_and_ui_grants_come_from_the_variables
+FAILED tests/unit/ui/test_app_grants_bundle.py::test_dev_adds_its_app_and_the_default_is_the_runner_alone
+FAILED tests/unit/ui/test_genie_space.py::test_the_next_seven_days_include_today
+FAILED tests/unit/ui/test_snapshot_builder.py::test_degrading_has_one_step - ...
+FAILED tests/app/test_live_rows.py::test_live_rows_are_typed_and_timestamps_match_the_routes
+FAILED tests/app/test_calls_window.py::test_a_horizon_outside_the_snapshot_is_not_an_empty_200
+FAILED tests/app/test_calls_window.py::test_a_range_before_the_window_goes_live
+8 failed, 17 passed, 2 warnings in 1.92s
