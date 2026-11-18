@@ -133,3 +133,16 @@ def test_wheel_artifact_and_environments(bundle):
         "../dist/*.whl"
         in bundle["resources"]["pipelines"]["weather_signal"]["environment"]["dependencies"]
     )
+
+
+def test_dev_pipeline_is_development_and_prod_is_not(bundle):
+    dev = _effective(bundle, "dev")["resources"]["pipelines"]["weather_signal"]
+    prod = _effective(bundle, "prod")["resources"]["pipelines"]["weather_signal"]
+    assert dev.get("development") is True
+    assert not prod.get("development", False)
+
+
+def test_a_lead_equal_to_lead_0_does_not_halt_the_pipeline():
+    src = (ROOT / "pipelines" / "weather_signal.py").read_text()
+    assert 'expect_or_fail("lead_not_filled"' not in src
+    assert '"lead_not_filled"' in src and "forecast_fill_quarantine" in src
