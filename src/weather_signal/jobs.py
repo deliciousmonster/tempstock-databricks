@@ -148,6 +148,8 @@ def score_task(
 def _epoch_known(df: Any) -> Any:
     """Collected timestamps are naive in the client's zone; epoch seconds carry no zone."""
     pdf = df.toPandas()
+    # Connect attaches query metrics to attrs, which pandas deep-copies on every operation.
+    pdf.attrs.clear()
     pdf["known_at"] = pd.to_datetime(pdf.pop("known_s"), unit="s", utc=True)
     return pdf
 

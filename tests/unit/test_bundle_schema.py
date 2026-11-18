@@ -110,6 +110,12 @@ def test_job_principal_grants(bundle):
     assert f"GRANT MODIFY ON TABLE workspace.gold.signal TO `{RUNNER}`" in sql
 
 
+def test_runner_may_rewrite_a_backtest_table_setup_created():
+    sql = grants(Names("workspace", ""), RUNNER, AGENT)
+    assert f"GRANT MODIFY ON TABLE workspace.gold.signal_backtest TO `{RUNNER}`" in sql
+    assert not any("signal_backtest" in q and AGENT in q and "MODIFY" in q for q in sql)
+
+
 def test_agent_principal_grants_only_its_tables():
     sql = [q for q in grants(Names("workspace", ""), RUNNER, AGENT) if AGENT in q]
     modify = [q for q in sql if "MODIFY" in q]
