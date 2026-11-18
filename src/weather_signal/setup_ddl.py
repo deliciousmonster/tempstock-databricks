@@ -94,6 +94,28 @@ def signal_backtest(n: Names) -> str:
     return f"CREATE TABLE IF NOT EXISTS {n.table('gold', 'signal_backtest')} ({BACKTEST_COLUMNS})"
 
 
+BACKTEST_VIEW = "v_ui_backtest"
+
+
+def backtest_view(n: Names) -> str:
+    """The newest run's rows with the session's close and that year's fit, for the App alone.
+
+    Not in the UI's `VIEWS`, so the SQL gate, Genie and the snapshot never read it.
+    """
+    gold, silver = n.schema("gold"), n.schema("silver")
+    return f"""
+SELECT b.backtest_run_id, b.as_of, b.target_date, b.action, b.score, b.confidence, b.reasons,
+       b.model_name, b.model_version, b.input_kind,
+       CAST(get_json_object(b.features, '$.forecast_anomaly_c') AS DOUBLE) AS anomaly_c,
+       CAST(get_json_object(b.features, '$.observed_date') AS DATE) AS observed_date,
+       CAST(get_json_object(b.features, '$.model_coef') AS DOUBLE) AS model_coef,
+       CAST(get_json_object(b.features, '$.model_threshold_c') AS DOUBLE) AS model_threshold_c,
+       b.inputs_max_known_at, p.close AS cdw_close, b.created_at
+FROM {gold}.signal_backtest b
+LEFT JOIN {silver}.prices_daily p ON p.ticker = 'CDW' AND p.trade_date = b.target_date
+WHERE b.backtest_run_id = (SELECT max_by(backtest_run_id, created_at) FROM {gold}.signal_backtest)"""
+
+
 def norm(expr: str) -> str:
     return re.sub(r"\s+", "", expr).lower()
 
