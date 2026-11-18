@@ -133,3 +133,15 @@ def test_a_visible_forecast_without_a_normal_holds_as_no_normal(cal):
         target = asof.target_date(D, k)
         reasons = freshness(SignalInput(as_of, target, k, f.values, as_of))
         assert "no_normal" in reasons and "stale_forecast" not in reasons
+
+
+def test_a_visible_quarantined_cell_holds_as_forecast_quarantined(cal):
+    tabs = _tabs(cal, 30)
+    tabs.forecast["anomaly_c"] = float("nan")
+    tabs.forecast["quarantined"] = True
+    as_of = asof.live_as_of(utc(2026, 12, 2, 21, 5))
+    for k, f in _feats(cal, tabs, as_of, 30).items():
+        target = asof.target_date(D, k)
+        reasons = freshness(SignalInput(as_of, target, k, f.values, as_of))
+        assert "forecast_quarantined" in reasons
+        assert "stale_forecast" not in reasons and "no_normal" not in reasons

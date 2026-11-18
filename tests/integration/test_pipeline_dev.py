@@ -178,6 +178,18 @@ def _assert_clean(spark, prefix: str, state: str, n_items: int) -> None:
     assert spark.sql(f"SELECT count(*) AS c FROM {raw}").first()["c"] == n_items
 
 
+def _assert_quarantined(spark, prefix: str, state: str) -> None:
+    """The filled lead 3 completes the update, is quarantined, and leaves no daily row."""
+    assert state == "COMPLETED", _events(spark, f"workspace.{prefix}ops")[-3:]
+    silver = f"workspace.{prefix}silver"
+    q = spark.sql(f"SELECT DISTINCT lead_days, reason FROM {silver}.forecast_fill_quarantine")
+    assert (3, "lead_equals_lead0_6h") in {(r["lead_days"], r["reason"]) for r in q.collect()}
+    daily = spark.sql(f"SELECT count(*) AS c FROM {silver}.forecast_daily WHERE lead_days = 3")
+    assert daily.first()["c"] == 0
+    s = spark.sql(f"SELECT max(n_metros) AS n FROM {silver}.forecast_fill_summary")
+    assert s.first()["n"] == 1
+
+
 @pytest.mark.parametrize("case", ["clean", "forged_price", "filled_forecast"])
 def test_pipeline_over_fixtures(spark, ws, run_id, case):
     items = _items(case)
@@ -187,9 +199,11 @@ def test_pipeline_over_fixtures(spark, ws, run_id, case):
         state = _update(ws, pid)
         if case == "clean":
             _assert_clean(spark, prefix, state, len(items))
+        elif case == "filled_forecast":
+            _assert_quarantined(spark, prefix, state)
         else:
             assert state == "FAILED"
             text = json.dumps(_events(spark, f"workspace.{prefix}ops"), default=str)
-            assert ("known_at_bound" if case == "forged_price" else "lead_not_filled") in text
+            assert "known_at_bound" in text
     finally:
         _teardown(spark, ws, prefix, pid)
