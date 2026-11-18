@@ -1,0 +1,16 @@
+unmutated: rc=0 (want 0) over 15 test ids
+[unit] src/weather_signal/bootstrap/plan.py: 'p.action in DESTRUCTIVE and p.type not in SAFE_TYPES' -> 'False': rc=1 (want 1) tests/unit/bootstrap/test_plan_parse.py tests/unit/bootstrap/test_phases.py::test_a_denied_plan_entry_deploys_nothing
+[unit] src/weather_signal/bootstrap/phases.py: 'r = ctx.run([*argv, "--profile", ctx.scope.profile], stdin=v' -> 'r = ctx.run([*argv, value, "--': rc=1 (want 1) tests/unit/bootstrap/test_phases.py::test_the_key_goes_over_stdin_never_argv
+[unit] src/weather_signal/bootstrap/phases.py: 'if p.kind == "checked" and p.name not in SELF_DONE and p.don' -> 'if False:': rc=1 (want 1) tests/unit/bootstrap/test_phases.py::test_a_bundle_still_changing_after_deploy_is_exit_1
+[unit] src/weather_signal/bootstrap/phases.py: 'raise Unknown("snapshot.json presence did not answer")' -> 'pass': rc=1 (want 1) tests/unit/bootstrap/test_phases.py::test_an_unknown_snapshot_presence_stops
+[unit] src/weather_signal/bootstrap/baseline.py: 'if any(n == "path" for n, _ in cols):' -> 'if False:': rc=1 (want 1) tests/unit/bootstrap/test_baseline.py::test_a_path_outside_the_volume_fails_the_compare_naming_the_table
+[unit] src/weather_signal/bootstrap/destroy.py: 'if target != "scratch" or not SCRATCH_PREFIX.fullmatch(prefi' -> 'if False:': rc=1 (want 1) tests/unit/bootstrap/test_destroy_scope.py
+[unit] src/weather_signal/bootstrap/seed.py: 'elif size != e.size:' -> 'elif False:': rc=1 (want 1) tests/unit/bootstrap/test_seed.py::test_a_file_at_another_size_is_exit_1_with_the_remove_line
+[unit] src/weather_signal/bootstrap/seed.py: 'if ticker(env) not in tickers:' -> 'if False:': rc=1 (want 1) tests/unit/bootstrap/test_seed.py::test_price_envelopes_of_tickers_outside_config_are_left_out
+[unit] src/weather_signal/bootstrap/preflight.py: 'if OLD_COMMIT in r.out:' -> 'if False:': rc=1 (want 1) tests/unit/bootstrap/test_preflight.py::test_dev_state_recording_the_old_commit_is_exit_2
+[unit] src/weather_signal/bootstrap/scope.py: 'TARGETS = ("dev", "scratch")' -> 'TARGETS = ("dev", "scratch", "': rc=1 (want 1) tests/unit/bootstrap/test_scope.py
+[unit] src/weather_signal/train.py: 'if all(have.get(k) == want[k] for k in COMPARED):' -> 'if False:': rc=1 (want 1) tests/unit/test_train.py::test_an_equal_champion_is_left_alone
+[unit] src/weather_signal/train.py: 'if reg.predict(name, version, values) != actions(built, valu' -> 'if False:': rc=1 (want 1) tests/unit/test_train.py::test_a_pyfunc_that_disagrees_with_its_tags_gets_no_alias
+[config] databricks.yml: 'warehouse_id:' -> 'warehouse_id:\n    default: 012': rc=1 (want 1) tests/unit/bootstrap/test_no_pinned_ids.py
+[config] databricks.yml: 'app_prefix:' -> 'default: ""\n  app_prefix:': rc=1 (want 1) tests/unit/bootstrap/test_no_pinned_ids.py
+[config] resources/app.yml: '- {principal: "${resources.apps.ui_app.service_principal_cli' -> '': rc=1 (want 1) tests/unit/ui/test_app_grants_bundle.py

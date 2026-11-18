@@ -1,0 +1,55 @@
+control 1: config PRIMARY=CDW, BENCHMARKS=(SPY, XLK) at af538e4
+diff --git a/src/weather_signal/config.py b/src/weather_signal/config.py
+index b79efa4..4e1b16f 100644
+--- a/src/weather_signal/config.py
++++ b/src/weather_signal/config.py
+@@ -7,8 +7,8 @@ from dataclasses import dataclass
+ from datetime import date
+ 
+ P_PROVISIONAL_H = 30
+-PRIMARY = "WMT"
+-BENCHMARKS = ("SPY", "XLP")
++PRIMARY = "CDW"
++BENCHMARKS = ("SPY", "XLK")
+ TICKERS = (PRIMARY, *BENCHMARKS)
+ # Feature keys name the primary by role, so a change of stock touches this file alone.
+ PRIMARY_KEY = "stock"
+FAILED tests/unit/test_universe.py::test_primary_benchmarks_and_tickers - Ass...
+FAILED tests/unit/test_universe.py::test_each_benchmark_first_date_is_a_session
+FAILED tests/unit/test_universe.py::test_keys_and_model_name_are_neutral - As...
+FAILED tests/unit/test_av_ledger.py::test_slot_table_puts_spy_and_xlp_after_the_close
+FAILED tests/unit/test_av_ledger.py::test_session_days_spend_22_wmt_one_spy_one_xlp[0.0-day0]
+FAILED tests/unit/test_av_ledger.py::test_session_days_spend_22_wmt_one_spy_one_xlp[0.0-day1]
+FAILED tests/unit/test_av_ledger.py::test_session_days_spend_22_wmt_one_spy_one_xlp[0.0-day2]
+FAILED tests/unit/test_av_ledger.py::test_session_days_spend_22_wmt_one_spy_one_xlp[0.0-day3]
+FAILED tests/unit/test_av_ledger.py::test_session_days_spend_22_wmt_one_spy_one_xlp[1.0-day0]
+FAILED tests/unit/test_av_ledger.py::test_session_days_spend_22_wmt_one_spy_one_xlp[1.0-day1]
+FAILED tests/unit/test_av_ledger.py::test_session_days_spend_22_wmt_one_spy_one_xlp[1.0-day2]
+FAILED tests/unit/test_av_ledger.py::test_session_days_spend_22_wmt_one_spy_one_xlp[1.0-day3]
+FAILED tests/unit/test_av_ledger.py::test_saturday_spends_all_24_on_wmt - Key...
+FAILED tests/unit/test_av_ledger.py::test_failed_spy_call_is_carried_on_the_next_wmt_slot
+FAILED tests/unit/test_av_ledger.py::test_unserved_bar_carries_spy_first_then_turns_three_at_most
+FAILED tests/unit/test_av_ledger.py::test_failed_xlp_call_is_carried_and_slot_5_stays_wmt
+FAILED tests/unit/test_signal_backtest.py::test_sessions_and_labels_read_the_primary_only
+FAILED tests/unit/test_signal_backtest.py::test_rows_carry_the_primary_ticker
+FAILED tests/unit/test_signal_backtest.py::test_the_first_year_holds_and_the_next_trades_on_what_it_learned
+FAILED tests/unit/test_signal_backtest.py::test_a_label_known_after_the_refit_does_not_steer_it
+FAILED tests/unit/test_retired_tickers.py::test_no_retired_ticker_outside_the_allowlist
+21 failed, 24 passed in 1.25s
+
+control 2: freshness without the unlisted exemption at af538e4
+diff --git a/src/weather_signal/model.py b/src/weather_signal/model.py
+index 9b25ad9..0534c61 100644
+--- a/src/weather_signal/model.py
++++ b/src/weather_signal/model.py
+@@ -68,7 +68,7 @@ def freshness(x: SignalInput) -> tuple[str, ...]:
+     reasons = []
+     if _missing(x.features[FORECAST_FEATURE]):
+         reasons.append(_forecast_reason(x.features))
+-    if any(_missing(x.features[p]) and not _unlisted(x.features, p) for p in PRICE_FEATURES):
++    if any(_missing(x.features[p]) for p in PRICE_FEATURES):
+         reasons.append("stale_prices")
+     return tuple(reasons)
+ 
+FAILED tests/unit/test_benchmark_unlisted.py::test_before_either_benchmark_listed_nothing_is_stale_prices
+1 failed, 3 passed in 0.32s
