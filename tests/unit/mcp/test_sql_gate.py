@@ -30,6 +30,23 @@ CASES = [
     ("OPTIMIZE workspace.default.x", False),
     ("SET spark.x = 1", False),
     ("", False),
+    # Review build r2 S4: reads with side effects, and the allowlist's edges.
+    ("SELECT http_request('http://x')", False),
+    ("SELECT reflect('java.lang.Runtime', 'getRuntime')", False),
+    ("SELECT java_method('java.lang.Runtime', 'getRuntime')", False),
+    ("SELECT * FROM read_files('s3://bucket/x')", False),
+    ("SELECT ai_query('m', 'p')", False),
+    ("SELECT TRANSFORM(a) USING 'cat' FROM workspace.gold.v_ui_calls", False),
+    ("SELECT 1 INTO t", False),
+    ("SELECT * FROM workspace.gold.signal", False),
+    ("SELECT * FROM workspace.dev_ops.v_ui_calls", False),
+    ("WITH c AS (SELECT 1) SELECT * FROM workspace.gold.c", False),
+    ("(SELECT * FROM workspace.dev_gold.v_ui_status)", True),
+    ("SELECT * FROM workspace.dev_gold.fn_ui_calls(DATE'2026-11-19')", True),
+    (
+        "SELECT target_date, count(*) FROM v_ui_calls GROUP BY 1 UNION ALL SELECT target_date, 0 FROM v_ui_outlook",
+        True,
+    ),
 ]
 
 

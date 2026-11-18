@@ -10,7 +10,7 @@ import argparse
 import json
 import re
 from collections.abc import Callable, Sequence
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 from weather_signal.config import Names
@@ -18,7 +18,8 @@ from weather_signal.ui.appcode import module
 
 Query = Callable[[str, dict[str, tuple[str, str]]], list[dict[str, Any]]]
 GUARD = ("open_incident", "post_verified_as_of", "guarded_tables", "read_at")
-DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+IDENT = re.compile(r"[a-z_][a-z0-9_]*")
 TOOLS = ("outlook", "calls", "runs", "sources", "status")
 
 
@@ -49,13 +50,14 @@ class Tools:
         return self._with_integrity(self.query(f"SELECT * FROM {self.gold}.fn_ui_outlook()", {}))
 
     def calls(self, target_date: str) -> dict[str, Any]:
-        if not DAY.fullmatch(target_date):
-            raise ValueError("target_date is YYYY-MM-DD")
+        if not (isinstance(target_date, str) and DAY.fullmatch(target_date)):
+            raise ValueError("target_date is YYYY-MM-DD in ASCII digits")
+        date.fromisoformat(target_date)  # a real calendar date, or ValueError (review build r2 S5)
         sql = f"SELECT * FROM {self.gold}.fn_ui_calls(:target_date)"
         return self._with_integrity(self.query(sql, {"target_date": (target_date, "DATE")}))
 
     def runs(self, hours: int = 24) -> dict[str, Any]:
-        if not 1 <= hours <= 168:
+        if type(hours) is not int or not 1 <= hours <= 168:
             raise ValueError("hours is 1 to 168")
         return {
             "rows": self.query(
@@ -138,16 +140,20 @@ def server(tools: Tools) -> Any:
 
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="weather-signal-mcp")
-    ap.add_argument("--identity", choices=["owner", "reader"], default="reader")
-    ap.add_argument("--profile", default="weather-signal")
+    ap.add_argument(
+        "--profile",
+        default="weather-signal",
+        help="the ~/.databrickscfg profile whose credentials every tool uses; the owner's by default, "
+        "the reader's (`weather-signal-reader`) once the owner creates it",
+    )
     ap.add_argument("--catalog", default="workspace")
     ap.add_argument("--schema-prefix", default="")
     ap.add_argument("--warehouse-id", default="5614ef5d495acf76")
     a = ap.parse_args(argv)
-    if a.identity == "reader":
-        raise SystemExit(
-            "weather-signal-reader is not created yet (owner-gated); use --identity owner on dev"
-        )
+    if not IDENT.fullmatch(a.catalog) or not (
+        a.schema_prefix == "" or IDENT.fullmatch(a.schema_prefix)
+    ):
+        ap.error("--catalog and --schema-prefix are lower-case identifiers")
     tools = Tools(Names(a.catalog, a.schema_prefix), warehouse_query(a.profile, a.warehouse_id))
     server(tools).run("stdio")
     return 0

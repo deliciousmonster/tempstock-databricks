@@ -74,7 +74,11 @@ principal's `USE_SCHEMA` on `gold` and `READ_VOLUME` on `ui` are in the main bun
 variables `gold_grants` and `ui_volume_grants`. Their default lists the runner alone; `dev` adds
 its App (`ui_app_dev`). A new target's first App deploy creates the principal and grants it itself;
 add its entry to that target's two variables, then deploy the main bundle again, or the next main
-deploy removes them. `prod` lists the runner alone until a prod App exists.
+deploy removes them. `prod` lists the runner alone, and `app/databricks.yml` has no `prod`
+target, until the owner creates the prod App. Creating it means: add the `prod` target to
+`app/databricks.yml`, deploy it, add the new principal (a `ui_app_prod` variable) to
+`targets.prod.variables` for both grant lists in `resources/ui.yml`, then deploy the main bundle to
+prod. `test_app_grants_bundle.py` fails while an App target lacks its principal in those lists.
 The Genie space `ui_genie` is inline in
 `resources/ui.yml` because a `file_path` space is not interpolated; `genie/space.json` is its
 readable copy and `test_genie_space.py` keeps the two equal.
@@ -82,18 +86,22 @@ readable copy and `test_genie_space.py` keeps the two equal.
 `weather-signal --schema-prefix dev_ ui-export --out <dir>` downloads that snapshot within 60 s,
 refuses it unless its sha256 checks, and writes `index.html`, `static/` and `snapshot.js`; the
 folder opens from `file://` with no workspace (`--from <file>` exports a local copy). It reads the
-pages from this checkout's `app/static`.
+pages from this checkout's `app/static`. It writes only into an empty folder or one it made (it
+leaves `.weather-signal-export` there, listing its files), refuses any folder overlapping `app/`,
+and removes only files a previous export wrote; `--force` writes into a non-empty folder beside
+what is there. A failure prints `not exported: <why>` and exits 1.
 
-`weather-signal-mcp --identity owner --schema-prefix dev_` is the Claude beat's local stdio MCP
-server: `outlook`, `calls`, `runs`, `sources` and `status` over `fn_ui_*`, each call row with
-`integrity` from the App's rule at call time. `--identity reader` waits on the reader principal,
-which is the owner's to create.
+`weather-signal-mcp --schema-prefix dev_` is the Claude beat's local stdio MCP server: `outlook`,
+`calls`, `runs`, `sources` and `status` over `fn_ui_*`, each call row with `integrity` from the
+App's rule at call time. Every tool uses the credentials of `--profile`, the owner's
+`weather-signal` by default; `--profile weather-signal-reader` once the owner creates the reader.
 
-`.claude/hooks/sql_gate.py` is the `PreToolUse` fallback for `execute_sql`: it denies anything
-but one read-only statement and never allows on its own. It is not wired in; to wire it, add to
-`.claude/settings.json`:
+`.claude/hooks/sql_gate.py` is the `PreToolUse` fallback for `execute_sql`: it allows only one plain
+`SELECT` over `v_ui_*` and `fn_ui_*` in a gold schema, with no other function, and never allows on
+its own. The `|| exit 2` blocks the call when the gate cannot run at all. It is not wired in; to
+wire it, add to `.claude/settings.json`:
 
 ```json
 {"hooks": {"PreToolUse": [{"matcher": "mcp__databricks-sql__execute_sql",
-  "hooks": [{"type": "command", "command": "uv run --quiet python .claude/hooks/sql_gate.py"}]}]}}
+  "hooks": [{"type": "command", "command": "uv run --quiet python .claude/hooks/sql_gate.py || { echo 'sql_gate did not run' >&2; exit 2; }"}]}]}}
 ```

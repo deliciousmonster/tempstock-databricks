@@ -115,11 +115,15 @@ def cmd_setup(a: argparse.Namespace) -> int:
 def cmd_ui_export(a: argparse.Namespace) -> int:
     from weather_signal.ui import export
 
-    if a.from_file:
-        doc = json.loads(Path(a.from_file).read_text(encoding="utf-8"))
-    else:
-        doc = export.download(f"{_names(a).volume_path('gold', 'ui')}/snapshot.json", a.profile)
-    say(str(export.write(doc, Path(a.out))))
+    try:
+        if a.from_file:
+            doc = json.loads(Path(a.from_file).read_text(encoding="utf-8"))
+        else:
+            doc = export.download(f"{_names(a).volume_path('gold', 'ui')}/snapshot.json", a.profile)
+        say(str(export.write(doc, Path(a.out), force=a.force)))
+    except export.ExportError as err:
+        say(f"not exported: {err}")
+        return 1
     return 0
 
 
@@ -202,6 +206,9 @@ def parser() -> argparse.ArgumentParser:
     e = sub.add_parser("ui-export", help="the pages and the latest snapshot, for file://")
     e.add_argument("--out", required=True, help="folder to write index.html into")
     e.add_argument("--from", dest="from_file", help="a local snapshot.json instead of the volume")
+    e.add_argument(
+        "--force", action="store_true", help="write into a non-empty folder the export did not make"
+    )
     e.set_defaults(fn=cmd_ui_export)
     return ap
 

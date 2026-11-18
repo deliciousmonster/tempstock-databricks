@@ -1,45 +1,62 @@
-"""PreToolUse gate for `execute_sql`: deny anything but one read-only statement (plan, U1 fallback).
+"""PreToolUse gate for `execute_sql`: an allowlist, one plain read of the `v_ui_*` views and `fn_ui_*`.
 
-Weaker than the reader's grants: it parses the model's text, so a SELECT calling a function with side
-effects passes. It never allows; an allowed statement still meets Claude Code's own prompt.
+Weaker than the reader's grants: it parses the model's text. It never allows on its own; an
+allowed statement still meets Claude Code's prompt.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import sys
 from typing import Any
 
-READ_ONLY = "one SELECT, WITH ... SELECT or set operation"
+UI_VIEW = re.compile(r"v_ui_\w+", re.IGNORECASE)
+UI_FN = re.compile(r"fn_ui_\w+", re.IGNORECASE)
+GOLD = re.compile(r"(\w+_)?gold", re.IGNORECASE)
 
 
 def verdict(sql: str) -> str | None:
-    """None when the statement may run; otherwise why not. Any parse failure denies."""
+    """None when the statement may run; otherwise why not. Anything unparsed or unlisted denies."""
     try:
         import sqlglot
         from sqlglot import exp
     except ImportError:
         return "sqlglot is not installed, so nothing can be checked"
-    read = (exp.Select, exp.Union, exp.Intersect, exp.Except)
-    write = (
-        exp.Insert,
-        exp.Update,
-        exp.Delete,
-        exp.Merge,
-        exp.Create,
-        exp.Drop,
-        exp.Alter,
-        exp.Command,
-        exp.TruncateTable,
-    )
     try:
         trees = [t for t in sqlglot.parse(sql, read="databricks") if t is not None]
     except Exception as err:  # noqa: BLE001 - a parser gap must deny, never allow
         return f"unparsable as Databricks SQL ({type(err).__name__})"
-    if len(trees) != 1 or not isinstance(trees[0], read):
-        return f"only {READ_ONLY} may run"
-    if any(isinstance(n, write) for n in trees[0].walk()):
-        return "the statement contains a write"
+    if len(trees) != 1:
+        return "only one statement may run"
+    tree = trees[0]
+    while isinstance(tree, exp.Subquery):
+        tree = tree.this
+    if not isinstance(tree, exp.Select | exp.Union | exp.Intersect | exp.Except):
+        return "only a SELECT, WITH ... SELECT or set operation may run"
+    ctes = {c.alias_or_name.lower() for c in tree.find_all(exp.CTE)}
+    return next((why for node in tree.walk() if (why := _node(node, ctes))), None)
+
+
+def _node(node: Any, ctes: set[str]) -> str | None:
+    """Why one node of a read may not run, or None."""
+    from sqlglot import exp
+
+    denied = (exp.Into, exp.QueryTransform, exp.Command, exp.Insert, exp.Update, exp.Delete)
+    denied += (exp.Merge, exp.Create, exp.Drop, exp.Alter, exp.TruncateTable)
+    if isinstance(node, denied):
+        return f"{type(node).__name__} is not a read"
+    if isinstance(node, exp.Anonymous) and not UI_FN.fullmatch(node.name):
+        return f"function {node.name} is not one of fn_ui_*"
+    if not isinstance(node, exp.Table):
+        return None
+    if node.db and not GOLD.fullmatch(node.db):
+        return f"schema {node.db} is not gold"
+    name = node.name.lower()
+    if isinstance(node.this, exp.Identifier) and not (
+        UI_VIEW.fullmatch(name) or (name in ctes and not node.db)
+    ):
+        return f"{node.name} is not one of v_ui_*"
     return None
 
 

@@ -33,4 +33,17 @@ def test_dev_adds_its_app_and_the_default_is_the_runner_alone():
         dev = ui["targets"]["dev"]["variables"][var]
         assert dev[0] == default[0]
         assert dev[1:] == [{"principal": "${var.ui_app_dev}", "privileges": app_priv}]
-    assert "prod" not in ui.get("targets", {}) or "variables" not in ui["targets"]["prod"]
+
+
+def test_every_app_target_has_its_app_in_the_main_bundles_grants():
+    """Review build r2 S1: an App target whose principal the main bundle omits loses its grants on the next main deploy."""
+    ui = load("resources/ui.yml")
+    for target in load("app/databricks.yml")["targets"]:
+        tv = (ui.get("targets", {}).get(target) or {}).get("variables") or {}
+        for var, priv in (("gold_grants", "USE_SCHEMA"), ("ui_volume_grants", "READ_VOLUME")):
+            apps = [
+                g for g in tv.get(var, []) if g["principal"] != RUNNER and priv in g["privileges"]
+            ]
+            assert apps, (
+                f"app target {target}: no App principal with {priv} in targets.{target}.variables.{var}"
+            )

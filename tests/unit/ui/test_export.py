@@ -35,3 +35,86 @@ def test_a_tampered_snapshot_writes_nothing(tmp_path):
     with pytest.raises(export.ExportError, match="sha256"):
         export.write(doc, tmp_path / "out")
     assert not (tmp_path / "out").exists()
+
+
+def test_a_folder_the_export_did_not_make_is_refused_and_left_alone(tmp_path):
+    """Review build r2 M1: `--out` over a site deleted its static/ and replaced its index.html."""
+    site = tmp_path / "site"
+    (site / "static").mkdir(parents=True)
+    (site / "static" / "mine.css").write_text("precious", encoding="utf-8")
+    (site / "index.html").write_text("<h1>mine</h1>", encoding="utf-8")
+    with pytest.raises(export.ExportError, match="not empty"):
+        export.write(document(), site)
+    assert (site / "static" / "mine.css").read_text(encoding="utf-8") == "precious"
+    assert (site / "index.html").read_text(encoding="utf-8") == "<h1>mine</h1>"
+    assert sorted(p.name for p in site.rglob("*")) == ["index.html", "mine.css", "static"]
+
+
+def test_force_writes_beside_what_is_there_and_removes_none_of_it(tmp_path):
+    site = tmp_path / "site"
+    (site / "static").mkdir(parents=True)
+    (site / "static" / "mine.css").write_text("precious", encoding="utf-8")
+    export.write(document(), site, force=True)
+    assert (site / "static" / "mine.css").read_text(encoding="utf-8") == "precious"
+    assert (site / "static" / "app.js").is_file() and (site / export.MARKER).is_file()
+
+
+def test_the_page_source_is_refused(tmp_path):
+    static = tmp_path / "app" / "static"
+    static.mkdir(parents=True)
+    for name in ("app.js", "index.html"):
+        (static / name).write_text(name, encoding="utf-8")
+    for out in (tmp_path / "app", static, tmp_path):
+        with pytest.raises(export.ExportError, match="overlaps"):
+            export.write(document(), out, static, force=True)
+    assert sorted(p.name for p in static.iterdir()) == ["app.js", "index.html"]
+
+
+def test_a_second_export_removes_only_files_it_wrote_before(tmp_path):
+    static = tmp_path / "src" / "static"
+    static.mkdir(parents=True)
+    for name in ("app.js", "index.html", "old.js"):
+        (static / name).write_text(name, encoding="utf-8")
+    out = tmp_path / "out"
+    export.write(document(), out, static)
+    (out / "notes.txt").write_text("mine", encoding="utf-8")
+    (static / "old.js").unlink()
+    export.write(document(), out, static)
+    assert not (out / "static" / "old.js").exists()
+    assert (out / "notes.txt").read_text(encoding="utf-8") == "mine"
+
+
+def test_the_cli_says_why_and_exits_1(tmp_path, capsys):
+    (tmp_path / "x").write_text("x", encoding="utf-8")
+    src = tmp_path / "snapshot.json"
+    src.write_text(json.dumps(document()), encoding="utf-8")
+    assert cli.main(["ui-export", "--out", str(tmp_path), "--from", str(src)]) == 1
+    assert "not exported:" in capsys.readouterr().out
+
+
+def test_a_hung_download_ends_the_process_within_its_bound(tmp_path):
+    """Review build r2 S2: the bound raised at 2 s but the process waited for the read to finish."""
+    script = tmp_path / "hang.py"
+    script.write_text(
+        "import sys, time, types\n"
+        "class W:\n"
+        "    def __init__(self, **kw):\n"
+        "        self.files = types.SimpleNamespace(download=lambda p: time.sleep(60))\n"
+        "sdk = types.ModuleType('databricks.sdk'); sdk.WorkspaceClient = W\n"
+        "sys.modules['databricks.sdk'] = sdk\n"
+        "from weather_signal.ui import export\n"
+        "try:\n"
+        "    export.download('/Volumes/x/snapshot.json', None, bound_s=1)\n"
+        "except export.ExportError as err:\n"
+        "    print(err)\n",
+        encoding="utf-8",
+    )
+    import subprocess
+    import sys
+    import time
+
+    t = time.monotonic()
+    r = subprocess.run(
+        [sys.executable, str(script)], capture_output=True, text=True, timeout=30, check=True
+    )
+    assert "no answer in 1 s" in r.stdout and time.monotonic() - t < 15

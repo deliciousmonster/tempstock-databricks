@@ -84,6 +84,51 @@ def test_a_tool_answers_through_the_protocol(tools):
     assert json.loads(res.content[0].text)["rows"][1]["integrity"] == "awaiting"
 
 
-def test_the_reader_is_not_run_until_it_exists():
-    with pytest.raises(SystemExit, match="owner-gated"):
+@pytest.mark.parametrize(
+    "day",
+    [
+        "２０２６-１１-１９",
+        "٢٠٢٦-١١-١٩",
+        "2026-13-45",
+        "2026-02-30",
+        " 2026-11-19",
+        "20261119",
+        20261119,
+    ],
+)
+def test_a_date_that_is_not_an_ascii_calendar_date_never_reaches_the_warehouse(tools, day):
+    """Review build r2 S5: fullwidth and Arabic-Indic digits and 2026-13-45 passed `\\d`."""
+    t, rec = tools
+    with pytest.raises(ValueError):
+        t.calls(day)
+    assert rec.sent == []
+
+
+@pytest.mark.parametrize("hours", [0, 169, 1.5, True, "6"])
+def test_hours_is_a_plain_int_in_range(tools, hours):
+    t, rec = tools
+    with pytest.raises(ValueError):
+        t.runs(hours)
+    assert rec.sent == []
+
+
+def test_the_profile_selects_the_credentials_and_the_default_is_the_owners(monkeypatch):
+    """Review build r2 S6: `--identity` was a label; the default exited."""
+    seen = {}
+    monkeypatch.setattr(
+        mcp_server,
+        "warehouse_query",
+        lambda profile, wh: seen.update(profile=profile) or (lambda s, p: []),
+    )
+    monkeypatch.setattr(
+        mcp_server,
+        "server",
+        lambda tools: type("S", (), {"run": lambda self, t: seen.update(run=t)})(),
+    )
+    assert mcp_server.main([]) == 0 and seen == {"profile": "weather-signal", "run": "stdio"}
+    mcp_server.main(["--profile", "weather-signal-reader"])
+    assert seen["profile"] == "weather-signal-reader"
+    with pytest.raises(SystemExit):
         mcp_server.main(["--identity", "reader"])
+    with pytest.raises(SystemExit):
+        mcp_server.main(["--schema-prefix", "dev_; DROP"])

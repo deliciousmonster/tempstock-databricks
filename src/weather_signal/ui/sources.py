@@ -55,6 +55,8 @@ def strip(rows: Iterable[Mapping[str, Any]], now: datetime) -> list[dict[str, An
                     "at": None,
                     "state": "not landed",
                     "label": "not landed",
+                    "n": None,
+                    "n_bad": None,
                 }
             )
     return out

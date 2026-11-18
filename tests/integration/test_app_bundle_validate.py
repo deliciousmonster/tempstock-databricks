@@ -25,7 +25,7 @@ def validate(target: str) -> subprocess.CompletedProcess[str]:
 
 @pytest.mark.parametrize(
     ("target", "name", "gold"),
-    [("dev", "dev-weather-signal-ui", "dev_gold"), ("prod", "weather-signal-ui", "gold")],
+    [("dev", "dev-weather-signal-ui", "dev_gold")],
 )
 def test_validate(target, name, gold):
     r = validate(target)

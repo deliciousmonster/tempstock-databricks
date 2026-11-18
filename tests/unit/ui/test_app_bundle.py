@@ -18,9 +18,10 @@ def load(name: str) -> dict:
     return yaml.safe_load((ROOT / name).read_text(encoding="utf-8"))
 
 
-def values(doc: dict, target: str, names: tuple[str, ...]) -> dict:
+def values(doc: dict, target: str | None, names: tuple[str, ...]) -> dict:
     out = {k: v.get("default") for k, v in doc.get("variables", {}).items()}
-    out.update(doc["targets"][target].get("variables") or {})
+    if target is not None:
+        out.update(doc["targets"][target].get("variables") or {})
     return {k: out.get(k) for k in names}
 
 
@@ -31,7 +32,7 @@ def main_bundle() -> dict:
     return doc
 
 
-@pytest.mark.parametrize("target", ["dev", "prod"])
+@pytest.mark.parametrize("target", [None, *load("app/databricks.yml")["targets"]])
 def test_shared_variables_agree_per_target(target):
     assert values(load("app/databricks.yml"), target, SHARED) == values(
         main_bundle(), target, SHARED
@@ -43,7 +44,7 @@ def test_no_target_sets_run_as():
     assert "run_as" not in app and all("run_as" not in t for t in app["targets"].values())
 
 
-@pytest.mark.parametrize("target", ["dev", "prod"])
+@pytest.mark.parametrize("target", [None, "dev"])
 def test_app_name_is_valid(target):
     app = load("app/databricks.yml")
     v = values(app, target, ("app_prefix",))
