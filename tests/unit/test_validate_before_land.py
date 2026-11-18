@@ -2,6 +2,7 @@
 
 import copy
 import json
+from datetime import UTC, date, datetime, time
 
 from tests.conftest import fixture_bytes, fixture_json, utc
 from weather_signal.ingest import validate
@@ -59,3 +60,38 @@ def test_rate_note_and_html_rejected(cal):
 def test_real_price_bodies_land(cal):
     for name in ("av-cdw-compact.json", "av-spy-compact.json", "yahoo-cdw-daily.json"):
         assert validate.prices(fixture_bytes(name), utc(2026, 11, 17, 20, 28), cal).ok, name
+
+
+NOW = utc(2026, 11, 18, 4, 20)
+
+
+def _chart(days, closes=None):
+    ts = [int(datetime.combine(d, time(14, 30), tzinfo=UTC).timestamp()) for d in days]
+    quote = {"close": closes or [100.0] * len(ts)}
+    result = {"meta": {"symbol": "X"}, "timestamp": ts, "indicators": {"quote": [quote]}}
+    return json.dumps({"chart": {"result": [result]}}).encode()
+
+
+def _from(cal, first):
+    return cal.between(first, cal.latest_closed_before(NOW))
+
+
+def test_a_history_from_the_first_session_after_a_holiday_start_lands(cal):
+    assert validate.history(_chart(_from(cal, date(1991, 1, 2))), NOW, cal, date(1991, 1, 1)).ok
+
+
+def test_a_benchmark_from_its_first_session_lands_and_one_day_late_does_not(cal):
+    start = date(1993, 1, 29)
+    assert validate.history(_chart(_from(cal, start)), NOW, cal, start).ok
+    late = validate.history(_chart(_from(cal, date(1993, 2, 1))), NOW, cal, start)
+    assert not late.ok and "1993-02-01" in late.reason and "1993-01-29" in late.reason
+
+
+def test_a_45_percent_step_is_refused_and_a_39_percent_one_lands(cal):
+    days = _from(cal, date(1991, 1, 2))
+    i = days.index(date(2000, 3, 1))
+    for step, ok in ((1.45, False), (0.55, False), (1.39, True)):
+        closes = [100.0] * i + [100.0 * step] * (len(days) - i)
+        got = validate.history(_chart(days, closes), NOW, cal, date(1991, 1, 1))
+        assert got.ok is ok, (step, got.reason)
+        assert ok or "2000-03-01" in got.reason

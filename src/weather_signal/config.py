@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from datetime import date
 
 P_PROVISIONAL_H = 30
 TICKERS = ("CDW", "SPY", "XLK")
+HISTORY_START = date(1991, 1, 1)
+# A benchmark listed after HISTORY_START: its history starts at its first session
+BENCHMARK_FIRST = {"SPY": date(1993, 1, 29), "XLP": date(1998, 12, 22)}
 HORIZONS = range(7)
 SECRET_SCOPE = "weather-signal"
 SECRET_KEY = "alphavantage-api-key"

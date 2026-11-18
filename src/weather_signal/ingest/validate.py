@@ -6,6 +6,7 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
+from itertools import pairwise
 from typing import Any
 
 from weather_signal import asof
@@ -16,6 +17,8 @@ ERA5_DAYS = 14
 ERA5_MAX_NULL_SUFFIX = 10
 ERA5_VARS = ("temperature_2m_mean", "temperature_2m_max", "temperature_2m_min")
 MIN_SESSIONS = 5
+# A close-to-close move this large is a split or a bad bar; the pipeline fails on it too
+SPLIT_GUARD = 0.4
 
 
 @dataclass(frozen=True)
@@ -185,14 +188,31 @@ def prices(body: bytes, fetched_at: datetime, cal: Calendar) -> Verdict:
 
 
 def history(body: bytes, fetched_at: datetime, cal: Calendar, start: date) -> Verdict:
-    """A full history: every session from `start` to the newest bar, and recent."""
+    """A full history: every session from the first on or after `start`, recent, with no split."""
     first = prices(body, fetched_at, cal)
     if not first.ok:
         return first
-    dates = set(price_dates(parse_json(body)) or [])
-    if min(dates) > start:
-        return Verdict(False, f"history starts {min(dates)}, after {start}")
-    missing = [d for d in cal.between(start, max(dates)) if d not in dates]
+    doc = parse_json(body)
+    dates = set(price_dates(doc) or [])
+    expected = cal.between(start, max(dates))
+    if expected and min(dates) > expected[0]:
+        return Verdict(False, f"history starts {min(dates)}, after the first session {expected[0]}")
+    missing = [d for d in expected if d not in dates]
     if missing:
         return Verdict(False, f"{len(missing)} sessions missing, first {missing[0]}")
+    return _no_split(doc)
+
+
+def _no_split(doc: Any) -> Verdict:
+    """Refuses a Yahoo close moving SPLIT_GUARD or more from the one before it."""
+    try:
+        res = doc["chart"]["result"][0]
+        bars = sorted(zip(res["timestamp"], res["indicators"]["quote"][0]["close"], strict=True))
+    except (KeyError, IndexError, TypeError, ValueError):
+        return Verdict(False, "no chart closes to check for a split")
+    closes = [(ts, c) for ts, c in bars if c is not None]
+    for (_, a), (ts, b) in pairwise(closes):
+        if a <= 0 or abs(b / a - 1) >= SPLIT_GUARD:
+            day = datetime.fromtimestamp(ts, UTC).date()
+            return Verdict(False, f"close moved {a} to {b} on {day}, at or past {SPLIT_GUARD:.0%}")
     return OK

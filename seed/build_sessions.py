@@ -12,7 +12,7 @@ from pathlib import Path
 
 import exchange_calendars as xcals
 
-START, END = "2013-01-01", "2035-12-31"
+START, END = "1990-01-01", "2035-12-31"
 
 
 def build(out: Path, start: str = START, end: str = END) -> int:

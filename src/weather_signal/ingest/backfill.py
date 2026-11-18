@@ -12,7 +12,6 @@ from pathlib import Path
 from weather_signal.http import ONE_SHOT, FetchFailed, RawResponse, Transport
 from weather_signal.ingest import envelope, job, sources, validate
 from weather_signal.ingest.files import Store
-from weather_signal.ingest.history import HISTORY_START
 from weather_signal.ingest.lock import Busy as Busy
 from weather_signal.ingest.lock import sender_lock
 from weather_signal.ingest.om_cost import weighted_cost
@@ -26,8 +25,10 @@ ERA5_TAIL_GRID_DAYS = 7
 MAX_INVALID = 3
 HELD_EXIT = 65
 
-# ERA5 feeds only the normals; no feature looks back before the first price bar
-ERA5_START = HISTORY_START
+ERA5_START = date(1961, 1, 1)
+# Anchored at slots already landed, so a landed chunk is never re-cut
+ERA5_SEGMENTS = ((date(1991, 1, 1), date(2007, 12, 27)), (date(2007, 12, 28), date(2013, 6, 26)))
+ERA5_RECENT_START = date(2013, 6, 27)
 PREVIOUS_RUNS_START = date(2021, 3, 24)
 
 
@@ -68,10 +69,20 @@ def chunks(
         d = e + timedelta(days=1)
 
 
+def year_chunks(source: str, first: int, last: int, variables: int) -> Iterator[Chunk]:
+    """One chunk per calendar year, `first` to `last` inclusive."""
+    for y in range(first, last + 1):
+        yield Chunk(source, date(y, 1, 1), date(y, 12, 31), variables)
+
+
 def plan(today: date) -> list[Chunk]:
     """ERA5's tail (~350 weighted) moves weekly; Previous Runs' (50) daily, leaving no day unspanned."""
-    era5_end = today - timedelta(days=8)
-    era5 = chunks("open-meteo-era5", ERA5_START, era5_end, 365, 3, ERA5_TAIL_GRID_DAYS)
+    src = "open-meteo-era5"
+    era5 = [
+        *year_chunks(src, ERA5_START.year, ERA5_SEGMENTS[0][0].year - 1, 3),
+        *(c for start, end in ERA5_SEGMENTS for c in chunks(src, start, end, 365, 3)),
+        *chunks(src, ERA5_RECENT_START, today - timedelta(days=8), 365, 3, ERA5_TAIL_GRID_DAYS),
+    ]
     prev = chunks("open-meteo-previous-runs", PREVIOUS_RUNS_START, today - timedelta(days=2), 14, 8)
     return [*era5, *prev]
 

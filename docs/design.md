@@ -35,10 +35,16 @@ each job-owned table's id, state and history before and after every score.
   wheel; the `bronze.seed` volume is created and granted but holds nothing yet.
 - **No `normals` row-count expectation yet.** The plan's "366 rows (fail)" would fail every update
   until the ERA5 backfill lands; it goes in with stage 4.
-- **ERA5 starts with the prices (owner, 2026-11-17).** The backfill plans ERA5 from
-  `HISTORY_START` (2013-06-27), not 1991: ERA5 feeds only the normals, and no feature reads observed
-  weather before the first price bar. Chunks of 1991 to 2007 that landed before the change stay; 2008
-  to 2013-06-26 is never planned. Previous Runs is unchanged (its archive starts 2021-03-24).
+- **ERA5 from 1961, in four anchored segments (wmt-switch, 2026-11-18).** `ERA5_START` is
+  1961-01-01, its own constant: calendar years 1961 to 1990, so a 1961-1990 normal never draws on a
+  scored year; the 17 slots landed under the 1991 start (1991-01-01 to 2007-12-27) cut as they were;
+  2007-12-28 to 2013-06-26 in 365-day chunks; and 2013-06-27 on, unchanged. A slot once landed is
+  never re-cut, and a volume that holds it is not sent again. Previous Runs is unchanged.
+- **Price histories from 1991 (wmt-switch).** `config.HISTORY_START` is 1991-01-01, and a
+  benchmark listed later starts at its first session (`BENCHMARK_FIRST`); fetch, check, slot and
+  landing key all use that per-ticker start. `validate.history` requires every session from the first
+  one on or after the start, and refuses a close-to-close move of 40% or more, the pipeline's own
+  split guard, so a bad body is refused at landing. `seed/sessions.csv` starts 1990.
 - **Normals are the mean over the 1991 to 2020 years present.** `gold.normals` keeps `n_years`, the
   distinct years averaged per day of year (1991 to 2007 plus 2013 to 2020 once landed: 25 from
   27 June, 24 before it and on 28 to 31 December, since the last old chunk ends 2007-12-27), and

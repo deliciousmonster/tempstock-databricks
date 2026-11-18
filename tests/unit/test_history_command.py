@@ -44,9 +44,18 @@ def test_a_full_history_lands_once_under_its_span(cal):
     got = h.attempt_for(store, N, srv, cal, NOW)("SPY")
     assert got[0] == "valid"
     (path,) = store.files
-    assert path.startswith(f"{N.raw}/yahoo/2013/06/27/00/")
+    assert path.startswith(f"{N.raw}/yahoo/1993/01/29/00/")
     env = envelope.decode(store.files[path])
-    assert env["slot"].startswith("2013-06-27..") and env["source"] == "yahoo"
+    assert env["slot"].startswith("1993-01-29..") and env["source"] == "yahoo"
+    assert env["request"]["params"]["period1"] == str(int(utc(1993, 1, 29).timestamp()))
+
+
+def test_a_ticker_without_a_benchmark_date_starts_at_the_history_start(cal):
+    store = FakeStore()
+    assert h.attempt_for(store, N, Yahoo(full(cal)), cal, NOW)("CDW")[0] == "valid"
+    (path,) = store.files
+    assert path.startswith(f"{N.raw}/yahoo/1991/01/01/00/")
+    assert h.start_for("XLP") == date(1998, 12, 22) and h.start_for("CDW") == h.HISTORY_START
 
 
 def test_429_is_throttled_and_lands_nothing(cal):
@@ -59,7 +68,9 @@ def test_a_short_history_is_invalid_not_throttled(cal):
     store = FakeStore()
     recent = cal.between(date(2026, 10, 1), cal.latest_closed_before(NOW))
     got = h.attempt_for(store, N, Yahoo(lambda t: (200, chart(t, recent))), cal, NOW)("CDW")
-    assert got[0] == "invalid" and "after 2013-06-27" in got[1] and store.files == {}
+    assert (
+        got[0] == "invalid" and "after the first session 1991-01-02" in got[1] and store.files == {}
+    )
 
 
 def test_an_unknown_landing_is_retried_not_marked_landed(cal):
@@ -152,7 +163,7 @@ def test_migration_keeps_a_live_backoff_and_refetches_an_old_landing(cal, tmp_pa
 def test_a_landed_ticker_is_checked_against_the_volume(cal, tmp_path):
     store, state, srv = FakeStore(), tmp_path / "history.json", Yahoo(full(cal))
     h.run_command(store, N, srv, cal, state, NOW, ("SPY",))
-    (landed,) = [p for p in store.files if "/yahoo/2013/" in p]
+    (landed,) = [p for p in store.files if "/yahoo/1993/01/29/" in p]
     store.unknown_heads.add(landed)
     h.run_command(store, N, srv, cal, state, NOW, ("SPY",))
     assert srv.calls == ["SPY"]

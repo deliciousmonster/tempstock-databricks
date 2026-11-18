@@ -8,6 +8,7 @@ from pyspark.sql import types as T
 
 from weather_signal.asof import ERA5_BACKFILL_DELAY
 from weather_signal.index import MIN_FORECAST_WEIGHT, MIN_NORMAL_YEARS, N_METROS, NORMALS_YEARS
+from weather_signal.ingest.validate import SPLIT_GUARD
 
 ENVELOPE_SCHEMA = T.StructType(
     [
@@ -45,7 +46,6 @@ DAILY = T.StructType(
     ]
 )
 AGREE_WITHIN = 0.005
-SPLIT_GUARD = 0.4
 
 
 def bronze(df: DataFrame, path: Column) -> DataFrame:
