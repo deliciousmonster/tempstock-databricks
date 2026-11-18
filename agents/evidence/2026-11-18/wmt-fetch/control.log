@@ -1,0 +1,16 @@
+no tests ran in 0.00s
+== control 1: plan segments reverted
+ 1 file changed, 12 insertions(+), 5 deletions(-)
+FAILED tests/unit/test_backfill_plan.py::test_era5_starts_in_1961_by_calendar_year_not_at_the_price_history
+FAILED tests/unit/test_backfill_plan.py::test_every_landed_slot_is_planned_verbatim
+FAILED tests/unit/test_backfill_plan.py::test_every_day_from_1961_is_in_exactly_one_chunk[today0]
+FAILED tests/unit/test_backfill_plan.py::test_every_day_from_1961_is_in_exactly_one_chunk[today1]
+FAILED tests/unit/test_backfill_plan.py::test_the_gap_to_2013_is_six_chunks_and_the_whole_plan_costs_the_planned_quota
+5 failed in 0.86s
+== control 2: _no_split not called
+FAILED tests/unit/test_validate_before_land.py::test_a_45_percent_step_is_refused_and_a_39_percent_one_lands
+1 failed, 9 passed in 1.60s
+== control 3: slot and slot_time on HISTORY_START
+FAILED tests/unit/test_history_command.py::test_a_full_history_lands_once_under_its_span
+FAILED tests/unit/test_history_command.py::test_a_landed_ticker_is_checked_against_the_volume
+2 failed, 10 passed in 2.73s

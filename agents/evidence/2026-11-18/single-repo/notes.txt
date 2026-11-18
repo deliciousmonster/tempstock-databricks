@@ -1,0 +1,10 @@
+rehearsal on a cp -ac copy of ~/Developer/tempstock/databricks at <copy>, 2026-11-18 ~22:3xZ
+copy prep (file edits only, no git against the live repo): worktree gitdir links repointed to the copy; admin entry of a reviewer's scratch worktree (outside the folder) dropped in the copy
+copy prep: the live wmt-fetch worktree had in-flight edits (an engineer working); committed in the copy only so the clean-worktree gate passes:
+ M docs/design.md
+ M src/weather_signal/ingest/validate.py
+ M tests/unit/test_history_command.py
+ M tests/unit/test_validate_before_land.py
+refusals measured: dirty outer repo (rc 3); worktree outside ROOT (rc 3); dirty wmt-fetch worktree (rc 3); without --rehearsal, live PID 55737 (rc 3)
+first full run caught a false positive in secret-scan token rule (python code 'token = header[...]' in agents/targets/crewkit/evidence/.../token-chained.patch, outer commit 02f127c); rule tightened, positive control still hits
+results: rehearsal-run.log rc 0; suite.log 587 passed; bundle-validate-dev.log rc 0 (3 warnings); uv-sync-all-groups.log rc 2 (spark/connect conflict)

@@ -1,0 +1,5 @@
+Using CPython 3.12.13
+Creating virtual environment at: <scratch>/single-repo/allgroups-venv
+Resolved 96 packages in 3ms
+error: Groups `connect` and `spark` are incompatible with the conflicts: {`weather-signal:connect`, `weather-signal:spark`}
+rc=2

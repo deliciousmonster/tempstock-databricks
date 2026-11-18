@@ -1,10 +1,11 @@
 #!/bin/zsh
 # Move the weather-signal workspace to a new parent folder and repair what pins the old path.
+# Handles both layouts: code in weather-signal/ (before fold-repo.sh) or code at the root.
 # Usage: move-workspace.sh <old> <new>   e.g. ~/Developer/tempstock/databricks ~/Developer/tempstock/databricks
 # Run only when no crew agent, backfill or job loop is using <old>.
 set -euo pipefail
 OLD=${1:A}; NEW=${2:A}
-[[ -d $OLD/agents && -d $OLD/weather-signal ]] || { echo "not a workspace: $OLD"; exit 2; }
+[[ -d $OLD/agents && ( -d $OLD/weather-signal || -d $OLD/.git ) ]] || { echo "not a workspace: $OLD"; exit 2; }
 [[ ! -e $NEW ]] || { echo "already exists: $NEW"; exit 2; }
 # A process whose only hold is its working directory survives a move; any open file does not.
 held=$(lsof +D "$OLD" 2>/dev/null | awk 'NR>1 && $4 != "cwd" {print $1, $2, $9}' | sort -u || true)
@@ -15,8 +16,13 @@ mkdir -p "${NEW:h}"
 mv "$OLD" "$NEW"
 
 # Git worktrees record absolute paths both ways.
-git -C "$NEW/weather-signal" worktree repair "$NEW/weather-signal-foundation" "$NEW"/weather-signal/.worktrees/*(/N)
-git -C "$NEW/weather-signal" worktree list
+if [[ -d $NEW/weather-signal/.git ]]; then
+  git -C "$NEW/weather-signal" worktree repair "$NEW"/weather-signal-foundation(/N) "$NEW"/weather-signal/.worktrees/*(/N)
+  git -C "$NEW/weather-signal" worktree list
+else
+  git -C "$NEW" worktree repair "$NEW"/.worktrees/*(/N)
+  git -C "$NEW" worktree list
+fi
 
 # Virtualenvs pin absolute paths in their scripts; rebuild each one.
 for cfg in "$NEW"/**/pyvenv.cfg(DN); do

@@ -1,0 +1,5 @@
+PID 55737: zsh ~/Developer/tempstock/databricks/agents/tools/backfill-then-archive.sh
+matching processes:
+55737 zsh ~/Developer/tempstock/databricks/agents/tools/backfill-then-archive.sh
+55777 ~/Developer/tempstock/databricks/weather-signal-foundation/.venv-connect/bin/python .venv-connect/bin/weather-signal --schema-prefix dev_ backfill --send
+refused: a backfill/ingest/archive process or a holder of the old checkouts is alive

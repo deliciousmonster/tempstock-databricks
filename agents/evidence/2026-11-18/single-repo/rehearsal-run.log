@@ -1,0 +1,72 @@
+rehearsal: process checks reported, not enforced
+PID 55737: zsh ~/Developer/tempstock/databricks/agents/tools/backfill-then-archive.sh
+matching processes:
+55737 zsh ~/Developer/tempstock/databricks/agents/tools/backfill-then-archive.sh
+55777 ~/Developer/tempstock/databricks/weather-signal-foundation/.venv-connect/bin/python .venv-connect/bin/weather-signal --schema-prefix dev_ backfill --send
+branches: agent analysis foundation foundation-r2 ui wmt-fetch wmt-switch
+outer main de37b6190d317af3efea797cbf2b24613ad9cd47; undo before step 2: git -C <copy> update-ref -d refs/heads/<branch> for each imported branch
+== import
+  agent: a30b69f2e -> aed178c0f
+  analysis: c56c60077 -> 23e552eab
+  foundation: c46d2e02f -> 54987ef0b
+  foundation-r2: 86e54438d -> 7e44fe051
+  ui: 9f88ad902 -> 280533bde
+  wmt-fetch: 8d9ecf033 -> 0cf5aa479
+  wmt-switch: 9f88ad902 -> 280533bde
+== main -> folded ui
+== path fixes in the live record
+  changed:
+agents/tools/backfill-then-archive.sh
+agents/state/state.md
+agents/targets/weather-signal/AGENTS.md
+agents/targets/weather-signal/PLAN.md
+agents/targets/weather-signal/products/bootstrap/plan.md
+agents/archive/path-moves.md
+== worktrees
+  foundation: copied .databricks
+  foundation-r2: copied .databricks
+  ui: copied .databricks
+  ui: copied app/.databricks
+== venvs
+  built <copy>/.venv
+  built <copy>/.venv-connect
+  built <copy>/.worktrees/agent/.venv
+  built <copy>/.worktrees/analysis/.venv
+  built <copy>/.worktrees/analysis/.venv-connect
+  built <copy>/.worktrees/foundation/.venv
+  built <copy>/.worktrees/foundation/.venv-connect
+  built <copy>/.worktrees/foundation-r2/.venv
+  built <copy>/.worktrees/foundation-r2/.venv-connect
+  built <copy>/.worktrees/ui/.venv
+  built <copy>/.worktrees/ui/.venv-connect
+  built <copy>/.worktrees/wmt-fetch/.venv
+  built <copy>/.worktrees/wmt-switch/.venv
+== old repo to retired/
+  repair: gitdir incorrect: <copy>/retired/weather-signal-20261118T222653Z/.git/worktrees/weather-signal-foundation/gitdir
+  repair: gitdir incorrect: <copy>/retired/weather-signal-20261118T222653Z/.git/worktrees/weather-signal-agent/gitdir
+  repair: gitdir incorrect: <copy>/retired/weather-signal-20261118T222653Z/.git/worktrees/analysis/gitdir
+  repair: gitdir incorrect: <copy>/retired/weather-signal-20261118T222653Z/.git/worktrees/foundation-r2/gitdir
+  repair: gitdir incorrect: <copy>/retired/weather-signal-20261118T222653Z/.git/worktrees/weather-signal-ui/gitdir
+  repair: gitdir incorrect: <copy>/retired/weather-signal-20261118T222653Z/.git/worktrees/wmt-fetch/gitdir
+  repair: gitdir incorrect: <copy>/retired/weather-signal-20261118T222653Z/.git/worktrees/wmt-switch/gitdir
+== secret scan of every ref
+repo <copy>: refs 9, commits 334, blobs scanned 1419, bytes 20521856
+known values checked: ['alphavantage-key-value', 'alphavantage-workato-key-value']; rules: ['alphavantage-apikey-param', 'anthropic-key', 'client-secret-assign', 'databricks-oauth-secret', 'databricks-pat', 'databrickscfg-section', 'github-token', 'jwt', 'private-key', 'token-assign']
+credential-named paths in history: none
+hits 0
+== summary
+a5bc567 Paths: code at the root, checkouts under .worktrees/ after the fold
+280533b Fold the weather-signal code into this repository, at the root
+de37b61 rehearsal: record as the Lead will commit it
+commits touching src/ reachable from main: 41
+<copy>                          a5bc567 [main]
+<copy>/.worktrees/agent         aed178c [agent]
+<copy>/.worktrees/analysis      23e552e [analysis]
+<copy>/.worktrees/foundation    54987ef [foundation]
+<copy>/.worktrees/foundation-r2 7e44fe0 [foundation-r2]
+<copy>/.worktrees/ui            280533b [ui]
+<copy>/.worktrees/wmt-fetch     0cf5aa4 [wmt-fetch]
+<copy>/.worktrees/wmt-switch    280533b [wmt-switch]
+fold done; nothing pushed. Delete <copy>/retired/ when satisfied.
+zsh agents/tools/fold-repo.sh --rehearsal $C  13.09s user 16.53s system 85% cpu 34.662 total
+rc=0
