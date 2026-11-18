@@ -1,0 +1,11 @@
+  1.9s CREATE OR REPLACE VIEW workspace.dev_gold.v_ui_calls
+  1.4s CREATE OR REPLACE VIEW workspace.dev_gold.v_ui_outlook
+  1.1s CREATE OR REPLACE VIEW workspace.dev_gold.v_ui_status
+  0.8s CREATE OR REPLACE VIEW workspace.dev_gold.v_ui_index
+  0.9s CREATE OR REPLACE VIEW workspace.dev_gold.v_ui_agent_runs
+  1.9s CREATE OR REPLACE VIEW workspace.dev_gold.v_ui_sources
+  2.3s CREATE OR REPLACE FUNCTION workspace.dev_gold.fn_ui_outlook()
+  1.4s CREATE OR REPLACE FUNCTION workspace.dev_gold.fn_ui_calls(target_date DATE)
+  1.1s CREATE OR REPLACE FUNCTION workspace.dev_gold.fn_ui_runs(hours INT)
+  2.2s CREATE OR REPLACE FUNCTION workspace.dev_gold.fn_ui_sources()
+  2.0s CREATE OR REPLACE FUNCTION workspace.dev_gold.fn_ui_status()

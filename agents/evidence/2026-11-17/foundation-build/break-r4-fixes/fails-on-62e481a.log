@@ -1,0 +1,7 @@
+tree: 62e481a src/pipelines + r4 tests, 2026-11-18T00:18:17Z
+FAILED tests/unit/test_backfill_send.py::test_a_held_chunk_found_on_the_volume_is_no_longer_held
+FAILED tests/unit/test_backfill_send.py::test_held_exits_with_its_own_code_and_transient_failure_wins
+FAILED tests/unit/test_features_parity.py::test_a_visible_forecast_without_a_normal_holds_as_no_normal
+FAILED tests/unit/test_signal_model.py::test_a_missing_normal_is_not_a_stale_forecast
+FAILED tests/spark/test_backfill_known_at.py::test_forecast_days_are_cut_in_utc_whatever_the_session_zone
+5 failed, 59 passed in 14.86s
