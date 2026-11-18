@@ -10,7 +10,7 @@ import pytest
 
 from tests.conftest import utc
 from tests.unit.tables import prices_at_close
-from weather_signal import asof, signal_backtest
+from weather_signal import asof, backtest_fit, signal_backtest
 from weather_signal.model import AlwaysHold, ThresholdModel
 from weather_signal.setup_ddl import BACKTEST_COLUMNS
 
@@ -107,3 +107,55 @@ def test_row_matches_the_table_columns_in_order(cal):
 def test_an_input_known_at_the_decision_is_used(cal, hours):
     r = _row(cal, _forecast((3.0, AS_OF + timedelta(hours=hours))), _observed())
     assert r["input_kind"] == "forecast"
+
+
+def _walk_world(cal, last_2014_ret: float):
+    """CDW gains 1 % a session through 2014 and loses 1 % in 2015; the anomaly is +2 every day."""
+    days = cal.between(date(2014, 11, 3), date(2015, 1, 30))
+    closes, c = {}, 100.0
+    for d in cal.between(date(2014, 9, 1), date(2015, 2, 27)):
+        closes[d] = c
+        r = 0.01 if d.year == 2014 else -0.01
+        c *= 1 + (last_2014_ret if d == date(2014, 12, 31) else r)
+    prices = pd.DataFrame(
+        [
+            {
+                "ticker": t,
+                "trade_date": d,
+                "close": v if t == "CDW" else 100.0,
+                "known_at": cal.close(d) + timedelta(hours=1),
+            }
+            for d, v in closes.items()
+            for t in ("CDW", "SPY", "XLK")
+        ]
+    )
+    obs = _observed(*[(date(2014, 8, 1) + timedelta(days=i), 2.0) for i in range(200)])
+    return days, signal_backtest.Inputs(_forecast(), prices, obs)
+
+
+def test_the_first_year_holds_and_the_next_trades_on_what_it_learned(cal):
+    days, inp = _walk_world(cal, 0.01)
+    out = signal_backtest.rows(days, inp, cal, None, NOW)
+    by_year = {y: {r["action"] for r in out if r["target_date"].year == y} for y in (2014, 2015)}
+    assert by_year == {2014: {"hold"}, 2015: {"buy"}}
+    assert {r["backtest_run_id"] for r in out} == {"h0:threshold_wf:1"}
+    assert '"model_coef": 1.0' in out[-1]["features"]
+
+
+def test_a_label_known_after_the_refit_does_not_steer_it(cal):
+    # 2014-12-31's label is the close of 2015-01-02, known at 22:00, after that day's 21:30 refit;
+    # counted, its -99 % would turn the fit to sell.
+    days, inp = _walk_world(cal, -0.99)
+    out = signal_backtest.rows(days, inp, cal, None, NOW)
+    assert {r["action"] for r in out if r["target_date"].year == 2015} == {"buy"}
+
+
+def test_fit_takes_the_sign_and_threshold_that_earned_and_holds_below_min_trades():
+    k = utc(2015, 1, 1)
+    warm_falls = [backtest_fit.Example(2.0, -0.01, k)] * 30 + [
+        backtest_fit.Example(0.8, 0.005, k)
+    ] * 30
+    m = backtest_fit.fit(warm_falls, k)
+    assert (m.coef, m.threshold) == (-1.0, 1.0)
+    few = backtest_fit.fit(warm_falls[:29], k)
+    assert few.coef == 0.0
