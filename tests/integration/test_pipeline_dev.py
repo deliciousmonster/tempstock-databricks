@@ -15,6 +15,7 @@ import pytest
 
 from tests.conftest import fixture_bytes
 from tests.integration.conftest import PROFILE
+from weather_signal import config, jobs
 from weather_signal.http import RawResponse
 from weather_signal.ingest import envelope
 from weather_signal.ingest.files import Files
@@ -150,20 +151,13 @@ def _items(case: str) -> list:
         # The 11-16 bar fetched at 20:50 on 11-16, ten minutes before its session closed.
         items.append(_av(datetime(2026, 11, 16, 20, 50, tzinfo=UTC), "d"))
     if case == "filled_forecast":
+        # The filled body is the only Previous Runs envelope: a clean earlier one's first
+        # sightings would stand in forecast_hourly, and their days in forecast_daily.
         body = json.loads(fixture_bytes("prevruns-1835.json"))
         h = body["hourly"]
         h["temperature_2m_previous_day3"] = list(h["temperature_2m"])
-        src, endpoint, params = _prevruns("prevruns-1835.json", t, "e")[:3]
-        items.append(
-            (
-                src,
-                endpoint,
-                params,
-                json.dumps(body).encode(),
-                datetime(2026, 11, 17, 19, 5, tzinfo=UTC),
-                "e",
-            )
-        )
+        src, endpoint, params = _prevruns("prevruns-1835.json", t, "b")[:3]
+        items = [(src, endpoint, params, json.dumps(body).encode(), t, "b"), items[2]]
     return items
 
 
@@ -184,10 +178,14 @@ def _assert_quarantined(spark, prefix: str, state: str) -> None:
     silver = f"workspace.{prefix}silver"
     q = spark.sql(f"SELECT DISTINCT lead_days, reason FROM {silver}.forecast_fill_quarantine")
     assert (3, "lead_equals_lead0_6h") in {(r["lead_days"], r["reason"]) for r in q.collect()}
+    hourly = spark.sql(f"SELECT count(*) AS c FROM {silver}.forecast_hourly WHERE lead_days = 3")
     daily = spark.sql(f"SELECT count(*) AS c FROM {silver}.forecast_daily WHERE lead_days = 3")
-    assert daily.first()["c"] == 0
+    assert hourly.first()["c"] >= 24 and daily.first()["c"] == 0
     s = spark.sql(f"SELECT max(n_metros) AS n FROM {silver}.forecast_fill_summary")
     assert s.first()["n"] == 1
+    # The check task over Connect: naive `collect()` timestamps, one metro is not a fill.
+    found = jobs.metrics(spark, config.Names("workspace", prefix), datetime.now(UTC).date())
+    assert "forecast_filled" not in {f.name for f in found}
 
 
 @pytest.mark.parametrize("case", ["clean", "forged_price", "filled_forecast"])

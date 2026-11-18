@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Literal
 
 Level = Literal["warn", "fail"]
@@ -105,11 +105,16 @@ def lineage(
     return out
 
 
+def as_utc(t: datetime) -> datetime:
+    """Spark's `collect()` gives naive timestamps; the tables hold UTC."""
+    return t.replace(tzinfo=UTC) if t.tzinfo is None else t
+
+
 def forecast_filled(summary: Iterable[Mapping[str, object]], now: datetime) -> list[Finding]:
     """A lead quarantined at FILL_ALERT_METROS or more metros in one recent envelope is a fill."""
     out = []
     for r in summary:
-        recent = r["fetched_at"] >= now - FILL_ALERT_WINDOW  # type: ignore[operator]
+        recent = as_utc(r["fetched_at"]) >= now - FILL_ALERT_WINDOW  # type: ignore[arg-type]
         if recent and int(r["n_metros"]) >= FILL_ALERT_METROS:  # type: ignore[call-overload]
             detail = (
                 f"lead {r['lead_days']} at {r['n_metros']} metros, {r['hours']} h in {r['path']}"

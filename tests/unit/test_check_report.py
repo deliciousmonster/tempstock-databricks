@@ -96,12 +96,33 @@ def test_disagreements_and_calendar_end():
     assert cr.calendar_end(date(2026, 12, 2), date(2035, 12, 31)) == []
 
 
-def test_a_lead_quarantined_across_metros_fails_the_check_and_one_metro_does_not():
-    now = utc(2026, 11, 18, 3)
-    row = {"path": "p", "lead_days": 7, "n_metros": 1, "hours": 6, "fetched_at": now}
-    assert cr.forecast_filled([row], now) == []
-    wide = {**row, "n_metros": cr.FILL_ALERT_METROS, "hours": 300}
-    found = cr.forecast_filled([wide], now)
-    assert [(f.level, f.name) for f in found] == [("fail", "forecast_filled")]
-    old = {**wide, "fetched_at": now - cr.FILL_ALERT_WINDOW - timedelta(hours=1)}
-    assert cr.forecast_filled([old], now) == []
+def _summary(n_metros, age, naive=False):
+    fetched = utc(2026, 11, 18, 3) - age
+    return {
+        "path": "p",
+        "lead_days": 7,
+        "n_metros": n_metros,
+        "hours": 6 * n_metros,
+        "fetched_at": fetched.replace(tzinfo=None) if naive else fetched,
+    }
+
+
+def _filled(row):
+    return [(f.level, f.name) for f in cr.forecast_filled([row], utc(2026, 11, 18, 3))]
+
+
+def test_a_lead_quarantined_at_five_metros_fails_the_check_and_four_do_not():
+    assert _filled(_summary(4, timedelta(0))) == []
+    assert _filled(_summary(5, timedelta(0))) == [("fail", "forecast_filled")]
+
+
+def test_the_fill_alert_looks_back_seven_days():
+    assert _filled(_summary(50, timedelta(days=6, hours=23))) == [("fail", "forecast_filled")]
+    assert _filled(_summary(50, timedelta(days=7, hours=1))) == []
+
+
+def test_a_naive_fetched_at_from_spark_is_read_as_utc():
+    assert _filled(_summary(50, timedelta(days=6, hours=23), naive=True)) == [
+        ("fail", "forecast_filled")
+    ]
+    assert _filled(_summary(50, timedelta(days=7, hours=1), naive=True)) == []
