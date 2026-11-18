@@ -22,7 +22,7 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 - Build: weather-signal agent (developer-engineer-python, build_change) in worktree ~/Developer/databricks/weather-signal-agent, branch `agent` off `foundation`; crewkit 0.16.0 by local path until tagged; no OAuth secret for the agent principal without the owner.
 
 - History load: done for 2026-11-17 (dev pipeline + score, after-counts measured). Chain 2 carries the rest.
-- UI: `ui` 818c007 (r3 fixes; Lead rerun 506 passed, gates pass vs foundation); dev not redeployed (nothing deployed changed). Break round 4 running. Crew finding: `gates fails-on-base` hits its 300 s limit on this repo; fails-on-base run by hand.
+- UI: converged at 818c007 (break r4 reproduced no must-fix; Lead rerun 506 passed, gates pass). Engineer closing r4 should-fix (hard-link/atomic write, function qualifier, case-insensitive overlap, old marker, naive built_at, plan prod lines). Crew finding: `gates fails-on-base` hits its 300 s limit on this repo.
 - Agent build committed a30b69f on `agent` (now at weather-signal/.worktrees/agent; not yet verified by the Lead); needs foundation changes 10-12 and a rebase onto foundation.
 - Layout (owner, 2026-11-18, "Nest checkouts in the repo"): checkouts live in `weather-signal/.worktrees/` (git-excluded). Moved: agent, ui. Now there too: foundation-r2 (break r4 fixes). Still beside it until their runs end: weather-signal-foundation (live backfill, chain 2 PID 34617); move each with `git worktree move` then rebuild its venv.
 
@@ -40,7 +40,7 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 | weather-signal agent + crewkit-agent-sdk-auth | crewkit v0.16.0 released (main 6a480b4, pushed); agent build running, moves its pin to the tag | Review agent build |
 | Unity Gateway | Works on Free Edition: Haiku via `workspace.default.claude_subscription`, logged relayed in `system.ai_gateway.usage` (measured). Owner: gateway first, direct fallback | In agent round 5 |
 | crewkit-usage-hook | v0.14.2, v0.15.0 released; both crews on v0.15.0, pushed; hook installed | V-int (you restart), then commit C |
-| weather-signal UI | Built and on dev (dashboard, App, Genie); break r2 running | Converge; then you take it live |
+| weather-signal UI | Converged at 818c007 (4 break rounds); on dev | Should-fix; then you take it live |
 | crewkit-plan-langchain | Shelved (owner chose the Agent SDK) | — |
 | Cost | $0 beyond the Claude plan (Free Edition, free Open-Meteo, free Alpha Vantage) | — |
 | crewkit visibility | Public on owner's word | Owner names the act |
