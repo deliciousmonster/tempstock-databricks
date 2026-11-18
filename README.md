@@ -89,9 +89,12 @@ refuses it unless its sha256 checks, and writes `index.html`, `static/` and `sna
 folder opens from `file://` with no workspace (`--from <file>` exports a local copy). It reads the
 pages from this checkout's `app/static`. It writes only into an empty folder or one it made (it
 leaves `.weather-signal-export` there, listing its files), refuses any folder overlapping `app/`,
-a marker listing anything but its own files, and a symlink anywhere it would write; it removes
-nothing. `--force` writes into a non-empty folder beside what is there. It refuses a snapshot
-built more than 75 min ago (the App's `MAX_AGE`) unless `--stale-ok`. A failure prints
+a marker listing a path outside the folder, a symlink anywhere it would write and a file with a
+second hard link; it writes each file to a temporary name and renames it into place, and removes
+nothing. `--force` writes into a non-empty folder beside what is there, or over a marker that lists
+files a newer checkout no longer has, which are left in place. It refuses a snapshot
+built more than 75 min ago (the App's `MAX_AGE`) unless `--stale-ok`, and one whose `built_at`
+has no offset or is more than 5 min ahead. A failure prints
 `not exported: <why>` and exits 1.
 
 `weather-signal-mcp --schema-prefix dev_` is the Claude beat's local stdio MCP server: `outlook`,

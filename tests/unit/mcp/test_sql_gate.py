@@ -56,6 +56,12 @@ CASES = [
     ("SELECT * FROM evil_gold.v_ui_calls", False),
     ("SELECT * FROM workspace.gold.v_ui_x_secret", False),
     ("SELECT * FROM workspace.dev_gold.fn_ui_evil()", False),
+    # Review build r4 S2: a function's qualifier, as a table's.
+    ("SELECT other.gold.fn_ui_calls(1)", False),
+    ("SELECT bronze.fn_ui_calls()", False),
+    ("SELECT * FROM v_ui_calls WHERE x = evil.fn_ui_outlook(1)", False),
+    ("SELECT workspace.dev_gold.fn_ui_status()", True),
+    ("SELECT gold.fn_ui_status()", True),
     (
         "WITH a AS (SELECT * FROM workspace.gold.v_ui_calls), b AS (SELECT * FROM a) SELECT * FROM b",
         True,

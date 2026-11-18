@@ -70,6 +70,28 @@ def _cte_in_scope(node: Any, name: str) -> bool:
     return False
 
 
+def _names(e: Any) -> list[str] | None:
+    """The dotted names of a qualifier, or None for anything but identifiers."""
+    from sqlglot import exp
+
+    if isinstance(e, exp.Identifier):
+        return [e.name]
+    if isinstance(e, exp.Dot) and isinstance(e.expression, exp.Identifier):
+        head = _names(e.this)
+        return None if head is None else [*head, e.expression.name]
+    return None
+
+
+def _where(catalog: str, db: str) -> str | None:
+    """Why a catalog and schema are not the configured ones, or None."""
+    want, schemas = _place()
+    if catalog and catalog.lower() != want:
+        return f"catalog {catalog} is not {want}"
+    if db and db.lower() not in schemas:
+        return f"schema {db} is not {' or '.join(sorted(schemas))}"
+    return None
+
+
 def _node(node: Any) -> str | None:
     """Why one node of a read may not run, or None."""
     from sqlglot import exp
@@ -80,13 +102,15 @@ def _node(node: Any) -> str | None:
         return f"{type(node).__name__} is not a read"
     if isinstance(node, exp.Anonymous) and node.name.lower() not in FUNCTIONS:
         return f"function {node.name} is not one of the five fn_ui_*"
+    if isinstance(node, exp.Dot) and isinstance(node.expression, exp.Anonymous):
+        qual = _names(node.this)  # a scalar call's qualifier, checked as a table's (build r4 S2)
+        if qual is None or len(qual) > 2:
+            return f"function qualifier {node.this.sql()} is not catalog.schema"
+        return _where(*([""] * (2 - len(qual)) + qual))
     if not isinstance(node, exp.Table):
         return None
-    catalog, schemas = _place()
-    if node.catalog and node.catalog.lower() != catalog:
-        return f"catalog {node.catalog} is not {catalog}"
-    if node.db and node.db.lower() not in schemas:
-        return f"schema {node.db} is not {' or '.join(sorted(schemas))}"
+    if why := _where(node.catalog, node.db):
+        return why
     name = node.name.lower()
     if isinstance(node.this, exp.Identifier) and name not in VIEWS:
         if node.db or not _cte_in_scope(node, name):

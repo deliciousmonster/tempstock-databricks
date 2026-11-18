@@ -87,12 +87,13 @@ def test_a_forged_marker_is_refused_and_removes_nothing(tmp_path, entry):
     out = _marked(tmp_path)
     entry = str(victim) if entry == "ABS" else entry
     (out / export.MARKER).write_text(json.dumps(["index.html", entry]), encoding="utf-8")
-    with pytest.raises(export.ExportError, match="does not write"):
-        export.write(document(), out)
+    for force in (False, True):
+        with pytest.raises(export.ExportError, match="outside the folder"):
+            export.write(document(), out, force=force)
     assert victim.read_text(encoding="utf-8") == "SECRET"
 
 
-def test_a_former_file_is_left_alone_not_removed(tmp_path):
+def test_a_former_file_needs_force_and_is_left_alone(tmp_path):
     static = tmp_path / "src" / "static"
     static.mkdir(parents=True)
     for name in ("app.js", "index.html", "old.js"):
@@ -100,9 +101,11 @@ def test_a_former_file_is_left_alone_not_removed(tmp_path):
     out = tmp_path / "out"
     export.write(document(), out, static)
     (static / "old.js").unlink()
-    with pytest.raises(export.ExportError, match="does not write"):
+    with pytest.raises(export.ExportError, match="no longer writes.*--force"):
         export.write(document(), out, static)
+    export.write(document(), out, static, force=True)  # review build r4 S4
     assert (out / "static" / "old.js").read_text(encoding="utf-8") == "old.js"
+    assert "static/old.js" not in json.loads((out / export.MARKER).read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("link", ["index.html", "static", "static/vendor", "snapshot.js"])
@@ -195,3 +198,65 @@ def test_a_hung_download_ends_the_process_within_its_bound(tmp_path):
         [sys.executable, str(script)], capture_output=True, text=True, timeout=30, check=True
     )
     assert "no answer in 1 s" in r.stdout and time.monotonic() - t < 15
+
+
+@pytest.mark.parametrize("rel", ["index.html", "static/app.js"])
+def test_a_hard_linked_file_is_refused_and_its_twin_kept(tmp_path, rel):
+    """Review build r4 S1: is_symlink passed a hard link, and write_bytes overwrote the twin."""
+    twin = tmp_path / "twin.txt"
+    twin.write_text("ORIG", encoding="utf-8")
+    out = _marked(tmp_path)
+    (out / rel).unlink()
+    (out / rel).hardlink_to(twin)
+    with pytest.raises(export.ExportError, match="hard link"):
+        export.write(document(), out)
+    assert twin.read_text(encoding="utf-8") == "ORIG"
+
+
+def test_a_symlink_swapped_in_after_the_check_is_not_written_through(tmp_path, monkeypatch):
+    """Review build r4 S1: static/ replaced by a symlink between the check and the writes."""
+    import shutil
+
+    victim = tmp_path / "victim"
+    victim.mkdir()
+    out = _marked(tmp_path)
+    check = export._no_links
+
+    def swap(o, w):
+        check(o, w)
+        shutil.rmtree(out / "static")
+        (out / "static").symlink_to(victim)
+
+    monkeypatch.setattr(export, "_no_links", swap)
+    with pytest.raises(export.ExportError):
+        export.write(document(), out)
+    assert list(victim.iterdir()) == []
+
+
+def test_a_case_swapped_page_source_is_refused(tmp_path):
+    """Review build r4 S3: `APP` reached app/ on a case-insensitive disk."""
+    probe = tmp_path / "Probe"
+    probe.mkdir()
+    if not (tmp_path / "PROBE").exists():
+        pytest.skip("tmp is case-sensitive here")
+    static = tmp_path / "app" / "static"
+    static.mkdir(parents=True)
+    for name in ("app.js", "index.html"):
+        (static / name).write_text(name, encoding="utf-8")
+    for out in (tmp_path / "APP", tmp_path / "APP" / "STATIC", tmp_path / "App" / "x"):
+        with pytest.raises(export.ExportError, match="overlaps"):
+            export.write(document(), out, static, force=True)
+    assert sorted(p.name for p in (tmp_path / "app").iterdir()) == ["static"]
+
+
+@pytest.mark.parametrize("built_at", ["2026-11-18T12:15:00", "2026-11-18T12:30:00Z"])
+def test_a_naive_or_future_built_at_says_why(tmp_path, built_at):
+    """Review build r4: a built_at without an offset raised TypeError; one ahead of the clock passed."""
+    from datetime import UTC, datetime
+
+    doc = document()
+    doc["built_at"] = built_at
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(export.snapshot, "verify", lambda d: True)  # the digest is not a MAC
+        with pytest.raises(export.ExportError, match="no UTC offset|ahead"):
+            export.write(doc, tmp_path / "o", now=datetime(2026, 11, 18, 12, 20, tzinfo=UTC))
