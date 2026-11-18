@@ -26,6 +26,7 @@ PROBE = (
     " p.textContent = JSON.stringify((window.WS_CHARTS || []).map(function (u) { return {"
     " axes: u.axes.map(function (a) { return { label: a.label, scale: a.scale || 'x', side: a.side,"
     " stroke: typeof a.stroke === 'function' ? a.stroke(u) : a.stroke, ticks: a._values }; }),"
+    " text: getComputedStyle(document.body).color,"
     " series: u.series.map(function (s, i) { return { label: s.label, scale: s.scale,"
     " stroke: typeof s.stroke === 'function' ? s.stroke(u, i) : s.stroke,"
     " n: u.data[i].filter(function (v) { return v !== null; }).length }; }) }; }));"
@@ -97,6 +98,9 @@ def check_two_axes(chart: dict, temp_axis: str) -> dict[str, dict]:
     x, left, right = chart["axes"]
     assert x["label"] == "Date (UTC)" and all(
         re.fullmatch(r"\d{4}-\d{2}-\d{2}", t) for t in x["ticks"]
+    )
+    assert x["stroke"] == chart["text"], (
+        "date axis drawn in the page's text colour, not uPlot's black"
     )
     assert (left["label"], left["scale"], left["side"]) == (temp_axis, "temp", 3)
     assert (right["label"], right["scale"], right["side"]) == ("CDW close (USD)", "usd", 1)

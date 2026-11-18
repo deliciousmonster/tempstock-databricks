@@ -191,6 +191,7 @@
       scales: { x: { time: true }, temp: { auto: true }, usd: { auto: true } },
       axes: [
         { label: "Date (UTC)", labelFont: bold, font: font, labelSize: 22, space: 90,
+          stroke: getComputedStyle(document.body).color,
           values: function (u, vals) { return vals.map(day); } },
         { scale: "temp", side: 3, label: o.tempAxis, labelFont: bold, font: font, labelSize: 22, size: 70,
           stroke: COLOR.temp, values: function (u, vals) { return vals.map(degC); } },
