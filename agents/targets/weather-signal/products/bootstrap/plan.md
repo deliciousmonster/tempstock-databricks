@@ -7,7 +7,7 @@ round: 5
 written: 2026-11-18
 previous: scratch/plan-r4.md, scratch/plan-r3.md, scratch/plan-r2.md, scratch/plan-r1.md
 status: design, no code
-repository: ~/Developer/tempstock/databricks/weather-signal (read by branch: ui, agent, foundation-r2, analysis, main; experiments in a scratch clone of ui)
+repository: ~/Developer/tempstock/databricks (read by branch: ui, agent, foundation-r2, analysis, main; experiments in a scratch clone of ui)
 modules:
   - src/weather_signal/bootstrap/ (new: scope, steps registry, phases, adopt, loops, baseline and compare, destroy, acceptance runner)
   - src/weather_signal/train.py and entry point weather-signal-train (new: the champion fit, registration, and the early model probe, one job with `--mode train|probe`)
@@ -143,7 +143,7 @@ conflicted with `ui` only in `uv.lock` at the last check.
    "Adopting the dev App"). The `ui` worktree is removed only after.
 
 Deleted after step 4, with `git branch -d` only: `foundation`, `foundation-r2`, `analysis`, `ui`,
-`agent`, and their worktrees with `git worktree remove`. `~/Developer/tempstock/databricks/weather-signal-foundation`
+`agent`, and their worktrees with `git worktree remove`. `~/Developer/tempstock/databricks/.worktrees/foundation`
 goes only once the backfill chain it runs (PID 34617, `state.md`) is gone from `ps` and `git status` is
 clean. The README's "deploy dev only from the ui checkout" goes in step 1's follow-up commit.
 
@@ -891,7 +891,7 @@ writes a bundle-owned grant; that branch is built only if the measurement needs 
 **Iterations in this workspace** (owner: "Prefixes now"). From a fresh clone in an empty folder:
 
 ```
-git clone ~/Developer/tempstock/databricks/weather-signal /tmp/ws-accept-tN && cd /tmp/ws-accept-tN
+git clone ~/Developer/tempstock/databricks /tmp/ws-accept-tN && cd /tmp/ws-accept-tN
 python -m weather_signal.bootstrap.acceptance --install docs/install.md --profile weather-signal --target scratch --prefix tN_
 ```
 
@@ -1047,7 +1047,7 @@ table from those files.
 ## Verification, as commands
 
 ```sh
-cd ~/Developer/tempstock/databricks/weather-signal/.worktrees/bootstrap
+cd ~/Developer/tempstock/databricks/.worktrees/bootstrap
 uv run pytest -q tests/unit/bootstrap tests/unit/test_train.py tests/unit/test_setup_done.py tests/unit/agent/test_launchd_plist.py
 uv run ruff check . && uv run ruff format --check . && uv run mypy
 UV_PROJECT_ENVIRONMENT=.venv-connect uv run --no-sync pytest -q tests/integration/bootstrap

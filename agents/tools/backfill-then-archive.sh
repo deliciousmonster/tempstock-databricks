@@ -8,7 +8,7 @@ LOG=$W/agents/evidence/$(date -u +%F)/backfill-then-archive.log
 mkdir -p ${LOG:h}
 exec >>$LOG 2>&1
 echo "pid $$ start $(date -u +%FT%TZ)"
-cd $W/weather-signal-foundation
+cd $W/.worktrees/foundation
 export DATABRICKS_CONFIG_PROFILE=weather-signal
 CLI=.venv-connect/bin/weather-signal
 for i in 1 2 3 4 5 6; do

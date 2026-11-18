@@ -166,8 +166,8 @@ weather-signal/
   .github/workflows/        test, lint, bundle validate
 ```
 
-It'd live at `~/Developer/databricks/weather-signal/` as its own git repository. This `agents/`
-folder stays the crew's record and never ships with it.
+The code lives at the root of `~/Developer/tempstock/databricks`, one repository with this `agents/`
+folder beside it (owner, 2026-11-18: one repo, code at the root).
 
 ## Stages
 

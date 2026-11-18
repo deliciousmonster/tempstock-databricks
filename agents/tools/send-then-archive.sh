@@ -5,7 +5,7 @@ W=~/Developer/tempstock/databricks
 LOG=$W/agents/evidence/2026-11-18/send-then-archive.log
 exec >>$LOG 2>&1
 echo "pid $$ start $(date -u +%FT%TZ)"
-cd $W/weather-signal-foundation
+cd $W/.worktrees/foundation
 export DATABRICKS_CONFIG_PROFILE=weather-signal
 for i in 1 2 3 4 5 6; do
   .venv-connect/bin/weather-signal --schema-prefix dev_ backfill --send; rc=$?
