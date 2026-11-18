@@ -108,3 +108,13 @@ def test_degrading_has_one_step(caplog):
         snapshot.build(rows([call(a, date(2026, 11, 19), 1, rationale=huge)]), {}, None, NOW)
     assert "dropped evidence older than 7 days" in caplog.text
     assert "rationale" not in caplog.text
+
+
+def test_history_keeps_the_newest_call_per_date_and_horizon_with_hover_fields():
+    """The history chart's dots read confidence and anomaly; /api/calls reads only the newest per date."""
+    from tests.ui.export_fixture import document
+
+    hist = document()["payload"]["history"]
+    keys = [(c["target_date"], c["horizon_days"]) for c in hist]
+    assert len(keys) == len(set(keys))
+    assert all({"signal_confidence", "forecast_anomaly_c"} <= set(c) for c in hist)

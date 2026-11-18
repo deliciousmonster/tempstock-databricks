@@ -31,6 +31,13 @@
     if (path === "outlook") return Promise.resolve(env(p.outlook));
     if (path === "index") return Promise.resolve(env(p.index));
     if (path === "runs") return Promise.resolve(env(p.runs));
+    if (path === "calls?horizon=0") {
+      var last = {};
+      (p.history || []).forEach(function (c) {
+        if (c.horizon_days === 0 && (!last[c.target_date] || c.as_of > last[c.target_date].as_of)) last[c.target_date] = c;
+      });
+      return Promise.resolve(env(Object.keys(last).sort().map(function (k) { return last[k]; })));
+    }
     if ((m = path.match(/^calls\/([^/]+)\/(\d{4}-\d{2}-\d{2})$/))) {
       var rows = p.evidence.filter(function (c) { return c.as_of === m[1] && c.target_date === m[2]; });
       rows.forEach(function (c) { c.trace_summary = (p.traces || {})[c.trace_id] || null; });
@@ -103,6 +110,7 @@
       add(main, el("h2", null, "Outlook"), sourcesStrip(res[1].data));
       if (!o.data || !o.data.length) { add(main, el("p", null, "No outlook yet.")); return; }
       add(main, el("p", "mode", "As of " + o.data[0].as_of + ". The newest outlook reads awaiting guard check until the next check; open the previous hour's call for a checked one."));
+      outlookChart(o.data.slice().sort(function (a, b) { return a.target_date < b.target_date ? -1 : 1; }));
       var cards = el("div", "cards");
       o.data.forEach(function (c) {
         var card = el("div", "card"), a = el("a");
@@ -142,52 +150,102 @@
     });
   }
 
-  function series(rows, key) {
-    // Break the line across a gap of more than 7 days instead of joining it (review r4).
-    var xs = [], ys = [], prev = null;
-    rows.forEach(function (r) {
-      var t = Date.parse(r.date + "T00:00:00Z") / 1000;
-      if (prev !== null && t - prev > 7 * 86400) { xs.push(prev + 86400); ys.push(null); }
-      xs.push(t); ys.push(r[key] === undefined ? null : r[key]); prev = t;
-    });
-    return [xs, ys];
-  }
-
-  // Each chart's axes: a title with units on both, and tick text a reader can read (owner, 2026-11-18).
-  var CHARTS = {
-    cdw_close: { title: "CDW close", series: "CDW close", x: "Date (UTC)", y: "CDW close (USD)",
-      tick: function (v) { return "$" + v.toFixed(v < 100 ? 2 : 0); } },
-    anomaly_c: { title: "Temperature index anomaly", series: "Anomaly", x: "Date (UTC)", y: "Anomaly (\u00b0C)",
-      tick: function (v) { return (v > 0 ? "+" : "") + v.toFixed(1) + " \u00b0C"; } }
-  };
+  // Owner, 2026-11-18: date on x, temperature anomaly on the left y, CDW price on the right y,
+  // trigger points as dots on the price line; each y axis takes its series' colour.
+  var COLOR = { temp: "#c2621a", usd: "#3a5f9a", buy: "#1f8a3b", sell: "#c0392b" };
+  function day(t) { return new Date(t * 1000).toISOString().slice(0, 10); }
+  function usd(v) { return "$" + v.toFixed(v < 100 ? 2 : 0); }
+  function degC(v) { return (v > 0 ? "+" : "") + v.toFixed(1) + " °C"; }
   window.WS_CHARTS = [];
 
-  function chart(rows, key) {
-    var spec = CHARTS[key], box = el("div", "chart");
-    add(main, el("h3", null, spec.title), box);
-    var d = series(rows, key);
-    if (!d[1].some(function (v) { return v !== null; })) { add(box, el("p", "mode", "No data in this range.")); return; }
-    var font = "12px system-ui, sans-serif", label = "bold 12px system-ui, sans-serif";
-    var u = new window.uPlot({ width: Math.min(1040, main.clientWidth || 900), height: 240, spanGaps: false,
-      scales: { x: { time: true } },
+  // A trigger is an agent call (solid dot) or, where the agent made none, the model signal (ring); holds are omitted.
+  function trigger(c) {
+    if (c.shown_action === "buy" || c.shown_action === "sell") return { action: c.shown_action, by: "agent call" };
+    if (!c.shown_action && (c.signal_action === "buy" || c.signal_action === "sell")) return { action: c.signal_action, by: "model signal" };
+    return null;
+  }
+
+  // xs: unix seconds; temp, price: values per x; trig: per x, null or {action, by, confidence, anomaly}.
+  function twoAxis(box, o) {
+    var font = "12px system-ui, sans-serif", bold = "bold 12px system-ui, sans-serif";
+    var kinds = [["buy", "agent call"], ["sell", "agent call"], ["buy", "model signal"], ["sell", "model signal"]];
+    var data = [o.xs, o.temp, o.price], series = [
+      { label: "Date", value: function (u, v) { return v === null ? "none" : day(v); } },
+      { label: o.tempLabel, scale: "temp", stroke: COLOR.temp, width: 2, spanGaps: false,
+        value: function (u, v) { return v === null ? "none" : degC(v); } },
+      { label: o.priceLabel, scale: "usd", stroke: COLOR.usd, width: 2, spanGaps: false, dash: o.priceDash,
+        value: function (u, v) { return v === null ? "none" : usd(v); } }
+    ];
+    kinds.forEach(function (k) {
+      data.push(o.trig.map(function (t, i) { return t && t.action === k[0] && t.by === k[1] ? o.price[i] : null; }));
+      series.push({ label: k[0] + " (" + k[1] + ")", scale: "usd", stroke: COLOR[k[0]], paths: function () { return null; },
+        points: { show: true, size: 10, width: 2, stroke: COLOR[k[0]], fill: k[1] === "agent call" ? COLOR[k[0]] : "#fff" },
+        value: function (u, v, si, i) {
+          var t = i === null || i === undefined ? null : o.trig[i];
+          if (v === null || !t) return "none";
+          return t.action + ", confidence " + (t.confidence === null || t.confidence === undefined ? "none" : Number(t.confidence).toFixed(2))
+            + ", anomaly " + (t.anomaly === null || t.anomaly === undefined ? "none" : degC(Number(t.anomaly)));
+        } });
+    });
+    var u = new window.uPlot({ width: Math.min(1040, main.clientWidth || 900), height: 300,
+      scales: { x: { time: true }, temp: { auto: true }, usd: { auto: true } },
       axes: [
-        { label: spec.x, labelFont: label, font: font, labelSize: 22, space: 90,
-          values: function (u, vals) { return vals.map(function (v) { return new Date(v * 1000).toISOString().slice(0, 10); }); } },
-        { label: spec.y, labelFont: label, font: font, labelSize: 22, size: 64,
-          values: function (u, vals) { return vals.map(spec.tick); } }
+        { label: "Date (UTC)", labelFont: bold, font: font, labelSize: 22, space: 90,
+          values: function (u, vals) { return vals.map(day); } },
+        { scale: "temp", side: 3, label: o.tempAxis, labelFont: bold, font: font, labelSize: 22, size: 70,
+          stroke: COLOR.temp, values: function (u, vals) { return vals.map(degC); } },
+        { scale: "usd", side: 1, label: "CDW close (USD)", labelFont: bold, font: font, labelSize: 22, size: 70,
+          stroke: COLOR.usd, grid: { show: false }, values: function (u, vals) { return vals.map(usd); } }
       ],
-      series: [{ label: "Date", value: function (u, v) { return v === null ? "none" : new Date(v * 1000).toISOString().slice(0, 10); } }, { label: spec.series, stroke: "#4a6fa5", spanGaps: false,
-        value: function (u, v) { return v === null ? "none" : spec.tick(v); } }] }, d, box);
+      series: series }, data, box);
     window.WS_CHARTS.push(u);
+    return u;
+  }
+
+  function historyChart(index, calls) {
+    // Break the lines across a gap of more than 7 days instead of joining them (review r4).
+    var xs = [], temp = [], price = [], trig = [], byDate = {}, prev = null;
+    calls.forEach(function (c) { byDate[c.target_date] = c; });
+    index.forEach(function (r) {
+      var t = Date.parse(r.date + "T00:00:00Z") / 1000;
+      if (prev !== null && t - prev > 7 * 86400) { xs.push(prev + 86400); temp.push(null); price.push(null); trig.push(null); }
+      var c = byDate[r.date], g = c ? trigger(c) : null;
+      xs.push(t); temp.push(r.anomaly_c === undefined ? null : r.anomaly_c); price.push(r.cdw_close === undefined ? null : r.cdw_close);
+      trig.push(g && price[price.length - 1] !== null ? { action: g.action, by: g.by, confidence: c.signal_confidence, anomaly: r.anomaly_c } : null);
+      prev = t;
+    });
+    var box = el("div", "chart");
+    add(main, el("h3", null, "CDW close and temperature anomaly, with past trigger points"), box);
+    if (!xs.length) { add(box, el("p", "mode", "No data in this range.")); return; }
+    twoAxis(box, { xs: xs, temp: temp, price: price, trig: trig, tempLabel: "Temperature index anomaly",
+      tempAxis: "Temperature anomaly (°C)", priceLabel: "CDW close" });
+    if (!temp.some(function (v) { return v !== null; })) add(box, el("p", "mode", "No temperature anomaly in this range yet."));
+  }
+
+  function outlookChart(rows) {
+    var xs = [], temp = [], price = [], trig = [];
+    var close = rows.map(function (c) { return c.last_close; }).filter(function (v) { return v !== null && v !== undefined; })[0];
+    close = close === undefined ? null : close;
+    rows.forEach(function (c) {
+      var g = trigger(c);
+      xs.push(Date.parse(c.target_date + "T00:00:00Z") / 1000);
+      temp.push(c.forecast_anomaly_c === undefined ? null : c.forecast_anomaly_c);
+      price.push(close);
+      trig.push(g && close !== null ? { action: g.action, by: g.by, confidence: c.signal_confidence, anomaly: c.forecast_anomaly_c } : null);
+    });
+    var box = el("div", "chart");
+    add(main, el("h3", null, "Next 7 days: forecast anomaly and recommended trigger points"), box);
+    twoAxis(box, { xs: xs, temp: temp, price: price, trig: trig, tempLabel: "Forecast anomaly",
+      tempAxis: "Forecast anomaly (°C)", priceLabel: "Last close, carried forward (not a forecast)", priceDash: [6, 4] });
+    add(box, el("p", "mode", "The price axis shows the last close carried forward; the model gives no price path, so none is drawn."));
   }
 
   function history() {
-    return load("index").then(function (r) {
+    return Promise.all([load("index"), load("calls?horizon=0")]).then(function (res) {
       main.textContent = "";
-      add(main, el("h2", null, "History"), el("p", "mode", "The last 400 days of CDW closes, with the temperature index anomaly where it exists. A blank stretch has no data; nothing is joined across it."));
-      var rows = (r.data || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
-      chart(rows.filter(function (x) { return x.cdw_close !== null; }), "cdw_close");
-      chart(rows, "anomaly_c");
+      add(main, el("h2", null, "History"), el("p", "mode", "The last 400 days of CDW closes and the temperature index anomaly. Dots are the horizon-0 trigger points: filled for an agent call, a ring for a model signal where the agent made none; holds are not drawn. A blank stretch has no data; nothing is joined across it."));
+      var rows = (res[0].data || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+      historyChart(rows, res[1].data || []);
     });
   }
 

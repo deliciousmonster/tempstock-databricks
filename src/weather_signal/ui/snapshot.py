@@ -27,6 +27,8 @@ HISTORY_COLUMNS = (
     "target_date",
     "horizon_days",
     "signal_action",
+    "signal_confidence",
+    "forecast_anomaly_c",
     "shown_action",
     "source",
     "audit_problem",
@@ -131,11 +133,14 @@ def build(
     status = clean(rows["v_ui_status"])
     evidence = evidence_cut(calls, now.date())
     since = (now.date() - timedelta(days=HISTORY_DAYS)).isoformat()
-    history = [
-        {k: c.get(k) for k in HISTORY_COLUMNS}
-        for c in calls
-        if c.get("horizon_days") in (0, 6) and (c.get("target_date") or "") >= since
-    ]
+    # Only the newest call per date and horizon: all /api/calls and the history chart read.
+    latest: dict[tuple[Any, Any], Row] = {}
+    for c in calls:
+        key = (c.get("target_date"), c.get("horizon_days"))
+        if key[1] in (0, 6) and (key[0] or "") >= since:
+            if key not in latest or c["as_of"] > latest[key]["as_of"]:
+                latest[key] = c
+    history = [{k: c.get(k) for k in HISTORY_COLUMNS} for _, c in sorted(latest.items())]
     index_rows = clean(rows["v_ui_index"])
     newest = max((r["date"] for r in index_rows if r.get("cdw_close") is not None), default=None)
     first = (

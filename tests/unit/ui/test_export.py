@@ -31,7 +31,7 @@ def test_writes_the_pages_and_the_snapshot(tmp_path):
 
 def test_a_tampered_snapshot_writes_nothing(tmp_path):
     doc = document()
-    doc["payload"]["outlook"][0]["shown_action"] = "buy"
+    doc["payload"]["outlook"][0]["shown_action"] = "sell"  # the fixture's is "buy"
     with pytest.raises(export.ExportError, match="sha256"):
         export.write(doc, tmp_path / "out")
     assert not (tmp_path / "out").exists()

@@ -24,8 +24,11 @@ pytestmark = pytest.mark.skipif(
 PROBE = (
     "<script>setTimeout(function () { var p = document.createElement('pre'); p.id = 'probe';"
     " p.textContent = JSON.stringify((window.WS_CHARTS || []).map(function (u) { return {"
-    " x: u.axes[0].label, y: u.axes[1].label, xt: u.axes[0]._values, yt: u.axes[1]._values,"
-    " series: u.series.map(function (s) { return s.label; }) }; }));"
+    " axes: u.axes.map(function (a) { return { label: a.label, scale: a.scale || 'x', side: a.side,"
+    " stroke: typeof a.stroke === 'function' ? a.stroke(u) : a.stroke, ticks: a._values }; }),"
+    " series: u.series.map(function (s, i) { return { label: s.label, scale: s.scale,"
+    " stroke: typeof s.stroke === 'function' ? s.stroke(u, i) : s.stroke,"
+    " n: u.data[i].filter(function (v) { return v !== null; }).length }; }) }; }));"
     " document.body.appendChild(p); }, 1500);</script>"
 )
 
@@ -89,19 +92,69 @@ def probe(dom: str) -> list[dict]:
     return json.loads(html.unescape(m.group(1)))
 
 
-def test_every_chart_titles_both_axes_with_units_and_readable_ticks(tmp_path):
-    """Owner, 2026-11-18: "the ui charts have no labels on the axis"."""
-    export.write(document(), tmp_path)
-    charts = probe(render(tmp_path, "2026-11-18T12:20:00Z", "#/history"))
-    assert [(c["x"], c["y"]) for c in charts] == [
-        ("Date (UTC)", "CDW close (USD)"),
-        ("Date (UTC)", "Anomaly (\u00b0C)"),
+def check_two_axes(chart: dict, temp_axis: str) -> dict[str, dict]:
+    """Owner's spec: date on x, temperature on the left y, price on the right, each axis in its series' colour."""
+    x, left, right = chart["axes"]
+    assert x["label"] == "Date (UTC)" and all(
+        re.fullmatch(r"\d{4}-\d{2}-\d{2}", t) for t in x["ticks"]
+    )
+    assert (left["label"], left["scale"], left["side"]) == (temp_axis, "temp", 3)
+    assert (right["label"], right["scale"], right["side"]) == ("CDW close (USD)", "usd", 1)
+    assert all(re.fullmatch(r"[+-]?\d+\.\d \u00b0C", t) for t in left["ticks"]), left["ticks"]
+    assert all(re.fullmatch(r"\$\d+(\.\d\d)?", t) for t in right["ticks"] or []), right["ticks"]
+    series = {s["label"]: s for s in chart["series"][1:]}
+    temp = [s for s in series.values() if s["scale"] == "temp"]
+    assert len(temp) == 1 and temp[0]["stroke"] == left["stroke"]
+    lines = [
+        s
+        for s in series.values()
+        if s["scale"] == "usd" and "(" not in s["label"] or "carried" in s["label"]
     ]
-    for c in charts:
-        assert c["xt"] and all(re.fullmatch(r"\d{4}-\d{2}-\d{2}", t) for t in c["xt"]), c["xt"]
-    assert all(re.fullmatch(r"\$\d+", t) for t in charts[0]["yt"]), charts[0]["yt"]
-    assert all(re.fullmatch(r"[+-]?\d+\.\d \u00b0C", t) for t in charts[1]["yt"]), charts[1]["yt"]
-    assert all(len(c["series"]) == 2 for c in charts)  # one series each: no legend needed
+    assert len(lines) == 1 and lines[0]["stroke"] == right["stroke"] != left["stroke"]
+    return series
+
+
+def test_the_history_chart_has_both_axes_and_past_trigger_dots(tmp_path):
+    """Owner, 2026-11-18: price and anomaly on one chart, trigger points as dots."""
+    export.write(document(), tmp_path)
+    dom = render(tmp_path, "2026-11-18T12:20:00Z", "#/history")
+    charts = probe(dom)
+    assert len(charts) == 1
+    s = check_two_axes(charts[0], "Temperature anomaly (\u00b0C)")
+    assert s["CDW close"]["n"] == 48 and s["Temperature index anomaly"]["n"] == 48
+    dots = {k: v["n"] for k, v in s.items() if "(" in k}
+    # PAST: one agent buy, one model sell, one model buy; the two holds are not drawn.
+    assert dots == {
+        "buy (agent call)": 1,
+        "sell (agent call)": 0,
+        "buy (model signal)": 1,
+        "sell (model signal)": 1,
+    }
+    assert 'class="u-legend' in dom
+
+
+def test_the_outlook_chart_has_both_axes_and_recommended_dots(tmp_path):
+    """Owner, 2026-11-18: the 7-day forecast with recommended trigger points as dots."""
+    export.write(document(), tmp_path)
+    dom = html.unescape(render(tmp_path, "2026-11-18T12:20:00Z"))
+    charts = probe(dom)
+    assert len(charts) == 1
+    s = check_two_axes(charts[0], "Forecast anomaly (\u00b0C)")
+    assert s["Forecast anomaly"]["n"] == 2
+    assert (
+        s["Last close, carried forward (not a forecast)"]["n"] == 0
+    )  # the fixture has no last close
+    assert "the model gives no price path" in dom
+
+
+def test_the_outlook_dots_sit_on_the_carried_close(tmp_path):
+    export.write(document(last_close=210.0), tmp_path)
+    s = check_two_axes(
+        probe(render(tmp_path, "2026-11-18T12:20:00Z"))[0], "Forecast anomaly (\u00b0C)"
+    )
+    assert s["Last close, carried forward (not a forecast)"]["n"] == 7
+    assert (s["buy (agent call)"]["n"], s["sell (agent call)"]["n"]) == (1, 1)
+    assert (s["buy (model signal)"]["n"], s["sell (model signal)"]["n"]) == (0, 0)
 
 
 def test_each_hold_shows_its_reason_in_plain_words(tmp_path):
