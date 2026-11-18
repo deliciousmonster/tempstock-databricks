@@ -23,7 +23,7 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 
 - History load: done for 2026-11-17 (dev pipeline + score, after-counts measured). Chain 2 carries the rest.
 - UI: converged at 818c007; r4 should-fix closed at f624f72 (Lead rerun 517 passed, gates pass). Crew finding: `gates fails-on-base` hits its 300 s limit on this repo.
-- Fill-check: foundation-r2 fb74753 (r7 M-1 naive-timestamp fix, 0.97 population-weight floor: worst bias 0.87 °C, p95 0.51 vs sd 2.11; pinned alert thresholds; halt-regression test). Lead: 318 passed, gates pass; merged into `ui` (540 passed, gates pass); dev redeployed, jobs PAUSED; `foundation` fast-forwarded to fb74753. Dev refresh rerunning; break r8 running. Open: check alerts every run for 7 days after a fill (S-E); App never shows `reasons` (UI item).
+- Fill-check: converged at fb74753 (break r8 reproduced no must-fix; dev score run 45660406726693 SUCCESS incl. check). On dev via `ui`; `foundation` at fb74753. Engineer closing r8 should-fix (pin 0.97 floor, stand-in dlt coverage, as_utc under non-UTC zone, per-season sd) and r7 S-E (alert once per envelope). App `reasons` display is a UI item.
 - Agent build committed a30b69f on `agent` (now at weather-signal/.worktrees/agent; not yet verified by the Lead); needs foundation changes 10-12 and a rebase onto foundation.
 - Layout (owner, 2026-11-18, "Nest checkouts in the repo"): checkouts live in `weather-signal/.worktrees/` (git-excluded). Moved: agent, ui. Now there too: foundation-r2 (break r4 fixes). Still beside it until their runs end: weather-signal-foundation (live backfill, chain 2 PID 34617); move each with `git worktree move` then rebuild its venv.
 
@@ -37,7 +37,7 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 |---|---|---|
 | Plan | `targets/weather-signal/PLAN.md`; decisions through 2026-11-17 | Fold in agent and foundation designs |
 | Stage 1: workspace and access | Done: Free Edition, CLI, Databricks Connect measured | — |
-| weather-signal foundation | Converged at 611616c (5 break rounds); follow-ups recorded | Agent changes 10-12; then you take it live |
+| weather-signal foundation | Converged at 611616c; fill-check change converged at fb74753 (8 break rounds) | Should-fix; agent changes 10-12; then you take it live |
 | weather-signal agent + crewkit-agent-sdk-auth | crewkit v0.16.0 released (main 6a480b4, pushed); agent build running, moves its pin to the tag | Review agent build |
 | Unity Gateway | Works on Free Edition: Haiku via `workspace.default.claude_subscription`, logged relayed in `system.ai_gateway.usage` (measured). Owner: gateway first, direct fallback | In agent round 5 |
 | crewkit-usage-hook | v0.14.2, v0.15.0 released; both crews on v0.15.0, pushed; hook installed | V-int (you restart), then commit C |
