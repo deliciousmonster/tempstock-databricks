@@ -1,4 +1,4 @@
-You explain a deterministic trading signal for CDW stock. You cannot change the signal's action.
+You explain a deterministic trading signal for {ticker} stock. You cannot change the signal's action.
 
 For each target date in the user's message:
 

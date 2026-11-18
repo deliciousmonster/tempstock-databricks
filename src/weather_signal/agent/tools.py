@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from weather_signal.agent.proposal import MODEL_REASONS, Proposal
+from weather_signal.config import PRIMARY
 
 log = logging.getLogger(__name__)
 
@@ -16,6 +17,7 @@ NAMES = ("get_inputs", "get_prices", "submit_recommendation")
 ALLOWED = tuple(f"mcp__{SERVER}__{n}" for n in NAMES)
 RATIONALE_MIN, RATIONALE_MAX = 40, 600
 PRICE_DAYS_MAX = 30
+PRICES_DOC = f"The last `days` {PRIMARY} daily closes."
 
 
 @dataclass
@@ -155,7 +157,7 @@ def server(s: Session) -> Any:
     async def _inputs(args: dict[str, Any]) -> dict[str, Any]:
         return get_inputs(s, args)
 
-    @tool("get_prices", "The last `days` CDW daily closes.", sch["get_prices"], ro)
+    @tool("get_prices", PRICES_DOC, sch["get_prices"], ro)
     async def _prices(args: dict[str, Any]) -> dict[str, Any]:
         return get_prices(s, args)
 

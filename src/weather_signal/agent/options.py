@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from weather_signal.agent.tools import ALLOWED, SERVER, Session, deny_outside_three, server
+from weather_signal.config import PRIMARY
 
 MODEL = "haiku"
 MAX_TURNS = 40
@@ -22,7 +23,8 @@ def agent_cwd(cache: Path = CACHE) -> Path:
 
 
 def prompt_text() -> str:
-    return resources.files("weather_signal.agent").joinpath("prompt.md").read_text(encoding="utf-8")
+    text = resources.files("weather_signal.agent").joinpath("prompt.md").read_text(encoding="utf-8")
+    return text.replace("{ticker}", PRIMARY)
 
 
 def prompt_sha() -> str:

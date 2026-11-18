@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from tests.integration.conftest import sql_error
+from weather_signal.config import PRIMARY
 
 PROFILE = os.environ.get("WEATHER_SIGNAL_PROFILE", "weather-signal-agent")
 
@@ -33,7 +34,7 @@ def test_principal_reads_writes_and_refusals(agent, n):
     gold = n.schema("gold")
     for fn in ("fn_agent_inputs", "fn_forecast_index"):
         agent.sql(f"SELECT * FROM {gold}.{fn}(TIMESTAMP'2001-01-01 00:30')").collect()
-    agent.sql(f"SELECT * FROM {gold}.fn_prices('CDW', 5)").collect()
+    agent.sql(f"SELECT * FROM {gold}.fn_prices('{PRIMARY}', 5)").collect()
     for q in (
         f"INSERT INTO {gold}.signal (as_of, target_date, horizon_days, action, confidence, scored_at) "
         "VALUES (TIMESTAMP'2001-01-01 00:30', DATE'2001-01-01', 0, 'hold', 0.5, current_timestamp())",

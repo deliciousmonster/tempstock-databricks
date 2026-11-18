@@ -11,11 +11,10 @@ from typing import Any, Protocol
 
 from weather_signal.agent import runlog
 from weather_signal.agent.merge import merge_sql
-from weather_signal.config import Names
+from weather_signal.config import PRIMARY, Names
 
 log = logging.getLogger(__name__)
 
-TICKER = "CDW"
 PRICE_DAYS = 30
 INPUT_KEYS = (
     "signal_action",
@@ -98,10 +97,8 @@ class SparkStore:
 
     def prices(self) -> list[dict[str, Any]]:
         q = f"SELECT * FROM {self.gold}.fn_prices(:t, :d) ORDER BY trade_date"
-        return [
-            {k: _plain(v) for k, v in r.items()}
-            for r in self._rows(q, {"t": TICKER, "d": PRICE_DAYS})
-        ]
+        rows = self._rows(q, {"t": PRIMARY, "d": PRICE_DAYS})
+        return [{**{k: _plain(v) for k, v in r.items()}, "ticker": PRIMARY} for r in rows]
 
     def guard_ok(self, as_of: datetime) -> bool:
         rows = self._rows(f"SELECT * FROM {self.gold}.v_guard_hold")
