@@ -13,7 +13,7 @@ Agent runtime: Claude Agent SDK on the Mac under launchd, on the Claude subscrip
 
 ## Now
 
-- Single repo (owner, 2026-11-18): fold weather-signal into tempstock-databricks, code at the root; script and rehearsal by developer-engineer-python (agents/tools/fold-repo.sh). Run after PID 55737 exits and the readers of the old repo report, then push. Then (owner): message the Workato session to make its structure similarly optimized (one repo, code at root, bootstrap and mechanical provisioning in it); re-read its address with ListAgents first.
+- Single repo: done 2026-11-18. Code folded to the root of tempstock-databricks (main bd4da1a; 43 code commits reachable; secret scan 0 hits over 339 commits); worktrees under .worktrees/; main and 7 branches pushed. Old checkouts in retired/ until the Lead deletes them. Workato session messaged per the owner.
 - WMT switch (owner, 2026-11-18): CDW -> WMT from 1991-01-01, SPY + XLP, normals 1961-1990. Owner rulings 2026-11-18 (decisions.md): no stamp, no in-place migration; WMT and bootstrap build together and bootstrap re-lands from raw into a fresh prefixed set the dev App points at; schemas renamed raw / daily / signals / app. Lead measured the ERA5 figure (67 chunks, 25,773.2). Design review r1: 1 must-fix M1 (fetch destination under the fresh start; folded into r2, not reproduced), 7 should-fix. Design r2 running (developer-engineer-python, brief: settle M1, lane split with bootstrap, bootstrap amendments). Next: design review r2.
 - Move done 2026-11-18 ~21:35Z: workspace now ~/Developer/tempstock/databricks (Lead verified: 7 worktrees clean at the new path, ui 587 passed, Connect query OK, backfill CLI plans). Old Claude project memory left in place; copy at -Users-jrepp-Developer-tempstock-databricks.
 
@@ -41,7 +41,7 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 
 ## Standing loops
 
-- send-then-archive (agents/tools/send-then-archive.sh), PID 69192, nohup, started 2026-11-18T22:4xZ; log agents/evidence/2026-11-18/send-then-archive.log. Waits for the 00:00Z quota day, sends the old plan's remainder from weather-signal-foundation, then archive-bronze.py to ~/Developer/tempstock/data. Then: run agents/tools/fold-repo.sh (single repo), push main and all branches, message the Workato session; then lane 1 fetch (36 ERA5 chunks, WMT/SPY/XLP histories) from the folded ui code, archive again, bundle destroy -t dev, bootstrap.
+- send-then-archive (agents/tools/send-then-archive.sh), PID 69192, nohup, started 2026-11-18T22:4xZ; log agents/evidence/2026-11-18/send-then-archive.log. Waits for the 00:00Z quota day, sends the old plan's remainder from .worktrees/foundation, then archive-bronze.py to ~/Developer/tempstock/data. Then lane 1 fetch (36 ERA5 chunks, WMT/SPY/XLP histories) from the folded ui code, archive again, bundle destroy -t dev, bootstrap.
 
 ## Status
 
