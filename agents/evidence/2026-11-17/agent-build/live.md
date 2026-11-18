@@ -25,3 +25,11 @@ No model:
 Probe, two throwaway labels each: a child that dies on SIGTERM was gone 6 s after the job's
 faulthandler exit (with and without a watchdog child); a child with SIGTERM ignored was alive at 6 s
 and 30 s, with no `ExitTimeOut` and with 5 s.
+
+Final `test_launchd_job` run, after the group kill and with leg b timing the child from the worker's
+exit (12 s dump, or the 15 s backstop if the dump hangs): `5 passed in 436.15s`; no
+`agent-test` label left in `launchctl list`. One earlier full run had b red at the old 3 s bound
+while it passed alone four times; the bound then started at the dump's first line, not the exit.
+
+Suites at the end: worktree venv, unit + contract + process (with the foundation's): `385 passed`.
+The same against a rebuilt wheel in a fresh venv: `385 passed`.
