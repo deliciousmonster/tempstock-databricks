@@ -77,9 +77,9 @@ history from the archive, not from the vendors.
 
 ## Order
 
-1. PID 55737 finishes on its own (it runs the archive tool as it started; nothing here touches it or
-   `~/.local/state/weather-signal/`).
-2. Lane 1 (`wmt-fetch`) merges. Its scope is r2's, unchanged.
+1. The send-then-archive chain (`agents/tools/send-then-archive.sh`, PID 80186 when written) exits on its
+   own; nothing here touches it or `~/.local/state/weather-signal/`. (Review r5 M1.)
+2. Lane 1 (`wmt-fetch`) is merged into `ui` (done, 469fc41, before the fold).
 3. Fetch into dev's existing raw volume, as r2's Order steps 3 and 4 (`scratch/plan-r2.md`):
    `weather-signal --schema-prefix dev_ backfill --send` until exit 0, then one `history --tickers
    WMT,SPY,XLP --state <lane scratch>/history-1991.json` pass by hand until all three are `landed`
@@ -87,9 +87,10 @@ history from the archive, not from the vendors.
 4. `agents/tools/archive-bronze.py ~/Developer/tempstock/data`, with the swap fix below. Its checks
    are the gate: the local file set and sizes equal the volume's listing, each envelope's
    `body_sha256` matches its body, no API key in a request. Exit 0 is the go-ahead; anything else
-   stops here. The Lead tells workato-a5 the archive holds ERA5 1961-2026 and the three histories.
-5. The Lead removes what is left of the old set: `databricks bundle destroy -t dev --auto-approve` in
-   a checkout at 9f88ad9, root then `app/`. That takes the volumes, schemas, jobs, pipeline, App,
+   stops here; it runs only when no process holds `sender_lock` and no other archive run is live. The Lead tells the Workato session the archive holds ERA5 1961-2026 and the three histories.
+5. Only after step 4's exit 0 and with no process holding `sender_lock`, the Lead removes what is left
+   of the old set: `databricks bundle destroy -t dev --auto-approve` in a checkout of `ui` before the
+   rename merges, `app/` then root (review r5 S1, S2). That takes the volumes, schemas, jobs, pipeline, App,
    scope and bundle state. Whether it completes with the tables already dropped by hand is
    unmeasured; if it errs, the Lead deletes the named remainder by hand and clears
    `.bundle/weather-signal/dev` and `.bundle/weather-signal-ui-app/dev`.
@@ -105,7 +106,7 @@ Today the tool removes each owned name, then renames the staged copy in (`:160`,
 workspace `f851ab6`); a kill between them leaves `data/` with no `raw/`. New order, per owned name:
 rename `data/<name>` to `.staging/old-<name>`, rename `.staging/<name>` in; `manifest.json` goes last,
 since Workato reads it first; then remove `.staging`. At start, before `rmtree(stage)` (`:98`), a name
-missing from `data/` with `.staging/old-<name>` present is renamed back. Lands after PID 55737 exits.
+missing from `data/` with `.staging/old-<name>` present is renamed back. Lands after the send-then-archive chain exits.
 
 ## Bootstrap, amended (lane 3)
 
@@ -146,7 +147,7 @@ enforced.
 - No automated check between the archive and the volume's removal beyond the archive's own.
 - No second copy of the archive; one local disk, as the owner ruled.
 - No export of the old tables; the owner ruled them deleted.
-- No change to lane 1, PID 55737 or `~/.local/state/weather-signal/`.
+- No change to lane 1, the send chain or `~/.local/state/weather-signal/`.
 
 ## Tests
 
