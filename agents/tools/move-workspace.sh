@@ -17,7 +17,7 @@ git -C "$NEW/weather-signal" worktree repair "$NEW/weather-signal-foundation" "$
 git -C "$NEW/weather-signal" worktree list
 
 # Virtualenvs pin absolute paths in their scripts; rebuild each one.
-for cfg in "$NEW"/**/pyvenv.cfg(N); do
+for cfg in "$NEW"/**/pyvenv.cfg(DN); do
   venv=${cfg:h}; proj=${venv:h}; name=${venv:t}
   [[ -f $proj/pyproject.toml ]] || continue
   rm -rf "$venv"
