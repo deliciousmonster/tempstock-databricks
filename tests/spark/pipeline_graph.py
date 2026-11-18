@@ -35,6 +35,9 @@ class _Recorder(types.ModuleType):
             return self._close(a[0].__name__, a[0])
         if kind in ("table", "view"):
             return lambda f: self._close(k.get("name", f.__name__), f)
+        if kind == "create_streaming_table":
+            exps = [(e, n, c) for e, d in k.items() if e.startswith("expect") for n, c in d.items()]
+            self.tables[k["name"].rsplit(".", 1)[-1]] = exps
         return None
 
     def _close(self, name: str, f: Any) -> Any:

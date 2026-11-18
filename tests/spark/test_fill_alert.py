@@ -19,8 +19,9 @@ def test_the_check_task_reads_the_summary_spark_returns(spark, tmp_path, monkeyp
     monkeypatch.setenv("TZ", "America/Los_Angeles")
     time.tzset()
     n = config.Names("spark_catalog", "t7_")
-    silver = n.schema("silver")
-    spark.sql(f"CREATE DATABASE IF NOT EXISTS {silver} LOCATION '{tmp_path}'")
+    silver, ops = n.schema("silver"), n.schema("ops")
+    spark.sql(f"CREATE DATABASE IF NOT EXISTS {silver} LOCATION '{tmp_path / 'silver'}'")
+    spark.sql(f"CREATE DATABASE IF NOT EXISTS {ops} LOCATION '{tmp_path / 'ops'}'")
     try:
         spark.sql(
             f"CREATE TABLE {silver}.prices_daily (ticker string, trade_date date, disagreements int)"
@@ -33,7 +34,12 @@ def test_the_check_task_reads_the_summary_spark_returns(spark, tmp_path, monkeyp
         assert [(f.level, f.name) for f in found if f.name == "forecast_filled"] == [
             ("fail", "forecast_filled")
         ]
+        again = jobs.metrics(spark, n, datetime.now(UTC).date())
+        assert "forecast_filled" not in {f.name for f in again}
+        alerted = spark.sql(f"SELECT path FROM {n.schema('ops')}.fill_alerts").collect()
+        assert [r["path"] for r in alerted] == ["p"]
     finally:
         spark.sql(f"DROP DATABASE IF EXISTS {silver} CASCADE")
+        spark.sql(f"DROP DATABASE IF EXISTS {ops} CASCADE")
         monkeypatch.undo()
         time.tzset()
