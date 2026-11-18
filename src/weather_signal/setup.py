@@ -26,6 +26,7 @@ OPS_DDL = (
     "first_bad_version BIGINT, last_bad_version BIGINT, kind STRING, commits STRING, "
     "removed_since_good STRING, added_since_good STRING, table_changes STRING, dropped STRING, "
     "recorded_at TIMESTAMP)",
+    "CREATE TABLE IF NOT EXISTS {ops}.fill_alerts (path STRING, alerted_at TIMESTAMP)",
 )
 
 

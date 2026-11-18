@@ -151,13 +151,25 @@ def metrics(spark: Any, n: config.Names, today: date) -> list[check_report.Findi
         f"{silver}.prices_daily WHERE ticker = 'CDW' ORDER BY trade_date DESC LIMIT 30)"
     )
     out += check_report.disagreements(int(d.first()["n"]))
+    return out + fill_findings(spark, n, datetime.now(UTC))
+
+
+def fill_findings(spark: Any, n: config.Names, now: datetime) -> list[check_report.Finding]:
+    """`forecast_filled` once per envelope: the envelopes reported are kept in `ops.fill_alerts`."""
+    alerts = n.table("ops", "fill_alerts")
+    spark.sql(f"CREATE TABLE IF NOT EXISTS {alerts} (path STRING, alerted_at TIMESTAMP)")
+    seen = {r["path"] for r in spark.sql(f"SELECT path FROM {alerts}").collect()}
     # Epoch seconds: a Connect client's collect() gives naive local time, not UTC.
     s = spark.sql(
         "SELECT path, lead_days, n_metros, hours, unix_timestamp(fetched_at) AS fetched_s "
-        f"FROM {silver}.forecast_fill_summary"
+        f"FROM {n.schema('silver')}.forecast_fill_summary"
     ).collect()
     rows = [r.asDict() | {"fetched_at": datetime.fromtimestamp(r["fetched_s"], UTC)} for r in s]
-    return out + check_report.forecast_filled(rows, datetime.now(UTC))
+    new = sorted({r["path"] for r in rows if check_report.forecast_filled([r], now, seen)})
+    if new:
+        df = spark.createDataFrame([(p, now) for p in new], "path string, alerted_at timestamp")
+        df.write.mode("append").saveAsTable(alerts)
+    return check_report.forecast_filled(rows, now, seen)
 
 
 def _main(task: str, argv: Sequence[str] | None) -> int:
