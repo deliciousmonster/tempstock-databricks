@@ -13,6 +13,8 @@ Agent runtime: Claude Agent SDK on the Mac under launchd, on the Claude subscrip
 
 ## Now
 
+- WMT switch (owner, 2026-11-18): CDW -> WMT, from 1991-01-01, benchmarks SPY + XLP, normals 1961-1990. Design running (products/wmt-switch/plan.md). Workato informed. Bootstrap build waits for it.
+
 Each runs as the named `developer-<role>` agent type; its brief is the task's
 `developer render task <task>` entry plus the product's plan.md and latest review file.
 
