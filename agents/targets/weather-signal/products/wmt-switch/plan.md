@@ -3,29 +3,31 @@ slug: wmt-switch
 target: weather-signal
 task: design
 track: products
-round: 2
+round: 3
 written: 2026-11-18
-previous: scratch/plan-r1.md
+previous: scratch/plan-r2.md
 status: design, no code
 repository: ~/Developer/tempstock/databricks/weather-signal
-base: ui 9f88ad9 (read in .worktrees/wmt-switch, no commits there)
+base: ui 9f88ad9 (the commit dev's main bundle state records; read, no commits made)
 inputs:
-  - review-design-r1.md (M1, S1 to S7)
-  - state/decisions.md, the four owner entries of 2026-11-18 from "on O1 (the ticker-stamp survey)" to "schemas raw / daily / signals / app"
-  - products/bootstrap/plan.md round 5, review-design-r5.md (R5-1 to R5-4)
-  - scratch/plan-r1.md for every measurement not repeated here (Yahoo WMT probe, XNYS calendar, ledger slots, chunk costs)
-  - agents/tools/backfill-then-archive.sh (PID 55737) and agents/tools/archive-bronze.py, read only
-context_brief: none. No upstream API is new. Citations are `path:line` at ui 9f88ad9.
+  - review-design-r2.md (M1 to M4, S1 to S6, "Plan changes this ruling needs" 1 to 9)
+  - repro-design-r2.md (binding: M1, M2, M3 reproduced; M4 not reproduced, kept as a should-fix)
+  - state/decisions.md, the owner entry "kill all the old tables" (2026-11-18) and the Lead's order under it
+  - scratch/plan-r2.md for every section this round does not restate (lane 2 change list, r1 answers, quota days)
+  - agents/tools/archive-bronze.py and backfill-then-archive.sh, read only
+context_brief: none. No upstream API is new. Citations are `path:line` at ui 9f88ad9 unless marked.
 lanes:
-  - {lane: wmt-fetch, slug: wmt-switch, branch: wmt-fetch off ui, carries: "ERA5 plan segments, ERA5_START, HISTORY_START 1991, per-ticker history floor, sessions seed from 1990"}
+  - {lane: wmt-fetch, slug: wmt-switch, branch: wmt-fetch off ui, carries: "unchanged from r2; being built"}
   - {lane: wmt-switch, slug: wmt-switch, branch: wmt-switch off ui after wmt-fetch merges, carries: "the WMT domain change and the neutral names"}
-  - {lane: bootstrap, slug: bootstrap, branch: bootstrap off main, carries: "the schema rename, the fresh dev target, the seed path with retired tickers excluded, one Alpha Vantage caller"}
+  - {lane: bootstrap, slug: bootstrap, branch: bootstrap off main, carries: "the rename, the fresh dev set under dev_, the seed exclusion, the reader grant, the dev-state guard, prevent_destroy on dev's raw"}
+  - {lane: retire, slug: wmt-switch, branch: none (workspace repo, agents/tools), carries: "retire-old-dev.py, its tests, the archive swap fix"}
 layers:
   - {name: unit, path: "tests/unit/test_*.py"}
   - {name: spark, path: "tests/spark/test_*.py"}
   - {name: contract, path: "tests/contract/test_*.py"}
   - {name: ui, path: "tests/ui/test_*.py, tests/app/test_*.py"}
   - {name: integration, path: "tests/integration/**/test_*.py (dev workspace, Mac)"}
+  - {name: tool, path: "agents/tools/tests/test_*.py (workspace repo, Mac)"}
 tests:
   - {name: tests/unit/test_backfill_plan.py, ci: [linux], lane: wmt-fetch}
   - {name: tests/unit/test_validate_before_land.py, ci: [linux], lane: wmt-fetch}
@@ -40,7 +42,7 @@ tests:
   - {name: tests/unit/test_signal_model.py, ci: [linux], lane: wmt-switch}
   - {name: tests/unit/test_signal_backtest.py, ci: [linux], lane: wmt-switch}
   - {name: tests/unit/test_champion.py, ci: [linux], lane: wmt-switch}
-  - {name: tests/unit/test_bundle_schema.py, ci: [linux], lane: wmt-switch}
+  - {name: tests/unit/test_bundle_schema.py, ci: [linux], lane: wmt-switch and bootstrap}
   - {name: tests/spark/test_ui_views.py, ci: [linux], lane: wmt-switch}
   - {name: tests/spark/test_backtest_view.py, ci: [linux], lane: wmt-switch}
   - {name: tests/contract/test_snapshot_contract.py, ci: [linux], lane: wmt-switch}
@@ -49,420 +51,373 @@ tests:
   - {name: tests/unit/bootstrap/test_seed.py, ci: [linux], lane: bootstrap}
   - {name: tests/unit/test_schema_names.py, ci: [linux], lane: bootstrap}
   - {name: tests/unit/bootstrap/test_preflight.py, ci: [linux], lane: bootstrap}
+  - {name: tests/unit/test_setup_ddl.py, ci: [linux], lane: bootstrap}
   - {name: tests/integration/test_pipeline_dev.py, ci: [macos-local], lane: bootstrap}
   - {name: tests/integration/test_signal_backtest_table.py, ci: [macos-local], lane: bootstrap}
+  - {name: agents/tools/tests/test_retire_old_dev.py, ci: [macos-local], lane: retire}
+  - {name: agents/tools/tests/test_archive_swap.py, ci: [macos-local], lane: retire}
 ---
 
-# wmt-switch, round 2: Walmart, landed fresh from the raw archive
+# wmt-switch, round 3: WMT on a dev set rebuilt from the archive, after the old one is retired
 
-Round 1 migrated dev in place behind a JSON ticker stamp. The owner ruled that out on 2026-11-18:
-WMT lands into a fresh set of tables re-imported from the raw envelopes, built by bootstrap, under
-the schemas `raw`, `daily`, `signals` and `app`, and the old dev tables stay as they are until he
-retires them. This round drops the stamp, O1, O2 and "Dev migration, in order", answers review r1,
-and splits the work into three lanes so the scarce resource, Open-Meteo quota days, starts being
-spent before the rest is built.
+The owner ruled on 2026-11-18: "kill all the old tables. basically, empty the workspace and recreate
+it cleanly." There is no side-by-side set. The old dev set (`dev_bronze`, `dev_silver`, `dev_gold`,
+`dev_ops`, its pipeline, jobs, App, scope and bundle state) is retired once, and bootstrap then
+creates `dev_raw`, `dev_daily`, `dev_signals`, `dev_app` and `dev_ops` under the same bundle root and
+names. The Lead's order under the ruling binds: nothing is dropped until the lane-1 fetch has landed
+and the archive in `~/Developer/tempstock/data/raw` is shown complete against the volume.
+
+This round adds the retire step, settles review r2's M1 to M3 inside it, keeps M4 as a should-fix,
+and removes what the ruling made moot: B3, B6, Q1, adopt-by-bind for the dev App, and every
+"stays until retired" line.
 
 ## The invariant
 
-One stock is named once, and the fresh set holds nothing from before it. `config.PRIMARY = "WMT"`
-and `config.BENCHMARKS = ("SPY", "XLP")`; every price read, feature key, model name, view, label and
-prompt derives from those names. No CDW or XLK envelope enters the fresh set's raw volume, so no row
-of it names either ticker. Every normal is built from ERA5 years strictly before WMT's first session
-(1961 to 1990, every year present). Every Open-Meteo chunk and Yahoo history is fetched once, into
-dev's existing raw volume, and reaches the fresh set only through the archive.
+Two halves, one per product.
 
-Where the code breaks it today: `config.py:9` fixes `("CDW", "SPY", "XLK")`, and six modules spell
-`'CDW'` by hand (r1, "The invariant"); `index.py:8` takes 1991-2020; `backfill.py:30` sets
-`ERA5_START = HISTORY_START` and `history.py:28` sets that to 2013-06-27, so the plan neither holds
-the 17 landed 1991-2007 chunks nor reaches 1961 (R5-1); `validate.py:193` refuses a history whose
-first bar is after `start`, which a 1991-01-01 start always is; and the archive, once written, holds
-every CDW and XLK envelope dev ever landed.
+**The domain.** One stock is named once, and the dev set holds nothing from before it.
+`config.PRIMARY = "WMT"`, `config.BENCHMARKS = ("SPY", "XLP")`; every price read, feature key,
+model name, view, label and prompt derives from them. No CDW or XLK envelope enters `dev_raw/raw`.
+Normals come from ERA5 years strictly before WMT's first session, 1961 to 1990, every year present.
+Unchanged from r2 ("The invariant", `scratch/plan-r2.md`).
 
-## What changed from round 1
+**The retire.** No byte that exists only in the old dev set is destroyed. Before the first drop, the
+raw volume as listed at that moment equals the archive, path for path and sha256 for sha256, in two
+local copies; no process that can land a file is running; the Alpha Vantage ledger is copied out; and
+the act reaches only the four old schema names and the old bundle's own state. Every probe that does
+not answer refuses.
 
-| Round 1 | Round 2 |
+Where today breaks it (reproduced, `repro-design-r2.md`): `archive-bronze.py:137-142@8f62171`
+compares lengths only and the manifest's sha256 is of the local copy; nothing re-lists the volume
+after the archive runs; there is one copy on one disk; the ledger volume sits in `dev_bronze`
+(`resources/catalog.yml:35-41`) and the archive copies only `raw/` (`archive-bronze.py:104`); and the
+fresh `dev_ops` has the old one's name, which already exists with five tables (measured).
+
+## What changed from round 2
+
+| Round 2 | Round 3 |
 |---|---|
-| migrate dev in place; JSON `ticker` stamp; views filter unstamped rows | no migration; fresh set from the archive; a real `ticker` column on new tables; no filter |
-| feature keys `wmt_ret_*`, model `wmt_signal` | `stock_ret_1d`, `stock_ret_5d`, `spy_ret_5d`, `xlp_ret_5d`; model `stock_signal` (S1) |
-| one lane, fetch after the merge | three lanes; the fetch lane is small and starts first (M1) |
-| history state key `<T>@<start>` | dropped; the one-time fetch passes `--state` a new file (S2) |
-| `prices_daily` filters to `config.TICKERS` | dropped; the seed excludes retired tickers, so none can arrive (S1) |
-| owner steps O1, O2 | gone with the stamp and `cdw_signal`'s migration; one new survey, the fresh prefix |
+| old dev set stays until the owner retires it | retired by `agents/tools/retire-old-dev.py`, gated, just before bootstrap's first dev run |
+| Q1: fresh prefix `dev2_` or `dev_` | gone; the prefix is `dev_` (ruling) |
+| B3: new `root_path`, new scope name, `app_prefix` split, `test_scope.py` case | gone; same root, same names, created after the old state is destroyed |
+| bootstrap adopts the dev App by bind | gone; the App is destroyed with the old App bundle and created by phase 4 |
+| B6: one AV caller by listing other scopes' ingest runs | gone; replaced by the ledger copy and the midnight gate (M3) |
+| "What a fresh start loses" lists what stays in the old set | lists what is exported before the drop and what is gone |
+| archive swap is `rmtree` then `rename` | rename aside, rename in, then remove (the tool changes) |
+| none | bootstrap refuses `-t dev` while the old state or an orphan `dev_ops` is present |
+| none | dev's `raw` schema and `raw`, `ledger` volumes carry `prevent_destroy` in the new code |
 
-Everything in r1's "Decisions" not named above stands: Yahoo `quote.close` (split-adjusted), the
-1961-1990 normals with every year present, the four anchored ERA5 segments, `BENCHMARK_FIRST` and
-the `_unlisted` flags, the Alpha Vantage slots (22 SPY, 23 XLP), the backtest from 1991-01-10.
+Lane 1 (`wmt-fetch`) is unchanged: no must-fix needs its scope. Its diff in `.worktrees/wmt-fetch`
+already moves the Yahoo slot, `slot_time` and `landing_key` to the ticker's start (`start_for`, read
+from the working tree, not run), which closes review r2 S2's second point. S2's first point is prose:
+`history` locks `<state path>.lock` (`ingest/history.py:189`), not the Open-Meteo ledger lock
+(`ingest/backfill.py:270`), so "a second sender exits Busy" holds for `backfill` only; step 4 below is
+safe by its place in the order, and two `history` runs on two state files do not exclude each other.
 
-## M1: where the fetch lands, and in what order
+## Order
 
-The lead preference holds, and the evidence is the backfill's own resume rule. `backfill.send`
-decides "already landed" by `files.exists(landing(root, c))` (`backfill.py:246-248`), and the
-landing path is a function of source, request and slot (`_slot_time(c)`, `envelope.landing_key`), not
-of the fetch time. So:
+1. PID 55737 finishes on its own. It sends the remaining chunks, runs one dev pipeline update and one
+   score run, and runs `archive-bronze.py` as it stands (it reads the file when it reaches that line;
+   the swap fix in step 2 is made only after the PID is gone, so the chain runs the code it started
+   with). Measured at 22:06Z: alive, 26 minutes elapsed; `data/` empty.
+2. The archive swap fix lands in `agents/tools/archive-bronze.py` (next section). Lane 1 merges into
+   `ui`. The Lead tags `dev-retire-base` at `9f88ad9` now, before any branch moves: dev's main bundle
+   state records `{"branch": "ui", "commit": "9f88ad902075..."}` and the App bundle's records
+   `c06d5e9` (both measured from `state/metadata.json`, read-only); `c06d5e9` is an ancestor of
+   `9f88ad9` and `app/databricks.yml` is unchanged between them (`git diff --stat`, empty).
+3. Lane 1 fetch, as r2 steps 3 and 4: `backfill --send` passes until exit 0, then one `history
+   --tickers WMT,SPY,XLP --state <lane scratch>/history-1991.json` pass by hand, repeated until all
+   three are `landed` or one is `invalid`.
+4. `archive-bronze.py ~/Developer/tempstock/data` again, with the fixed swap. The Lead tells
+   workato-a5 the archive holds ERA5 1961-2026 and the three histories.
+5. Lanes 2 and 3 build and merge. Dev's dashboard and App keep serving the CDW set meanwhile; nothing
+   lands in dev's volume after step 4 (the chain is gone, schedules are paused, lane 1 is done).
+6. In one sitting: `retire-old-dev.py check`, then `retire-old-dev.py run` (its gates rerun inside
+   `run`), then bootstrap's first `--target dev --seed-from ~/Developer/tempstock/data`. Retire sits
+   last so dev is empty for the length of one bootstrap run, not for the length of lanes 2 and 3.
+   If step 4's archive is older than any landing, `check` says so and step 4 reruns first.
 
-- Fetching the 36 missing chunks into dev's `dev_bronze/raw` reuses the 17 landed 1991-2007 and 14
-  landed 2013+ chunks: 13,891.1 weighted (summed from `om_cost.weighted_cost` over the 36 chunks,
-  run in the worktree's venv; r1 printed 13,891.0 from rounded parts).
-- Fetching into a fresh volume would send all 67, 25,773.2 weighted (Lead's figure), about two more
-  quota days, and would fetch the 31 dev already holds a second time.
-- A seeded volume holds the archive's files at the same relative paths, so `backfill --check` on the
-  fresh set finds every chunk present without a send (bootstrap, phase 5a).
+## The retire step
 
-The fresh set cannot be the destination anyway: its schemas exist only once bootstrap's rename and
-target land (lane 3), which is the largest of the three lanes.
+One script, `agents/tools/retire-old-dev.py`, run with the `ui` checkout's Connect venv under profile
+`weather-signal`. It lives in the workspace repository because its fixed list names `dev_bronze`,
+`dev_silver` and `dev_gold`, which `test_schema_names.py` (B2) bans from weather-signal's tracked
+files. Two verbs: `check` runs every gate and the exports and writes their results; `run` reruns every
+gate and then acts. Exit 0 done, 1 refused or unknown, 2 a gate answered no; every refusal names the
+gate. About 250 lines, expected.
 
-**Order.**
+**Fixed names.** Schemas `workspace.dev_bronze`, `workspace.dev_silver`, `workspace.dev_gold`,
+`workspace.dev_ops`; bundle roots `.bundle/weather-signal/dev` and `.bundle/weather-signal-ui-app/dev`;
+the experiment whose exact name `check` prints from `experiments list` filtered by the prefix
+`/Shared/weather-signal-dev` and the Lead copies into the list before `run` (unmeasured; review r2 S1
+names `/Shared/weather-signal-dev train`). Nothing outside this list is ever passed to a drop or
+delete verb: not `workspace.default`, the runner, agent or reader principals, the warehouse, the
+Mac's `om-ledger.jsonl`, `history.json`, or anything under `~/Developer/tempstock/data`.
 
-1. PID 55737 finishes on its own: it holds `sender_lock`, sends the remaining Previous Runs chunks
-   after 00:00Z on 2026-11-19, runs one dev pipeline update and one score run, then
-   `archive-bronze.py` writes the first archive to `~/Developer/tempstock/data`. Nothing below sends
-   while it runs; a second sender exits `Busy` (75). Its script calls no `ingest`, so it makes no
-   Alpha Vantage call (read from the script).
-2. Lane `wmt-fetch` merges into `ui` (it is small; next section).
-3. From `.worktrees/wmt-fetch`'s Connect venv, in the background, the chain's own loop shape:
-   `weather-signal --schema-prefix dev_ backfill --send`, passes until exit 0, 75 stops it.
-4. Once, by hand: `weather-signal --schema-prefix dev_ history --tickers WMT,SPY,XLP --state
-   <lane scratch>/history-1991.json`. A fresh state file means the untargeted `history.json` (read
-   only: three entries, CDW, SPY, XLK, none with `landed_path`) is never consulted. Repeat the one
-   pass until all three are `landed` or one is `invalid` (S3).
-5. No dev pipeline update and no score run after step 3. The old dev tables stay as the chain left
-   them; the new envelopes sit in dev's volume unread by dev's pipeline.
-6. `archive-bronze.py ~/Developer/tempstock/data` again. The Lead tells workato-a5 the archive holds
-   ERA5 1961-2026 and the WMT, SPY and XLP histories from 1991 (decisions, "weather-signal is the
-   single fetcher").
-7. Bootstrap's first dev run seeds the fresh set from that archive (lane 3).
+**The copy folder.** `~/Developer/tempstock/databricks/retired/dev-<UTC date>/`, outside the shared
+`data/` folder (the Workato agreement names that folder's top level, and a new name there is a
+message first), and outside git: the Lead adds `/retired/` to the workspace's `.gitignore` with the
+tool.
 
-**Quota days** (computed from the chunk costs at the code's 7,000 cap; dates expected, not
-measured):
+### Gates (M1, M2, M3), in this order, each Unknown refusing
 
-| Start | Day 1 | Day 2 | Day 3 |
-|---|---|---|---|
-| lane merged on 2026-11-19 after the chain exits, about 1,350 left that day (the chain's own estimate) | 1961-1963, 3 chunks, 1,173.2 | 1964-1980, 17 chunks, 6,653.6 | 1981-1990 and the six gap chunks to 2013-06-26, 16 chunks, 6,064.3, then the tails |
-| lane merged later; first full day 2026-11-20 | 1961-1977, 17 chunks, 6,652.5 | 1978-1990 and four gap chunks, 17, 6,651.4 | two gap chunks, 587.1, then the tails |
-
-Either way the ERA5 work ends on day 3. The plan sends in plan order with the ERA5 and Previous Runs
-tails last (S6, below).
-
-## The lanes
-
-| Lane | Slug | Branch | Carries | Can start |
-|---|---|---|---|---|
-| 1 `wmt-fetch` | wmt-switch | `wmt-fetch` off `ui` | the fetch code only | now |
-| 2 `wmt-switch` | wmt-switch | `wmt-switch` off `ui` once lane 1 merges | the WMT domain change, neutral names | after lane 1 |
-| 3 `bootstrap` | bootstrap | `bootstrap` off `main` (its Branches step 3) | bootstrap r5, the amendments below: the rename, the fresh dev target, the seed exclusion | its new modules now; the rename commit after lane 2 merges |
-
-**Who carries what.** The WMT config lives in lane 2, since it is the domain change and every one
-of its tests is about the stock. The rename goes to bootstrap: the new schemas exist only in the set
-bootstrap creates; the baseline's inventory, the path rule, the destroy residue list and the seed
-target all spell schema names; and a rename on its own in `ui` would point every module at schemas
-dev does not have. The seed path is bootstrap's, as designed in r5. Lanes 2 and 3 touch the same
-files (`views.py`, `setup.py`, `setup_ddl.py`, the pipeline), lane 2 at columns and keys and lane 3
-at schema names, so bootstrap's rename is one commit made after lane 2 merges, rebased once.
-
-### Lane 1, `wmt-fetch`
-
-| Module | Change |
-|---|---|
-| `ingest/backfill.py` | `ERA5_START = date(1961, 1, 1)`, its own constant, no longer `HISTORY_START` (S7); `year_chunks`; `plan(today)` as four segments: calendar years 1961-1990, `chunks(1991-01-01, 2007-12-27, 365)`, `chunks(2007-12-28, 2013-06-26, 365)`, today's `chunks(2013-06-27, today - 8, 365, 3, grid 7)`; the comment at `:29` goes |
-| `config.py` | `HISTORY_START = date(1991, 1, 1)`, `BENCHMARK_FIRST = {"SPY": 1993-01-29, "XLP": 1998-12-22}` |
-| `ingest/history.py` | `HISTORY_START` from config; `attempt_for` passes `max(HISTORY_START, BENCHMARK_FIRST.get(t, HISTORY_START))` |
-| `ingest/validate.py` | `history` checks every session from the first session on or after `start`; and refuses a day-over-day close move of 40% or more, the pipeline's own gate (`pipelines/weather_signal.py:208`), so a bad body is refused at landing, not at the next pipeline update (S3) |
-| `seed/build_sessions.py`, `seed/sessions.csv` | `START = "1990-01-01"`, regenerated, 11,577 rows (r1, measured): `history`'s calendar must hold 1991 |
-
-About 80 changed non-test lines, expected. Nothing else in lane 1 names a ticker: the fetch passes
-`--tickers`.
-
-### Lane 2, `wmt-switch`
-
-r1's change list by module stands, with these differences:
-
-- Names (S1, the Lead's "cleanest naming"): `config.PRIMARY_KEY = "stock"`; primary-side feature
-  keys `stock_ret_1d`, `stock_ret_5d`; benchmark keys from the ticker, `spy_ret_5d`, `xlp_ret_5d`;
-  `last_close` from the primary. A later stock change touches `config` only.
-- A `ticker STRING NOT NULL` column on `signal` and `signal_backtest`, set from `config.PRIMARY` by
-  `score.row` and `signal_backtest.rows`. These are new tables in a new schema, so the guard's
-  missing `ADD COLUMNS` rule (`guard/rules.py:11-24`) does not apply. `recommendations` gets none; it
-  joins `signal`.
-- Views and snapshot: `close`, `ret`, `ticker` read from the rows, no filter. The App reads the label
-  from `payload.ticker`.
-- Registered model `stock_signal`, built in `jobs.champion` from config; `resources/catalog.yml`
-  declares it (and bootstrap's `stock_signal_probe`). `cdw_signal` is not touched; it lives in the
-  old dev set.
-- `signal_backtest.run_id = h0:<model>:<version>`. The ticker is a column now.
-- Dropped from r1: the stamp, `transform.prices_daily`'s ticker filter and `test_prices_overlap`, the
-  `history.py` state key and its test, the old-dev migration.
-
-### Lane 3, bootstrap, and its amendments
-
-These are the changes to `products/bootstrap/plan.md` round 5, as its Lead brief should carry them.
-The bootstrap plan file itself is not edited here.
-
-**B1. Tickers and models.** WMT, SPY, XLP wherever it names CDW, SPY, XLK. `cdw_signal` and
-`cdw_signal_probe` become `stock_signal` and `stock_signal_probe`. "Every CDW price lag is 24.0 h" is
-re-measured on WMT at the first dev run.
-
-**B2. Schemas.** `config.Names` and every `fq`, `n.schema`, `n.table` and bundle key move to:
-
-| Schema | Holds |
-|---|---|
-| `<prefix>raw` | `raw_envelopes`; volumes `raw`, `ledger`, `seed` |
-| `<prefix>daily` | `weather_observed_daily`, `era5_first_seen`, `forecast_hourly`, `forecast_daily`, `forecast_fill_check`, `forecast_fill_quarantine`, `forecast_fill_summary`, `forecast_quarantined_days`, `prices_raw`, `prices_daily`, `sessions`, `metros`; the pipeline's default schema |
-| `<prefix>signals` | `temp_index_daily`, `normals`, `forecast_index`, `signal`, `signal_backtest`, `recommendations`, `agent_runs`; `v_guard_hold`, `v_recommendation_audit`; `fn_forecast_index`, `fn_prices`, `fn_agent_inputs`; the models; the provider service `claude_agent`; volume `ui` |
-| `<prefix>app` | `v_ui_*` views, `v_ui_backtest` included; `fn_ui_*` functions |
-| `<prefix>ops` | `guard_state`, `guard_acts`, `guard_incidents`, `fill_alerts`, `pipeline_events` |
-
-The owner's list names four schemas; `ops` is not a medallion name and says what it holds, so it
-stays. The agent's functions sit in `signals` beside the tables they read; the `ui` volume holds the
-snapshot the App reads, which is beside the signals rather than in `app` so the App's grants stay one
-volume and one warehouse. Size: `git grep -n -i -P '(bronze|silver|gold)'` at 9f88ad9 finds 348
-lines in 52 files, 137 of them in tests (measured; includes prose and the `agent` branch is not
-counted). `test_schema_names.py` asserts no tracked file outside `docs/` history names the three
-words.
-
-**B3. The fresh dev target.** `-t dev` from the new code must never read the old deployment state:
-with today's `root_path` (`.bundle/weather-signal/${bundle.target}`), its plan would delete
-`dev_bronze`, `dev_silver`, `dev_gold` and `dev_ops` with their tables, and phase 4's default-deny
-would stop it, so the run could never pass. So target `dev` gets:
-
-- `root_path: .../.bundle/weather-signal/<new prefix without _>`, so the old `dev` state is never
-  read; the old set stays reachable from `.worktrees/ui` for the owner's retirement;
-- `schema_prefix` the new prefix (survey Q1), and scope `weather-signal-<new prefix>`, because
-  `weather-signal-dev` exists and a create would fail;
-- `app_prefix: dev-`, set apart from the schema prefix, so adopt binds the existing App
-  `dev-weather-signal-ui` and the owner keeps its URL. `Scope` takes `app_prefix` from the target
-  for `dev`, from the prefix for `scratch` and `accept`, a `test_scope.py` case.
-
-Old dev's jobs and pipeline keep their names and ids and their paused schedules; nothing in the new
-code addresses them. The agent's guard (`hour.py:74` on `agent`) refuses a real hour off the new
-prefix, not off `dev_`; that line goes to the agent lane's brief.
-
-**B4. Seed excludes retired tickers.** Phase 5a uploads the manifest's `raw/` paths except
-`yahoo` and `alphavantage` envelopes whose request ticker is not in `config.TICKERS`. The ticker is
-read from the envelope's recorded request (the path's key is a hash, so the name alone cannot tell);
-the seed already opens these envelopes for its price coverage check. An envelope it cannot read or
-classify is Unknown: exit 1, nothing uploaded. Phase 5a's done compares the volume with the filtered
-set. The archive keeps every file; Workato reads it whole.
-
-**B5. The archive the seed reads is the tool's.** `archive-bronze.py` writes `raw/`, `manifest.json`
-and `README.md` only (decisions, "tables/ retired"), and its manifest has `generated_at`, `catalog`,
-`prefix`, `sources`, `per_source` and `files`, but no `schema_version` and no `last_forecast_at`
-(read, `archive-bronze.py:148-150`). Phase 5a accepts that manifest: `last_forecast_at` is the newest
-`fetched_at` among the forecast sources' envelopes, read from the files, and `tables/` is never
-expected. `archive export` stays in scope for later archives, keeps the tool's layout, and adds both
-fields.
-
-**B6. One Alpha Vantage caller per key per UTC day.** Each scope keeps its own Alpha Vantage ledger
-in its own `ledger` volume, so two scopes on one key could each spend 24 (S1, review r1). The rule:
-only the fresh dev set calls Alpha Vantage. Old dev's `ingest` is paused (`databricks.yml`
-`trigger_pause_status: PAUSED`) and the running chain does not call it. Preflight and phase 12 list
-runs of every `*weather-signal-ingest` job on the profile (`jobs list`, `jobs list-runs`) and, when
-one other than the scope's own ran in the current UTC day, skip `ingest` for that day with a logged
-reason; an unanswered listing skips it too. Seeded runs skip `ingest` already, so the first dev run
-never calls. Workato's own key is separate (decisions, 2026-11-18).
-
-**B7. The baseline is written from the fresh dev set.** "Dev must first be brought to the design"
-becomes: the first `bootstrap --target dev --seed-from ~/Developer/tempstock/data` builds the fresh
-set; the backtest and train run there; the baseline is written from it. R5-1 closes: the baseline
-holds ERA5 from 1961 and the plan is segmented, so a `t1_` fetch copy wants the same 67 slots. Its
-inventory, grants and path rule name the new schemas: `normalize_path` strips
-`/Volumes/<catalog>/<prefix>raw/`, and `t1_raw` cannot collide with `t10_raw` because the strip
-includes the trailing `_raw/`.
-
-**B8. The `t1_` fetch run costs five quota days now.** ERA5 1961-2026 is 67 chunks, 25,773.2, plus
-Previous Runs; about five days on this Mac's one IP, shared with the fresh dev set's tails. The
-cheaper shape: seed `t1_` with every file but the newest ERA5 chunk, the newest Previous Runs chunk
-and the three Yahoo histories, so the fetch path runs each source once for about 400 weighted and
-three Yahoo calls. The Lead decides; it is a test-scope choice inside bootstrap's rules, not the
-owner's.
-
-**B9. Normals, sessions, history.** Normals 1961-1990, every year present; `history --check` and the
-seed coverage check name WMT, SPY and XLP with each ticker's floor; `seed/sessions.csv` from 1990
-(lane 1). The per-year backtest table, `TRAIN_AS_OF`, `D` and the champion's params are chosen after
-the WMT backtest on the fresh set; the CDW figures go. The leap-year paragraph stands.
-
-**B10. R5-2 to R5-4 stand** as review r5 states them; none is changed by the rename except that
-`read_files` paths are compared after stripping `dbfs:/Volumes/<catalog>/<prefix>raw/raw/`.
-
-## What a fresh start loses (S1)
-
-Rebuilt from the archive by the pipeline: `raw_envelopes`, every `daily` table, `temp_index_daily`,
-`normals`, `forecast_index`. `known_at` reproduces, since `fetched_at` and the slot come from the
-envelope body (`transform.bronze`, `transform.py:51-58`). `sessions` and `metros` come from the
-packaged seeds.
-
-Not in the fresh set:
-
-| What | In the old dev set | In the fresh set |
+| Gate | Probe | Passes when |
 |---|---|---|
-| live `signal` rows (CDW, and the 2014 test rows) | stay until retired | empty until the first live score; phase 12's one seeded `score --as-of` writes the first row |
-| `recommendations`, `agent_runs` | stay | empty until the reinstalled dev agent's first hour |
-| CDW backtest `h0:threshold_wf:1`, 3,369 rows | stays; `evidence/2026-11-18/backtest/evaluation.txt` keeps its result | not rebuilt; the WMT backtest from 1991-01-10 replaces it |
-| `cdw_signal` (no `@champion` alias on dev, Lead measured) | stays | `stock_signal`, trained by phase 11 |
-| CDW and XLK envelopes | stay in `dev_bronze/raw` and in the archive | excluded at seed (B4) |
-| forecasts at decision before 2021-03-24 | never existed | never exist; 1991-2021 sessions score on the observed anomaly, as r1 said |
-| Alpha Vantage ledger | stays in `dev_bronze/ledger` | starts empty under B6 |
+| G1 identity | `schemas list workspace`; `workspace export` of both `state/metadata.json` | none of `dev_raw`, `dev_daily`, `dev_signals`, `dev_app` exists; `dev_bronze` exists; main state commit is `dev-retire-base`, App state commit is `c06d5e9` or an ancestor of the tag with `app/databricks.yml` unchanged |
+| G2 no lifecycle hold | `bundle validate -t dev -o json` in both bundles at the tag | no resource carries `lifecycle.prevent_destroy` (expected none, below) |
+| G3 no writer | `ps -axo pid,command`; `lsof` on `~/.local/state/weather-signal/om-ledger.jsonl.lock`, `history.json.lock` and the lane-1 state file's `.lock`; `jobs list-runs --active-only` for the four old job ids; `pipelines get` state | PID 55737 absent; no command line holding `weather-signal` with `backfill`, `history` or `ingest`, and none holding `archive-bronze.py`; `lsof` exits 1 with no output for each lock; no active run; pipeline not `RUNNING` |
+| G4 AV day | `fs ls dbfs:/Volumes/workspace/dev_bronze/ledger/alphavantage/<UTC today>/` | absent or empty. A claim there means a call today: refuse with "rerun after 00:00Z" |
+| G5 archive self-check | read `data/manifest.json`; walk `data/raw` | file set equals the manifest's; each file's bytes and sha256 equal the manifest's; each envelope's `body_sha256` equals sha256 of its `body_text` |
+| G6 volume equals archive | one SQL read of `read_files('/Volumes/workspace/dev_bronze/raw/', format=>'binaryFile', recursiveFileLookup=>true)`: path, length, `sha2(content, 256)`; one of `read_files(..., format=>'json')`: path, `body_sha256` | file count equal; path set equal (an extra volume file is a late landing; a missing one is a deletion; both refuse); per file, volume sha256 equals manifest sha256 and volume `body_sha256` equals the local envelope's |
+| G7 coverage | `weather-signal --schema-prefix dev_ backfill --plan --source open-meteo-era5` from the `ui` checkout after lane 1; manifest Yahoo entries | 0 chunks absent of 67; three Yahoo envelopes whose request ticker is WMT, SPY, XLP with slots from 1991-01-01, 1993-01-29, 1998-12-22 |
+| G8 second copy | `ditto data/raw data/manifest.json` into `retired/dev-<date>/archive/`, then G5 against the copy | the copy's manifest file sha256 equals the original's and G5 passes on it |
+| G9 exports | ledger, tables, grants, secret names (below) | each written, row counts equal the `count(*)` read beside it |
 
-The fresh set does not re-score past live hours. `score --as-of` would recompute them with today's
-model and a new `scored_at`, so a rebuilt row is not the call that was made; the backtest is the
-history, and it is rebuilt.
+G6 is the re-list immediately before the drop that the Lead's order asks for: `run` executes G1 to
+G9 back to back and the first destroy call follows G6 by seconds, under G3's answer that nothing can
+write. G5 and G6 together are what review r2 calls `archive verify`; they are functions in this
+script, and bootstrap's `archive verify` (its phase 5a) may import neither, since it lives in the
+other repository. The two meet on the manifest format, which B5 pins.
 
-## Review r1, answered
+**G9's exports**, all read-only, into the copy folder:
 
-- **M1.** "M1" above: dev's volume, 36 chunks and three histories, then the archive, then the seed.
-- **S1.** "What a fresh start loses", B4, B6, the lane 2 names. The neutral-names choice is the
-  Lead's per the brief, not surveyed.
-- **S2.** Taken, by a different route. The key change and `test_history_backfill`'s new case are
-  dropped. The one-time fetch passes `--state` a new file (`cli.py:201`), so no old entry can mark a
-  ticker landed; the fresh set's history phase is replaced by `--check` under the seed. Measured that
-  the old file has no `landed_path`, so `_in` (`history.py:196`) would have refetched anyway; the new
-  file removes the dependence on that.
-- **S3.** The first landing is the measurement, run once by hand on dev (order, step 4), and
-  `validate.history` now refuses a 40% move at landing as well as a missing session. An `invalid`
-  answer stops the lane-1 run and goes to the Lead with the reason the summary carries; there is no
-  loop to retry it daily. No extra probe call. From memory, not verified: neither SPY nor XLP has
-  split since listing.
-- **S4.** Taken into the re-run report: mean and spread of `anomaly_c` per era and per year. The
-  thresholds are unchanged; whether a 1961-1990 base shifts later years toward buy is measured there,
-  not assumed.
-- **S5.** Taken as a measurement, not a model change: the evaluation reports, beside the pooled
-  walk-forward run, the same fit restricted to forecast-kind examples from 2021-03-24. Changing what
-  `backtest_fit.fit` pools changes the champion and belongs to the analysis stage, which changes
-  `TRAIN_AS_OF` or the fit by commit (bootstrap, "The champion").
-- **S6.** Declined. The tails wait at most two days, and in that window nothing reads dev's Previous
-  Runs: dev's schedules are paused, no launchd agent is installed (measured: `launchctl list` has no
-  `dev.weather-signal.agent`), and dev's pipeline is not run after lane 1's fetch. The archive is
-  taken after the tails land on day 3.
-- **S7.** Counts corrected, measured at 9f88ad9: `git grep -n -i -E 'cdw|xlk' -- src app resources
-  dashboards genie notebooks seed README.md docs pyproject.toml` is 63 lines in 24 files; `tests/` is
-  106 lines in 32 files; the whole tree 169 in 56, which is where r1's figure came from.
-  `test_retired_tickers` claims only the scanned paths, plus `pipelines/` (0 lines today), with an
-  empty allowlist. `test_backfill_plan` asserts the ERA5 total with `pytest.approx(25773.2,
-  abs=0.5)`, since summing rounded parts gave .0, .1 and .2 in three readings. `ERA5_START` is its own
-  line in lane 1's change list.
+- `ledger/`: `fs cp -r dbfs:/Volumes/workspace/dev_bronze/ledger/` (measured contents:
+  `alphavantage/2026-11-17/{21.json,21.result.json}`, `yahoo`, `_it`); scanned for `apikey` and the
+  key's value read from `~/.config/alphavantage/API_KEY` in process, refusing on either, as the
+  archive tool does.
+- `tables/<name>.csv`: `signal`, `signal_backtest`, `recommendations`, `agent_runs` from `dev_gold`,
+  and the five `dev_ops` tables, through the statement API on the warehouse; each beside its count.
+- `grants.json`: `grants get` on the four schemas, four volumes, the model and every `v_ui_*` view
+  (review r2 M4's fallback, and the record of what the App held).
+- `secrets.txt`: `secrets list-secrets weather-signal-dev`, names only. Measured now: one,
+  `alphavantage-api-key`, reproducible from `~/.config/alphavantage/API_KEY`.
+
+### The act, after every gate passes
+
+1. A detached worktree at `dev-retire-base`: `.worktrees/retire`.
+2. In its `app/`: `databricks bundle destroy -t dev --auto-approve`. The App goes first because the
+   main bundle's `gold` grants name the App's principal (`resources/ui.yml`, `ui_app_dev`).
+3. In its root: `databricks bundle destroy -t dev --auto-approve`. Its state holds 34 entries
+   (measured): the four schemas, four volumes, `cdw_signal`, four jobs, the pipeline, dashboard,
+   Genie space, scope `weather-signal-dev`, and their grants and permissions.
+4. Residue, by bootstrap's two-listing rule (`bootstrap/plan.md`, `--destroy` step 2): list the four
+   schema names, the App `dev-weather-signal-ui`, jobs and pipelines named `dev_weather-signal*`, the
+   scope, the experiment; a name seen before step 2 and again now is deleted by its own verb
+   (`DROP SCHEMA ... CASCADE` for a schema); an error in either listing deletes nothing and exits 1.
+   Whether `bundle destroy` drops a non-empty schema or a model with versions under the direct engine
+   is unmeasured; this step is what makes the answer not matter.
+5. Post-check: none of the four schemas, the App, the old jobs or the pipeline exists; both bundle
+   roots hold no state. Written to `retired/dev-<date>/result.json` and to the day's evidence log
+   (names and counts only).
+
+### `prevent_destroy`, read (repro-design-r2's extra find)
+
+At 9f88ad9 the hold is on prod only. `databricks.yml:37` opens `targets:`, `:38-60` is `dev:` with no
+`lifecycle` key, and `:61` opens `prod:`, whose `resources` block at `:73-83` sets `prevent_destroy`
+on the four schemas and the volumes `raw`, `ledger`, `seed`, `ui`. `git grep -n prevent_destroy
+9f88ad9` finds those eight lines, the saved schema, and `tests/unit/test_bundle_schema.py:137`, which
+asserts prod only. So `bundle destroy -t dev` at the tag does not meet it (read from the config; the
+destroy itself not run). The retire never overrides a hold: G2 refuses if a validated dev config shows
+one, and the script never edits a bundle file and never passes `--force-lock` or `--force`.
+
+The new code puts the hold where the retire will need it never to be crossed by accident: bootstrap's
+dev target sets `prevent_destroy` on `dev_raw` and its `raw` and `ledger` volumes, beside prod's
+renamed set; scratch and accept keep none, so `--destroy` on `tN_` still works. A later retire of the
+new dev set is a deliberate edit at a commit of its own, out of scope here.
+
+### `dev_ops` (M2)
+
+The name stays: the fresh set is `dev_raw`, `dev_daily`, `dev_signals`, `dev_app` and `dev_ops`,
+which review r2 read as the ruled set, and `ops` says what it holds. The collision is closed by order
+and two guards, not by a new name:
+
+- the retire refuses while any of the four new schemas exists (G1) and while the main state's commit
+  is not the tag, so a rerun after bootstrap has deployed reaches nothing;
+- bootstrap's preflight for `--target dev` refuses (exit 1, no deploy) when `dev_ops` exists and
+  `dev_raw` does not, or when `.bundle/weather-signal/dev/state/metadata.json` records the commit of
+  `dev-retire-base`. Neither test names a medallion word, so `test_schema_names.py` holds.
+
+`--destroy` keeps refusing `dev`, `dev_`, `accept` and `prod`; the scope rule (`fullmatch tN_`) is not
+widened.
+
+### The archive swap (M1, `archive-bronze.py:157-165`)
+
+It changes. Today it removes the target, then renames the staged copy in (`:160`, then `:164`); an
+interruption between them leaves `data/` without `raw/`, and Workato reading nothing. The new order,
+per owned name: rename the old into `.staging/old-<name>`, rename the new into place, and only after
+all three are in place remove `.staging`. An interruption leaves the old or the new copy at each
+name, never neither, and the next run's `rmtree(stage)` (`:98`) clears the leftovers. The change lands
+after PID 55737 exits (Order, step 2), since the chain will run the tool as it is.
+
+## Lane 3, bootstrap, amended
+
+Changes to `products/bootstrap/plan.md` round 5 as its Lead brief should carry them; that file is not
+edited here. B1, B2, B4, B5, B7 and B9 stand as r2 wrote them, with B2's `<prefix>` now `dev_` for
+dev. The rest:
+
+- **B3, replaced.** Target `dev` keeps today's `root_path`, `schema_prefix: dev_`, scope
+  `weather-signal-dev` and `app_prefix: dev-`; no new root, no scope rename, no `test_scope.py` case.
+  The preflight refusal under "`dev_ops`" above is B3 now.
+- **B6, replaced (M3).** The Alpha Vantage rule is the retire's G4 plus the export: the old ledger is
+  copied out and the drop waits for a UTC day with no claim, so the fresh ledger starting empty is
+  true for the day it starts. Seeded runs skip `ingest`, so the first dev run makes no call either
+  way. The 24-a-day ceiling in `av_ledger` is unchanged. B6's preflight listing and its tests go.
+- **Adopt-by-bind, dropped** (`bootstrap/plan.md:201-256`, `test_adopt.py`, `test_adopt_live.py`,
+  O11). The App is created by phase 4 as on every scope. The refusal while
+  `.bundle/weather-signal-ui-app/<target>` holds state stays, and after the retire it holds none.
+- **B8.** The Lead's rule: `t1_` seeds every archive file except the newest ERA5 chunk and the newest
+  Previous Runs chunk, so the fetch path runs each Open-Meteo source once. The three Yahoo histories
+  are seeded, not fetched: they are not chunks, and Yahoo returned 429 on 7 of 7 tries on 2026-11-17
+  (decisions). `history`'s fetch path is covered by lane 1's unit tests and its one dev landing; the
+  first `ingest` on `t1_` exercises Alpha Vantage with one call (review r2 S5).
+- **Reader grant (M4, should-fix).** No reader principal exists (measured, three principals). If the
+  owner has `weather-signal-reader` made before the retire, `setup.grants` gains a keyword-only
+  `reader: str | None = None` and grants it `SELECT` on each `<prefix>app.v_ui_*`; setup looks the
+  principal up by display name and skips with a logged line when it is absent. The retire's
+  `grants.json` records whatever was held either way.
+- **`prevent_destroy` on dev's raw**, as above, with a `test_bundle_schema.py` case.
+- **B10** stands.
+
+## What the retire destroys, and what is kept
+
+| What | Rebuilt in the fresh set | Kept outside it |
+|---|---|---|
+| raw envelopes | `dev_raw/raw` from the archive, CDW and XLK excluded at seed (B4) | `data/raw` and `retired/dev-<date>/archive`, every file |
+| every `daily` and `signals` table derived from raw | by the pipeline, `known_at` from the envelope | nothing needed |
+| live `signal` rows (CDW and the 2014 test rows), `recommendations`, `agent_runs` | empty until the first score and agent hour | `retired/.../tables/*.csv` |
+| CDW backtest `h0:threshold_wf:1`, 3,369 rows | no; the WMT backtest replaces it | CSV, and `evidence/2026-11-18/backtest/evaluation.txt` |
+| `guard_*`, `fill_alerts`, `pipeline_events` | empty | CSV |
+| `cdw_signal` and its versions; the experiment | `stock_signal`, trained by phase 11 | not kept; the backtest CSV and evaluation are its record |
+| Alpha Vantage ledger | starts empty on a day with no claim | `retired/.../ledger/` |
+| scope `weather-signal-dev` | recreated; its one key from `~/.config/alphavantage/API_KEY` | `secrets.txt`, names only |
+| dev App `dev-weather-signal-ui` and its principal | created by phase 4; whether Free Edition frees the name at once and keeps the URL is unmeasured; the owner's consent step repeats | nothing |
+| Open-Meteo ledger, `history.json` | not in Databricks; local under `~/.local/state/weather-signal/` | untouched by any bundle verb or by the retire. The Open-Meteo ledger keeps counting the IP's quota across sets, which is right; `history.json`'s old target key is `dev_bronze`'s and the fresh set's is `dev_raw`'s, and the fresh set reads its histories from the seed |
+
+## Review r2, answered
+
+- **M1.** G3, G5, G6, G7, G8 and the swap fix. Measured that `data/` is empty and PID 55737 is
+  alive; the gates are designed, not run.
+- **M2.** The retire is its own command from the tag, with a fixed list and G1; `dev_ops` keeps its
+  name under the two guards; `prevent_destroy` is prod-only at the tag (read) and G2 refuses if that
+  is ever false.
+- **M3.** G4 and the ledger export. Measured at 22:06Z on 2026-11-18: no `alphavantage/2026-11-18`
+  directory, so G4 would pass today.
+- **M4.** Not reproduced (no reader principal; the seven `v_ui_*` views grant SELECT to the App alone,
+  repro, measured). Kept as the should-fix above.
+- **S1.** The table above, G9, and the local-state row.
+- **S2.** Lane 1 notes under "What changed". Lane 1's diff already edits `test_backfill_send.py` and
+  `test_history_command.py` (`git status` in its worktree). XLP's first bar and the 40% gate on SPY
+  and XLP stay unmeasured until step 3's landing, which is the measurement.
+- **S3.** Taken: B3, B6, Q1 gone.
+- **S4.** Lanes 1 and 2 merge into `ui`; bootstrap's Branches step fast-forwards `main` to `ui` after
+  lane 2 and the rename commit rebases onto that `main`. `dev-retire-base` keeps 9f88ad9 reachable
+  after `ui` is deleted; the tag may go once `retired/.../result.json` records a clean post-check.
+- **S5.** B8 above.
+- **S6.** r1's S4 and S5 stay in the re-run report.
+- **Changes 1 to 9.** 1: every "stays" line is gone and the order places the retire. 2 and 3: Q1 and
+  B3 gone. 4: adopt dropped. 5: B6 replaced. 6: the retire section, built in its own lane with its
+  tests. 7: B8. 8: Failure semantics. 9: the tag.
 
 ## Failure semantics
 
 | Probe, read or act | Yes | No | Unknown |
 |---|---|---|---|
-| PID 55737 alive (`ps -p 55737`) | lane 1 sends nothing; `backfill` would exit 75 | proceed | treat as alive |
-| `sender_lock` held | exit 75, nothing sent | send in plan order | n/a (flock answers) |
-| ERA5 chunk | lands; ledger `landed` | failed or invalid: a later pass; three invalid: held until `--retry-held` | volume answer unknown: counted, not sent again this pass |
-| Yahoo history (one pass) | `landed` in the lane's state file | invalid (late start, missing session, 40% move): stop, the Lead reads the reason; throttled: next pass after backoff | not landed; next pass fetches again |
-| archive after lane 1 | the tool's own volume check passes; announce | the tool swaps nothing in; rerun | same as no |
-| seed: envelope ticker | in `TICKERS`: upload | not: skip, logged | unreadable: exit 1, nothing uploaded |
-| seed: archive covers 1961-2026 ERA5 and the three histories | continue | exit 2 naming the gap | exit 1 |
-| another scope's ingest ran today (B6) | skip `ingest`, logged | run `ingest` | skip `ingest` |
-| `-t dev` plan deletes or recreates a schema | exit 1, no deploy (phase 4) | deploy | exit 1 |
-| normal for a day of year | every expected year: a value | a year missing: null, `no_normal`; the backtest refuses past 1% | n/a |
-| benchmark listed at the decision | a missing return holds `stale_prices` | `_unlisted`, no hold | absent from `BENCHMARK_FIRST`: treated as listed |
+| PID 55737 alive | nothing sends, nothing is retired | proceed | treat as alive |
+| `sender_lock` (backfill) held | exit 75, nothing sent | send in plan order | n/a (flock answers) |
+| Yahoo history pass | `landed` in the lane's state file | invalid: stop, the Lead reads the reason; throttled: next pass | next pass fetches again |
+| G1 a new schema exists, or the state commit is not the tag | refuse, exit 1 | continue | refuse |
+| G2 a dev resource carries `prevent_destroy` | refuse, nothing edited | continue | refuse |
+| G3 a writer runs, a lock is held, a job or pipeline is active | refuse | continue | refuse (`lsof` or a listing that errs) |
+| G4 a claim dated today in the AV ledger | refuse until 00:00Z | continue | refuse |
+| G5 archive self-check | continue | exit 2 naming the first file | refuse |
+| G6 volume equals archive | continue | exit 2: an extra file means rerun the archive; a missing one goes to the Lead | refuse |
+| G7 coverage | continue | exit 2 naming the slot or ticker | refuse |
+| G8 second copy verifies | continue | exit 2, the copy is removed and remade on the next run | refuse |
+| G9 an export's count differs or holds a key | refuse | continue | refuse |
+| `bundle destroy` (App, then main) | continue | exit 1, residue not run, the Lead reads the error; a rerun reaches the same gates | exit 1 |
+| residue name seen in both listings | dropped by its verb | nothing | an errored listing deletes nothing |
+| bootstrap `-t dev` with orphan `dev_ops` or old-state commit | refuse, no deploy | continue | refuse |
+| seed: envelope ticker | in `TICKERS`: upload | skip, logged | exit 1, nothing uploaded |
 
-No unknown authorizes a send, an upload, a deploy, a deletion or a second sender.
+No unknown authorizes a send, an upload, a deploy, a drop or a deletion.
 
 ## Alternatives
 
-- **Fetch into the fresh set.** Refetches 31 landed chunks, about two more quota days, and waits on
-  the largest lane. Rejected (M1).
-- **Fetch into a staging volume of its own.** A new schema dev does not have, created by hand
-  outside the bundle; dev's volume and the archive tool already do the job. Rejected.
-- **Rename in lane 2.** The renamed code points at schemas no deployment has until bootstrap creates
-  them, and bootstrap's baseline, path rule and destroy list would be rewritten twice. Rejected.
-- **Keep the `dev_` prefix** and rely on the new schema names not colliding. `dev_ops` collides,
-  `weather-signal-dev` collides, and the pipeline name collides unless `allow_duplicate_names` is
-  set; two jobs of one name sit side by side until retirement. Offered to the owner as Q1's second
-  option, since it gives the cleanest end state.
-- **Parse CDW and XLK into the fresh set and filter in `prices_daily`.** Keeps retired rows for ever
-  in `prices_raw`. Rejected for B4.
-- **Re-score live history in the fresh set.** Not the calls that were made. Rejected.
-- **A second Alpha Vantage key for the fresh set.** Needs an owner act for a case B6 removes.
-  Rejected.
+- **Retire through bootstrap's `--destroy`, widened to `dev_`.** One verb for two jobs, and the scope
+  rule that keeps `--destroy` inside `tN_` is the thing worth keeping; the old names are also banned
+  from that repository's tracked files. Rejected (review r2 M2).
+- **Drop the schemas by SQL alone, no `bundle destroy`.** Leaves the jobs, pipeline, App, scope and a
+  bundle state that the new `-t dev` would read and plan deletes from. Rejected.
+- **Rename the fresh `ops` schema** (for example to `guard`). Removes the collision by name, but adds
+  a sixth word to a set the owner chose and still needs the order, since the old set must be gone
+  before `dev_raw` exists anyway. Rejected; the two guards cover it.
+- **Retire right after the archive, before lanes 2 and 3.** Dev shows nothing for days. Rejected for
+  step 6's placement.
+- **Override `prevent_destroy` on dev.** There is none at the tag. If there were, an edit at the
+  retire's commit would be the only route, and G2 makes that a stop for the Lead, not a flag.
+- **Carry the old ledger into `dev_raw/ledger`.** The fresh set's slot rotation would start from CDW
+  and XLK slots that no longer exist. Rejected; the midnight gate gives the same guarantee.
+- **A second archive copy off this disk.** Stronger than G8, but every target (an external drive, a
+  cloud folder) is the owner's to name. Not done; G8 is a second path on the same disk, and the
+  limitation is stated.
 
 ## What this does not do
 
-- No retirement of the old dev set, its App bundle state beyond bootstrap's adopt, or `cdw_signal`;
-  the owner retires them.
-- No change to PID 55737, its log or the first archive.
-- No fix for the leap-year flaw, the pooled fit (S5) or a future WMT split beyond the pipeline's
-  existing failure.
-- No look at whether WMT has an edge; the re-runs on the fresh set measure it.
-- No dividend adjustment.
-- The agent lane's lines (ticker from config, the guard's prefix) are briefed, not built here.
-- Workato's side is theirs.
-
-## Re-runs on the fresh set
-
-As r1 "Re-runs after the build", against the new names, after bootstrap's first dev run: the
-walk-forward backtest (run `h0:threshold_wf:1`, ticker WMT, about 9,029 rows for a run on
-2026-11-23, expected), reported in three eras with S4's anomaly table and S5's forecast-only fit; and
-the metro study with r1's windows, fixed before any WMT data is read.
+- No change to lane 1's scope, PID 55737, its log, or the chain's archive run.
+- No second-disk copy (above).
+- No re-scoring of past live hours; the backtest is the history.
+- No retire design for the fresh set or for prod.
+- No reader principal is created; that stays owner-gated.
+- No fix for the leap-year flaw, the pooled fit, a future WMT split or dividends; no edge claimed for
+  WMT. Workato's side is theirs.
 
 ## Design note (docs/design.md, "Stock and history")
 
-The traded stock is WMT, measured against SPY and XLP, from Yahoo's split-adjusted `quote.close` from
-1991 and Alpha Vantage's daily bars after; `config` names them once, and the primary's features are
-`stock_*` so a change of stock touches `config` alone. Signal and backtest rows carry a `ticker`
-column. Normals are the 1961-1990 ERA5 mean per day of year with every year present, so no normal
-draws on a scored year. A benchmark's return is null and not a hold before its sixth session. The
-ERA5 plan is four anchored segments from 1961-01-01, so a slot once landed is never re-cut. Tables
-live in `raw`, `daily`, `signals`, `app` and `ops` under a prefix; a set is rebuilt from the raw
-archive, never migrated in place, and a retired ticker's envelopes stay in the archive but never
-enter a set.
+r2's note stands, with its last sentence replaced: Tables live in `raw`, `daily`, `signals`, `app` and
+`ops` under a prefix. A set is rebuilt from the raw archive, never migrated in place; a retired
+ticker's envelopes stay in the archive but never enter a set. Dev's raw volume and ledger carry
+`prevent_destroy`, so removing them is a deliberate edit, never a side effect of a destroy.
 
 ## Tests
 
-Every test fails on `ui` 9f88ad9 unless marked pin. No test asserts only that a mock got what the
-test passed it.
+Every test fails on `ui` 9f88ad9 (or, for the tool tests, on workspace `75df65c`) unless marked pin.
+Lane 1 and lane 2 rows are r2's, unchanged (`scratch/plan-r2.md`, "Tests"). Lane 3 and the retire:
 
-| Test | Lane | Layer | Mechanism | Fails on ui because |
+| Test | Lane | Layer | Mechanism | Fails on base because |
 |---|---|---|---|---|
-| `test_backfill_plan.py` | 1 | unit | `plan(2026-11-20)` ERA5: first slot 1961-01-01..1961-12-31; contains the 17 landed 1991-2007 and the 14 landed 2013+ slots verbatim (copied from the ledger); every day 1961-01-01..today-8 in exactly one chunk; total `approx(25773.2, abs=0.5)` | starts 2013-06-27 |
-| `test_validate_before_land.py` | 1 | unit | a WMT body from 1991-01-02 passes `start` 1991-01-01; SPY from 1993-01-29 passes; SPY from 1993-02-01 is invalid naming the date; a body with a 45% step is invalid | `min(dates) > start` refuses 1991-01-02 |
-| `test_sessions.py` | 1 | unit | the seed holds 1990-12-31 and 1991-01-02, not 1991-01-01 or 2001-09-11 | starts 2013-01-02 |
-| `test_universe.py` | 2 | unit | `PRIMARY`, `BENCHMARKS`, `TICKERS`; each `BENCHMARK_FIRST` date a session | no `PRIMARY` |
-| `test_retired_tickers.py` | 2 | unit | the grep over the scanned paths returns nothing | 63 lines in 24 files |
-| `test_index.py`, `test_silver_transforms.py` | 2 | unit, spark | a 1991 row changes no normal; day 100 with 29 of 30 years is null; day 366 with its 7 is a value; pandas and Spark agree | 1991-2020, 10 years |
-| `test_price_payloads.py` | 2 | contract | the trimmed WMT fixture parses to split-adjusted closes; 2024-02-26 is 59.60, not 57.97 | pin |
-| `test_av_ledger.py` | 2 | unit | slot 23 picks XLP, slot 5 WMT, a carried slot carries XLP | XLK, CDW |
-| `test_features_parity.py`, `test_signal_model.py` | 2 | unit | 1992-06-01 with no SPY or XLP: no `stale_prices`; 1995-06-01 SPY missing: `stale_prices`; keys `stock_ret_1d`, `spy_ret_5d` | always holds; `cdw_*` |
-| `test_signal_backtest.py` | 2 | unit | `START` is the seventh session of 1991; rows carry `ticker = 'WMT'`; `labels` read the primary | CDW, 2013-06-27 |
-| `test_champion.py`, `test_bundle_schema.py` | 2 | unit | `champion` asks for `<signals>.stock_signal`; the bundle declares `stock_signal`, not `cdw_signal` | `cdw_signal` |
-| `test_ui_views.py`, `test_backtest_view.py` | 2 | spark | `close`, `ret`, `ticker` columns, the ticker read from the row | `cdw_close` |
-| `test_snapshot_contract.py`, `test_history_backtest.py` | 2 | contract, ui | snapshot `index` rows carry `close`, top-level `ticker`; History starts at `START`, label "WMT close (USD)" | `cdw_close`, 2013-06-27 |
-| `test_metro_analysis.py` | 2 | unit | targets `stock_*`, `xs_spy_*`, `xs_xlp_*`; r1's windows | absent on ui |
-| `test_seed.py` (new cases) | 3 | unit | a CDW Yahoo envelope and an XLK Alpha Vantage envelope in a fixture archive are not uploaded; an unreadable envelope is exit 1 with zero uploads; `last_forecast_at` is read from a manifest without it | no seed |
-| `test_schema_names.py` | 3 | unit | no tracked file outside `docs/` history names bronze, silver or gold; `Names` yields the five schemas | 348 lines |
-| `test_preflight.py` (new case) | 3 | unit | another scope's ingest run today skips `ingest`; an unanswered listing skips it | no rule |
-| `test_pipeline_dev.py` | 3 | integration | on the fresh set after the first seeded run: `prices_daily` tickers exactly WMT, SPY, XLP, first dates 1991-01-02, 1993-01-29, 1998-12-22; `prices_raw` has no CDW or XLK row; `normals` 366 rows from 1961-1990 | no fresh set |
-| `test_signal_backtest_table.py` | 3 | integration | one run, every row `ticker = 'WMT'`, first session 1991-01-10 | no fresh set |
+| `test_seed.py` (cases) | 3 | unit | CDW Yahoo and XLK AV envelopes in a fixture archive are not uploaded; unreadable is exit 1, zero uploads; `last_forecast_at` read from a manifest without it | no seed |
+| `test_schema_names.py` | 3 | unit | no tracked file outside `docs/` history names the medallion words; `Names` yields five schemas | 348 lines |
+| `test_preflight.py` (cases) | 3 | unit | `--target dev` with `dev_ops` present and `dev_raw` absent: exit 1 and the fake deploy records zero calls; with the state commit equal to the tag's: exit 1, zero calls; both absent: proceeds | no rule |
+| `test_bundle_schema.py` (case) | 3 | unit | dev sets `prevent_destroy` on the raw schema and the `raw` and `ledger` volumes; scratch sets none | `:137` checks prod only |
+| `test_setup_ddl.py` (case) | 3 | unit | `grants(..., reader="r")` holds a SELECT on every `app.v_ui_*`; `reader=None` holds none | no parameter |
+| `test_pipeline_dev.py`, `test_signal_backtest_table.py` | 3 | integration | r2's assertions on the fresh set; plus `prices_raw` holds no CDW or XLK row and no schema named for the old set exists | no fresh set |
+| `test_retire_old_dev.py` | retire | tool | fakes for the CLI, SQL and `ps`/`lsof` runners: each of G1 to G9 answering no, and raising, ends in refusal with the fake destroy and drop recording zero calls; an extra volume file and a one-byte sha difference each refuse; a claim under today's AV folder refuses and yesterday's does not; a residue listing errs and nothing drops; `dev_raw`, `default` and a name absent from the first listing are never passed to a drop | no tool |
+| `test_archive_swap.py` | retire | tool | the second `os.rename` raises: `data/raw` still holds the old files, `workato/` untouched; a clean run leaves no `.staging` | `rmtree` first leaves no `raw/` |
 
-Controls: lane 1, revert the plan segments and `test_backfill_plan` fails; lane 2, revert the
-`config` names and `test_universe`, `test_av_ledger`, `test_signal_backtest`, `test_retired_tickers`
-fail; lane 3, drop the seed filter and `test_seed`'s CDW case fails.
+Controls: remove G6's path-set comparison and the extra-file case fails; restore `rmtree` before
+`rename` and `test_archive_swap` fails; drop the preflight's orphan-`dev_ops` rule and its case
+fails. r2's lane controls stand.
 
 ## Verification
 
 ```sh
-# lane 1
-cd ~/Developer/tempstock/databricks/weather-signal/.worktrees/wmt-fetch
-uv sync --locked --all-extras --all-groups
-uv run pytest -q tests/unit/test_backfill_plan.py tests/unit/test_validate_before_land.py tests/unit/test_sessions.py
-uv run ruff check . && uv run ruff format --check --diff . && uv run mypy
-uv run weather-signal --schema-prefix dev_ backfill --plan --source open-meteo-era5   # 36 chunks absent, 31 present (expected)
-# lane 2
-cd ../wmt-switch && uv run pytest -q tests/unit tests/spark tests/contract tests/ui tests/app
-git grep -n -i -E 'cdw|xlk' -- src app resources dashboards genie notebooks pipelines seed README.md docs pyproject.toml   # nothing
-# lane 3, after the first seeded dev run (Connect venv)
+# lanes 1 and 2: r2's commands (scratch/plan-r2.md, "Verification")
+# lane 3
+cd ~/Developer/tempstock/databricks/weather-signal/.worktrees/bootstrap
+uv run pytest -q tests/unit/bootstrap tests/unit/test_schema_names.py tests/unit/test_bundle_schema.py tests/unit/test_setup_ddl.py
+# retire tool
+cd ~/Developer/tempstock/databricks/agents/tools
+uv run --with pytest pytest -q tests/test_retire_old_dev.py tests/test_archive_swap.py
+uvx ruff check --isolated retire-old-dev.py archive-bronze.py
+# before the act, read-only
+DATABRICKS_CONFIG_PROFILE=weather-signal ../../weather-signal/.worktrees/ui/.venv-connect/bin/python -I retire-old-dev.py check
+# the act, then bootstrap, one sitting
+DATABRICKS_CONFIG_PROFILE=weather-signal ../../weather-signal/.worktrees/ui/.venv-connect/bin/python -I retire-old-dev.py run
+# after bootstrap's first dev run (Connect venv)
 uv run pytest -q tests/integration/test_pipeline_dev.py tests/integration/test_signal_backtest_table.py
 ```
 
 ## Owner decision
 
-**Q1, before lane 3's rename commit (survey).** The fresh dev set's schema prefix. Options:
-- "`dev2_` (Recommended)": `dev2_raw`, `dev2_daily`, `dev2_signals`, `dev2_app`, `dev2_ops`; nothing
-  collides with the old set, and the App keeps `dev-weather-signal-ui`. A rename back to `dev_` after
-  retirement is one more seeded run.
-- "`dev_`, with `ops` renamed": the end state reads best, but until retirement two pipelines and two
-  sets of jobs share names, `ops` needs a new name (`guard`), and the pipeline needs
-  `allow_duplicate_names`.
-
-Nothing else needs the owner: B6 keeps Alpha Vantage at one caller on the one key, and no account,
-key or IP change is asked.
+None blocks. The ruling settles the prefix and the destroy; the second-disk copy and the reader
+principal are the owner's whenever he wants them and change nothing here.
