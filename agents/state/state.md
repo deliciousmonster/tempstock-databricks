@@ -22,9 +22,9 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 - Build: weather-signal agent (developer-engineer-python, build_change) in worktree ~/Developer/databricks/weather-signal-agent, branch `agent` off `foundation`; crewkit 0.16.0 by local path until tagged; no OAuth secret for the agent principal without the owner.
 
 - History load: done for 2026-11-17 (dev pipeline + score, after-counts measured). Chain 2 carries the rest.
-- UI build (developer-engineer-python) in worktree ~/Developer/databricks/weather-signal-ui, branch `ui` off foundation 62e481a: views + AI/BI dashboard to dev first, then App; review r4 M1/M2 folded in.
+- UI built: `ui` 18371be (Lead rerun 377 passed, gates pass vs foundation), deployed to dev: dashboard 01f1e2e5e8231d0a98b37cb72afd4fd8, App dev-weather-signal-ui, Genie 01f1e2e753d81846b9715b9f1c1203f9. Checkout now weather-signal/.worktrees/ui. Break round 1 running; remaining build items (static export, local MCP server, sql_gate, snapshot contract test, App bundle validate tests) next.
 - Agent build committed a30b69f on `agent` (now at weather-signal/.worktrees/agent; not yet verified by the Lead); needs foundation changes 10-12 and a rebase onto foundation.
-- Layout (owner, 2026-11-18, "Nest checkouts in the repo"): checkouts live in `weather-signal/.worktrees/` (git-excluded). Moved: agent. Now there too: foundation-r2 (break r4 fixes). Still beside it until their runs end: weather-signal-foundation (live backfill, chain 2 PID 34617) and weather-signal-ui (UI build); move each with `git worktree move` then rebuild its venv.
+- Layout (owner, 2026-11-18, "Nest checkouts in the repo"): checkouts live in `weather-signal/.worktrees/` (git-excluded). Moved: agent, ui. Now there too: foundation-r2 (break r4 fixes). Still beside it until their runs end: weather-signal-foundation (live backfill, chain 2 PID 34617); move each with `git worktree move` then rebuild its venv.
 
 ## Standing loops
 

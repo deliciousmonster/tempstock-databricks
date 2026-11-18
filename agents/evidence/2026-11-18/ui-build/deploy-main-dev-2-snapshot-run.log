@@ -5,3 +5,11 @@ Created jobs.ui_snapshot
 Files: 20 uploaded, 0 deleted
 Resources: 1 created, 0 changed, 0 deleted, 24 unchanged
 == run ui_snapshot 2026-11-18T00:26:19Z
+Run URL: https://dbc-7e43cec9-2c0f.cloud.databricks.com/jobs/775942202350103/runs/143767493990259?o=7474649871717555
+
+2026-11-17 17:26:20 "dev_weather-signal-ui-snapshot" RUNNING
+2026-11-17 17:30:34 "dev_weather-signal-ui-snapshot" TERMINATED SUCCESS
+WARNING:weather_signal.ui.snapshot_job:no previous snapshot at /Volumes/workspace/dev_gold/ui/snapshot.json: [Errno 2] No such file or directory: '/Volumes/workspace/dev_gold/ui/snapshot.json'
+WARNING:databricks.sdk.mixins.files:Unexpected status resolving file endpoints (403, request ID af48c5a2-1d9f-48e5-ac28-18e64a4f6119), using the default endpoints.
+INFO:weather_signal.ui.snapshot_job:wrote /Volumes/workspace/dev_gold/ui/snapshot.json: 14 evidence rows, 0 traces searched
+== end 2026-11-18T00:30:35Z
