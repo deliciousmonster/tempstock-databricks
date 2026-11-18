@@ -104,14 +104,23 @@ def v_forecast_fill_runs():
 
 
 @dlt.table(name=fq("silver", "forecast_fill_check"))
-@dlt.expect_or_fail("lead_not_filled", "max_run < 6")
+@dlt.expect("lead_not_filled", f"max_run < {transform.FILL_RUN}")
 def forecast_fill_check():
+    """Counted in the event log, not halting: a long match can be the weather (2022-04-29, 41860)."""
     return spark.read.table("v_forecast_fill_runs")
+
+
+@dlt.table(name=fq("silver", "forecast_fill_quarantine"))
+def forecast_fill_quarantine():
+    pts = transform.forecast_points(_envelopes(False, "open-meteo-previous-runs"), metros())
+    return transform.fill_quarantine(transform.landed_forecast(pts, P_HOURS))
 
 
 @dlt.table(name=fq("silver", "forecast_daily"))
 def forecast_daily():
-    return transform.forecast_daily(spark.read.table(fq("silver", "forecast_hourly")))
+    hourly = spark.read.table(fq("silver", "forecast_hourly"))
+    q = spark.read.table(fq("silver", "forecast_fill_quarantine"))
+    return transform.forecast_daily(transform.drop_quarantined(hourly, q))
 
 
 # ERA5 -----------------------------------------------------------------------------------------

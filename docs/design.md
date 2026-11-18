@@ -84,6 +84,15 @@ each job-owned table's id, state and history before and after every score.
   payloads, `max_run` is 2 at `P` from 19 to 30 h, 4 at 12 h, 6 at 10 h and 10 at 6 h. The plan's
   "12 h gives `max_run >= 6`" does not reproduce; a mistype down to 11 h passes the check
   (`tests/spark/test_silver_known_at_bounds.py`).
+- **The fill signature quarantines; it does not halt.** `lead_not_filled` is a counted expectation on
+  `silver.forecast_fill_check`, and every hour in a run of 6 or more equal to lead 0 goes to
+  `silver.forecast_fill_quarantine` (reason `lead_equals_lead0_6h`) and out of `forecast_daily`, so
+  that metro, lead and day drop from the index. Measured on dev, 2026-11-18: the Previous Runs chunk
+  of 2022-04-20 has one such run in 16,800 lead-7 hours, metro 41860 (an offshore grid point near
+  San Francisco), 2022-04-29 05:00 to 10:00 UTC at 10.0 to 10.2 °C, with leads 1 to 6 off by 0.2 to
+  1.1 °C. That is the weather matching a 7-day forecast to 0.1 °C, not a filled column; the parse
+  reads the column the request names. A mistyped `P` would show as runs across many metros, which
+  the event log's count of `lead_not_filled` makes visible.
 
 ## Measured on the `dev` target
 

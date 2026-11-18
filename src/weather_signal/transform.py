@@ -136,18 +136,35 @@ def first_sightings(landed: DataFrame) -> DataFrame:
     return keep_by_sequence(landed, FORECAST_KEY, first_sighting_sequence())
 
 
+FILL_RUN = 6
+FILL_KEY = ["path", "cbsa_code", "lead_days"]
+
+
+def _equal_runs(landed: DataFrame) -> DataFrame:
+    """Each hour whose lead equals its envelope's lead 0, with the length of the run it sits in."""
+    hour = F.unix_timestamp("valid_time") / 3600
+    df = landed.select(*FILL_KEY, "valid_time", (F.col("temp_c") == F.col("lead0_c")).alias("eq"))
+    w = Window.partitionBy(*FILL_KEY, "eq").orderBy("valid_time")
+    df = df.withColumn("grp", hour - F.row_number().over(w)).where("eq")
+    return df.withColumn("run", F.count("*").over(Window.partitionBy(*FILL_KEY, "grp")))
+
+
 def fill_runs(landed: DataFrame) -> DataFrame:
     """Longest run of consecutive landed hours equal to the envelope's lead 0, per envelope, metro, lead."""
-    key = ["path", "cbsa_code", "lead_days"]
-    hour = F.unix_timestamp("valid_time") / 3600
-    df = landed.select(*key, "valid_time", (F.col("temp_c") == F.col("lead0_c")).alias("eq"))
-    df = df.withColumn(
-        "grp", hour - F.row_number().over(Window.partitionBy(*key, "eq").orderBy("valid_time"))
-    )
-    runs = df.where("eq").groupBy(*key, "grp").agg(F.count("*").alias("run"))
-    base = landed.select(*key).distinct()
-    best = runs.groupBy(*key).agg(F.max("run").alias("max_run"))
-    return base.join(best, key, "left").fillna({"max_run": 0})
+    best = _equal_runs(landed).groupBy(*FILL_KEY).agg(F.max("run").alias("max_run"))
+    base = landed.select(*FILL_KEY).distinct()
+    return base.join(best, FILL_KEY, "left").fillna({"max_run": 0})
+
+
+def fill_quarantine(landed: DataFrame) -> DataFrame:
+    """Hours in a run of FILL_RUN or more equal to lead 0: set aside with a reason, not trusted."""
+    runs = _equal_runs(landed).where(F.col("run") >= FILL_RUN)
+    reason = F.lit(f"lead_equals_lead0_{FILL_RUN}h")
+    return runs.select(*FILL_KEY, "valid_time", "run", reason.alias("reason"))
+
+
+def drop_quarantined(hourly: DataFrame, quarantine: DataFrame) -> DataFrame:
+    return hourly.join(quarantine, [*FILL_KEY, "valid_time"], "left_anti")
 
 
 def forecast_daily(hourly: DataFrame) -> DataFrame:

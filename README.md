@@ -12,8 +12,9 @@ append-only. The design, and what it does not cover, is in [docs/design.md](docs
   `asof`, `features`, `model` and `score` make the signal; `guard/` checks the job-owned tables;
   `setup` creates them; `analysis/` holds every number the notebook shows.
 - `pipelines/weather_signal.py`: the declarative pipeline, wiring only.
-- `resources/`, `databricks.yml`: the bundle. `dev` prefixes every schema and job with `dev_` and
-  pauses every schedule.
+- `resources/`, `databricks.yml`: the bundle. `dev` prefixes every schema and job with `dev_`,
+  pauses every schedule and runs the pipeline with `development: true`, so a failed update stops
+  after one attempt; `prod` keeps production mode and its retries.
 - `tests/`: `unit`, `contract` (recorded payloads), `spark` (local Spark 4) and `integration`
   (the `dev` target over Databricks Connect serverless).
 
