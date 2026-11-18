@@ -20,6 +20,7 @@ weather-signal-ingest = "weather_signal.ingest.job:main"
 weather-signal-guard = "weather_signal.jobs:guard_main"
 weather-signal-score = "weather_signal.jobs:score_main"
 weather-signal-check = "weather_signal.jobs:check_main"
+weather-signal-backtest = "weather_signal.jobs:backtest_main"
 
 [dependency-groups]
 dev = [

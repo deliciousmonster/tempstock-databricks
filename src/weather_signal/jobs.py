@@ -1,4 +1,4 @@
-"""The `weather-signal-score` job's tasks: `guard`, `score` and `check`, each a wheel entry point."""
+"""The score job's tasks `guard`, `score` and `check`, and the `backtest` job's one task: wheel entry points."""
 
 from __future__ import annotations
 
@@ -10,13 +10,16 @@ from collections.abc import Callable, Sequence
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from weather_signal import asof, check_report, config, score
+import pandas as pd
+
+from weather_signal import asof, check_report, config, score, signal_backtest
 from weather_signal.calendar import load as load_calendar
 from weather_signal.features import Tables
 from weather_signal.guard import check
 from weather_signal.guard.catalog import Catalog
 from weather_signal.guard.spark_catalog import SparkCatalog
 from weather_signal.model import AlwaysHold, BaseSignalModel, from_params
+from weather_signal.setup_ddl import signal_backtest as signal_backtest_ddl
 from weather_signal.setup_ddl import specs
 
 log = logging.getLogger(__name__)
@@ -142,6 +145,57 @@ def score_task(
     return len(rows)
 
 
+def _epoch_known(df: Any) -> Any:
+    """Collected timestamps are naive in the client's zone; epoch seconds carry no zone."""
+    pdf = df.toPandas()
+    pdf["known_at"] = pd.to_datetime(pdf.pop("known_s"), unit="s", utc=True)
+    return pdf
+
+
+def backtest_inputs(spark: Any, n: config.Names) -> signal_backtest.Inputs:
+    gold, silver = n.schema("gold"), n.schema("silver")
+    since = (signal_backtest.START - timedelta(days=40)).isoformat()
+    fc = spark.sql(
+        "SELECT target_date, lead_days, anomaly_c, quarantined, unix_timestamp(known_at) AS known_s "
+        f"FROM {gold}.forecast_index WHERE lead_days = {signal_backtest.LEAD}"
+    )
+    px = spark.sql(
+        "SELECT ticker, trade_date, close, unix_timestamp(known_at) AS known_s "
+        f"FROM {silver}.prices_daily WHERE trade_date >= DATE'{since}' AND known_at IS NOT NULL"
+    )
+    obs = spark.sql(
+        "SELECT t.date, t.index_c - m.normal_c AS anomaly_c, unix_timestamp(e.known_at) AS known_s "
+        f"FROM {gold}.temp_index_daily t JOIN {silver}.era5_first_seen e ON e.date = t.date "
+        f"LEFT JOIN {gold}.normals m ON m.day_of_year = dayofyear(t.date) "
+        f"WHERE t.date >= DATE'{since}'"
+    )
+    return signal_backtest.Inputs(_epoch_known(fc), _epoch_known(px), _epoch_known(obs))
+
+
+def write_backtest(spark: Any, n: config.Names, rows: list[dict[str, Any]]) -> None:
+    """Replace the rows of this run id in one commit; other runs' rows stay."""
+    from pyspark.sql import Row
+    from pyspark.sql import functions as F
+
+    table = n.table("gold", "signal_backtest")
+    spark.sql(signal_backtest_ddl(n))
+    ids = {r["backtest_run_id"] for r in rows}
+    if len(ids) != 1:
+        raise TaskFailed(f"backtest: {len(ids)} run ids in one write")
+    df = spark.createDataFrame([Row(**r) for r in rows], schema=spark.table(table).schema)
+    df.writeTo(table).overwrite(F.col("backtest_run_id") == ids.pop())
+
+
+def backtest_task(spark: Any, n: config.Names, now: datetime) -> int:
+    inp = backtest_inputs(spark, n)
+    days = signal_backtest.sessions(inp.prices, now)
+    rows = signal_backtest.rows(days, inp, load_calendar(), champion(n), now)
+    if not rows:
+        raise TaskFailed("no_signal_rows: no session to backtest")
+    write_backtest(spark, n, rows)
+    return len(rows)
+
+
 def metrics(spark: Any, n: config.Names, today: date) -> list[check_report.Finding]:
     silver = n.schema("silver")
     cal = load_calendar()
@@ -181,6 +235,8 @@ def _main(task: str, argv: Sequence[str] | None) -> int:
     cat = SparkCatalog(spark, n)
     if task == "guard":
         guard_phase(cat, n, as_of, "pre", now)
+    elif task == "backtest":
+        log.info("backtest wrote %d rows", backtest_task(spark, n, now))
     elif task == "score":
         log.info("scored %d rows for %s", score_task(spark, cat, n, as_of, a.p_hours, now), as_of)
     else:
@@ -199,6 +255,10 @@ def guard_main(argv: Sequence[str] | None = None) -> int:
 
 def score_main(argv: Sequence[str] | None = None) -> int:
     return _main("score", argv)
+
+
+def backtest_main(argv: Sequence[str] | None = None) -> int:
+    return _main("backtest", argv)
 
 
 def check_main(argv: Sequence[str] | None = None) -> int:
