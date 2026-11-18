@@ -6,7 +6,7 @@ calls, an API and UI over them, and the Claude Code crew that delivers it. Produ
 
 - `PLAN.md`: the plan, the crewkit evaluation, the architecture, stages and open decisions.
 - `INTAKE.md`: the posting and the data sources, each with its source and the date read.
-- Code: not started. Planned at `~/Developer/databricks/weather-signal/`, its own git repository.
+- Code: not started. Planned at `~/Developer/tempstock/databricks/weather-signal/`, its own git repository.
 
 ## State
 

@@ -7,7 +7,7 @@ round: 4
 written: 2026-11-17
 previous: scratch/plan-r3.md (round 3), scratch/plan-r2.md, scratch/plan-r1.md
 status: design, no code
-repository: ~/Developer/databricks/weather-signal (branch `ui`, worktree off `foundation`)
+repository: ~/Developer/tempstock/databricks/weather-signal (branch `ui`, worktree off `foundation`)
 modules:
   - src/weather_signal/ui/ (views, UC functions, integrity rule, snapshot builder, export; in the wheel)
   - app/ (the Databricks App: FastAPI and a static front end; own requirements.txt; Python 3.11; own bundle app/databricks.yml)

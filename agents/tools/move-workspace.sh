@@ -1,13 +1,13 @@
 #!/bin/zsh
 # Move the weather-signal workspace to a new parent folder and repair what pins the old path.
-# Usage: move-workspace.sh <old> <new>   e.g. ~/Developer/databricks ~/Developer/tempstock/databricks
+# Usage: move-workspace.sh <old> <new>   e.g. ~/Developer/tempstock/databricks ~/Developer/tempstock/databricks
 # Run only when no crew agent, backfill or job loop is using <old>.
 set -euo pipefail
 OLD=${1:A}; NEW=${2:A}
 [[ -d $OLD/agents && -d $OLD/weather-signal ]] || { echo "not a workspace: $OLD"; exit 2; }
 [[ ! -e $NEW ]] || { echo "already exists: $NEW"; exit 2; }
 # A process whose only hold is its working directory survives a move; any open file does not.
-held=$(lsof +D "$OLD" 2>/dev/null | awk 'NR>1 && $4 != "cwd" {print $1, $2, $9}' | sort -u)
+held=$(lsof +D "$OLD" 2>/dev/null | awk 'NR>1 && $4 != "cwd" {print $1, $2, $9}' | sort -u || true)
 if [[ -n $held ]]; then
   echo "processes still hold files under $OLD:"; echo "$held"; exit 3
 fi

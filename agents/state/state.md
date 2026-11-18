@@ -13,7 +13,8 @@ Agent runtime: Claude Agent SDK on the Mac under launchd, on the Claude subscrip
 
 ## Now
 
-- WMT switch (owner, 2026-11-18): CDW -> WMT, from 1991-01-01, benchmarks SPY + XLP, normals 1961-1990. Design running (products/wmt-switch/plan.md). Workato informed. Bootstrap build waits for it.
+- WMT switch (owner, 2026-11-18): CDW -> WMT, from 1991-01-01, benchmarks SPY + XLP, normals 1961-1990. Design draft written (products/wmt-switch/plan.md; worktree .worktrees/wmt-switch off ui 9f88ad9, no commits). Yahoo probe for WMT returned 200, 9,036 bars from 1991-01-02 (measured). Fetch: 36 new ERA5 chunks, 13,891 weighted over 11-20..11-22 after chain 2. Next: Lead reads the plan (owner steps O1 hide unstamped rows, O2 old cdw_signal versions), unchecked ERA5 plan figure, then design review. Bootstrap build waits for it. Workato aligned (reads raw/, fetches none of this).
+- Move done 2026-11-18 ~21:35Z: workspace now ~/Developer/tempstock/databricks (Lead verified: 7 worktrees clean at the new path, ui 587 passed, Connect query OK, backfill CLI plans). Old Claude project memory left in place; copy at -Users-jrepp-Developer-tempstock-databricks.
 
 Each runs as the named `developer-<role>` agent type; its brief is the task's
 `developer render task <task>` entry plus the product's plan.md and latest review file.
@@ -21,7 +22,7 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 - Foundation: converged at 611616c (break r5 reproduced no must-fix; Lead rerun 300 passed, gates pass); `foundation` fast-forwarded. Follow-ups: r5 should-fix (cli exit wiring tests, flaky-head held send, --retry-held loop, README layout), integration tests to scratch tables, agent changes 10-12; do them in .worktrees/foundation-r2.
 - crewkit-usage-hook: both crews on v0.15.0 and pushed (developercrew 6fdaabc, employmentcrew f76fd69); Stop hook installed for developercrew. V-int: the owner restarts Claude Code and checks the line; then commit C in each crew.
 - Parity: crewkit 0.16.0 (developer-maintainer) on `agent-sdk` 258ef9b vs v0.15.0.
-- Build: weather-signal agent (developer-engineer-python, build_change) in worktree ~/Developer/databricks/weather-signal-agent, branch `agent` off `foundation`; crewkit 0.16.0 by local path until tagged; no OAuth secret for the agent principal without the owner.
+- Build: weather-signal agent (developer-engineer-python, build_change) in worktree ~/Developer/tempstock/databricks/weather-signal-agent, branch `agent` off `foundation`; crewkit 0.16.0 by local path until tagged; no OAuth secret for the agent principal without the owner.
 
 - History load: done for 2026-11-17 (dev pipeline + score, after-counts measured). Chain 2 carries the rest.
 - UI: converged at 818c007; r4 should-fix closed at f624f72 (Lead rerun 517 passed, gates pass). Crew finding: `gates fails-on-base` hits its 300 s limit on this repo.
@@ -33,13 +34,13 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 - Agent build committed a30b69f on `agent` (now at weather-signal/.worktrees/agent; not yet verified by the Lead); needs foundation changes 10-12 and a rebase onto foundation.
 - Layout (owner, 2026-11-18, "Nest checkouts in the repo"): checkouts live in `weather-signal/.worktrees/` (git-excluded). Moved: agent, ui. Now there too: foundation-r2 (break r4 fixes). Still beside it until their runs end: weather-signal-foundation (live backfill, chain 2 PID 34617); move each with `git worktree move` then rebuild its venv.
 
-- Move (owner): at the next stopping place, `agents/tools/move-workspace.sh ~/Developer/databricks ~/Developer/tempstock/databricks`; then the owner restarts Claude Code in the new folder.
+- Move (owner): at the next stopping place, `agents/tools/move-workspace.sh ~/Developer/tempstock/databricks ~/Developer/tempstock/databricks`; then the owner restarts Claude Code in the new folder.
 
 - Complete history (owner goal via Workato): after chain 2, fetch ERA5 2008-01-01..2013-06-26 (~2,150 weighted, extend ERA5 plan to the normals years), rerun pipeline and backtest, re-archive; tell workato-a5 when it lands.
 
 ## Standing loops
 
-- Backfill chain 2 PID 34617 (scratchpad hl-backfill2.sh): 2026-11-18 quota spent by 01:19Z (6,984 weighted, 49 chunks landed: ERA5 2013-2023 and Previous Runs into 2022); holds until 00:00Z 2026-11-19, ~5,650 weighted left, then pipeline + score; then archive-bronze.py writes ~/Developer/tempstock/data (background shell waits on PID 34617). Mid-run refresh (refresh-dev.sh: pipeline, score, UI snapshot) started 02:37Z.
+- backfill-then-archive (agents/tools/backfill-then-archive.sh), PID 55737, detached (nohup), started 2026-11-18T21:39Z from the new path; log `agents/evidence/2026-11-18/backfill-then-archive.log`. Holds until the 00:00Z quota day, sends the ~5,650 weighted left (forecast archive late 2022-2026), then dev pipeline + score, then archive-bronze.py to ~/Developer/tempstock/data (raw only). Next session: read the log; after the archive, message the Workato session (address may have changed after its move) before any later write to data/. Kill only this PID.
 
 ## Status
 

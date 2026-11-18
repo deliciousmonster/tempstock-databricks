@@ -6,7 +6,7 @@ track: products
 round: 1
 written: 2026-11-18
 status: draft (paused for the move to ~/Developer/tempstock/databricks), design, no code
-repository: ~/Developer/databricks/weather-signal
+repository: ~/Developer/tempstock/databricks/weather-signal
 base: ui 9f88ad9 (worktree .worktrees/wmt-switch, branch wmt-switch, created at 9f88ad9, no commits)
 also read: analysis c56c600 (metro study), agent a30b69f (agent prompt and tools), foundation-r2 86e5443 (= ui's merge parent)
 modules:
@@ -403,7 +403,7 @@ confirm `test_backfill_plan` fails.
 ## Verification
 
 ```sh
-cd ~/Developer/databricks/weather-signal/.worktrees/wmt-switch
+cd ~/Developer/tempstock/databricks/weather-signal/.worktrees/wmt-switch
 uv sync --locked --all-extras --all-groups
 uv run pytest -q tests/unit tests/spark tests/contract tests/ui tests/app
 uv run ruff check . && uv run ruff format --check --diff . && uv run mypy

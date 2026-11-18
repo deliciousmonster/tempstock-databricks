@@ -7,7 +7,7 @@ round: 6
 written: 2026-11-17
 previous: scratch/plan-r5.md (round 5)
 status: design, no code
-repository: ~/Developer/databricks/weather-signal (not created yet)
+repository: ~/Developer/tempstock/databricks/weather-signal (not created yet)
 module: src/weather_signal/agent/
 python: "3.12 (Databricks Connect 17.x; claude-agent-sdk 0.2.183 pinned exactly, bundling Claude Code 2.1.326; crewkit 0.15.0 with the agent-sdk and databricks extras)"
 depends_on:
@@ -970,7 +970,7 @@ record which test went red, and revert, under `evidence/<date>/agent/`.
 
 ## Verification, as commands
 
-    cd ~/Developer/databricks/weather-signal
+    cd ~/Developer/tempstock/databricks/weather-signal
     uv sync --locked --all-groups
     uv run ruff check . && uv run ruff format --check . && uv run mypy
     uv run pytest -q tests/unit/agent tests/contract/agent tests/process/agent
@@ -1171,7 +1171,7 @@ the relayed provider service as a supported shape for an SDK child (the docs nam
 
 ## Build (2026-11-17, branch `agent` off `foundation` 6ff283f)
 
-Built in `~/Developer/databricks/weather-signal-agent`; evidence in
+Built in `~/Developer/tempstock/databricks/weather-signal-agent`; evidence in
 `evidence/2026-11-17/agent-build/`. What the build did that this plan doesn't say:
 
 - **Trace id, not span id (UI review M4).** `Tracer.start` returns `span.trace_id` (`tr-` and 32

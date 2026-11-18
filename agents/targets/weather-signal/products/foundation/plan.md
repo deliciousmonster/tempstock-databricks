@@ -7,7 +7,7 @@ round: 6
 written: 2026-11-17
 revised: 2026-11-17 round 2 (review-design.md, framing.md, repro-round1.md); round 3 (review-design-r2.md, repro-round2.md); round 4 (review-design-r3.md, repro-round3.md); round 5 (review-design-r4.md, repro-round4.md); round 6 (review-design-r5.md, repro-round5.md, framing-r2.md)
 status: design, no code
-repository: ~/Developer/databricks/weather-signal (not created yet)
+repository: ~/Developer/tempstock/databricks/weather-signal (not created yet)
 python: "3.12 (Databricks Connect 17.x, serverless environment)"
 inputs:
   - targets/weather-signal/PLAN.md
@@ -1094,7 +1094,7 @@ control runs each mutation against the built wheel and records the test that wen
 
 ## Verification, as commands
 
-    cd ~/Developer/databricks/weather-signal
+    cd ~/Developer/tempstock/databricks/weather-signal
     uv sync --locked --all-groups
     uv run ruff check . && uv run ruff format --check . && uv run mypy
     uv run pytest -q tests/unit tests/contract tests/spark
