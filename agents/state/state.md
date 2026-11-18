@@ -13,7 +13,7 @@ Agent runtime: Claude Agent SDK on the Mac under launchd, on the Claude subscrip
 
 ## Now
 
-- WMT switch (owner, 2026-11-18): CDW -> WMT, from 1991-01-01, benchmarks SPY + XLP, normals 1961-1990. Design draft written (products/wmt-switch/plan.md; worktree .worktrees/wmt-switch off ui 9f88ad9, no commits). Yahoo probe for WMT returned 200, 9,036 bars from 1991-01-02 (measured). Fetch: 36 new ERA5 chunks, 13,891 weighted over 11-20..11-22 after chain 2. Next: Lead reads the plan (owner steps O1 hide unstamped rows, O2 old cdw_signal versions), unchecked ERA5 plan figure, then design review. Bootstrap build waits for it. Workato aligned (reads raw/, fetches none of this).
+- WMT switch (owner, 2026-11-18): CDW -> WMT from 1991-01-01, SPY + XLP, normals 1961-1990. Owner rulings 2026-11-18 (decisions.md): no stamp, no in-place migration; WMT and bootstrap build together and bootstrap re-lands from raw into a fresh prefixed set the dev App points at; schemas renamed raw / daily / signals / app. Lead measured the ERA5 figure (67 chunks, 25,773.2). Design review r1: 1 must-fix M1 (fetch destination under the fresh start; folded into r2, not reproduced), 7 should-fix. Design r2 running (developer-engineer-python, brief: settle M1, lane split with bootstrap, bootstrap amendments). Next: design review r2.
 - Move done 2026-11-18 ~21:35Z: workspace now ~/Developer/tempstock/databricks (Lead verified: 7 worktrees clean at the new path, ui 587 passed, Connect query OK, backfill CLI plans). Old Claude project memory left in place; copy at -Users-jrepp-Developer-tempstock-databricks.
 
 Each runs as the named `developer-<role>` agent type; its brief is the task's
