@@ -10,6 +10,7 @@ CALL = {
     "target_date",
     "horizon_days",
     "signal_action",
+    "reasons",
     "shown_action",
     "forecast_anomaly_c",
     "downgrade_reason",

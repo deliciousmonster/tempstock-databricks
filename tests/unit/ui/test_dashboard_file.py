@@ -56,3 +56,21 @@ def test_the_history_page_does_not_bound_the_close_to_index_days():
 def test_widget_names_are_unique():
     names = [w["name"] for w in WIDGETS]
     assert len(names) == len(set(names))
+
+
+def test_every_chart_titles_its_axes_with_units():
+    """Owner, 2026-11-18: axis titles on every chart; a raw field name is not a title."""
+    units = {"forecast_anomaly_c": "\u00b0C", "anomaly_c": "\u00b0C", "cdw_close": "USD"}
+    charts = [
+        w["widget"]
+        for p in json.loads(FILE.read_text(encoding="utf-8"))["pages"]
+        for w in p["layout"]
+        if w["widget"].get("spec", {}).get("widgetType") in ("bar", "line")
+    ]
+    assert len(charts) == 5
+    for w in charts:
+        for axis, e in w["spec"]["encodings"].items():
+            assert e["displayName"] != e["fieldName"], (w["name"], axis)
+            assert e["displayName"][0].isupper(), (w["name"], axis)
+            if e["fieldName"] in units:
+                assert units[e["fieldName"]] in e["displayName"], (w["name"], axis)

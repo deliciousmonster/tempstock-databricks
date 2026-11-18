@@ -9,6 +9,16 @@ from weather_signal.ui import snapshot
 
 NOW = datetime(2026, 11, 18, 12, 15)
 AS_OF = datetime(2026, 11, 18, 10, 30)
+# Model holds by horizon, with signal.reasons as the model writes them.
+HOLDS = {4: ["no_normal"], 5: ["forecast_quarantined", "stale_prices"], 6: []}
+INDEX = [
+    {
+        "date": date(2026, 10, 1) + timedelta(days=d),
+        "cdw_close": 190.0 + d,
+        "anomaly_c": (d % 9 - 4) / 2,
+    }
+    for d in range(48)
+]
 
 
 def document() -> dict:
@@ -25,6 +35,8 @@ def document() -> dict:
             written_at=AS_OF + timedelta(minutes=11),
             rationale="<img src=x onerror=alert(1)>",
         )
+        if k in HOLDS:
+            c.update(signal_action="hold", reasons=HOLDS[k])
         calls.append(c)
     rows = {
         "v_ui_calls": calls,
@@ -37,7 +49,7 @@ def document() -> dict:
                 "read_at": NOW,
             }
         ],
-        "v_ui_index": [{"date": date(2026, 11, 17), "cdw_close": 200.0, "anomaly_c": None}],
+        "v_ui_index": INDEX,
         "v_ui_agent_runs": [],
         "v_ui_sources": [],
     }

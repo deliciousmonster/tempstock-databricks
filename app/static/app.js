@@ -68,6 +68,22 @@
     return { cls: "none", text: "no agent call: no run recorded" };
   }
 
+  // signal.reasons, the model's codes for a forced hold, as short phrases; an unknown code shows as is.
+  var REASONS = {
+    horizon_unavailable: "no forecast this far ahead",
+    stale_unknown: "inputs missing at call time",
+    forecast_quarantined: "forecast quarantined by the guard",
+    no_normal: "no climate normal for this date",
+    stale_forecast: "forecast not available in time",
+    stale_prices: "prices not available in time"
+  };
+  function holdReason(c) {
+    if (c.signal_action !== "hold") return null;
+    var rs = c.reasons || [];
+    if (!rs.length) return "the model's own call, inputs complete";
+    return rs.map(function (r) { return REASONS[r] || r; }).join("; ");
+  }
+
   function sourcesStrip(rows) {
     var s = el("div", "strip");
     (rows || []).forEach(function (r) {
@@ -94,6 +110,7 @@
         var ct = callText(c);
         add(a, el("div", "date", c.target_date + "  (h" + c.horizon_days + ")"), el("div", "call " + ct.cls, ct.text),
           el("div", "signal", "model signal: " + c.signal_action + (c.forecast_anomaly_c === null || c.forecast_anomaly_c === undefined ? ", no normal" : ", anomaly " + Number(c.forecast_anomaly_c).toFixed(2) + " C")),
+          holdReason(c) ? el("div", "signal reason", "hold reason: " + holdReason(c)) : null,
           c.downgrade_reason ? el("div", "signal", "downgraded: " + c.downgrade_reason) : null);
         add(card, a, badge(c, status));
         cards.appendChild(card);
@@ -109,7 +126,8 @@
       if (!r.data || !r.data.length) { add(main, el("p", null, "This call is not in the snapshot.")); return; }
       r.data.forEach(function (c) {
         var dl = el("dl"), ct = callText(c);
-        [["call", ct.text], ["integrity", null], ["model signal", c.signal_action], ["confidence", c.signal_confidence],
+        [["call", ct.text], ["integrity", null], ["model signal", c.signal_action], ["hold reason", holdReason(c) || "not a hold"],
+         ["confidence", c.signal_confidence],
          ["forecast anomaly (C)", c.forecast_anomaly_c === null ? "no normal" : c.forecast_anomaly_c],
          ["forecast known at", c.forecast_known_at], ["last close", c.last_close], ["5-day return", c.ret_5d],
          ["model", c.model_name + " " + c.model_version], ["downgrade", c.downgrade_reason], ["audit", c.audit_problem || "none"],
@@ -135,13 +153,32 @@
     return [xs, ys];
   }
 
-  function chart(title, rows, key, label) {
-    var box = el("div", "chart");
-    add(main, el("h3", null, title), box);
+  // Each chart's axes: a title with units on both, and tick text a reader can read (owner, 2026-11-18).
+  var CHARTS = {
+    cdw_close: { title: "CDW close", series: "CDW close", x: "Date (UTC)", y: "CDW close (USD)",
+      tick: function (v) { return "$" + v.toFixed(v < 100 ? 2 : 0); } },
+    anomaly_c: { title: "Temperature index anomaly", series: "Anomaly", x: "Date (UTC)", y: "Anomaly (\u00b0C)",
+      tick: function (v) { return (v > 0 ? "+" : "") + v.toFixed(1) + " \u00b0C"; } }
+  };
+  window.WS_CHARTS = [];
+
+  function chart(rows, key) {
+    var spec = CHARTS[key], box = el("div", "chart");
+    add(main, el("h3", null, spec.title), box);
     var d = series(rows, key);
     if (!d[1].some(function (v) { return v !== null; })) { add(box, el("p", "mode", "No data in this range.")); return; }
-    new window.uPlot({ width: Math.min(1040, main.clientWidth || 900), height: 220, spanGaps: false,
-      series: [{}, { label: label, stroke: "#4a6fa5", spanGaps: false }] }, d, box);
+    var font = "12px system-ui, sans-serif", label = "bold 12px system-ui, sans-serif";
+    var u = new window.uPlot({ width: Math.min(1040, main.clientWidth || 900), height: 240, spanGaps: false,
+      scales: { x: { time: true } },
+      axes: [
+        { label: spec.x, labelFont: label, font: font, labelSize: 22, space: 90,
+          values: function (u, vals) { return vals.map(function (v) { return new Date(v * 1000).toISOString().slice(0, 10); }); } },
+        { label: spec.y, labelFont: label, font: font, labelSize: 22, size: 64,
+          values: function (u, vals) { return vals.map(spec.tick); } }
+      ],
+      series: [{ label: "Date", value: function (u, v) { return v === null ? "none" : new Date(v * 1000).toISOString().slice(0, 10); } }, { label: spec.series, stroke: "#4a6fa5", spanGaps: false,
+        value: function (u, v) { return v === null ? "none" : spec.tick(v); } }] }, d, box);
+    window.WS_CHARTS.push(u);
   }
 
   function history() {
@@ -149,8 +186,8 @@
       main.textContent = "";
       add(main, el("h2", null, "History"), el("p", "mode", "The last 400 days of CDW closes, with the temperature index anomaly where it exists. A blank stretch has no data; nothing is joined across it."));
       var rows = (r.data || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
-      chart("CDW close", rows.filter(function (x) { return x.cdw_close !== null; }), "cdw_close", "close");
-      chart("Temperature index anomaly (C)", rows, "anomaly_c", "anomaly");
+      chart(rows.filter(function (x) { return x.cdw_close !== null; }), "cdw_close");
+      chart(rows, "anomaly_c");
     });
   }
 

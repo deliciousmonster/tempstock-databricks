@@ -616,21 +616,21 @@
          "scale": {
           "type": "temporal"
          },
-         "displayName": "target_date"
+         "displayName": "Target date"
         },
         "y": {
          "fieldName": "forecast_anomaly_c",
          "scale": {
           "type": "quantitative"
          },
-         "displayName": "forecast_anomaly_c"
+         "displayName": "Forecast anomaly (°C)"
         },
         "color": {
          "fieldName": "call",
          "scale": {
           "type": "categorical"
          },
-         "displayName": "call"
+         "displayName": "Call"
         }
        },
        "frame": {
@@ -776,14 +776,14 @@
          "scale": {
           "type": "temporal"
          },
-         "displayName": "date"
+         "displayName": "Date"
         },
         "y": {
          "fieldName": "cdw_close",
          "scale": {
           "type": "quantitative"
          },
-         "displayName": "cdw_close"
+         "displayName": "CDW close (USD)"
         }
        },
        "frame": {
@@ -830,14 +830,14 @@
          "scale": {
           "type": "temporal"
          },
-         "displayName": "month"
+         "displayName": "Month"
         },
         "y": {
          "fieldName": "anomaly_c",
          "scale": {
           "type": "quantitative"
          },
-         "displayName": "anomaly_c"
+         "displayName": "Temperature anomaly, monthly mean (°C)"
         }
        },
        "frame": {
@@ -1314,21 +1314,21 @@
          "scale": {
           "type": "temporal"
          },
-         "displayName": "day"
+         "displayName": "Day"
         },
         "y": {
          "fieldName": "runs",
          "scale": {
           "type": "quantitative"
          },
-         "displayName": "runs"
+         "displayName": "Runs"
         },
         "color": {
          "fieldName": "outcome",
          "scale": {
           "type": "categorical"
          },
-         "displayName": "outcome"
+         "displayName": "Run outcome"
         }
        },
        "frame": {
@@ -1375,14 +1375,14 @@
          "scale": {
           "type": "categorical"
          },
-         "displayName": "route"
+         "displayName": "Route"
         },
         "y": {
          "fieldName": "runs",
          "scale": {
           "type": "quantitative"
          },
-         "displayName": "runs"
+         "displayName": "Runs"
         }
        },
        "frame": {
