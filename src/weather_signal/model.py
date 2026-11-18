@@ -12,6 +12,7 @@ Action = Literal["buy", "sell", "hold"]
 HORIZON_CAP = 6
 FORECAST_FEATURE = "forecast_anomaly_c"
 NO_NORMAL = "forecast_no_normal"
+QUARANTINED = "forecast_quarantined"
 PRICE_FEATURES = ("cdw_ret_1d", "cdw_ret_5d", "spy_ret_5d", "xlk_ret_5d")
 
 
@@ -43,6 +44,12 @@ def _missing(v: float | None) -> bool:
     return v is None or (isinstance(v, float) and math.isnan(v))
 
 
+def _forecast_reason(f: Mapping[str, float]) -> str:
+    if f.get(QUARANTINED):
+        return "forecast_quarantined"
+    return "no_normal" if f.get(NO_NORMAL) else "stale_forecast"
+
+
 def freshness(x: SignalInput) -> tuple[str, ...]:
     """Why this input must hold: a capped horizon, or an input not visible at `as_of`."""
     if x.horizon_days >= HORIZON_CAP:
@@ -51,7 +58,7 @@ def freshness(x: SignalInput) -> tuple[str, ...]:
         return ("stale_unknown",)
     reasons = []
     if _missing(x.features[FORECAST_FEATURE]):
-        reasons.append("no_normal" if x.features.get(NO_NORMAL) else "stale_forecast")
+        reasons.append(_forecast_reason(x.features))
     if any(_missing(x.features[p]) for p in PRICE_FEATURES):
         reasons.append("stale_prices")
     return tuple(reasons)

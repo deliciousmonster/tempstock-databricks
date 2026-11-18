@@ -84,15 +84,22 @@ each job-owned table's id, state and history before and after every score.
   payloads, `max_run` is 2 at `P` from 19 to 30 h, 4 at 12 h, 6 at 10 h and 10 at 6 h. The plan's
   "12 h gives `max_run >= 6`" does not reproduce; a mistype down to 11 h passes the check
   (`tests/spark/test_silver_known_at_bounds.py`).
-- **The fill signature quarantines; it does not halt.** `lead_not_filled` is a counted expectation on
-  `silver.forecast_fill_check`, and every hour in a run of 6 or more equal to lead 0 goes to
-  `silver.forecast_fill_quarantine` (reason `lead_equals_lead0_6h`) and out of `forecast_daily`, so
-  that metro, lead and day drop from the index. Measured on dev, 2026-11-18: the Previous Runs chunk
-  of 2022-04-20 has one such run in 16,800 lead-7 hours, metro 41860 (an offshore grid point near
-  San Francisco), 2022-04-29 05:00 to 10:00 UTC at 10.0 to 10.2 °C, with leads 1 to 6 off by 0.2 to
-  1.1 °C. That is the weather matching a 7-day forecast to 0.1 °C, not a filled column; the parse
-  reads the column the request names. A mistyped `P` would show as runs across many metros, which
-  the event log's count of `lead_not_filled` makes visible.
+- **The fill signature quarantines one metro at a time; it does not halt.** `lead_not_filled` is a
+  counted expectation on `silver.forecast_fill_check`. Every hour in a run of 6 or more equal to
+  lead 0 goes to `silver.forecast_fill_quarantine` (reason `lead_equals_lead0_6h`) and out of
+  `forecast_daily` for that metro alone. `gold.forecast_index` averages over the metros present and
+  keeps a cell with at least 45 of 50 (`MIN_FORECAST_METROS`), so one metro's coincidence costs that
+  metro, not the national cell; the reweighted mean leaves out up to five metros the normals include.
+  A cell short of 45 because of the quarantine is kept with no value and `quarantined = true`, and
+  the signal holds on it as `forecast_quarantined`, not `stale_forecast`. Measured on dev,
+  2026-11-18: the Previous Runs chunk of 2022-04-20 has one such run in 16,800 lead-7 hours, metro
+  41860 (an offshore grid point near San Francisco), 2022-04-29 05:00 to 10:00 UTC at 10.0 to
+  10.2 °C, with leads 1 to 6 off by 0.2 to 1.1 °C. That is the weather matching a 7-day forecast to
+  0.1 °C, not a filled column; the parse reads the column the request names. A filled column or a
+  mistyped `P` repeats across metros: `silver.forecast_fill_summary` counts metros per envelope and
+  lead, its `fill_one_metro` expectation counts in the event log, and the score job's `check` task
+  fails with `forecast_filled` when an envelope fetched in the last 7 days has a lead quarantined at
+  5 or more metros, which mails the owner through the job's failure notification.
 
 ## Measured on the `dev` target
 
@@ -109,6 +116,12 @@ each job-owned table's id, state and history before and after every score.
   timing, `stale_prices`, Alpha Vantage outage and lineage checks exist in `check_report` but are not
   yet fed from tables.
 - Nothing here measures `P`, ERA5 first-seen lags or the Alpha Vantage serving lag: stage 3.
+
+- A filled first sighting is permanent. `forecast_hourly` keeps each key's first sighting, so when
+  the first envelope for an hour is filled and quarantined, a later clean envelope never replaces
+  it; only a full refresh of the streaming table recovers the cell.
+- The `forecast_filled` check fails every run for 7 days after a fill is fetched; nothing
+  acknowledges it short of the window passing.
 
 Follow-ups recorded from break rounds 2 and 3, not fixed here:
 

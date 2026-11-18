@@ -7,7 +7,7 @@ import pandas as pd
 from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
-from weather_signal import transform
+from weather_signal import check_report, transform
 from weather_signal.ingest import price_bars
 
 conf = spark.conf  # the pipeline runtime provides `spark`
@@ -116,6 +116,19 @@ def forecast_fill_quarantine():
     return transform.fill_quarantine(transform.landed_forecast(pts, P_HOURS))
 
 
+@dlt.table(name=fq("silver", "forecast_fill_summary"))
+@dlt.expect("fill_one_metro", f"n_metros < {check_report.FILL_ALERT_METROS}")
+def forecast_fill_summary():
+    return transform.fill_summary(spark.read.table(fq("silver", "forecast_fill_quarantine")))
+
+
+@dlt.table(name=fq("silver", "forecast_quarantined_days"))
+def forecast_quarantined_days():
+    hourly = spark.read.table(fq("silver", "forecast_hourly"))
+    q = spark.read.table(fq("silver", "forecast_fill_quarantine"))
+    return transform.quarantined_days(hourly, q)
+
+
 @dlt.table(name=fq("silver", "forecast_daily"))
 def forecast_daily():
     hourly = spark.read.table(fq("silver", "forecast_hourly"))
@@ -219,4 +232,6 @@ def normals():
 @dlt.table(name=fq("gold", "forecast_index"))
 def forecast_index():
     daily = spark.read.table(fq("silver", "forecast_daily"))
-    return transform.forecast_index(daily, metros(), spark.read.table(fq("gold", "normals")))
+    norms = spark.read.table(fq("gold", "normals"))
+    q = spark.read.table(fq("silver", "forecast_quarantined_days"))
+    return transform.forecast_index(daily, metros(), norms, q)

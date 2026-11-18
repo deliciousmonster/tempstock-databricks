@@ -7,7 +7,7 @@ from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
 from weather_signal.asof import ERA5_BACKFILL_DELAY
-from weather_signal.index import MIN_NORMAL_YEARS, N_METROS, NORMALS_YEARS
+from weather_signal.index import MIN_FORECAST_METROS, MIN_NORMAL_YEARS, N_METROS, NORMALS_YEARS
 
 ENVELOPE_SCHEMA = T.StructType(
     [
@@ -160,16 +160,42 @@ def fill_quarantine(landed: DataFrame) -> DataFrame:
     """Hours in a run of FILL_RUN or more equal to lead 0: set aside with a reason, not trusted."""
     runs = _equal_runs(landed).where(F.col("run") >= FILL_RUN)
     reason = F.lit(f"lead_equals_lead0_{FILL_RUN}h")
-    return runs.select(*FILL_KEY, "valid_time", "run", reason.alias("reason"))
+    keep = landed.select(*FILL_KEY, "valid_time", "fetched_at", "known_at")
+    out = runs.select(*FILL_KEY, "valid_time", "run", reason.alias("reason"))
+    return out.join(keep, [*FILL_KEY, "valid_time"])
+
+
+def fill_summary(quarantine: DataFrame) -> DataFrame:
+    """Per envelope and lead, the metros and hours quarantined: one metro is weather, many a fill."""
+    return quarantine.groupBy("path", "lead_days").agg(
+        F.countDistinct("cbsa_code").alias("n_metros"),
+        F.count("*").alias("hours"),
+        F.max("fetched_at").alias("fetched_at"),
+    )
 
 
 def drop_quarantined(hourly: DataFrame, quarantine: DataFrame) -> DataFrame:
-    return hourly.join(quarantine, [*FILL_KEY, "valid_time"], "left_anti")
+    return hourly.join(
+        quarantine.select(*FILL_KEY, "valid_time"), [*FILL_KEY, "valid_time"], "left_anti"
+    )
+
+
+def _utc_day() -> Column:
+    return F.date_from_unix_date(F.floor(F.unix_timestamp("valid_time") / 86400))
+
+
+def quarantined_days(hourly: DataFrame, quarantine: DataFrame) -> DataFrame:
+    """The metro, day and lead cells that lost hours to the quarantine, with their latest known_at."""
+    gone = hourly.join(
+        quarantine.select(*FILL_KEY, "valid_time"), [*FILL_KEY, "valid_time"], "left_semi"
+    )
+    return gone.groupBy("cbsa_code", _utc_day().alias("target_date"), "lead_days").agg(
+        F.max("known_at").alias("known_at")
+    )
 
 
 def forecast_daily(hourly: DataFrame) -> DataFrame:
-    utc_day = F.date_from_unix_date(F.floor(F.unix_timestamp("valid_time") / 86400))
-    g = hourly.groupBy("cbsa_code", utc_day.alias("target_date"), "lead_days").agg(
+    g = hourly.groupBy("cbsa_code", _utc_day().alias("target_date"), "lead_days").agg(
         F.avg("temp_c").alias("temp_c"),
         F.count("*").alias("hours"),
         F.max("known_at").alias("known_at"),
@@ -306,14 +332,17 @@ def split_ok() -> Column:
     return F.col("ret").isNull() | (F.abs(F.col("ret")) < SPLIT_GUARD)
 
 
-def weighted(df: DataFrame, metros: DataFrame, by: list[str], value: str) -> DataFrame:
+def weighted(
+    df: DataFrame, metros: DataFrame, by: list[str], value: str, least: int = N_METROS
+) -> DataFrame:
+    """Weighted mean over the metros present; groups with fewer than `least` metros are dropped."""
     j = df.join(metros.select("cbsa_code", "weight"), "cbsa_code")
     g = j.groupBy(*by).agg(
         (F.sum(F.col(value) * F.col("weight")) / F.sum("weight")).alias("index_c"),
         F.countDistinct("cbsa_code").alias("n_metros"),
         *([F.max("known_at").alias("known_at")] if "known_at" in df.columns else []),
     )
-    return g.where(F.col("n_metros") == N_METROS)
+    return g.where(F.col("n_metros") >= least)
 
 
 def temp_index_daily(observed: DataFrame, metros: DataFrame) -> DataFrame:
@@ -334,11 +363,27 @@ def normals(index_daily: DataFrame) -> DataFrame:
     )
 
 
-def forecast_index(daily: DataFrame, metros: DataFrame, norms: DataFrame) -> DataFrame:
-    idx = weighted(daily, metros, ["target_date", "lead_days"], "temp_c")
-    idx = idx.withColumn("day_of_year", F.dayofyear("target_date"))
+def forecast_index(
+    daily: DataFrame, metros: DataFrame, norms: DataFrame, quarantined: DataFrame
+) -> DataFrame:
+    """The index over at least MIN_FORECAST_METROS metros; a cell short of them for a quarantine
+    is kept without a value, flagged `quarantined`, so the signal holds under its own reason."""
+    by = ["target_date", "lead_days"]
+    idx = weighted(daily, metros, by, "temp_c", MIN_FORECAST_METROS)
+    q = quarantined.groupBy(*by).agg(
+        F.countDistinct("cbsa_code").alias("n_quarantined"), F.max("known_at").alias("q_known_at")
+    )
+    out = idx.join(q, by, "full").select(
+        *by,
+        "index_c",
+        "n_metros",
+        F.coalesce("known_at", "q_known_at").alias("known_at"),
+        F.coalesce("n_quarantined", F.lit(0)).alias("n_quarantined"),
+        F.col("index_c").isNull().alias("quarantined"),
+    )
+    out = out.withColumn("day_of_year", F.dayofyear("target_date"))
     return (
-        idx.join(norms.select("day_of_year", "normal_c"), "day_of_year", "left")
+        out.join(norms.select("day_of_year", "normal_c"), "day_of_year", "left")
         .withColumn("anomaly_c", F.col("index_c") - F.col("normal_c"))
         .drop("day_of_year")
     )
