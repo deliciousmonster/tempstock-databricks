@@ -3,14 +3,16 @@ slug: bootstrap
 target: weather-signal
 task: design
 track: products
-round: 3
+round: 4
 written: 2026-11-18
-previous: scratch/plan-r2.md (round 2), scratch/plan-r1.md (round 1)
+previous: scratch/plan-r3.md, scratch/plan-r2.md, scratch/plan-r1.md
 status: design, no code
 repository: ~/Developer/databricks/weather-signal (read by branch: ui, agent, foundation-r2, analysis, main; experiments in a scratch clone of ui)
 modules:
   - src/weather_signal/bootstrap/ (new: scope, steps registry, phases, adopt, loops, baseline and compare, destroy, acceptance runner)
-  - src/weather_signal/train.py and entry point weather-signal-train (new: the champion fit, registration, and the early model probe)
+  - src/weather_signal/train.py and entry point weather-signal-train (new: the champion fit, registration, and the early model probe, one job with `--mode train|probe`)
+  - src/weather_signal/archive.py and `weather-signal archive export|verify` (new: agents/tools/archive-bronze.py folded in)
+  - src/weather_signal/ingest/backfill.py and history.py (a `--check` mode that sends nothing; `--today` for backfill)
   - src/weather_signal/setup.py (a read-only done check; replace-and-grant for views and functions; grants only on what setup creates)
   - src/weather_signal/ui/views.py (each view carries its DDL hash in TBLPROPERTIES)
   - src/weather_signal/cli.py (one `bootstrap` subparser; `--profile` default removed, line 184)
@@ -27,8 +29,10 @@ inputs:
   - framing.md (verdict better-alternative; changes 1 to 8)
   - 'owner survey 2026-11-18: "Prefixes now, 2nd later (Recommended)"; "Train and register it (Recommended)"'
   - coordinator 2026-11-18, the UI Engineer's measurement that CREATE OR REPLACE VIEW drops grants (evidence/2026-11-18/ui-backtest/)
+  - review-design-r3.md (N1 to N3, should-fix 1 to 8), repro-design-r3.md (N1, N2, N3 reproduced)
+  - owner via coordinator 2026-11-18, `--seed-from <dir>` over the archive agents/tools/archive-bronze.py writes to ~/Developer/tempstock/data (empty when read)
   - evidence/2026-11-18/backtest/evaluation.txt (threshold_wf v1)
-  - evidence/2026-11-18/bootstrap-r2/, evidence/2026-11-18/bootstrap-r3/ (bundle validate and plan runs)
+  - evidence/2026-11-18/bootstrap-r2/, bootstrap-r3/, bootstrap-r4/ (bundle validate and plan runs; r4 supersedes r3's accept plan)
   - state/decisions.md, state/findings.md, products/gateway-probe/findings.md, foundation/repro-round3.md R3-2
 context_brief: none as a separate file; framing.md's sources D1 to D12 and the measurements here stand in for it, listed under "Platform calls"
 layers:
@@ -38,6 +42,8 @@ layers:
     path: "tests/unit/test_train.py"
   - name: unit-setup
     path: "tests/unit/test_setup_done.py"
+  - name: unit-archive
+    path: "tests/unit/test_archive.py"
   - name: integration
     path: "tests/integration/bootstrap/test_*.py"
 tests:
@@ -59,6 +65,8 @@ tests:
   - {name: tests/unit/bootstrap/test_preflight.py, ci: [linux]}
   - {name: tests/unit/bootstrap/test_compare.py, ci: [linux]}
   - {name: tests/unit/bootstrap/test_acceptance_runner.py, ci: [linux]}
+  - {name: tests/unit/bootstrap/test_seed.py, ci: [linux]}
+  - {name: tests/unit/test_archive.py, ci: [linux]}
   - {name: tests/unit/test_train.py, ci: [linux]}
   - {name: tests/unit/test_setup_done.py, ci: [linux]}
   - {name: tests/unit/agent/test_launchd_plist.py, ci: [linux]}
@@ -69,7 +77,7 @@ tests:
   - {name: tests/integration/bootstrap/test_baseline_live.py, ci: [macos-local]}
 ---
 
-# weather-signal bootstrap, round 3: the project recreated from a clone
+# weather-signal bootstrap, round 4: the project recreated from a clone
 
 One bundle holds the App, its principal's grants by reference, the agent's Claude provider service and
 the champion's training job. `bundle plan` says whether a deploy is current, `bundle run` starts each
@@ -78,10 +86,13 @@ on Free Edition: owner checks, two principals, one secret value, the warehouse b
 App another bundle holds, `setup`'s tables, views and their grants, the quota-bound loops, the champion
 fit, the launchd agent, a comparison with a recorded baseline, and the prefix guard around destroy.
 
-Round 3 answers review r2: the dev App's adoption (A), the pipeline-named tables in the inventory (B),
-a champion that pass line 5 actually scores, the model probe before any backfill, and a `setup` that
-does nothing on a rerun. It also takes the UI Engineer's measurement that `CREATE OR REPLACE VIEW`
-drops the view's grants.
+Round 3 answered review r2: the dev App's adoption, the pipeline-named tables in the inventory, a
+champion that pass line 5 scores, the model probe before any backfill, a `setup` that does nothing on
+a rerun, and the measured grant loss on `CREATE OR REPLACE VIEW`. Round 4 answers review r3: grant
+checks read direct rows only (N1), line 6 splits by target (N2), line 4 names its three tags (N3), the
+probe runs as the train job, phase 4 refuses destructive plans, and grant checks tolerate a grant the
+plan did not make. It adds the owner's `--seed-from <dir>`: a recreation from a local archive of the
+bronze files that sends nothing to Open-Meteo, and `weather-signal archive export` to write it.
 
 ## The invariant
 
@@ -145,7 +156,8 @@ Measured in a scratch clone of `ui`, CLI 1.26.0, profile `weather-signal`, with 
 | the App declared under `targets.<t>.resources` for `dev`, `scratch`, `accept` | all validate; `prod` has no App and its grant lists name runner and agent only |
 | grants naming `${resources.apps.ui_app.service_principal_client_id}` | `plan` puts `apps.ui_app` in `schemas.gold.grants`' `depends_on`, so one deploy suffices (scratch r2; accept r3) |
 | `model_provider_services` with `anthropic.relayed` | in the plan as a create, parent `workspace.t9_gold` |
-| `-t accept` (r3) | validate rc 0, plan rc 0: root `.bundle/weather-signal/accept`, schemas `acc_bronze` to `acc_silver`, App `acc-weather-signal-ui`, scope `weather-signal-acc`, no `run_as`, 29 entries all `create` (`bootstrap-r3/plan-accept.json`) |
+| `-t accept` (r3) | validate rc 0, plan rc 0: root `.bundle/weather-signal/accept`, schemas `acc_bronze` to `acc_silver`, App `acc-weather-signal-ui`, scope `weather-signal-acc`, no `run_as`. That run still carried the seven `v-ui-*` App resources the design drops (review r3, 6), so r4 replaces it |
+| `-t accept` and `-t scratch` (r4, the design's shape) | App resources only `sql-warehouse` and `ui-volume`; `jobs.train` with job parameter `mode` (default `train`) and `registered_models.cdw_signal_probe` present; validate and plan rc 0, 31 entries all `create`; `schemas.gold.grants` still depends on `apps.ui_app` (`bootstrap-r4/plan-accept.json`, `plan-scratch.json`, `experiment-config-r4.txt`) |
 | `bundle plan -o json` shape | `{plan_version: 2, cli_version, plan: {<resource key>: {action, depends_on, new_state}}}` |
 | `-t dev` with the App in the main bundle | `create apps.ui_app`, 1 to add, 27 unchanged (measured by the r2 skeptic) |
 | an App `uc_securable` naming a view that does not exist | not answerable by `validate` or `plan`; both accepted it. Settled by design below |
@@ -187,11 +199,15 @@ Dev's App exists (id `3d1e2e09-...`, RUNNING) and the old bundle's dev state hol
 because deleting an App deletes its principal (Apps auth page) and takes the UI down.
 
 The CLI's `bundle deployment bind KEY RESOURCE_ID` binds "an existing resource in the workspace" to a
-bundle key, and the bundle commands page says "Bind is supported for all Declarative Automation
-Bundles resource types" (read; `bind --help` at 1.26.0 lists no type). That apps are bindable on the
-direct engine, and that the plan after a bind is `update` or no change rather than `recreate`, are
-expected, not measured: `bind` writes deployment state, which this round's limits forbid. The first
-dev run measures both.
+bundle key. The bundle commands page says "Bind is supported for all Declarative Automation Bundles
+resource types", and CLI 1.26.0 ships `bundle generate app --existing-app-name ... --bind`, whose help
+reads "automatically bind the generated app config to the existing app" (read from the binary's
+strings). The CLI refuses a bind it cannot prompt for ("this bind operation requires user
+confirmation, but the current console does not support prompting"), so bootstrap passes
+`--auto-approve`. That the plan after a bind is `update` or no change rather than `recreate` is
+expected, not measured: `bind` writes deployment state, which these rounds' limits forbid. The first
+dev run measures it. The served App does not depend on the old folder: its active deployment is
+`SNAPSHOT` mode with artifacts under the App principal's own path (measured, review r3).
 
 Retiring the old bundle, run by the Lead once (Branches, step 4), from `.worktrees/ui/app`:
 
@@ -209,17 +225,26 @@ own snapshot; if it does not, the gap lasts until phase 8 redeploys.
 Bootstrap's **adopt** phase then does the rest, on every target, and is a no-op where nothing exists:
 
 - Done when the App `<app_prefix>weather-signal-ui` is absent (`apps get` answers not found: nothing to
-  adopt, the bundle phase creates it), or the main bundle's `plan` has `resources.apps.ui_app` with an
-  action other than `create`.
+  adopt, the bundle phase creates it), or the main bundle's `plan` has `resources.apps.ui_app` with
+  action `update` or the no-change action. `delete` or `recreate` there is exit 1 with the plan lines
+  (review r3, 3).
 - Refused (exit 2) while the folder `.bundle/weather-signal-ui-app/<target>` exists (`workspace
   get-status`), printing the three commands above: the old bundle may still hold the App.
 - Otherwise run `bundle deployment bind ui_app <app name> --auto-approve` with the scope's
   `--profile`, `-t` and `--var`s, then `done` again. A `plan` after the bind with `create`, `delete` or
   `recreate` on `apps.ui_app` is exit 1 with no deploy, and prints `bundle deployment unbind ui_app` to
   undo the bind.
-- A bind the CLI refuses for the type is exit 2 with O11: the owner deletes the old App and reruns; the
-  new App gets a new principal, which the grants follow by reference and `setup` re-grants on the
-  views.
+- A `bind` that exits non-zero is exit 1 with the CLI's last lines, whatever the cause (review r3, 4).
+  Bootstrap has no predicate that tells a refused type from a held lock, an auth error or a network
+  fault, so it never prints O11 itself. O11 lives in `install.md`'s "dev of 2026-11 only" section; the
+  Lead turns to it only when the first dev run's bind output names the App type as unsupported, and the
+  owner decides. The new App would get a new principal, which the grants follow by reference and
+  `setup` re-grants on the views.
+
+Removing the seven `v-ui-*` resources from the bound dev App is an `update` that is expected to revoke
+the App's `SELECT` on those views until phase 7 grants it again. On the migration run phases 5 and 6
+sit between (the probe job; the pipeline, which is already done on dev), so the gap is minutes. Not
+measured.
 
 On a fresh workspace (`accept`) and on every `tN_` copy, `apps get` answers not found and the phase
 logs `adopt: nothing to adopt` with zero `bind` calls; the acceptance runner checks that line.
@@ -230,7 +255,10 @@ logs `adopt: nothing to adopt` with zero `bind` calls; the acceptance runner che
 weather-signal bootstrap --profile <p> --target dev|scratch|accept [--schema-prefix tN_] [--catalog workspace]
                          [--warehouse-name <name>] [--only preflight|verify] [--refresh]
                          [--skip-app] [--no-wait] [--passes 6] [--history-deadline 72h]
+                         [--seed-from <dir>]
 weather-signal bootstrap --profile <p> --target dev|accept --write-baseline <file> --cutoff <date>
+weather-signal archive export <dir> --profile <p> --target dev|accept|scratch [--schema-prefix tN_]
+weather-signal archive verify <dir>
 weather-signal bootstrap --profile <p> --target scratch --schema-prefix tN_ --destroy --yes
 ```
 
@@ -281,13 +309,29 @@ done dev project writes nothing: `test_phase_registry.py` runs every phase again
    action; run is `bundle deploy`. The no-change action's spelling is unverified (only `create` has
    been seen); `test_plan_parse.py` uses a fixture recorded from dev at build, and an unrecognized
    action or a missing key is `Unknown`. On a new scope the App is created here with no deployment.
-5. **model probe** (review r2, 3). Done when `<prefix>gold.cdw_signal_probe` has a version with alias
-   `probe`. Run is `weather-signal-train --probe`: log a constant always-hold pyfunc with an input
-   signature under the target's experiment, register it, set `@probe`, and read it back by alias. A
-   refusal is exit 2: "a Unity Catalog model version cannot be created on this workspace, so the
-   owner's train ruling cannot be met here". The probe runs minutes into a first run, before any
-   pipeline update or backfill, at the first point the scope owns a schema; preflight cannot, because
-   it writes nothing.
+   Before any deploy (review r3, 3): an entry with action `delete` or `recreate` on a schema, volume,
+   registered model, pipeline or App is exit 1 printing those plan lines, and nothing deploys. Deploy
+   runs without `--auto-approve` and with stdin closed, so the CLI's own confirmation for destructive
+   changes fails rather than proceeds; that is a second fence, the plan check is the first.
+5. **model probe** (review r2, 3; review r3, 1). Done when `<prefix>gold.cdw_signal_probe` has a
+   version with alias `probe`. Run is `bundle run train --params mode=probe`: the same job, wheel,
+   serverless environment, identity and MLflow route that phase 11 uses, so a probe that passes means
+   phase 11's registration path works. In probe mode the task logs a constant always-hold pyfunc with
+   an input signature under `/Shared/weather-signal-<prefix>train`, registers it, sets `@probe` and
+   reads it back by alias. Its last stdout line is `PROBE ok` or `PROBE refused <error_code>`, the
+   latter only when MLflow's `RestException.error_code` is `FEATURE_DISABLED` or `NOT_IMPLEMENTED`;
+   bootstrap reads it with `jobs get-run-output`. `PROBE refused` is exit 2: "a Unity Catalog model
+   version cannot be created on this workspace, so the owner's train ruling cannot be met here". Any
+   other failure, `PERMISSION_DENIED` included (it may be this plan's own grant), is exit 1. The probe
+   runs minutes into a first run, before any pipeline update or backfill, at the first point the scope
+   owns a schema; preflight cannot, because it writes nothing. It leaves `cdw_signal_probe` with one
+   version and `@probe`, and the experiment train shares; on dev both stay, and both are in the
+   baseline's inventory, so every copy must run the probe too. `--destroy` removes the model with the
+   bundle and the experiment through the residue list; a deleted experiment moves to the owner's
+   Trash (measured, review r3), so the path is free for the next iteration.
+5a. **seed** (only under `--seed-from`; otherwise it logs `seed: not asked` and is done). Verifies the
+   archive, uploads `raw/` into the scope's bronze volume and checks the upload, before the pipeline's
+   first update reads the volume. "Seeding from an archive" below.
 6. **pipeline**. Done when the pipeline's own tables exist: the `fq(...)` names in
    `pipelines/weather_signal.py`, which `test_pipeline_done.py` extracts from the source so the list
    cannot name a `setup` table (M1). Run is `bundle run weather_signal` under a 40 min subprocess
@@ -301,16 +345,22 @@ done dev project writes nothing: `test_phase_registry.py` runs every phase again
    deployment is done here; verify fails line 7 on it, and `--refresh` starts it.
    `lifecycle.started` is not used: its effect on an App Free Edition stopped is unverified, and each
    deploy restarting it could spend the daily limit.
-9. **backfill** (done by the backfill's own exit 0). The loop below.
-10. **history** (done by `history`'s exit 0). The loop below. Its truth is the volume: `still_landed`
+9. **backfill** (done by the backfill's own exit 0). The loop below. Under `--seed-from`, the seed
+   phase replaces it ("Seeding from an archive").
+10. **history** (done by `history`'s exit 0; replaced the same way under `--seed-from`). The loop
+    below. Its truth is the volume: `still_landed`
     rechecks each ticker's file (`ingest/history.py:122`). `history.json` hands a new target the old
     untargeted state (`history.py:50`); that only changes backoff, and `test_history_loop.py` runs a
     scratch prefix with an untargeted entry present to show the phase still waits on the volume.
-11. **train**. Done when `@champion` on `<prefix>gold.cdw_signal` exists and its version's tags equal
-    the fit's: `params` JSON, `train_as_of`, `fit`. Run is `bundle run train`. Detail in "The
-    champion".
-12. **refresh**. Done when `gold.signal` has at least one row, `gold.signal_backtest` has rows through
-    `TRAIN_AS_OF`, and `snapshot.json` exists in the `ui` volume. Run, or any run under `--refresh`:
+11. **train**. Done when `@champion` on `<prefix>gold.cdw_signal` exists and its version's compared
+    tags equal the fit's: `params`, `train_as_of`, `fit` (exactly these three; "The champion"). Run is
+    `bundle run train` (mode `train`, the default).
+12. **refresh**. Done when `gold.signal` has at least one row, the last `session_date` in
+    `gold.signal_backtest` equals the last `silver.sessions` date at or before `TRAIN_AS_OF - 24 h`
+    (review r3, 7: a date compared with a date, so a weekend `TRAIN_AS_OF` resolves to the Friday), and
+    `snapshot.json` exists in the `ui` volume. Under `--seed-from` the run skips `ingest` and passes
+    `score --as-of` the archive's last forecast envelope time, so no fetch happens. Run, or any run
+    under `--refresh`:
     `bundle run ingest` (one Alpha Vantage call under the volume ledger, the current forecast), `bundle
     run score` (its `refresh` task updates the pipeline), `bundle run backtest`, `bundle run
     ui_snapshot`, and on dev and accept `bundle run ui_app` when the App is stopped. `score` is
@@ -320,6 +370,9 @@ done dev project writes nothing: `test_phase_registry.py` runs every phase again
     nothing is installed. The phase renders the plist for label `dev.weather-signal.agent.<target>`
     without `--yes`, checks it parses with the scope's profile, prefix and service, and runs one `agent
     run --dry-run --as-of <last HH:30Z>`. The Mac's dev label is never touched from another target.
+    The dry run writes no `recommendations` or `agent_runs` row (`agent/hour.py:162`, `:226`), and a
+    real hour off `dev_` is refused by the agent's own guard (`hour.py:74`); pass line 6 is split by
+    target for that reason (N2).
 14. **verify** (reads only). Compares with the baseline (below),
     reports freshness, prints the App URL and the one browser step left (consent).
 

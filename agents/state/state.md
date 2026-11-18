@@ -31,6 +31,8 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 - Agent build committed a30b69f on `agent` (now at weather-signal/.worktrees/agent; not yet verified by the Lead); needs foundation changes 10-12 and a rebase onto foundation.
 - Layout (owner, 2026-11-18, "Nest checkouts in the repo"): checkouts live in `weather-signal/.worktrees/` (git-excluded). Moved: agent, ui. Now there too: foundation-r2 (break r4 fixes). Still beside it until their runs end: weather-signal-foundation (live backfill, chain 2 PID 34617); move each with `git worktree move` then rebuild its venv.
 
+- Move (owner): at the next stopping place, `agents/tools/move-workspace.sh ~/Developer/databricks ~/Developer/tempstock/databricks`; then the owner restarts Claude Code in the new folder.
+
 ## Standing loops
 
 - Backfill chain 2 PID 34617 (scratchpad hl-backfill2.sh): 2026-11-18 quota spent by 01:19Z (6,984 weighted, 49 chunks landed: ERA5 2013-2023 and Previous Runs into 2022); holds until 00:00Z 2026-11-19, ~5,650 weighted left, then pipeline + score; then archive-bronze.py writes ~/Developer/tempstock/data (background shell waits on PID 34617). Mid-run refresh (refresh-dev.sh: pipeline, score, UI snapshot) started 02:37Z.

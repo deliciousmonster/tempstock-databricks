@@ -1,0 +1,9 @@
+Warning: The "development" property of pipelines is deprecated. Use "mode: development" in your databricks.yml instead. See https://docs.databricks.com/dev-tools/bundles/deployment-modes.
+  at resources.pipelines.weather_signal.development
+  in databricks.yml:70:39
+
+Warning: The "development" property of pipelines is deprecated. Use "mode: development" in your databricks.yml instead. See https://docs.databricks.com/dev-tools/bundles/deployment-modes.
+  at resources.pipelines.weather_signal.development
+  in databricks.yml:70:39
+
+Building weather_signal...
