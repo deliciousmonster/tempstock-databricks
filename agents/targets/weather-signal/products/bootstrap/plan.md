@@ -3,9 +3,9 @@ slug: bootstrap
 target: weather-signal
 task: design
 track: products
-round: 4
+round: 5
 written: 2026-11-18
-previous: scratch/plan-r3.md, scratch/plan-r2.md, scratch/plan-r1.md
+previous: scratch/plan-r4.md, scratch/plan-r3.md, scratch/plan-r2.md, scratch/plan-r1.md
 status: design, no code
 repository: ~/Developer/databricks/weather-signal (read by branch: ui, agent, foundation-r2, analysis, main; experiments in a scratch clone of ui)
 modules:
@@ -30,6 +30,8 @@ inputs:
   - 'owner survey 2026-11-18: "Prefixes now, 2nd later (Recommended)"; "Train and register it (Recommended)"'
   - coordinator 2026-11-18, the UI Engineer's measurement that CREATE OR REPLACE VIEW drops grants (evidence/2026-11-18/ui-backtest/)
   - review-design-r3.md (N1 to N3, should-fix 1 to 8), repro-design-r3.md (N1, N2, N3 reproduced)
+  - review-design-r4.md (M1, S1 to S9, runner identity, leap years), repro-design-r4.md (M1 reproduced)
+  - 'owner ruling on round 5, 2026-11-18: "Normalize, one confirm"'
   - owner via coordinator 2026-11-18, `--seed-from <dir>` over the archive agents/tools/archive-bronze.py writes to ~/Developer/tempstock/data (empty when read)
   - evidence/2026-11-18/backtest/evaluation.txt (threshold_wf v1)
   - evidence/2026-11-18/bootstrap-r2/, bootstrap-r3/, bootstrap-r4/ (bundle validate and plan runs; r4 supersedes r3's accept plan)
@@ -77,7 +79,7 @@ tests:
   - {name: tests/integration/bootstrap/test_baseline_live.py, ci: [macos-local]}
 ---
 
-# weather-signal bootstrap, round 4: the project recreated from a clone
+# weather-signal bootstrap, round 5: the project recreated from a clone
 
 One bundle holds the App, its principal's grants by reference, the agent's Claude provider service and
 the champion's training job. `bundle plan` says whether a deploy is current, `bundle run` starts each
@@ -93,6 +95,10 @@ checks read direct rows only (N1), line 6 splits by target (N2), line 4 names it
 probe runs as the train job, phase 4 refuses destructive plans, and grant checks tolerate a grant the
 plan did not make. It adds the owner's `--seed-from <dir>`: a recreation from a local archive of the
 bronze files that sends nothing to Open-Meteo, and `weather-signal archive export` to write it.
+Round 5 takes the owner's ruling "Normalize, one confirm" on review r4's M1: every path column is
+rewritten to a scope-free form before any digest, and a path outside the scope's own bronze volume
+fails. It also makes phase 4's guard default-deny, reads the probe's output from the task run, checks
+seeded files by sha256, reads coverage from `raw/`, and keeps `--check` off the sender lock.
 
 ## The invariant
 
@@ -309,10 +315,20 @@ done dev project writes nothing: `test_phase_registry.py` runs every phase again
    action; run is `bundle deploy`. The no-change action's spelling is unverified (only `create` has
    been seen); `test_plan_parse.py` uses a fixture recorded from dev at build, and an unrecognized
    action or a missing key is `Unknown`. On a new scope the App is created here with no deployment.
-   Before any deploy (review r3, 3): an entry with action `delete` or `recreate` on a schema, volume,
-   registered model, pipeline or App is exit 1 printing those plan lines, and nothing deploys. Deploy
-   runs without `--auto-approve` and with stdin closed, so the CLI's own confirmation for destructive
-   changes fails rather than proceeds; that is a second fence, the plan check is the first.
+   Before any deploy, the guard is default-deny (review r4, S1): any entry with action `delete` or
+   `recreate` is exit 1 printing those plan lines, and nothing deploys, unless its resource type is on
+   the safe list. The type is the key's second segment (`resources.<type>.<key>`, and for
+   `resources.<type>.<key>.grants` or `.permissions` the same `<type>`), so a scope's permissions
+   entry is judged as a secret scope. The safe list holds one type, `jobs`: a job keeps no data and
+   the bundle recreates it whole. Everything else is denied, by name or not: `secret_scopes` (a
+   recreate loses the Alpha Vantage key, and phase 2 has already passed), `schemas`, `volumes`,
+   `registered_models`, `pipelines`, `apps`, `dashboards`, `genie_spaces`, `model_provider_services`,
+   and any type a later CLI adds. Deploy runs without `--auto-approve` and with stdin closed, so the
+   CLI's own confirmation for destructive changes fails rather than proceeds (expected, not
+   measured); that is a second fence, the plan check is the first. The no-change action's spelling is
+   still unverified, and the wheel is rebuilt at each deploy; if the dev fixture recorded at build
+   shows a perpetual `update` on the jobs, the slug goes back to the Lead before build rather than
+   growing a special case (review r4, S8).
 5. **model probe** (review r2, 3; review r3, 1). Done when `<prefix>gold.cdw_signal_probe` has a
    version with alias `probe`. Run is `bundle run train --params mode=probe`: the same job, wheel,
    serverless environment, identity and MLflow route that phase 11 uses, so a probe that passes means
@@ -320,7 +336,16 @@ done dev project writes nothing: `test_phase_registry.py` runs every phase again
    an input signature under `/Shared/weather-signal-<prefix>train`, registers it, sets `@probe` and
    reads it back by alias. Its last stdout line is `PROBE ok` or `PROBE refused <error_code>`, the
    latter only when MLflow's `RestException.error_code` is `FEATURE_DISABLED` or `NOT_IMPLEMENTED`;
-   bootstrap reads it with `jobs get-run-output`. `PROBE refused` is exit 2: "a Unity Catalog model
+   the task exits 0 after printing either, so a run that SUCCEEDED always carries the answer, and any
+   other exception exits non-zero. Bootstrap reads the line from the task run, not the job run:
+   `jobs get-run-output` on a multi-task parent fails with "Retrieving the output of runs with
+   multiple tasks is not supported" (measured, review r4, S2, run 367052964657732), while the task run
+   returns `logs` on a serverless wheel task (measured, task run 948457170930916). The chain: the job
+   run id is the last path segment of the `Run URL:` line `bundle run` prints (the line appears in
+   every recorded run, e.g. `evidence/2026-11-18/backtest/r10-run1.log`); `jobs get-run <id> -o json`
+   gives `tasks[]`, of which the one with `task_key` `train` supplies `run_id`; `jobs get-run-output
+   <task run id> -o json` gives `logs`, whose last non-empty line is parsed. A missing `Run URL:` line,
+   no `train` task, or logs without a `PROBE` line is Unknown, exit 1. `PROBE refused` is exit 2: "a Unity Catalog model
    version cannot be created on this workspace, so the owner's train ruling cannot be met here". Any
    other failure, `PERMISSION_DENIED` included (it may be this plan's own grant), is exit 1. The probe
    runs minutes into a first run, before any pipeline update or backfill, at the first point the scope
@@ -503,23 +528,45 @@ to ten differences. It runs locally and reads nothing remote.
 
 **Phase 5a, seed**, under `--seed-from <dir>`:
 - Done when the scope's bronze volume `/Volumes/<catalog>/<prefix>bronze/raw/` holds every manifest
-  `raw/` path with equal bytes, read by walking the Files API directory listing.
+  `raw/` path with the manifest's sha256 (review r4, S3). A directory listing gives length only, so
+  done runs one Connect query, `SELECT path, length, sha2(content, 256) FROM read_files('<volume
+  raw>', format => 'binaryFile', recursiveFileLookup => true)`, and compares path, length and sha256
+  with the manifest. The query reads every byte once on serverless; its cost on the full archive is
+  unmeasured.
 - Run: `archive verify`; then upload only the missing files with `databricks fs cp` under the scope's
-  profile, never `--overwrite`; then done again. A path present with different bytes is exit 1 naming
-  it, nothing overwritten.
-- Coverage, checked before the upload and failing with exit 2 ("the archive does not cover <what>;
-  export a newer one or drop `--seed-from`"): `backfill --check --today <date of last_forecast_at>`
-  lists the chunks its plan wants that the archive lacks and must list none; `history --check` must
-  find every ticker's landing among the archive's `yahoo` files; the manifest's `prices_daily` range
-  must reach `TRAIN_AS_OF - 24 h`. Both `--check` modes are new: they compute the same plan against the
-  volume or a path list and send nothing.
+  profile, never `--overwrite`; then done again.
+- A manifest path present with another sha256 is exit 1 naming it, nothing overwritten, with the
+  recovery line (review r4, S5): `databricks fs rm dbfs:/Volumes/<catalog>/<prefix>bronze/raw/<path>
+  --profile <p>`, then rerun. The likely cause is an upload killed mid-file; whether a Files API PUT is
+  atomic is unverified. Bootstrap does not delete it itself, since a file it did not just write may be
+  one the pipeline already read.
+- Coverage, read from `raw/` only, never from `tables/` (review r4, S4), checked before the upload and
+  failing with exit 2 ("the archive does not cover <what>; export a newer one or drop
+  `--seed-from`"):
+  - `backfill --check --today <date of last_forecast_at>` lists the chunks its plan wants that the
+    archive's `raw/` paths lack, and must list none;
+  - `history --check` must find every ticker's landing among the archive's `raw/yahoo/` files;
+  - prices: bootstrap opens the archive's `raw/alphavantage/` and `raw/yahoo/` envelopes locally with
+    the ingest's own envelope parser and requires a close on the last trading date at or before
+    `TRAIN_AS_OF - 24 h`, by the calendar `jobs.load_calendar` reads, not one taken from the archive.
+  The export copies `raw/` before it reads `tables/`, so a landing between the two can leave `tables/`
+  newer than `raw/`; since nothing reads coverage from `tables/`, that only shows in the informational
+  counts.
+- Both `--check` modes are new. They compute the same plan against the volume or a path list and send
+  nothing: they never call `om_ledger.append_local` or `backfill.record`, and never take
+  `sender_lock` (`om-ledger.jsonl.lock`), so they run while dev's backfill chain holds it rather than
+  exiting 75 (review r4, S6). `test_seed.py` asserts zero calls to all three.
 
 With the seed done, phases 9 and 10 run their `--check` forms against the volume instead of their
 loops, and phase 12 skips `ingest` and runs `score --as-of <last_forecast_at>`. A seeded run therefore
 makes no Open-Meteo, Yahoo or Alpha Vantage call. The acceptance asserts it: the Mac's Open-Meteo ledger
 (`~/.local/state/weather-signal/om-ledger.jsonl`, `backfill.py:22`) is byte-identical before and after
 a seeded run, and the run's log lists no `ingest` run (the Alpha Vantage ledger lives in the scope's
-own volume), `backfill` send or `history` fetch.
+own volume), `backfill` send or `history` fetch. The ledger lines carry no target (`backfill.py:185`,
+`om_ledger.py:73`), so a send by dev's backfill chain during the run would break the byte-identical
+check without any fault in bootstrap. Seeded iterations therefore start, like `t1_`, only after dev's
+chain (PID 34617 when read, `hl-backfill2.sh`) is gone from `ps`; the acceptance runner refuses a
+seeded run with exit 75 while `pgrep -f hl-backfill` finds one, and prints it.
 
 `tables/` is not loaded. The pipeline rebuilds silver and gold from `raw/`, which is what a recreation
 has to prove; loading the CSVs would skip the code under test. Verify prints each rebuilt table's
@@ -555,7 +602,11 @@ serverless as the same identity, never from the Mac (review r3, 1).
 `accept`, which have no `run_as`; that user creates the model through the bundle, so it may add
 versions and set the alias. On `prod` the runner holds only `EXECUTE` on the model
 (`resources/catalog.yml`), so a prod train would need `CREATE_MODEL_VERSION` and `MANAGE` granted in
-the bundle, or stay an owner act. Prod is out of scope; "What this does not do" lists it.
+the bundle, or stay an owner act. Prod is out of scope; "What this does not do" lists it. Because no
+job on `dev`, `scratch` or `accept` runs as the runner, the runner's declared grants are created and
+compared (line 2) but never exercised by a run on those targets; this plan tests that they exist, not
+that they suffice. A prod deploy also needs the owner to hold `servicePrincipal.user` on the runner
+(O12).
 
 `train.py` (in the wheel; job `train`, entry point `weather-signal-train`, in `resources/train.yml`):
 
@@ -674,6 +725,7 @@ the secret act; O8 says so.
 | O9 | reach crewkit's git source | hard for phase 13 | `git ls-remote https://github.com/deliciousmonster/crewkit.git refs/tags/v0.16.0` exits 0 | `crewkit is not reachable: make it public (decided; the act is yours) or gh auth login.` | `pyproject.toml` on `agent` |
 | O10 | a Mac that does not sleep | none; stated by verify on dev | n/a | printed once | decisions 2026-11-17 |
 | O11 | delete an App the bundle cannot bind | in `install.md`'s "dev of 2026-11 only" section; never printed by bootstrap | n/a | `The bundle cannot adopt <app>. Deleting it takes the UI down until bootstrap recreates it: databricks apps delete <app> --profile <p>, then rerun.` | Apps auth page (the principal goes with the App) |
+| O12 | go-live only: let the owner act as the runner | printed-only: in `install.md`'s go-live section, and by `bootstrap --target prod`, which the scope refuses with exit 2 after printing it; no probe, since the role-assignment read path on Free Edition is unverified | n/a | `Before a prod deploy: as workspace admin, grant yourself the Service Principal: User role on weather-signal-runner (Identity and access > Service principals > weather-signal-runner > Permissions), or the deploy fails with 403 on run_as.` | review r4, runner identity; `databricks.yml:59-60` |
 
 `docs/agent.md`'s account-console instruction is replaced by a pointer to O8, since Free Edition has
 "No access to the account console" and the workspace secrets proxy is the measured path.
@@ -702,7 +754,7 @@ exit-code table and the flag list, rendered from `HAND_STEPS`, `PHASES`, the exi
 Tests:
 - `test_steps_doc.py` renders the generated blocks and fails on any difference; runs preflight against
   a fake runner and asserts the argv it executes equals the argv the doc shows (M9).
-- `test_hand_steps_covered.py`: every id C1 to C14 and O1 to O11 is in `HAND_STEPS`, and every `owner`
+- `test_hand_steps_covered.py`: every id C1 to C14 and O1 to O12 is in `HAND_STEPS`, and every `owner`
   step has a probe or is marked printed-only.
 - `test_acceptance_runner.py`: the runner extracts the `sh run` blocks in order, refuses an unknown
   placeholder, runs with stdin closed, and stops on the first non-zero exit.
@@ -726,9 +778,47 @@ stripped, and `D` and `TRAIN_AS_OF` recorded:
   model, for the roles runner, agent and app. Other principals, the reader among them, are listed
   under `extra` and not compared (review r3, 5).
 - **Data**: per table in the comparison list, the count and an order-independent digest over every
-  column (review r2, 8) for rows dated at or before `D`. Excluded columns are the fetch-time ones, named
-  per table in a list the build derives from the pipeline source (`ingested_at` and the like) and
-  records in the baseline. Floating values are rendered with 12 significant digits before hashing.
+  column (review r2, 8) for rows dated at or before `D`, after the path rule below. Excluded columns,
+  named, never "and the like": `silver.weather_observed_daily.fetched_at` and
+  `silver.prices_daily.known_at` (timestamps of the fetch, measured types, review r4); the build adds
+  any other column the pipeline source assigns from a fetch clock, and `test_compare.py` asserts the
+  list equals what it finds in the source. Floating values are rendered with 12 significant digits
+  before hashing.
+
+**The path rule** (review r4, M1; owner, "Normalize, one confirm"). The pipeline copies
+`_metadata.file_path` into a `path` column, so each row names the bronze file it came from, and that
+name embeds the prefix: all 554,500 rows of `dev_silver.weather_observed_daily.path` begin
+`/Volumes/workspace/dev_bronze/` (measured, repro r4), and a `t2_` copy's would begin
+`/Volumes/workspace/t2_bronze/`. Before any digest, `normalize_path(scope, value)`:
+- requires the value to begin with exactly `/Volumes/<catalog>/<prefix>bronze/`, the scope's own
+  bronze volume, compared case-sensitively;
+- strips that prefix, leaving a scope-free relative path such as
+  `raw/open-meteo-era5/1991/01/01/00/5e7a66....json.gz`;
+- on any other value (another prefix's volume, another catalog, a relative path, a null) fails line 3,
+  naming the table, the column, the count of such rows and one example, rather than hashing it.
+
+Columns it covers, by name: every column called `path` in a table the comparison digests. Today that is
+one, `silver.weather_observed_daily.path`, the only line-3 column carrying the prefix (repro r4 tested
+every string column of the seven tables). `silver.forecast_hourly`, `forecast_fill_check`,
+`forecast_fill_quarantine` and `forecast_fill_summary` also carry `path` with the prefix on every row
+(measured, repro r4); they are not in line 3, and the rule covers them by name the day one is added. As
+a fence for a column nobody named, any digested string value that begins `/Volumes/` in a column not
+called `path` fails line 3 too. The relative path still names the file, and file names are the sha256
+of the content (`archive-bronze.py` README), so a row that points at the wrong file changes the digest;
+`test_compare.py` mutates one row's `path` to another in-scope file and expects line 3 to fail, and to
+a `dev_bronze` path on a `t2_` scope and expects the outside-scope failure.
+
+"One confirm", as this plan reads the ruling: the first seeded iteration confirms the rule once, by
+printing the distinct normalized paths of `weather_observed_daily` on both sides (dev has 31) and
+requiring the two sets equal, before line 3's digest is trusted. If the Lead reads the ruling another
+way, only this paragraph changes.
+
+**Leap years** (review r4). `gold.normals` and `forecast_index` key on day of year
+(`transform.py:360`, `:403`), so every leap-year date after Feb 28 draws on the next day's normal. Dev
+and a copy run the same code on the same data, so the digests agree and line 3 is not sensitive to it.
+The baseline does bake the flaw in: a later fix changes the `normals` and `forecast_index` digests and
+possibly the fit and the calls, so the baseline, `TRAIN_AS_OF` and the params are rewritten in the
+fix's commit. `D` and `TRAIN_AS_OF` are chosen outside a leap year's Mar 1 to Dec 31.
 - **Champion**: the three compared tags (`params`, `train_as_of`, `fit`) and the champion's calls: the
   action `jobs.champion`'s model gives for each session at or before `D`, as a digest and a per-year
   action table. The noted tags are not recorded.
@@ -745,7 +835,9 @@ all by bootstrap on dev. The baseline is committed by the Lead.
    `direct_grants`, not from `bundle plan`; extra principals are printed.
 3. Counts and digests equal for `silver.metros`, `silver.sessions`, `silver.weather_observed_daily`,
    `silver.prices_daily`, `gold.temp_index_daily`, `gold.normals`, `gold.forecast_index` (rows known
-   at or before `D`).
+   at or before `D`), with `weather_observed_daily.path` rewritten by the path rule (strip
+   `/Volumes/<catalog>/<prefix>bronze/`; any value outside the scope's own bronze volume fails), and
+   `weather_observed_daily.fetched_at` and `prices_daily.known_at` excluded.
 4. The champion version's `params`, `train_as_of` and `fit` tags equal the baseline's, string for
    string; `git_commit`, `mlflow_run_id`, `trained_at` and MLflow's own fields are not compared (N3).
 5. The registered champion scores the baseline's sessions to the same calls (review r2, 1). Verify
@@ -784,6 +876,7 @@ expects verify to fail on the matching line and pass again after bootstrap rerun
 | drop one `fn_ui_*` function | 1 | phase 7 |
 | set the champion version's `params` tag to `{"kind": "other"}` | 4 and 5 | phase 11 |
 | change the champion version's `git_commit` tag | none (a noted tag) | n/a |
+| point one `weather_observed_daily` row's `path` at another in-scope file, or at `dev_bronze` on a `t2_` scope | 3 | unit only (`test_compare.py`): the table is pipeline-owned, so a live `UPDATE` is not available |
 | grant the reader `SELECT` on one `v_ui_*` view, then force that view's hash stale | none; after the rerun the reader's grant is still there | phase 7 |
 | `UPDATE` one non-key value of one `gold.signal_backtest` row | 5 | `bundle run backtest` under `--refresh` |
 
@@ -828,11 +921,11 @@ call (`--target dev --destroy`, `--target accept --destroy`, `dev_`, `""`, `prod
    `/Shared/weather-signal-tN_train`. Anything seen in two listings is deleted by its own CLI verb
    (`DROP SCHEMA ... CASCADE` for a schema); an error in either listing deletes nothing.
 3. Any other folder under `.bundle/weather-signal/` that is not `dev`, `prod`, `accept` or a live
-   prefix's `scratch-tN_` is printed, never deleted (review r2, 12). Today that is the unprefixed
-   `scratch` folder the r2 validate runs left (review r2); the Lead removes it once with `databricks
-   workspace delete --recursive`. `scratch-t9_` goes with `--destroy --schema-prefix t9_`. If the r3
-   `-t accept` plan left an `accept` folder on this workspace, it is empty of state and the Lead may
-   remove it the same way.
+   prefix's `scratch-tN_` is printed, never deleted (review r2, 12). Measured on 2026-11-18 (review
+   r4, S7): the unprefixed `scratch` folder is gone; `scratch-t9_` and `accept` remain, left by this
+   design's validate and plan runs. `scratch-t9_` goes with `--destroy --schema-prefix t9_`; the
+   `accept` folder on this workspace holds no state, and the Lead removes it once with `databricks
+   workspace delete --recursive`, since `--destroy` refuses `accept`.
 4. Never touched: the runner, agent and reader principals, anything in `workspace.default`, the
    warehouse, the dev-prefixed or unprefixed names, the Mac's Open-Meteo ledger.
 
@@ -924,15 +1017,15 @@ table from those files.
 |---|---|---|---|---|
 | `test_scope.py` | unit | linux | target and prefix pairs, `fullmatch`, catalog rule, backquoted `fq`, required profile, `app_prefix` | no scope |
 | `test_steps_doc.py` | unit | linux | generated blocks equal; preflight's executed argv equals the doc's | no doc |
-| `test_hand_steps_covered.py` | unit | linux | C1 to C14, O1 to O11 present | no registry |
+| `test_hand_steps_covered.py` | unit | linux | C1 to C14, O1 to O12 present | no registry |
 | `test_no_pinned_ids.py` | unit | linux | ID patterns over tracked files | eight pinned sites |
 | `test_phase_registry.py` | unit | linux | order, kinds, second-`done` rule; all phases `Done` gives zero write calls | no registry |
 | `test_pipeline_done.py` | unit | linux | done list equals the pipeline source's `fq(...)` names; `gold.signal` absent | no phase |
 | `test_unknown_stops.py` | unit | linux | each probe raising: zero calls to every create, put, deploy, bind, run, grant, delete spy | no bootstrap |
-| `test_plan_parse.py` | unit | linux | the recorded `plan -o json` fixtures (r4 scratch, accept; dev at build); unknown action or missing key is Unknown; a `delete` or `recreate` on each guarded type is exit 1 with zero deploy calls | no parser |
+| `test_plan_parse.py` | unit | linux | the recorded `plan -o json` fixtures (r4 scratch, accept; dev at build); unknown action or missing key is Unknown; a `delete` or `recreate` on every type but `jobs` is exit 1 with zero deploy calls, `secret_scopes` and its `.permissions` entry included, and an invented type too; `jobs` passes | no parser |
 | `test_adopt.py` | unit | linux | App absent: Done, zero binds; present with `create`: one bind with `--auto-approve`; `update` or no change: Done; `delete` or `recreate`: exit 1, no bind; `create` after bind: exit 1, unbind printed; any bind failure: exit 1 and no O11 text; old folder present: exit 2 | no adopt |
-| `test_model_probe.py` | unit | linux | probe present: Done, no write; runs `bundle run train --params mode=probe`, never a local MLflow call; `PROBE refused FEATURE_DISABLED` exit 2 before phase 6; `PERMISSION_DENIED`, no `PROBE` line, or a lock error exit 1 | no probe |
-| `test_seed.py` | unit | linux | done when the listing holds every manifest path; uploads only the missing; other bytes exit 1, no overwrite; each coverage gap exit 2 before upload; seeded run makes zero calls to ingest, backfill send and history fetch spies | no seed |
+| `test_model_probe.py` | unit | linux | probe present: Done, no write; runs `bundle run train --params mode=probe`, never a local MLflow call; `PROBE refused FEATURE_DISABLED` exit 2 before phase 6; `PERMISSION_DENIED`, no `PROBE` line, or a lock error exit 1; run id from the `Run URL:` line, task run id from `get-run`'s `train` task, `get-run-output` called on the task run never the parent; missing URL or task is exit 1 | no probe |
+| `test_seed.py` | unit | linux | done only when path, length and sha256 all match the manifest (a same-length file with another sha is not done); uploads only the missing; another sha exits 1 with the `fs rm` line, no overwrite; coverage read from `raw/` paths and envelopes, a `tables/` range newer than `raw/` does not help; each gap exit 2 before upload; `--check` makes zero calls to `append_local`, `record` and `sender_lock`, and succeeds while the lock is held; seeded run makes zero calls to ingest, backfill send and history fetch spies; runner refuses a seeded run with exit 75 while a backfill chain is in `ps` | no seed |
 | `test_archive.py` | unit-archive | linux | verify: good archive 0; wrong sha, missing file, extra file each 2; export refuses a non-archive dir and swaps staging only when all verify; manifest has `schema_version`, `git_commit`, `last_forecast_at` | tool outside the repo |
 | `test_backfill_loop.py` | unit | linux | 1,1,0; 65 then retry-held at once then 0; 65 twice; 75; `--no-wait`; no sleep on 65 | script |
 | `test_history_loop.py` | unit | linux | next :20; deadline; untargeted entry with an empty volume stays NotDone | script |
@@ -940,7 +1033,7 @@ table from those files.
 | `test_busy_workspace.py` | unit | linux | active runs wait then 75 | none |
 | `test_destroy_scope.py` | unit | linux | refused pairs before any call; residue deleted only on two listings; stray folders printed, never deleted | none |
 | `test_preflight.py` | unit | linux | hard and soft outcomes on yes, no, error; O3 mode 644 warns; bad catalog exit 2 | none |
-| `test_compare.py` | unit | linux | each pass line fails on its own mutation; each column mutated in turn; the 16 dev materialization names excluded, one with a foreign id not; `AlwaysHold` champion fails line 5; a changed `git_commit` passes line 4; inherited grant rows ignored and a reader's extra grant passes line 2; line 6 empty agent tables pass on `scratch`, fail on `dev` | none |
+| `test_compare.py` | unit | linux | each pass line fails on its own mutation; each column mutated in turn; the 16 dev materialization names excluded, one with a foreign id not; `AlwaysHold` champion fails line 5; a changed `git_commit` passes line 4; a `path` pointing at another in-scope file changes the digest; a `dev_bronze` path on a `t2_` scope, a null and a relative path each fail with the outside-scope message; a `/Volumes/` value in a column not called `path` fails; the excluded-column list equals the fetch-clock columns found in the pipeline source; inherited grant rows ignored and a reader's extra grant passes line 2; line 6 empty agent tables pass on `scratch`, fail on `dev` | none |
 | `test_acceptance_runner.py` | unit | linux | `sh run` extraction, placeholders, closed stdin, first failure stops | none |
 | `test_train.py` | unit-train | linux | fixed examples give the same params twice; the three compared tags equal means no write, a different `git_commit` still no write; `params` canonical JSON; labels after `TRAIN_AS_OF` excluded; incomplete inputs refuse; pyfunc and tag model disagreeing leaves no alias; `--mode probe` prints exactly one `PROBE` line | no train |
 | `test_setup_done.py` | unit-setup | linux | a done fake gives Done and only read statements; the three measured `SHOW GRANTS` rows give one direct grant; an extra reader grant is Done and survives a replace; replaced table exits 1 with no write; every replace followed by its object's full grants; grant-only path on a matching hash; unchanged view not replaced | setup writes every run |
@@ -1022,5 +1115,18 @@ databricks secrets list-scopes --profile weather-signal -o json        # no t1_ 
 | r3 7 | phase 12 compares session dates with the last session at or before `TRAIN_AS_OF - 24 h` |
 | r3 8 | function expected sets from measurement; comment read checked at build, `ops.ddl_hashes` fallback and its gap named |
 | owner, `--seed-from` | "Seeding from an archive", phase 5a, `archive export|verify`, `test_seed.py`, `test_archive.py`, line 8; `t1_` keeps the fetch path |
+| r4 M1 | the path rule (strip `/Volumes/<catalog>/<prefix>bronze/`, outside-scope fails), named in line 3; one-confirm paragraph; mutation row and `test_compare.py` cases |
+| r4 fetch-time columns | `fetched_at`, `known_at` named, build-checked against the source |
+| r4 S1 | phase 4 default-deny, safe list `jobs` only, type from the key's second segment |
+| r4 S2 | task run id chain from `Run URL:`; probe exits 0 on both answers |
+| r4 S3 | seed done by sha256 over `read_files` binaryFile |
+| r4 S4 | coverage read from `raw/` paths and envelopes |
+| r4 S5 | `fs rm` recovery line for a mismatched file |
+| r4 S6 | `--check` never appends or locks; seeded runs wait for dev's chain to end |
+| r4 S7 | destroy step 3 restated from the measured folders |
+| r4 S8 | perpetual `update` returns to the Lead before build |
+| r4 S9 | function replace dropping grants stays expected; re-grant covers it |
+| r4 runner identity | O12, go-live only; runner grants created and compared, not exercised |
+| r4 leap years | baseline note; `D` and `TRAIN_AS_OF` outside a leap year's Mar 1 to Dec 31 |
 | framing 1 to 8 | as round 2: sources; App per target; grants by reference; provider service per prefix; `lookup:`; `bundle run` and `plan`; Free Edition limits; fresh clone and no launchd on `accept` |
 | owner, champion | phases 5 and 11, "The champion", line 5 |
