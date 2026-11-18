@@ -1,0 +1,6 @@
+control: round 4 model integrity.py/.js (the review's code) on the 39-case fixture
+BAD read_at offset +19:00 (r4 M2)    stale
+BAD read_at offset +23:59 (r4 M2)    stale
+py mismatches: 2
+BAD read_at year 0000 (r4 M2)        stale
+js mismatches: 1

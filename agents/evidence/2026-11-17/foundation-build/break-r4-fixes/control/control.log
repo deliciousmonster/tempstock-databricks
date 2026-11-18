@@ -1,8 +1,8 @@
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit tests/contract tests/spark
 ........................................................................ [ 24%]
@@ -10,7 +10,7 @@ $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.ven
 ........................................................................ [ 72%]
 ........................................................................ [ 96%]
 ............                                                             [100%]
-300 passed in 36.42s
+300 passed in 28.76s
 
 $ uv pip uninstall -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python weather-signal
 
@@ -22,7 +22,7 @@ tests/spark/test_silver_known_at_bounds.py:10: in <module>
     from weather_signal import transform
 E   ModuleNotFoundError: No module named 'weather_signal'
 ____________ ERROR collecting tests/spark/test_silver_transforms.py ____________
-ImportError while importing test module '/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/t/tests/spark/test_silver_transforms.py'.
+ImportError while importing test module '/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/t/tests/spark/test_silver_transforms.py'.
 Hint: make sure your test modules/packages have valid Python names.
 Traceback:
 /Users/jrepp/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/importlib/__init__.py:90: in import_module
@@ -77,13 +77,13 @@ ERROR tests/spark/test_prices_overlap.py
 ERROR tests/spark/test_silver_known_at_bounds.py
 ERROR tests/spark/test_silver_transforms.py
 !!!!!!!!!!!!!!!!!!! Interrupted: 44 errors during collection !!!!!!!!!!!!!!!!!!!
-44 errors in 0.72s
+44 errors in 0.54s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_no_lookahead.py
 FF.                                                                      [100%]
@@ -105,8 +105,8 @@ ________________________ test_equal_known_at_is_visible ________________________
 >       assert len(asof.visible(_df(), utc(2026, 11, 18, 1), ["k"])) == 1
 E       AssertionError: assert 2 == 1
 E        +  where 2 = len(   k                  known_at  x\n2  b 2026-11-18 02:00:00+00:00  3\n1  a 2026-11-18 03:00:00+00:00  2)
-E        +    where    k                  known_at  x\n2  b 2026-11-18 02:00:00+00:00  3\n1  a 2026-11-18 03:00:00+00:00  2 = <function visible at 0x10bb0d580>(   k                  known_at  x\n0  a 2026-11-18 01:00:00+00:00  1\n1  a 2026-11-18 03:00:00+00:00  2\n2  b 2026-11-18 02:00:00+00:00  3, datetime.datetime(2026, 11, 18, 1, 0, tzinfo=datetime.timezone.utc), ['k'])
-E        +      where <function visible at 0x10bb0d580> = asof.visible
+E        +    where    k                  known_at  x\n2  b 2026-11-18 02:00:00+00:00  3\n1  a 2026-11-18 03:00:00+00:00  2 = <function visible at 0x10c049580>(   k                  known_at  x\n0  a 2026-11-18 01:00:00+00:00  1\n1  a 2026-11-18 03:00:00+00:00  2\n2  b 2026-11-18 02:00:00+00:00  3, datetime.datetime(2026, 11, 18, 1, 0, tzinfo=datetime.timezone.utc), ['k'])
+E        +      where <function visible at 0x10c049580> = asof.visible
 E        +      and      k                  known_at  x\n0  a 2026-11-18 01:00:00+00:00  1\n1  a 2026-11-18 03:00:00+00:00  2\n2  b 2026-11-18 02:00:00+00:00  3 = _df()
 E        +      and   datetime.datetime(2026, 11, 18, 1, 0, tzinfo=datetime.timezone.utc) = utc(2026, 11, 18, 1)
 
@@ -114,13 +114,13 @@ tests/unit/test_no_lookahead.py:29: AssertionError
 =========================== short test summary info ============================
 FAILED tests/unit/test_no_lookahead.py::test_visible_excludes_future_rows - a...
 FAILED tests/unit/test_no_lookahead.py::test_equal_known_at_is_visible - Asse...
-2 failed, 1 passed in 0.23s
+2 failed, 1 passed in 0.22s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_signal_model.py
 , 1.0).predict(_x({**FULL, **change}))
@@ -199,11 +199,11 @@ FAILED tests/unit/test_signal_model.py::test_horizon_6_unavailable - Assertio...
 FAILED tests/unit/test_signal_model.py::test_a_missing_normal_is_not_a_stale_forecast
 6 failed, 3 passed in 0.03s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_landing_key.py
 ..F                                                                      [100%]
@@ -224,11 +224,11 @@ tests/unit/test_landing_key.py:30: AssertionError
 FAILED tests/unit/test_landing_key.py::test_credentials_do_not_change_the_key
 1 failed, 2 passed in 0.06s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_files_put.py
 ^^^^^^^^^^^^^^^^^^^^^^^^
@@ -239,7 +239,7 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     status = self.client.put(
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <tests.unit.test_files_put.Client object at 0x1096bb770>
+self = <tests.unit.test_files_put.Client object at 0x107f03710>
 url = 'https://h/api/2.0/fs/files/Volumes/c/s/v/x.json.gz?overwrite=true'
 data = b'x', headers = {'Content-Type': 'application/octet-stream'}
 timeout = (30.0, 60.0)
@@ -274,7 +274,7 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     status = self.client.put(
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <tests.unit.test_files_put.Client object at 0x1096bbc20>
+self = <tests.unit.test_files_put.Client object at 0x107f03a10>
 url = 'https://h/api/2.0/fs/files/Volumes/c/s/v/x.json.gz?overwrite=true'
 data = b'x', headers = {'Content-Type': 'application/octet-stream'}
 timeout = (30.0, 60.0)
@@ -292,11 +292,11 @@ FAILED tests/unit/test_files_put.py::test_status_only[result3-unknown] - Asse...
 FAILED tests/unit/test_files_put.py::test_status_only[result4-unknown] - Asse...
 5 failed in 0.08s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_files_put.py
 .FF..                                                                    [100%]
@@ -350,13 +350,13 @@ tests/unit/test_files_put.py:33: AssertionError
 =========================== short test summary info ============================
 FAILED tests/unit/test_files_put.py::test_status_only[result1-exists] - Asser...
 FAILED tests/unit/test_files_put.py::test_status_only[result2-exists] - Asser...
-2 failed, 3 passed in 0.11s
+2 failed, 3 passed in 0.07s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_http_retry.py
 trees/foundation-r2/.venv/lib/python3.12/site-packages/weather_signal/http.py:114: FetchFailed
@@ -378,9 +378,9 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 source = 'om', url = 'u', params = {}
 policy = RetryPolicy(attempts=3, delays=(2.0, 8.0, 30.0), retry_after_cap=120.0, timeout=(30.0, 60.0), jitter=0.25)
-transport = <tests.unit.test_http_retry.test_retry_after_is_capped.<locals>.R object at 0x1091ca6c0>
-sleep = <built-in method append of list object at 0x109212600>
-rng = <random.Random object at 0x7963314a20>
+transport = <tests.unit.test_http_retry.test_retry_after_is_capped.<locals>.R object at 0x109eea630>
+sleep = <built-in method append of list object at 0x109f329c0>
+rng = <random.Random object at 0x78f4fac020>
 
     def fetch(
         source: str,
@@ -425,13 +425,13 @@ E       weather_signal.http.FetchFailed: om: http 429
 =========================== short test summary info ============================
 FAILED tests/unit/test_http_retry.py::test_retryable_then_success[429] - weat...
 FAILED tests/unit/test_http_retry.py::test_retry_after_is_capped - weather_si...
-2 failed, 8 passed in 0.14s
+2 failed, 8 passed in 0.07s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_index.py
  0 else 0.0)
@@ -449,7 +449,7 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     self._validate_integer(key, axis)
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <pandas.core.indexing._iLocIndexer object at 0x10db37430>, key = 0
+self = <pandas.core.indexing._iLocIndexer object at 0x10960b390>, key = 0
 axis = 0
 
     def _validate_integer(self, key: int | np.integer, axis: AxisInt) -> None:
@@ -498,13 +498,13 @@ tests/unit/test_index.py:38: AssertionError
 =========================== short test summary info ============================
 FAILED tests/unit/test_index.py::test_weighted_mean - IndexError: single posi...
 FAILED tests/unit/test_index.py::test_49_metro_day_absent - assert [datetime....
-2 failed, 2 passed in 0.25s
+2 failed, 2 passed in 0.27s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_guard_repair.py
 ...F........                                                             [100%]
@@ -534,11 +534,11 @@ tests/unit/test_guard_repair.py:94: AssertionError
 FAILED tests/unit/test_guard_repair.py::test_crash_after_restore_is_completed_by_next_check
 1 failed, 11 passed in 0.05s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_guard_repair.py
 ..F.........                                                             [100%]
@@ -556,21 +556,21 @@ _____________ test_extra_commit_inside_the_act_leaves_it_unmatched _____________
         cat.restore = restore
 >       assert repair.repair(cat, SPEC, NOW).startswith("incident stays open")
 E       AssertionError: assert False
-E        +  where False = <built-in method startswith of str object at 0x10ac13bb0>('incident stays open')
-E        +    where <built-in method startswith of str object at 0x10ac13bb0> = 'repaired'.startswith
-E        +      where 'repaired' = <function repair at 0x10ac98b80>(<tests.unit.fake_catalog.FakeCatalog object at 0x10abf12e0>, TableSpec(name='workspace.dev_gold.recommendations', columns='as_of TIMESTAMP NOT NULL, target_date DATE NOT NULL, hor...not_null': 'action IS NOT NULL', 'confidence_not_null': 'confidence IS NOT NULL'}, cluster_by=('as_of',), guarded=True), datetime.datetime(2026, 12, 2, 13, 0, tzinfo=datetime.timezone.utc))
-E        +        where <function repair at 0x10ac98b80> = repair.repair
+E        +  where False = <built-in method startswith of str object at 0x10993c1f0>('incident stays open')
+E        +    where <built-in method startswith of str object at 0x10993c1f0> = 'repaired'.startswith
+E        +      where 'repaired' = <function repair at 0x1099b0b80>(<tests.unit.fake_catalog.FakeCatalog object at 0x1099441d0>, TableSpec(name='workspace.dev_gold.recommendations', columns='as_of TIMESTAMP NOT NULL, target_date DATE NOT NULL, hor...not_null': 'action IS NOT NULL', 'confidence_not_null': 'confidence IS NOT NULL'}, cluster_by=('as_of',), guarded=True), datetime.datetime(2026, 12, 2, 13, 0, tzinfo=datetime.timezone.utc))
+E        +        where <function repair at 0x1099b0b80> = repair.repair
 
 tests/unit/test_guard_repair.py:76: AssertionError
 =========================== short test summary info ============================
 FAILED tests/unit/test_guard_repair.py::test_extra_commit_inside_the_act_leaves_it_unmatched
-1 failed, 11 passed in 0.05s
+1 failed, 11 passed in 0.04s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_table_guard.py
 F......................                                                  [100%]
@@ -595,13 +595,13 @@ E         + warn
 tests/unit/test_table_guard.py:47: AssertionError
 =========================== short test summary info ============================
 FAILED tests/unit/test_table_guard.py::test_recorded_maintenance_history_passes
-1 failed, 22 passed in 0.05s
+1 failed, 22 passed in 0.06s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_setup_ddl.py
 .......F..                                                               [100%]
@@ -618,16 +618,17 @@ E        +    where create_sql = TableSpec(name='workspace.dev_gold.signal', col
 tests/unit/test_setup_ddl.py:110: AssertionError
 =========================== short test summary info ============================
 FAILED tests/unit/test_setup_ddl.py::test_append_only_is_required_by_name - a...
-1 failed, 9 passed in 0.13s
+1 failed, 9 passed in 0.04s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/spark/test_forecast_first_sighting.py
-ark, [(f"e{i}", t, body) for i, t in enumerate(times)])
+times = [ts(2026, 11, 17, h, 7) for h in (20, 19, 18)]
+        env = envelopes(spark, [(f"e{i}", t, body) for i, t in enumerate(times)])
         landed = transform.landed_forecast(transform.forecast_points(env, metros), 30)
         kept = transform.first_sightings(landed)
         keys = kept.select(*transform.FORECAST_KEY)
@@ -650,39 +651,37 @@ tests/spark/test_forecast_first_sighting.py:24: AssertionError
 ---------------------------- Captured stderr setup -----------------------------
 WARNING: Using incubator modules: jdk.incubator.vector
 Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
-26/11/18 00:20:57 WARN Utils: Your hostname, Jaxons-Super-Cool-MacBook.local, resolves to a loopback address: 127.0.0.1; using 192.168.1.50 instead (on interface en0)
-26/11/18 00:20:57 WARN Utils: Set SPARK_LOCAL_IP if you need to bind to another address
+26/11/18 00:24:18 WARN Utils: Your hostname, Jaxons-Super-Cool-MacBook.local, resolves to a loopback address: 127.0.0.1; using 192.168.1.50 instead (on interface en0)
+26/11/18 00:24:18 WARN Utils: Set SPARK_LOCAL_IP if you need to bind to another address
 Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
 Setting default log level to "WARN".
 To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
-26/11/18 00:20:58 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+26/11/18 00:24:19 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
 ----------------------------- Captured stderr call -----------------------------
 
 [Stage 0:>                                                          (0 + 2) / 2]
 
 [Stage 0:>                  (0 + 2) / 2][Stage 1:>                  (0 + 0) / 2]
 
-[Stage 0:===================(2 + 0) / 2][Stage 1:>                  (0 + 2) / 2]
-
 [Stage 1:>                                                          (0 + 2) / 2]
 
                                                                                 
 =========================== short test summary info ============================
 FAILED tests/spark/test_forecast_first_sighting.py::test_first_sighting_per_key
-1 failed in 9.45s
+1 failed in 10.21s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/spark/test_silver_known_at_bounds.py
 F....                                                                    [100%]
 =================================== FAILURES ===================================
 ____________________ test_price_bound_selects_a_forged_row _____________________
 
-spark = <pyspark.sql.session.SparkSession object at 0x109e09610>
+spark = <pyspark.sql.session.SparkSession object at 0x10c2c9640>
 
     def test_price_bound_selects_a_forged_row(spark):
         close = ts(2026, 11, 16, 21)
@@ -705,12 +704,12 @@ tests/spark/test_silver_known_at_bounds.py:24: AssertionError
 ---------------------------- Captured stderr setup -----------------------------
 WARNING: Using incubator modules: jdk.incubator.vector
 Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
-26/11/18 00:21:08 WARN Utils: Your hostname, Jaxons-Super-Cool-MacBook.local, resolves to a loopback address: 127.0.0.1; using 192.168.1.50 instead (on interface en0)
-26/11/18 00:21:08 WARN Utils: Set SPARK_LOCAL_IP if you need to bind to another address
+26/11/18 00:24:29 WARN Utils: Your hostname, Jaxons-Super-Cool-MacBook.local, resolves to a loopback address: 127.0.0.1; using 192.168.1.50 instead (on interface en0)
+26/11/18 00:24:29 WARN Utils: Set SPARK_LOCAL_IP if you need to bind to another address
 Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
 Setting default log level to "WARN".
 To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
-26/11/18 00:21:08 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+26/11/18 00:24:30 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
 ----------------------------- Captured stderr call -----------------------------
 
 [Stage 0:>                                                          (0 + 2) / 2]
@@ -718,20 +717,20 @@ To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLeve
                                                                                 
 =========================== short test summary info ============================
 FAILED tests/spark/test_silver_known_at_bounds.py::test_price_bound_selects_a_forged_row
-1 failed, 4 passed in 13.91s
+1 failed, 4 passed in 11.89s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/spark/test_silver_transforms.py
 .F                                                                       [100%]
 =================================== FAILURES ===================================
 _______________________________ test_split_guard _______________________________
 
-spark = <pyspark.sql.session.SparkSession object at 0x109c41640>
+spark = <pyspark.sql.session.SparkSession object at 0x10e375190>
 
     def test_split_guard(spark):
         df = spark.createDataFrame([(None,), (0.1,), (-0.39,), (0.5,), (-0.45,)], "ret double")
@@ -744,13 +743,13 @@ E         Use -v to get more diff
 tests/spark/test_silver_transforms.py:28: AssertionError
 =========================== short test summary info ============================
 FAILED tests/spark/test_silver_transforms.py::test_split_guard - assert [0.5]...
-1 failed, 1 passed in 7.25s
+1 failed, 1 passed in 6.17s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/contract/test_price_payloads.py
 ..F.                                                                     [100%]
@@ -774,13 +773,13 @@ E         Use -v to get more diff
 tests/contract/test_price_payloads.py:31: AssertionError
 =========================== short test summary info ============================
 FAILED tests/contract/test_price_payloads.py::test_yahoo_reads_close_not_adjclose
-1 failed, 3 passed in 0.03s
+1 failed, 3 passed in 0.02s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_backfill_send.py
 akeStore(), tmp_path / "l.jsonl"
@@ -793,7 +792,7 @@ E        +  where 0 = Report(landed=1, present=0, unknown=0, invalid=0, failed=0
 tests/unit/test_backfill_send.py:111: AssertionError
 _______ test_an_invalid_chunk_is_recorded_and_sent_after_the_fresh_ones ________
 
-tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-268/test_an_invalid_chunk_is_recor0')
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-287/test_an_invalid_chunk_is_recor0')
 
     def test_an_invalid_chunk_is_recorded_and_sent_after_the_fresh_ones(tmp_path):
         clock, store, ledger = FakeClock(utc(2026, 11, 18, 1)), FakeStore(), tmp_path / "l.jsonl"
@@ -813,7 +812,7 @@ E         Use -v to get more diff
 tests/unit/test_backfill_send.py:191: AssertionError
 ___________ test_an_always_invalid_chunk_is_held_after_a_few_passes ____________
 
-tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-268/test_an_always_invalid_chunk_i0')
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-287/test_an_always_invalid_chunk_i0')
 
     def test_an_always_invalid_chunk_is_held_after_a_few_passes(tmp_path):
         clock, store, ledger = FakeClock(utc(2026, 11, 18, 1)), FakeStore(), tmp_path / "l.jsonl"
@@ -835,13 +834,13 @@ FAILED tests/unit/test_backfill_send.py::test_resume_sends_only_chunks_not_lande
 FAILED tests/unit/test_backfill_send.py::test_an_invalid_chunk_lands_nothing_spends_its_cost_and_is_sent_next_run
 FAILED tests/unit/test_backfill_send.py::test_an_invalid_chunk_is_recorded_and_sent_after_the_fresh_ones
 FAILED tests/unit/test_backfill_send.py::test_an_always_invalid_chunk_is_held_after_a_few_passes
-5 failed, 21 passed in 1.55s
+5 failed, 21 passed in 1.48s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_backfill_send.py
 , 18, 1)), FakeStore(), tmp_path / "l.jsonl"
@@ -863,7 +862,7 @@ tests/unit/test_backfill_send.py:191: AssertionError
 WARNING  weather_signal.ingest.backfill:backfill.py:221 backfill open-meteo-era5 1991-01-01..1991-12-31 not landed: time 1991-01-01..1991-01-14, expected 1991-01-01 00:00:00..1991-12-31 00:00:00
 ___________ test_a_held_chunk_found_on_the_volume_is_no_longer_held ____________
 
-tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-269/test_a_held_chunk_found_on_the0')
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-288/test_a_held_chunk_found_on_the0')
 
     def test_a_held_chunk_found_on_the_volume_is_no_longer_held(tmp_path):
         clock, store, ledger = FakeClock(utc(2026, 11, 18, 1)), FakeStore(), tmp_path / "l.jsonl"
@@ -887,20 +886,20 @@ FAILED tests/unit/test_backfill_send.py::test_resume_sends_only_chunks_not_lande
 FAILED tests/unit/test_backfill_send.py::test_unknown_presence_sends_nothing_for_that_chunk
 FAILED tests/unit/test_backfill_send.py::test_an_invalid_chunk_is_recorded_and_sent_after_the_fresh_ones
 FAILED tests/unit/test_backfill_send.py::test_a_held_chunk_found_on_the_volume_is_no_longer_held
-4 failed, 22 passed in 1.66s
+4 failed, 22 passed in 1.59s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_backfill_send.py
 ...F......................                                               [100%]
 =================================== FAILURES ===================================
 ______________ test_unknown_presence_sends_nothing_for_that_chunk ______________
 
-tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-270/test_unknown_presence_sends_no0')
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-289/test_unknown_presence_sends_no0')
 
     def test_unknown_presence_sends_nothing_for_that_chunk(tmp_path):
         clock, store = FakeClock(utc(2026, 11, 18, 1)), FakeStore()
@@ -917,20 +916,20 @@ E         Use -v to get more diff)
 tests/unit/test_backfill_send.py:104: AssertionError
 =========================== short test summary info ============================
 FAILED tests/unit/test_backfill_send.py::test_unknown_presence_sends_nothing_for_that_chunk
-1 failed, 25 passed in 1.94s
+1 failed, 25 passed in 1.58s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_backfill_send.py
 .....F....................                                               [100%]
 =================================== FAILURES ===================================
 ________ test_the_ledger_file_holds_the_next_run_under_the_day_ceiling _________
 
-tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-271/test_the_ledger_file_holds_the0')
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-290/test_the_ledger_file_holds_the0')
 
     def test_the_ledger_file_holds_the_next_run_under_the_day_ceiling(tmp_path):
         clock, store, ledger = FakeClock(utc(2026, 11, 18, 20)), FakeStore(), tmp_path / "l.jsonl"
@@ -941,26 +940,26 @@ tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/p
 >       assert clock.now() >= utc(2026, 11, 19, 0)
 E       assert datetime.datetime(2026, 11, 18, 20, 0, tzinfo=datetime.timezone.utc) >= datetime.datetime(2026, 11, 19, 0, 0, tzinfo=datetime.timezone.utc)
 E        +  where datetime.datetime(2026, 11, 18, 20, 0, tzinfo=datetime.timezone.utc) = now()
-E        +    where now = <tests.unit.fakes.FakeClock object at 0x10df9d3a0>.now
+E        +    where now = <tests.unit.fakes.FakeClock object at 0x10a4ba4b0>.now
 E        +  and   datetime.datetime(2026, 11, 19, 0, 0, tzinfo=datetime.timezone.utc) = utc(2026, 11, 19, 0)
 
 tests/unit/test_backfill_send.py:124: AssertionError
 =========================== short test summary info ============================
 FAILED tests/unit/test_backfill_send.py::test_the_ledger_file_holds_the_next_run_under_the_day_ceiling
-1 failed, 25 passed in 1.56s
+1 failed, 25 passed in 1.57s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_backfill_send.py
 .F........................                                               [100%]
 =================================== FAILURES ===================================
 ________ test_the_archive_edge_lands_flagged_and_an_empty_body_does_not ________
 
-tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-272/test_the_archive_edge_lands_fl0')
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-291/test_the_archive_edge_lands_fl0')
 
     def test_the_archive_edge_lands_flagged_and_an_empty_body_does_not(tmp_path):
         clock, store = FakeClock(utc(2026, 11, 18, 1)), FakeStore()
@@ -975,20 +974,20 @@ tests/unit/test_backfill_send.py:81: KeyError
 WARNING  weather_signal.ingest.backfill:backfill.py:221 backfill open-meteo-previous-runs 2021-03-24..2021-04-06 not landed: null
 =========================== short test summary info ============================
 FAILED tests/unit/test_backfill_send.py::test_the_archive_edge_lands_flagged_and_an_empty_body_does_not
-1 failed, 25 passed in 1.52s
+1 failed, 25 passed in 1.53s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_history_command.py
 ...F.......                                                              [100%]
 =================================== FAILURES ===================================
 _____________ test_an_unknown_landing_is_retried_not_marked_landed _____________
 
-cal = <weather_signal.calendar.Calendar object at 0x10e2e3e30>
+cal = <weather_signal.calendar.Calendar object at 0x10b2a7440>
 
     def test_an_unknown_landing_is_retried_not_marked_landed(cal):
         store = FakeStore()
@@ -1007,21 +1006,21 @@ E         + valid
 tests/unit/test_history_command.py:73: AssertionError
 =========================== short test summary info ============================
 FAILED tests/unit/test_history_command.py::test_an_unknown_landing_is_retried_not_marked_landed
-1 failed, 10 passed in 0.41s
+1 failed, 10 passed in 0.39s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_history_command.py
 ....F......                                                              [100%]
 =================================== FAILURES ===================================
 _______ test_command_persists_state_skips_landed_and_writes_the_summary ________
 
-cal = <weather_signal.calendar.Calendar object at 0x10bee7d70>
-tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-274/test_command_persists_state_sk0')
+cal = <weather_signal.calendar.Calendar object at 0x10c178830>
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-293/test_command_persists_state_sk0')
 
     def test_command_persists_state_skips_landed_and_writes_the_summary(cal, tmp_path):
         store, state = FakeStore(), tmp_path / "history.json"
@@ -1038,13 +1037,13 @@ E       KeyError: '/Volumes/workspace/dev_bronze/ledger/yahoo/2026-11-18/04.json
 tests/unit/test_history_command.py:84: KeyError
 =========================== short test summary info ============================
 FAILED tests/unit/test_history_command.py::test_command_persists_state_skips_landed_and_writes_the_summary
-1 failed, 10 passed in 0.46s
+1 failed, 10 passed in 0.39s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_setup_ddl.py
 ........FF                                                               [100%]
@@ -1078,11 +1077,11 @@ FAILED tests/unit/test_setup_ddl.py::test_rerun_after_a_drop_records_an_incident
 FAILED tests/unit/test_setup_ddl.py::test_rerun_after_drop_and_recreate_keeps_the_old_id
 2 failed, 8 passed in 0.04s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_champion.py
 ^^^^^^^^^^^
@@ -1093,7 +1092,7 @@ tests/unit/test_champion.py:35: Failed
 WARNING  weather_signal.jobs:jobs.py:100 no champion for workspace.dev_gold.cdw_signal; scoring AlwaysHold
 ________ test_score_task_writes_nothing_when_the_registry_is_unreadable ________
 
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e147f20>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10880d610>
 
     def test_score_task_writes_nothing_when_the_registry_is_unreadable(monkeypatch):
         wrote = []
@@ -1142,20 +1141,20 @@ WARNING  weather_signal.jobs:jobs.py:100 no champion for workspace.dev_gold.cdw_
 FAILED tests/unit/test_champion.py::test_an_unreadable_registry_fails_the_run[err0]
 FAILED tests/unit/test_champion.py::test_an_unreadable_registry_fails_the_run[err1]
 FAILED tests/unit/test_champion.py::test_score_task_writes_nothing_when_the_registry_is_unreadable
-3 failed, 1 passed in 0.26s
+3 failed, 1 passed in 0.29s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_av_landing.py
 ..F                                                                      [100%]
 =================================== FAILURES ===================================
 ______________ test_landed_only_after_the_put[unknown-not_landed] ______________
 
-cal = <weather_signal.calendar.Calendar object at 0x10c01ecf0>, put = 'unknown'
+cal = <weather_signal.calendar.Calendar object at 0x106ea55e0>, put = 'unknown'
 outcome = 'not_landed'
 
     @pytest.mark.parametrize(
@@ -1173,13 +1172,13 @@ E         + landed
 tests/unit/test_av_landing.py:44: AssertionError
 =========================== short test summary info ============================
 FAILED tests/unit/test_av_landing.py::test_landed_only_after_the_put[unknown-not_landed]
-1 failed, 2 passed in 0.30s
+1 failed, 2 passed in 0.31s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_guard_repair.py
 ...........F                                                             [100%]
@@ -1201,13 +1200,13 @@ E       Failed: DID NOT RAISE RepairRefused
 tests/unit/test_guard_repair.py:189: Failed
 =========================== short test summary info ============================
 FAILED tests/unit/test_guard_repair.py::test_an_undropped_stranger_is_not_adopted
-1 failed, 11 passed in 0.04s
+1 failed, 11 passed in 0.10s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_guard_repair.py
 ..........F.                                                             [100%]
@@ -1230,7 +1229,7 @@ tests/unit/fake_catalog.py:105: in table_id
            ^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <tests.unit.fake_catalog.FakeCatalog object at 0x10728dc40>
+self = <tests.unit.fake_catalog.FakeCatalog object at 0x10b41bfb0>
 name = 'workspace.dev_gold.recommendations'
 
     def _t(self, name: str) -> Table:
@@ -1243,20 +1242,20 @@ E           weather_signal.guard.catalog.NotFound: workspace.dev_gold.recommenda
 tests/unit/fake_catalog.py:101: NotFound
 =========================== short test summary info ============================
 FAILED tests/unit/test_guard_repair.py::test_failed_undrop_puts_the_replacement_back
-1 failed, 11 passed in 0.06s
+1 failed, 11 passed in 0.08s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/spark/test_guard_hold_view.py
 F.                                                                       [100%]
 =================================== FAILURES ===================================
 _________________ test_a_fresh_row_without_verification_holds __________________
 
-spark = <pyspark.sql.session.SparkSession object at 0x10b6f67e0>
+spark = <pyspark.sql.session.SparkSession object at 0x109c011c0>
 
     def test_a_fresh_row_without_verification_holds(spark):
         t = datetime(2026, 12, 2, 12, 30)
@@ -1268,12 +1267,12 @@ tests/spark/test_guard_hold_view.py:22: AssertionError
 ---------------------------- Captured stderr setup -----------------------------
 WARNING: Using incubator modules: jdk.incubator.vector
 Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
-26/11/18 00:21:48 WARN Utils: Your hostname, Jaxons-Super-Cool-MacBook.local, resolves to a loopback address: 127.0.0.1; using 192.168.1.50 instead (on interface en0)
-26/11/18 00:21:48 WARN Utils: Set SPARK_LOCAL_IP if you need to bind to another address
+26/11/18 00:25:06 WARN Utils: Your hostname, Jaxons-Super-Cool-MacBook.local, resolves to a loopback address: 127.0.0.1; using 192.168.1.50 instead (on interface en0)
+26/11/18 00:25:06 WARN Utils: Set SPARK_LOCAL_IP if you need to bind to another address
 Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
 Setting default log level to "WARN".
 To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
-26/11/18 00:21:49 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+26/11/18 00:25:06 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
 ----------------------------- Captured stderr call -----------------------------
 
 [Stage 0:>                                                          (0 + 2) / 2]
@@ -1281,39 +1280,38 @@ To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLeve
                                                                                 
 =========================== short test summary info ============================
 FAILED tests/spark/test_guard_hold_view.py::test_a_fresh_row_without_verification_holds
-1 failed, 1 passed in 6.63s
+1 failed, 1 passed in 7.13s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/spark/test_backfill_known_at.py
-
+1, 9, 0, 0)
+E        +  where datetime.datetime(1991, 1, 9, 0, 0) = ts(1991, 1, 9)
 
 tests/spark/test_backfill_known_at.py:30: AssertionError
 ---------------------------- Captured stderr setup -----------------------------
 WARNING: Using incubator modules: jdk.incubator.vector
 Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
-26/11/18 00:21:55 WARN Utils: Your hostname, Jaxons-Super-Cool-MacBook.local, resolves to a loopback address: 127.0.0.1; using 192.168.1.50 instead (on interface en0)
-26/11/18 00:21:55 WARN Utils: Set SPARK_LOCAL_IP if you need to bind to another address
+26/11/18 00:25:14 WARN Utils: Your hostname, Jaxons-Super-Cool-MacBook.local, resolves to a loopback address: 127.0.0.1; using 192.168.1.50 instead (on interface en0)
+26/11/18 00:25:14 WARN Utils: Set SPARK_LOCAL_IP if you need to bind to another address
 Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
 Setting default log level to "WARN".
 To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
-26/11/18 00:21:56 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+26/11/18 00:25:14 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
 ----------------------------- Captured stderr call -----------------------------
 
 [Stage 0:>                                                          (0 + 2) / 2]
-
-[Stage 0:>                  (0 + 2) / 2][Stage 1:>                  (0 + 0) / 2]
 
 [Stage 1:>                                                          (0 + 2) / 2]
 
                                                                                 
 _________ test_era5_backfill_known_at_does_not_follow_the_session_zone _________
 
-spark = <pyspark.sql.session.SparkSession object at 0x10e7e62a0>
+spark = <pyspark.sql.session.SparkSession object at 0x1084f0890>
 metros = DataFrame[rank: bigint, cbsa_code: string, weight: double]
 
     def test_era5_backfill_known_at_does_not_follow_the_session_zone(spark, metros):
@@ -1329,21 +1327,21 @@ metros = DataFrame[rank: bigint, cbsa_code: string, weight: double]
 >       assert row[0] == int(datetime(1991, 1, 9, tzinfo=UTC).timestamp())
 E       assert 1794952800 == 663379200
 E        +  where 663379200 = int(663379200.0)
-E        +    where 663379200.0 = <built-in method timestamp of datetime.datetime object at 0x10e83b450>()
-E        +      where <built-in method timestamp of datetime.datetime object at 0x10e83b450> = datetime.datetime(1991, 1, 9, 0, 0, tzinfo=datetime.timezone.utc).timestamp
+E        +    where 663379200.0 = <built-in method timestamp of datetime.datetime object at 0x10a9cd9b0>()
+E        +      where <built-in method timestamp of datetime.datetime object at 0x10a9cd9b0> = datetime.datetime(1991, 1, 9, 0, 0, tzinfo=datetime.timezone.utc).timestamp
 E        +        where datetime.datetime(1991, 1, 9, 0, 0, tzinfo=datetime.timezone.utc) = datetime(1991, 1, 9, tzinfo=datetime.timezone.utc)
 
 tests/spark/test_backfill_known_at.py:81: AssertionError
 =========================== short test summary info ============================
 FAILED tests/spark/test_backfill_known_at.py::test_era5_backfill_day_is_known_eight_days_after_it
 FAILED tests/spark/test_backfill_known_at.py::test_era5_backfill_known_at_does_not_follow_the_session_zone
-2 failed, 8 passed in 12.48s
+2 failed, 8 passed in 11.93s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_table_guard.py
 ......................F                                                  [100%]
@@ -1364,7 +1362,7 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
                                      ^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <tests.unit.fake_catalog.FakeCatalog object at 0x10b965460>
+self = <tests.unit.fake_catalog.FakeCatalog object at 0x106e2b7d0>
 
     def guard_rows(self) -> list[GuardRow]:
         if "ops.guard_state" in self.unreadable:
@@ -1376,20 +1374,20 @@ E           weather_signal.guard.catalog.NotFound: ops.guard_state
 tests/unit/fake_catalog.py:205: NotFound
 =========================== short test summary info ============================
 FAILED tests/unit/test_table_guard.py::test_a_missing_guard_state_is_unknown_not_a_traceback
-1 failed, 22 passed in 0.06s
+1 failed, 22 passed in 0.05s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_backfill_send.py
 ........F.................                                               [100%]
 =================================== FAILURES ===================================
 ____________ test_every_server_call_is_in_the_ledger_before_it_goes ____________
 
-tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-275/test_every_server_call_is_in_t0')
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-294/test_every_server_call_is_in_t0')
 
     def test_every_server_call_is_in_the_ledger_before_it_goes(tmp_path):
         clock, ledger = FakeClock(utc(2026, 11, 18, 1)), tmp_path / "l.jsonl"
@@ -1407,16 +1405,16 @@ tests/unit/test_backfill_send.py:169: AssertionError
 WARNING  weather_signal.ingest.backfill:backfill.py:216 backfill open-meteo-era5 1991-01-01..1991-12-31 not fetched: http 503
 =========================== short test summary info ============================
 FAILED tests/unit/test_backfill_send.py::test_every_server_call_is_in_the_ledger_before_it_goes
-1 failed, 25 passed in 25.13s
+1 failed, 25 passed in 23.94s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_backfill_send.py
- = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-276/test_a_failed_chunk_does_not_h0')
+ = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-295/test_a_failed_chunk_does_not_h0')
 
     def test_a_failed_chunk_does_not_hold_the_next_one_back(tmp_path):
         clock, ledger = FakeClock(utc(2026, 11, 18, 1)), tmp_path / "l.jsonl"
@@ -1434,7 +1432,7 @@ tests/unit/test_backfill_send.py:179: AssertionError
 WARNING  weather_signal.ingest.backfill:backfill.py:216 backfill open-meteo-era5 1991-01-01..1991-12-31 not fetched: http 503
 _______ test_an_invalid_chunk_is_recorded_and_sent_after_the_fresh_ones ________
 
-tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-276/test_an_invalid_chunk_is_recor0')
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-295/test_an_invalid_chunk_is_recor0')
 
     def test_an_invalid_chunk_is_recorded_and_sent_after_the_fresh_ones(tmp_path):
         clock, store, ledger = FakeClock(utc(2026, 11, 18, 1)), FakeStore(), tmp_path / "l.jsonl"
@@ -1459,13 +1457,13 @@ WARNING  weather_signal.ingest.backfill:backfill.py:221 backfill open-meteo-era5
 =========================== short test summary info ============================
 FAILED tests/unit/test_backfill_send.py::test_a_failed_chunk_does_not_hold_the_next_one_back
 FAILED tests/unit/test_backfill_send.py::test_an_invalid_chunk_is_recorded_and_sent_after_the_fresh_ones
-2 failed, 24 passed in 2.08s
+2 failed, 24 passed in 1.52s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_backfill_send.py
 oper/databricks/weather-signal/.worktrees/foundation-r2/.venv/lib/python3.12/site-packages/weather_signal/ingest/backfill.py:134: in <lambda>
@@ -1507,13 +1505,13 @@ FAILED tests/unit/test_backfill_send.py::test_a_body_that_makes_a_validator_rais
 FAILED tests/unit/test_backfill_send.py::test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash[hourly a list]
 FAILED tests/unit/test_backfill_send.py::test_a_body_that_makes_a_validator_raise_is_invalid_not_a_crash[time not dates]
 FAILED tests/unit/test_backfill_send.py::test_era5_body_missing_a_variable_is_invalid_not_a_crash
-6 failed, 20 passed in 1.75s
+6 failed, 20 passed in 1.72s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_validate_backfill_chunk.py
 {"hourly": {"time": ["2021-03-24T00:00", "2021-03-24T01:00", "2021-03-24T02:00", "2021-03-24T03:00", "2021-03-24T04... 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}}]'
@@ -1532,8 +1530,8 @@ $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.ven
 >       assert not bf.check(PREV_14, body).ok
 E       assert not True
 E        +  where True = Verdict(ok=True, reason='', flag='interior_null').ok
-E        +    where Verdict(ok=True, reason='', flag='interior_null') = <function check at 0x10bd951c0>(Chunk(source='open-meteo-previous-runs', start=datetime.date(2021, 3, 24), end=datetime.date(2021, 4, 6), variables=8, locations=50), b'[{"hourly": {"time": ["2021-03-24T00:00", "2021-03-24T01:00", "2021-03-24T02:00", "2021-03-24T03:00", "2021-03-24T04... 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}}]')
-E        +      where <function check at 0x10bd951c0> = bf.check
+E        +    where Verdict(ok=True, reason='', flag='interior_null') = <function check at 0x10c6a51c0>(Chunk(source='open-meteo-previous-runs', start=datetime.date(2021, 3, 24), end=datetime.date(2021, 4, 6), variables=8, locations=50), b'[{"hourly": {"time": ["2021-03-24T00:00", "2021-03-24T01:00", "2021-03-24T02:00", "2021-03-24T03:00", "2021-03-24T04... 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}}]')
+E        +      where <function check at 0x10c6a51c0> = bf.check
 
 tests/unit/test_validate_backfill_chunk.py:61: AssertionError
 ________ test_era5_chunk_rejects_a_body_that_does_not_match[mean of 50] ________
@@ -1547,20 +1545,20 @@ body = b'[{"daily": {"time": ["1991-01-01", "1991-01-02", "1991-01-03", "1991-01
 >       assert not bf.check(ERA5_YEAR, body).ok
 E       assert not True
 E        +  where True = Verdict(ok=True, reason='', flag=None).ok
-E        +    where Verdict(ok=True, reason='', flag=None) = <function check at 0x10bd951c0>(Chunk(source='open-meteo-era5', start=datetime.date(1991, 1, 1), end=datetime.date(1991, 12, 31), variables=3, locations=50), b'[{"daily": {"time": ["1991-01-01", "1991-01-02", "1991-01-03", "1991-01-04", "1991-01-05", "1991-01-06", "1991-01-07... 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}}]')
-E        +      where <function check at 0x10bd951c0> = bf.check
+E        +    where Verdict(ok=True, reason='', flag=None) = <function check at 0x10c6a51c0>(Chunk(source='open-meteo-era5', start=datetime.date(1991, 1, 1), end=datetime.date(1991, 12, 31), variables=3, locations=50), b'[{"daily": {"time": ["1991-01-01", "1991-01-02", "1991-01-03", "1991-01-04", "1991-01-05", "1991-01-06", "1991-01-07... 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}}]')
+E        +      where <function check at 0x10c6a51c0> = bf.check
 
 tests/unit/test_validate_backfill_chunk.py:68: AssertionError
 =========================== short test summary info ============================
 FAILED tests/unit/test_validate_backfill_chunk.py::test_previous_runs_chunk_rejects_a_body_that_does_not_match[temperature_2m of 100]
 FAILED tests/unit/test_validate_backfill_chunk.py::test_era5_chunk_rejects_a_body_that_does_not_match[mean of 50]
-2 failed, 5 passed in 0.65s
+2 failed, 5 passed in 0.63s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_validate_backfill_chunk.py
 = b'[{"hourly": {"time": ["2022-03-24T00:00", "2022-03-24T01:00", "2022-03-24T02:00", "2022-03-24T03:00", "2022-03-24T04... 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}}]'
@@ -1579,8 +1577,8 @@ $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.ven
 >       assert not bf.check(PREV_14, body).ok
 E       assert not True
 E        +  where True = Verdict(ok=True, reason='', flag='interior_null').ok
-E        +    where Verdict(ok=True, reason='', flag='interior_null') = <function check at 0x10aa611c0>(Chunk(source='open-meteo-previous-runs', start=datetime.date(2021, 3, 24), end=datetime.date(2021, 4, 6), variables=8, locations=50), b'[{"hourly": {"time": ["2022-03-24T00:00", "2022-03-24T01:00", "2022-03-24T02:00", "2022-03-24T03:00", "2022-03-24T04... 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}}]')
-E        +      where <function check at 0x10aa611c0> = bf.check
+E        +    where Verdict(ok=True, reason='', flag='interior_null') = <function check at 0x10a0411c0>(Chunk(source='open-meteo-previous-runs', start=datetime.date(2021, 3, 24), end=datetime.date(2021, 4, 6), variables=8, locations=50), b'[{"hourly": {"time": ["2022-03-24T00:00", "2022-03-24T01:00", "2022-03-24T02:00", "2022-03-24T03:00", "2022-03-24T04... 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}}]')
+E        +      where <function check at 0x10a0411c0> = bf.check
 
 tests/unit/test_validate_backfill_chunk.py:61: AssertionError
 ______ test_era5_chunk_rejects_a_body_that_does_not_match[dates of 2001] _______
@@ -1594,20 +1592,20 @@ body = b'[{"daily": {"time": ["2001-01-01", "2001-01-02", "2001-01-03", "2001-01
 >       assert not bf.check(ERA5_YEAR, body).ok
 E       assert not True
 E        +  where True = Verdict(ok=True, reason='', flag=None).ok
-E        +    where Verdict(ok=True, reason='', flag=None) = <function check at 0x10aa611c0>(Chunk(source='open-meteo-era5', start=datetime.date(1991, 1, 1), end=datetime.date(1991, 12, 31), variables=3, locations=50), b'[{"daily": {"time": ["2001-01-01", "2001-01-02", "2001-01-03", "2001-01-04", "2001-01-05", "2001-01-06", "2001-01-07... 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}}]')
-E        +      where <function check at 0x10aa611c0> = bf.check
+E        +    where Verdict(ok=True, reason='', flag=None) = <function check at 0x10a0411c0>(Chunk(source='open-meteo-era5', start=datetime.date(1991, 1, 1), end=datetime.date(1991, 12, 31), variables=3, locations=50), b'[{"daily": {"time": ["2001-01-01", "2001-01-02", "2001-01-03", "2001-01-04", "2001-01-05", "2001-01-06", "2001-01-07... 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}}]')
+E        +      where <function check at 0x10a0411c0> = bf.check
 
 tests/unit/test_validate_backfill_chunk.py:68: AssertionError
 =========================== short test summary info ============================
 FAILED tests/unit/test_validate_backfill_chunk.py::test_previous_runs_chunk_rejects_a_body_that_does_not_match[dates of 2022]
 FAILED tests/unit/test_validate_backfill_chunk.py::test_era5_chunk_rejects_a_body_that_does_not_match[dates of 2001]
-2 failed, 5 passed in 0.71s
+2 failed, 5 passed in 0.59s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_validate_backfill_chunk.py
 ..F....                                                                  [100%]
@@ -1630,26 +1628,26 @@ body = b'[{"hourly": {"time": ["2021-03-24T00:00", "2021-03-24T01:00", "2021-03-
 >       assert not bf.check(PREV_14, body).ok
 E       assert not True
 E        +  where True = Verdict(ok=True, reason='', flag='interior_null').ok
-E        +    where Verdict(ok=True, reason='', flag='interior_null') = <function check at 0x109f851c0>(Chunk(source='open-meteo-previous-runs', start=datetime.date(2021, 3, 24), end=datetime.date(2021, 4, 6), variables=8, locations=50), b'[{"hourly": {"time": ["2021-03-24T00:00", "2021-03-24T01:00", "2021-03-24T02:00", "2021-03-24T03:00", "2021-03-24T04..., null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]}}]')
-E        +      where <function check at 0x109f851c0> = bf.check
+E        +    where Verdict(ok=True, reason='', flag='interior_null') = <function check at 0x10a2fd1c0>(Chunk(source='open-meteo-previous-runs', start=datetime.date(2021, 3, 24), end=datetime.date(2021, 4, 6), variables=8, locations=50), b'[{"hourly": {"time": ["2021-03-24T00:00", "2021-03-24T01:00", "2021-03-24T02:00", "2021-03-24T03:00", "2021-03-24T04..., null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]}}]')
+E        +      where <function check at 0x10a2fd1c0> = bf.check
 
 tests/unit/test_validate_backfill_chunk.py:61: AssertionError
 =========================== short test summary info ============================
 FAILED tests/unit/test_validate_backfill_chunk.py::test_previous_runs_chunk_rejects_a_body_that_does_not_match[lead 7 null everywhere]
-1 failed, 6 passed in 0.82s
+1 failed, 6 passed in 0.61s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_backfill_send.py tests/unit/test_history_command.py
 ..................F..............F...                                    [100%]
 =================================== FAILURES ===================================
 __________ test_a_second_sender_is_refused_while_one_holds_the_ledger __________
 
-tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-278/test_a_second_sender_is_refuse0')
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-297/test_a_second_sender_is_refuse0')
 
     def test_a_second_sender_is_refused_while_one_holds_the_ledger(tmp_path):
         clock, ledger = FakeClock(utc(2026, 11, 18, 1)), tmp_path / "l.jsonl"
@@ -1661,8 +1659,8 @@ E       Failed: DID NOT RAISE Busy
 tests/unit/test_backfill_send.py:237: Failed
 _____________ test_a_second_history_pass_is_refused_while_one_runs _____________
 
-cal = <weather_signal.calendar.Calendar object at 0x107c5abd0>
-tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-278/test_a_second_history_pass_is_0')
+cal = <weather_signal.calendar.Calendar object at 0x109853410>
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-297/test_a_second_history_pass_is_0')
 
     def test_a_second_history_pass_is_refused_while_one_runs(cal, tmp_path):
         store, state, srv = FakeStore(), tmp_path / "history.json", Yahoo(full(cal))
@@ -1674,17 +1672,17 @@ tests/unit/test_history_command.py:120: Failed
 =========================== short test summary info ============================
 FAILED tests/unit/test_backfill_send.py::test_a_second_sender_is_refused_while_one_holds_the_ledger
 FAILED tests/unit/test_history_command.py::test_a_second_history_pass_is_refused_while_one_runs
-2 failed, 35 passed in 1.82s
+2 failed, 35 passed in 1.75s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_history_command.py
-weather_signal.calendar.Calendar object at 0x10bc8bd70>
-tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-279/test_command_persists_state_sk0')
+weather_signal.calendar.Calendar object at 0x10c7c47d0>
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-298/test_command_persists_state_sk0')
 
     def test_command_persists_state_skips_landed_and_writes_the_summary(cal, tmp_path):
         store, state = FakeStore(), tmp_path / "history.json"
@@ -1700,8 +1698,8 @@ E       KeyError: 'SPY'
 tests/unit/test_history_command.py:83: KeyError
 ________________________ test_state_is_kept_per_target _________________________
 
-cal = <weather_signal.calendar.Calendar object at 0x10bc8bd70>
-tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-279/test_state_is_kept_per_target0')
+cal = <weather_signal.calendar.Calendar object at 0x10c7c47d0>
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-298/test_state_is_kept_per_target0')
 
     def test_state_is_kept_per_target(cal, tmp_path):
         store, state = FakeStore(), tmp_path / "history.json"
@@ -1717,8 +1715,8 @@ E         Use -v to get more diff
 tests/unit/test_history_command.py:98: AssertionError
 ______ test_a_ticker_that_landed_keeps_its_state_when_a_later_one_raises _______
 
-cal = <weather_signal.calendar.Calendar object at 0x10bc8bd70>
-tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-279/test_a_ticker_that_landed_keep0')
+cal = <weather_signal.calendar.Calendar object at 0x10c7c47d0>
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-298/test_a_ticker_that_landed_keep0')
 
     def test_a_ticker_that_landed_keeps_its_state_when_a_later_one_raises(cal, tmp_path):
         store, state = FakeStore(), tmp_path / "history.json"
@@ -1741,21 +1739,21 @@ tests/unit/test_history_command.py:115: KeyError
 FAILED tests/unit/test_history_command.py::test_command_persists_state_skips_landed_and_writes_the_summary
 FAILED tests/unit/test_history_command.py::test_state_is_kept_per_target - As...
 FAILED tests/unit/test_history_command.py::test_a_ticker_that_landed_keeps_its_state_when_a_later_one_raises
-3 failed, 8 passed in 0.45s
+3 failed, 8 passed in 0.46s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_history_command.py
 ......F....                                                              [100%]
 =================================== FAILURES ===================================
 ______ test_a_ticker_that_landed_keeps_its_state_when_a_later_one_raises _______
 
-cal = <weather_signal.calendar.Calendar object at 0x10ad22210>
-tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-280/test_a_ticker_that_landed_keep0')
+cal = <weather_signal.calendar.Calendar object at 0x10cf60860>
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-299/test_a_ticker_that_landed_keep0')
 
     def test_a_ticker_that_landed_keeps_its_state_when_a_later_one_raises(cal, tmp_path):
         store, state = FakeStore(), tmp_path / "history.json"
@@ -1771,26 +1769,26 @@ tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/p
 >       assert state.exists()
 E       AssertionError: assert False
 E        +  where False = exists()
-E        +    where exists = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-280/test_a_ticker_that_landed_keep0/history.json').exists
+E        +    where exists = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-299/test_a_ticker_that_landed_keep0/history.json').exists
 
 tests/unit/test_history_command.py:114: AssertionError
 =========================== short test summary info ============================
 FAILED tests/unit/test_history_command.py::test_a_ticker_that_landed_keeps_its_state_when_a_later_one_raises
-1 failed, 10 passed in 0.46s
+1 failed, 10 passed in 0.44s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_history_command.py
 ........F..                                                              [100%]
 =================================== FAILURES ===================================
 ________________ test_exit_code_is_red_until_every_ticker_lands ________________
 
-cal = <weather_signal.calendar.Calendar object at 0x10e46c860>
-tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-281/test_exit_code_is_red_until_ev0')
+cal = <weather_signal.calendar.Calendar object at 0x10a4fade0>
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-300/test_exit_code_is_red_until_ev0')
 
     def test_exit_code_is_red_until_every_ticker_lands(cal, tmp_path):
         store, state = FakeStore(), tmp_path / "history.json"
@@ -1798,26 +1796,26 @@ tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/p
         st = h.run_command(store, N, srv, cal, state, NOW, ("SPY", "XLK"))
 >       assert h.exit_code(st, ("SPY", "XLK")) == 1
 E       AssertionError: assert 0 == 1
-E        +  where 0 = <function exit_code at 0x10e53d1c0>({'SPY': TickerState(status='landed', next_at=None, step_s=0.0, throttled=0, invalid=0, invalid_logged=False, pending_s... invalid=0, invalid_logged=False, pending_since='2026-11-18T04:20:00+00:00', last_reason='http 429', landed_path=None)}, ('SPY', 'XLK'))
-E        +    where <function exit_code at 0x10e53d1c0> = h.exit_code
+E        +  where 0 = <function exit_code at 0x10c7811c0>({'SPY': TickerState(status='landed', next_at=None, step_s=0.0, throttled=0, invalid=0, invalid_logged=False, pending_s... invalid=0, invalid_logged=False, pending_since='2026-11-18T04:20:00+00:00', last_reason='http 429', landed_path=None)}, ('SPY', 'XLK'))
+E        +    where <function exit_code at 0x10c7811c0> = h.exit_code
 
 tests/unit/test_history_command.py:129: AssertionError
 =========================== short test summary info ============================
 FAILED tests/unit/test_history_command.py::test_exit_code_is_red_until_every_ticker_lands
-1 failed, 10 passed in 0.71s
+1 failed, 10 passed in 0.39s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_history_backfill.py
 .....F                                                                   [100%]
 =================================== FAILURES ===================================
 ______________ test_the_backoff_carries_up_to_ten_percent_jitter _______________
 
-tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-282/test_the_backoff_carries_up_to0')
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-301/test_the_backoff_carries_up_to0')
 
     def test_the_backoff_carries_up_to_ten_percent_jitter(tmp_path):
         srv = Server(lambda t, n: ("throttled", "429"))
@@ -1836,13 +1834,13 @@ E        +  where 1 = len({600})
 tests/unit/test_history_backfill.py:82: AssertionError
 =========================== short test summary info ============================
 FAILED tests/unit/test_history_backfill.py::test_the_backoff_carries_up_to_ten_percent_jitter
-1 failed, 5 passed in 0.43s
+1 failed, 5 passed in 0.39s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_backfill_send.py
 ...................F......                                               [100%]
@@ -1859,20 +1857,20 @@ E        +  where 14 = len({'2026-06-24..2026-11-09', '2026-06-24..2026-11-10', 
 tests/unit/test_backfill_send.py:247: AssertionError
 =========================== short test summary info ============================
 FAILED tests/unit/test_backfill_send.py::test_the_era5_tail_keeps_its_key_for_a_week
-1 failed, 25 passed in 1.65s
+1 failed, 25 passed in 1.82s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/spark/test_backfill_known_at.py
 .....F....                                                               [100%]
 =================================== FAILURES ===================================
 _________ test_era5_backfill_known_at_does_not_follow_the_session_zone _________
 
-spark = <pyspark.sql.session.SparkSession object at 0x10ab1dee0>
+spark = <pyspark.sql.session.SparkSession object at 0x10a114890>
 metros = DataFrame[rank: bigint, cbsa_code: string, weight: double]
 
     def test_era5_backfill_known_at_does_not_follow_the_session_zone(spark, metros):
@@ -1888,20 +1886,20 @@ metros = DataFrame[rank: bigint, cbsa_code: string, weight: double]
 >       assert row[0] == int(datetime(1991, 1, 9, tzinfo=UTC).timestamp())
 E       assert 663346800 == 663379200
 E        +  where 663379200 = int(663379200.0)
-E        +    where 663379200.0 = <built-in method timestamp of datetime.datetime object at 0x109120b10>()
-E        +      where <built-in method timestamp of datetime.datetime object at 0x109120b10> = datetime.datetime(1991, 1, 9, 0, 0, tzinfo=datetime.timezone.utc).timestamp
+E        +    where 663379200.0 = <built-in method timestamp of datetime.datetime object at 0x10bf28300>()
+E        +      where <built-in method timestamp of datetime.datetime object at 0x10bf28300> = datetime.datetime(1991, 1, 9, 0, 0, tzinfo=datetime.timezone.utc).timestamp
 E        +        where datetime.datetime(1991, 1, 9, 0, 0, tzinfo=datetime.timezone.utc) = datetime(1991, 1, 9, tzinfo=datetime.timezone.utc)
 
 tests/spark/test_backfill_known_at.py:81: AssertionError
 =========================== short test summary info ============================
 FAILED tests/spark/test_backfill_known_at.py::test_era5_backfill_known_at_does_not_follow_the_session_zone
-1 failed, 9 passed in 13.10s
+1 failed, 9 passed in 24.15s
 
-$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
 Building wheel...
-Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
-$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpj61i43_s/dist/weather_signal-0.1.0-py3-none-any.whl
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
 
 $ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_backfill_send.py
 ....................F.....                                               [100%]
@@ -1919,5 +1917,494 @@ E            +  and   datetime.timedelta(days=2) = timedelta(days=2)
 tests/unit/test_backfill_send.py:255: AssertionError
 =========================== short test summary info ============================
 FAILED tests/unit/test_backfill_send.py::test_the_previous_runs_tail_reaches_two_days_back_every_day
-1 failed, 25 passed in 1.63s
+1 failed, 25 passed in 1.93s
+
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
+Building wheel...
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_backfill_send.py
+.....................F....                                               [100%]
+=================================== FAILURES ===================================
+___________ test_an_always_invalid_chunk_is_held_after_a_few_passes ____________
+
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-304/test_an_always_invalid_chunk_i0')
+
+    def test_an_always_invalid_chunk_is_held_after_a_few_passes(tmp_path):
+        clock, store, ledger = FakeClock(utc(2026, 11, 18, 1)), FakeStore(), tmp_path / "l.jsonl"
+        short = {"1991-01-01": era5_body(ERA5_YEAR, days=14)}
+        calls, reps = [], []
+        for _ in range(bf.MAX_INVALID + 3):
+            server = Server(clock, _bodies(ERA5_YEAR, **short))
+            reps.append(_send(store, server, clock, [ERA5_YEAR], ledger, limit=1))
+            calls += server.calls
+>       assert len(calls) == bf.MAX_INVALID and reps[-1].held == 1
+E       AssertionError: assert (6 == 3)
+E        +  where 6 = len(['1991-01-01', '1991-01-01', '1991-01-01', '1991-01-01', '1991-01-01', '1991-01-01'])
+E        +  and   3 = bf.MAX_INVALID
+
+tests/unit/test_backfill_send.py:266: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  weather_signal.ingest.backfill:backfill.py:221 backfill open-meteo-era5 1991-01-01..1991-12-31 not landed: time 1991-01-01..1991-01-14, expected 1991-01-01 00:00:00..1991-12-31 00:00:00
+WARNING  weather_signal.ingest.backfill:backfill.py:221 backfill open-meteo-era5 1991-01-01..1991-12-31 not landed: time 1991-01-01..1991-01-14, expected 1991-01-01 00:00:00..1991-12-31 00:00:00
+WARNING  weather_signal.ingest.backfill:backfill.py:221 backfill open-meteo-era5 1991-01-01..1991-12-31 not landed: time 1991-01-01..1991-01-14, expected 1991-01-01 00:00:00..1991-12-31 00:00:00
+WARNING  weather_signal.ingest.backfill:backfill.py:221 backfill open-meteo-era5 1991-01-01..1991-12-31 not landed: time 1991-01-01..1991-01-14, expected 1991-01-01 00:00:00..1991-12-31 00:00:00
+WARNING  weather_signal.ingest.backfill:backfill.py:221 backfill open-meteo-era5 1991-01-01..1991-12-31 not landed: time 1991-01-01..1991-01-14, expected 1991-01-01 00:00:00..1991-12-31 00:00:00
+WARNING  weather_signal.ingest.backfill:backfill.py:221 backfill open-meteo-era5 1991-01-01..1991-12-31 not landed: time 1991-01-01..1991-01-14, expected 1991-01-01 00:00:00..1991-12-31 00:00:00
+=========================== short test summary info ============================
+FAILED tests/unit/test_backfill_send.py::test_an_always_invalid_chunk_is_held_after_a_few_passes
+1 failed, 25 passed in 1.90s
+
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
+Building wheel...
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_history_command.py
+.........F.                                                              [100%]
+=================================== FAILURES ===================================
+_______ test_migration_keeps_a_live_backoff_and_refetches_an_old_landing _______
+
+cal = <weather_signal.calendar.Calendar object at 0x1086a7500>
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-305/test_migration_keeps_a_live_ba0')
+
+    def test_migration_keeps_a_live_backoff_and_refetches_an_old_landing(cal, tmp_path):
+        store, state = FakeStore(), tmp_path / "history.json"
+        later = utc(2026, 11, 18, 9, 20).isoformat()
+        _old_file(
+            state,
+            SPY=("landed", {}),
+            XLK=("pending", {"next_at": later, "step_s": 21600.0, "throttled": 7}),
+        )
+        srv = Yahoo(full(cal))
+        st = h.run_command(store, N, srv, cal, state, NOW, ("SPY", "XLK"))
+>       assert srv.calls == ["SPY"]
+E       AssertionError: assert ['SPY', 'XLK'] == ['SPY']
+E         
+E         Left contains one more item: 'XLK'
+E         Use -v to get more diff
+
+tests/unit/test_history_command.py:147: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/test_history_command.py::test_migration_keeps_a_live_backoff_and_refetches_an_old_landing
+1 failed, 10 passed in 0.46s
+
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
+Building wheel...
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_history_command.py
+..........F                                                              [100%]
+=================================== FAILURES ===================================
+______________ test_a_landed_ticker_is_checked_against_the_volume ______________
+
+cal = <weather_signal.calendar.Calendar object at 0x10dbdd340>
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-306/test_a_landed_ticker_is_checke0')
+
+    def test_a_landed_ticker_is_checked_against_the_volume(cal, tmp_path):
+        store, state, srv = FakeStore(), tmp_path / "history.json", Yahoo(full(cal))
+        h.run_command(store, N, srv, cal, state, NOW, ("SPY",))
+        (landed,) = [p for p in store.files if "/yahoo/2013/" in p]
+        store.unknown_heads.add(landed)
+        h.run_command(store, N, srv, cal, state, NOW, ("SPY",))
+        assert srv.calls == ["SPY"]
+        store.unknown_heads.clear()
+        del store.files[landed]
+        h.run_command(store, N, srv, cal, state, NOW, ("SPY",))
+>       assert srv.calls == ["SPY", "SPY"]
+E       AssertionError: assert ['SPY'] == ['SPY', 'SPY']
+E         
+E         Right contains one more item: 'SPY'
+E         Use -v to get more diff
+
+tests/unit/test_history_command.py:162: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/test_history_command.py::test_a_landed_ticker_is_checked_against_the_volume
+1 failed, 10 passed in 0.45s
+
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
+Building wheel...
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_history_command.py
+..........F                                                              [100%]
+=================================== FAILURES ===================================
+______________ test_a_landed_ticker_is_checked_against_the_volume ______________
+
+cal = <weather_signal.calendar.Calendar object at 0x10b5b4860>
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-307/test_a_landed_ticker_is_checke0')
+
+    def test_a_landed_ticker_is_checked_against_the_volume(cal, tmp_path):
+        store, state, srv = FakeStore(), tmp_path / "history.json", Yahoo(full(cal))
+        h.run_command(store, N, srv, cal, state, NOW, ("SPY",))
+        (landed,) = [p for p in store.files if "/yahoo/2013/" in p]
+        store.unknown_heads.add(landed)
+        h.run_command(store, N, srv, cal, state, NOW, ("SPY",))
+>       assert srv.calls == ["SPY"]
+E       AssertionError: assert ['SPY', 'SPY'] == ['SPY']
+E         
+E         Left contains one more item: 'SPY'
+E         Use -v to get more diff
+
+tests/unit/test_history_command.py:158: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  weather_signal.ingest.history:history.py:123 history SPY: landing gone from the volume, fetching again
+=========================== short test summary info ============================
+FAILED tests/unit/test_history_command.py::test_a_landed_ticker_is_checked_against_the_volume
+1 failed, 10 passed in 0.53s
+
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
+Building wheel...
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/spark/test_backfill_known_at.py
+
+        env = envelopes(spark, [("p", FETCHED, [{"hourly": hourly}] * 50)], "2021-03-24..2021-04-06")
+        row = _in_tokyo(  # the zone binds when the plan is analysed, so build it inside
+            spark,
+            lambda: (
+                transform.forecast_points(env, metros).select(F.unix_timestamp("valid_time")).first()
+            ),
+        )
+>       assert row[0] == _epoch(2021, 3, 30, 12)
+E       assert 1617073200 == 1617105600
+E        +  where 1617105600 = _epoch(2021, 3, 30, 12)
+
+tests/spark/test_backfill_known_at.py:106: AssertionError
+________ test_a_session_close_is_read_as_utc_whatever_the_session_zone _________
+
+spark = <pyspark.sql.session.SparkSession object at 0x10ab1ca40>
+
+    def test_a_session_close_is_read_as_utc_whatever_the_session_zone(spark):
+        seed = spark.createDataFrame(
+            [("2013-01-02", "2013-01-02T14:30:00", "2013-01-02T21:00:00", "2035-12-31")],
+            ["session_date", "open_utc", "close_utc", "end_date"],
+        )
+        row = _in_tokyo(
+            spark, lambda: transform.sessions(seed).select(F.unix_timestamp("close_utc")).first()
+        )
+>       assert row[0] == _epoch(2013, 1, 2, 21)
+E       assert 1357128000 == 1357160400
+E        +  where 1357160400 = _epoch(2013, 1, 2, 21)
+
+tests/spark/test_backfill_known_at.py:124: AssertionError
+_________ test_forecast_days_are_cut_in_utc_whatever_the_session_zone __________
+
+spark = <pyspark.sql.session.SparkSession object at 0x10ab1ca40>
+metros = DataFrame[rank: bigint, cbsa_code: string, weight: double]
+
+    def test_forecast_days_are_cut_in_utc_whatever_the_session_zone(spark, metros):
+        hours = [f"2026-11-{d}T{h:02d}:00" for d in (20, 21) for h in range(24)]
+        hourly = {"time": hours, "temperature_2m": [5.0] * 48}
+        hourly |= {f"temperature_2m_previous_day{n}": [5.0] * 48 for n in range(1, 8)}
+        env = envelopes(spark, [("p", FETCHED, [{"hourly": hourly}] * 50)], "2026-11-17T23:20:00Z")
+    
+        def days():
+            pts = transform.forecast_points(env, metros).withColumn("known_at", F.col("fetched_at"))
+            daily = transform.forecast_daily(pts.where("lead_days = 2"))
+            return sorted({r["target_date"] for r in daily.collect()})
+    
+>       assert _in_tokyo(spark, days) == [date(2026, 11, 20), date(2026, 11, 21)]
+E       assert [datetime.date(2026, 11, 20)] == [datetime.dat...2026, 11, 21)]
+E         
+E         Right contains one more item: datetime.date(2026, 11, 21)
+E         Use -v to get more diff
+
+tests/spark/test_backfill_known_at.py:138: AssertionError
+=========================== short test summary info ============================
+FAILED tests/spark/test_backfill_known_at.py::test_previous_runs_valid_time_is_utc_whatever_the_session_zone
+FAILED tests/spark/test_backfill_known_at.py::test_a_session_close_is_read_as_utc_whatever_the_session_zone
+FAILED tests/spark/test_backfill_known_at.py::test_forecast_days_are_cut_in_utc_whatever_the_session_zone
+3 failed, 7 passed in 28.44s
+
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
+Building wheel...
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/spark/test_backfill_known_at.py
+.......F..                                                               [100%]
+=================================== FAILURES ===================================
+_______________ test_era5_bound_is_utc_whatever_the_session_zone _______________
+
+spark = <pyspark.sql.session.SparkSession object at 0x10e609850>
+
+    def test_era5_bound_is_utc_whatever_the_session_zone(spark):
+        df = spark.createDataFrame([(date(1991, 1, 1), _epoch(1991, 1, 5, 20))], ["date", "s"])
+        df = df.select("date", F.timestamp_seconds("s").alias("known_at"))
+        ok = _in_tokyo(spark, lambda: df.select(transform.era5_bound_ok()).first())
+>       assert ok[0] is False
+E       assert True is False
+
+tests/spark/test_backfill_known_at.py:113: AssertionError
+=========================== short test summary info ============================
+FAILED tests/spark/test_backfill_known_at.py::test_era5_bound_is_utc_whatever_the_session_zone
+1 failed, 9 passed in 22.84s
+
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
+Building wheel...
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_backfill_send.py tests/unit/test_backfill_driver.py
+.......................F....F                                            [100%]
+=================================== FAILURES ===================================
+____________ test_era5_is_planned_from_the_price_history_start_only ____________
+
+    def test_era5_is_planned_from_the_price_history_start_only():
+        from weather_signal.ingest.history import HISTORY_START
+    
+        era5 = bf.select(bf.plan(date(2026, 11, 18)), "open-meteo-era5")
+>       assert era5[0].start == HISTORY_START == date(2013, 6, 27)
+E       AssertionError: assert datetime.date(1991, 1, 1) == datetime.date(2013, 6, 27)
+E        +  where datetime.date(1991, 1, 1) = Chunk(source='open-meteo-era5', start=datetime.date(1991, 1, 1), end=datetime.date(1991, 12, 31), variables=3, locations=50).start
+
+tests/unit/test_backfill_send.py:282: AssertionError
+_______________________ test_plan_covers_both_backfills ________________________
+
+    def test_plan_covers_both_backfills():
+        p = plan(date(2026, 11, 18))
+>       assert p[0].start == date(2013, 6, 27) and p[0].source == "open-meteo-era5"
+E       AssertionError: assert (datetime.date(1991, 1, 1) == datetime.date(2013, 6, 27))
+E        +  where datetime.date(1991, 1, 1) = Chunk(source='open-meteo-era5', start=datetime.date(1991, 1, 1), end=datetime.date(1991, 12, 31), variables=3, locations=50).start
+E        +  and   datetime.date(2013, 6, 27) = date(2013, 6, 27)
+
+tests/unit/test_backfill_driver.py:61: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/test_backfill_send.py::test_era5_is_planned_from_the_price_history_start_only
+FAILED tests/unit/test_backfill_driver.py::test_plan_covers_both_backfills - ...
+2 failed, 27 passed in 2.47s
+
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
+Building wheel...
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_index.py
+...F                                                                     [100%]
+=================================== FAILURES ===================================
+________ test_normals_count_the_years_present_and_leave_thin_days_null _________
+
+    def test_normals_count_the_years_present_and_leave_thin_days_null():
+        rows = _years(15, 1, range(1991, 2008), 1.0) + _years(15, 1, range(2014, 2021), 8.0)
+        rows += _years(16, 1, range(2013, 2021), 5.0)
+        n = index.normals(pd.DataFrame(rows, columns=["date", "index_c"])).set_index("day_of_year")
+        assert n.loc[15, "n_years"] == 24
+        assert n.loc[15, "normal_c"] == pytest.approx((17 * 1.0 + 7 * 8.0) / 24)
+>       assert n.loc[16, "n_years"] == 8 and pd.isna(n.loc[16, "normal_c"])
+E       assert (np.int64(8) == 8 and False)
+E        +  where False = <function isna at 0x10860a340>(np.float64(5.0))
+E        +    where <function isna at 0x10860a340> = pd.isna
+
+tests/unit/test_index.py:61: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/test_index.py::test_normals_count_the_years_present_and_leave_thin_days_null
+1 failed, 3 passed in 0.23s
+
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
+Building wheel...
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/spark/test_gold_views.py
+..F                                                                      [100%]
+=================================== FAILURES ===================================
+________ test_normals_count_the_years_present_and_leave_thin_days_null _________
+
+spark = <pyspark.sql.session.SparkSession object at 0x10dba1850>
+
+    def test_normals_count_the_years_present_and_leave_thin_days_null(spark):
+        rows = [(date(y, 1, 15), 1.0) for y in [*range(1991, 2008), *range(2014, 2021)]]
+        rows += [(date(y, 1, 16), 5.0) for y in range(2013, 2021)]
+        df = spark.createDataFrame(rows, "date date, index_c double")
+        got = {r["day_of_year"]: r for r in transform.normals(df).collect()}
+        assert (got[15]["n_years"], got[15]["normal_c"]) == (24, 1.0)
+>       assert got[16]["n_years"] == 8 and got[16]["normal_c"] is None
+E       assert (8 == 8 and 5.0 is None)
+
+tests/spark/test_gold_views.py:36: AssertionError
+=========================== short test summary info ============================
+FAILED tests/spark/test_gold_views.py::test_normals_count_the_years_present_and_leave_thin_days_null
+1 failed, 2 passed in 7.39s
+
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
+Building wheel...
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/spark/test_backfill_known_at.py
+.........F                                                               [100%]
+=================================== FAILURES ===================================
+_________ test_forecast_days_are_cut_in_utc_whatever_the_session_zone __________
+
+spark = <pyspark.sql.session.SparkSession object at 0x10a016120>
+metros = DataFrame[rank: bigint, cbsa_code: string, weight: double]
+
+    def test_forecast_days_are_cut_in_utc_whatever_the_session_zone(spark, metros):
+        hours = [f"2026-11-{d}T{h:02d}:00" for d in (20, 21) for h in range(24)]
+        hourly = {"time": hours, "temperature_2m": [5.0] * 48}
+        hourly |= {f"temperature_2m_previous_day{n}": [5.0] * 48 for n in range(1, 8)}
+        env = envelopes(spark, [("p", FETCHED, [{"hourly": hourly}] * 50)], "2026-11-17T23:20:00Z")
+    
+        def days():
+            pts = transform.forecast_points(env, metros).withColumn("known_at", F.col("fetched_at"))
+            daily = transform.forecast_daily(pts.where("lead_days = 2"))
+            return sorted({r["target_date"] for r in daily.collect()})
+    
+>       assert _in_tokyo(spark, days) == [date(2026, 11, 20), date(2026, 11, 21)]
+E       assert [datetime.date(2026, 11, 21)] == [datetime.dat...2026, 11, 21)]
+E         
+E         At index 0 diff: datetime.date(2026, 11, 21) != datetime.date(2026, 11, 20)
+E         Right contains one more item: datetime.date(2026, 11, 21)
+E         Use -v to get more diff
+
+tests/spark/test_backfill_known_at.py:138: AssertionError
+=========================== short test summary info ============================
+FAILED tests/spark/test_backfill_known_at.py::test_forecast_days_are_cut_in_utc_whatever_the_session_zone
+1 failed, 9 passed in 12.41s
+
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
+Building wheel...
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_backfill_send.py
+........................F.                                               [100%]
+=================================== FAILURES ===================================
+___________ test_a_held_chunk_found_on_the_volume_is_no_longer_held ____________
+
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-309/test_a_held_chunk_found_on_the0')
+
+    def test_a_held_chunk_found_on_the_volume_is_no_longer_held(tmp_path):
+        clock, store, ledger = FakeClock(utc(2026, 11, 18, 1)), FakeStore(), tmp_path / "l.jsonl"
+        _held_three_times(store, clock, ledger, [ERA5_YEAR])
+        store.files[bf.landing(ROOT, ERA5_YEAR)] = b"landed by hand"
+        server = Server(clock, _bodies(ERA5_YEAR))
+        rep = _send(store, server, clock, [ERA5_YEAR], ledger)
+>       assert (rep.held, rep.present, server.calls) == (0, 1, [])
+E       assert (1, 0, []) == (0, 1, [])
+E         
+E         At index 0 diff: 1 != 0
+E         Use -v to get more diff
+
+tests/unit/test_backfill_send.py:298: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  weather_signal.ingest.backfill:backfill.py:221 backfill open-meteo-era5 1991-01-01..1991-12-31 not landed: time 1991-01-01..1991-01-14, expected 1991-01-01 00:00:00..1991-12-31 00:00:00
+WARNING  weather_signal.ingest.backfill:backfill.py:221 backfill open-meteo-era5 1991-01-01..1991-12-31 not landed: time 1991-01-01..1991-01-14, expected 1991-01-01 00:00:00..1991-12-31 00:00:00
+WARNING  weather_signal.ingest.backfill:backfill.py:221 backfill open-meteo-era5 1991-01-01..1991-12-31 not landed: time 1991-01-01..1991-01-14, expected 1991-01-01 00:00:00..1991-12-31 00:00:00
+WARNING  weather_signal.ingest.backfill:backfill.py:203 backfill open-meteo-era5 1991-01-01..1991-12-31 held: invalid 3 times
+=========================== short test summary info ============================
+FAILED tests/unit/test_backfill_send.py::test_a_held_chunk_found_on_the_volume_is_no_longer_held
+1 failed, 25 passed in 1.56s
+
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
+Building wheel...
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_backfill_send.py
+.........................F                                               [100%]
+=================================== FAILURES ===================================
+_________ test_held_exits_with_its_own_code_and_transient_failure_wins _________
+
+    def test_held_exits_with_its_own_code_and_transient_failure_wins():
+>       assert bf.exit_code(bf.Report(held=1)) == bf.HELD_EXIT != 1
+E       AssertionError: assert 1 == 65
+E        +  where 1 = <function exit_code at 0x10a9a8d60>(Report(landed=0, present=0, unknown=0, invalid=0, failed=0, held=1))
+E        +    where <function exit_code at 0x10a9a8d60> = bf.exit_code
+E        +    and   Report(landed=0, present=0, unknown=0, invalid=0, failed=0, held=1) = <class 'weather_signal.ingest.backfill.Report'>(held=1)
+E        +      where <class 'weather_signal.ingest.backfill.Report'> = bf.Report
+E        +  and   65 = bf.HELD_EXIT
+
+tests/unit/test_backfill_send.py:303: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/test_backfill_send.py::test_held_exits_with_its_own_code_and_transient_failure_wins
+1 failed, 25 passed in 1.49s
+
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
+Building wheel...
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_signal_model.py tests/unit/test_features_parity.py
+........F..................F                                             [100%]
+=================================== FAILURES ===================================
+________________ test_a_missing_normal_is_not_a_stale_forecast _________________
+
+    def test_a_missing_normal_is_not_a_stale_forecast():
+        feats = {**FULL, FORECAST_FEATURE: math.nan, "forecast_no_normal": 1.0}
+        s = ThresholdModel(1.0, 1.0).predict(_x(feats))
+>       assert s.action == "hold" and s.reasons == ("no_normal",)
+E       AssertionError: assert ('hold' == 'hold'
+E         
+E           hold and ('stale_forecast',) == ('no_normal',)
+E         
+E         At index 0 diff: 'stale_forecast' != 'no_normal'
+E         Use -v to get more diff)
+
+tests/unit/test_signal_model.py:66: AssertionError
+_________ test_a_visible_forecast_without_a_normal_holds_as_no_normal __________
+
+cal = <weather_signal.calendar.Calendar object at 0x10a16d2e0>
+
+    def test_a_visible_forecast_without_a_normal_holds_as_no_normal(cal):
+        tabs = _tabs(cal, 30)
+        tabs.forecast["anomaly_c"] = float("nan")
+        as_of = asof.live_as_of(utc(2026, 12, 2, 21, 5))
+        for k, f in _feats(cal, tabs, as_of, 30).items():
+            target = asof.target_date(D, k)
+            reasons = freshness(SignalInput(as_of, target, k, f.values, as_of))
+>           assert "no_normal" in reasons and "stale_forecast" not in reasons
+E           AssertionError: assert ('no_normal' in ('stale_forecast',))
+
+tests/unit/test_features_parity.py:135: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/test_signal_model.py::test_a_missing_normal_is_not_a_stale_forecast
+FAILED tests/unit/test_features_parity.py::test_a_visible_forecast_without_a_normal_holds_as_no_normal
+2 failed, 26 passed in 1.44s
+
+$ uv build --wheel -o /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist
+Building wheel...
+Successfully built /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ uv pip install -q --python /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python --no-deps --reinstall /var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/tmpvrdybjy2/dist/weather_signal-0.1.0-py3-none-any.whl
+
+$ /Users/jrepp/Developer/databricks/weather-signal/.worktrees/foundation-r2/.venv/bin/python -m pytest -W ignore::FutureWarning tests/unit/test_features_parity.py
+..................F                                                      [100%]
+=================================== FAILURES ===================================
+_________ test_a_visible_forecast_without_a_normal_holds_as_no_normal __________
+
+cal = <weather_signal.calendar.Calendar object at 0x10c314860>
+
+    def test_a_visible_forecast_without_a_normal_holds_as_no_normal(cal):
+        tabs = _tabs(cal, 30)
+        tabs.forecast["anomaly_c"] = float("nan")
+        as_of = asof.live_as_of(utc(2026, 12, 2, 21, 5))
+        for k, f in _feats(cal, tabs, as_of, 30).items():
+            target = asof.target_date(D, k)
+            reasons = freshness(SignalInput(as_of, target, k, f.values, as_of))
+>           assert "no_normal" in reasons and "stale_forecast" not in reasons
+E           AssertionError: assert ('no_normal' in ('stale_forecast',))
+
+tests/unit/test_features_parity.py:135: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/test_features_parity.py::test_a_visible_forecast_without_a_normal_holds_as_no_normal
+1 failed, 18 passed in 1.42s
 
