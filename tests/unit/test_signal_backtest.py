@@ -37,7 +37,7 @@ def _inputs(cal, forecast: pd.DataFrame, observed: pd.DataFrame) -> signal_backt
 
 
 def _row(cal, forecast, observed, model=MODEL):
-    return signal_backtest.day_row(DAY, _inputs(cal, forecast, observed), cal, model, NOW)
+    return signal_backtest.rows([DAY], _inputs(cal, forecast, observed), cal, model, NOW)[0]
 
 
 def test_a_forecast_known_after_the_decision_is_not_used(cal):
@@ -54,8 +54,12 @@ def test_a_revision_known_after_the_decision_does_not_replace_the_forecast(cal):
 
 
 def test_an_observed_day_known_after_the_decision_is_not_used(cal):
-    # Day t-7 lands at t+1 00:00, after the 21:30 decision on t; t-8 landed at t 00:00.
-    obs = _observed((DAY - timedelta(days=8), -3.0), (DAY - timedelta(days=7), 3.0))
+    # t-7 lands at t+1 00:00, after the 21:30 decision on t; t-8, the latest known, at t 00:00.
+    obs = _observed(
+        (DAY - timedelta(days=10), 3.0),
+        (DAY - timedelta(days=8), -3.0),
+        (DAY - timedelta(days=7), 3.0),
+    )
     r = _row(cal, _forecast(), obs)
     assert (r["action"], r["input_kind"]) == ("sell", "observed")
     assert '"observed_date": "2015-03-02"' in r["features"]
