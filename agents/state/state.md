@@ -22,7 +22,7 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 - Build: weather-signal agent (developer-engineer-python, build_change) in worktree ~/Developer/databricks/weather-signal-agent, branch `agent` off `foundation`; crewkit 0.16.0 by local path until tagged; no OAuth secret for the agent principal without the owner.
 
 - History load: done for 2026-11-17 (dev pipeline + score, after-counts measured). Chain 2 carries the rest.
-- UI: `ui` b0a0cdd (r1 fixes + export, local MCP server, sql_gate; Lead rerun 448 passed, gates pass vs foundation), dev redeployed from .worktrees/ui. Break round 2 running. sql_gate hook snippet is in the README for the owner to apply (not wired into .claude/settings.json).
+- UI: `ui` bce323e (r2 fixes; Lead rerun 482 passed, gates pass vs foundation), dev redeployed. Break round 3 running. Crew finding: `gates fails-on-base` hits its 300 s limit on this repo (fresh worktree venv resync); fails-on-base run by hand.
 - Agent build committed a30b69f on `agent` (now at weather-signal/.worktrees/agent; not yet verified by the Lead); needs foundation changes 10-12 and a rebase onto foundation.
 - Layout (owner, 2026-11-18, "Nest checkouts in the repo"): checkouts live in `weather-signal/.worktrees/` (git-excluded). Moved: agent, ui. Now there too: foundation-r2 (break r4 fixes). Still beside it until their runs end: weather-signal-foundation (live backfill, chain 2 PID 34617); move each with `git worktree move` then rebuild its venv.
 

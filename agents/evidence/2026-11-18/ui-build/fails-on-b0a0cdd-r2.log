@@ -1,0 +1,48 @@
+tests/contract/test_snapshot_contract.py: base exit timeout: timed out after 300 s; head exit timeout: timed out after 300 s
+tests/unit/mcp/test_mcp_tools.py: base exit timeout: timed out after 300 s; head exit timeout: timed out after 300 s
+tests/unit/mcp/test_sql_gate.py: base exit timeout: timed out after 300 s; head exit timeout: timed out after 300 s
+tests/unit/ui/test_app_bundle.py: base exit timeout: timed out after 300 s; head exit timeout: timed out after 300 s
+tests/unit/ui/test_app_grants_bundle.py: base exit timeout: timed out after 300 s; head exit timeout: timed out after 300 s
+tests/unit/ui/test_export.py: base exit timeout: timed out after 300 s; head exit timeout: timed out after 300 s
+tests/contract/test_snapshot_contract.py: fails-on-base: fails on head, exit timeout: timed out after 300 s
+tests/unit/mcp/test_mcp_tools.py: fails-on-base: fails on head, exit timeout: timed out after 300 s
+tests/unit/mcp/test_sql_gate.py: fails-on-base: fails on head, exit timeout: timed out after 300 s
+tests/unit/ui/test_app_bundle.py: fails-on-base: fails on head, exit timeout: timed out after 300 s
+tests/unit/ui/test_app_grants_bundle.py: fails-on-base: fails on head, exit timeout: timed out after 300 s
+tests/unit/ui/test_export.py: fails-on-base: fails on head, exit timeout: timed out after 300 s
+fails-on-base on 6 test files, b0a0cdd6c with the head's tests, then bce323e1d: fail, 6 findings
+== manual fails-on-base: b0a0cdd src/app + bce323e tests, ui venv, PYTHONPATH=src (gate above timed out on venv sync)
+        """Review build r2 S5: fullwidth and Arabic-Indic digits and 2026-13-45 passed `\\d`."""
+        """Review build r2 S5: fullwidth and Arabic-Indic digits and 2026-13-45 passed `\\d`."""
+        """Review build r2 S5: fullwidth and Arabic-Indic digits and 2026-13-45 passed `\\d`."""
+        """Review build r2 S5: fullwidth and Arabic-Indic digits and 2026-13-45 passed `\\d`."""
+        """Review build r2 S5: fullwidth and Arabic-Indic digits and 2026-13-45 passed `\\d`."""
+FAILED tests/contract/test_snapshot_contract.py::test_a_built_snapshot_meets_the_contract_and_the_app_accepts_it
+FAILED tests/contract/test_snapshot_contract.py::test_a_built_snapshot_carries_every_source_kind
+FAILED tests/unit/mcp/test_mcp_tools.py::test_a_date_that_is_not_an_ascii_calendar_date_never_reaches_the_warehouse[\uff12\uff10\uff12\uff16-\uff11\uff11-\uff11\uff19]
+FAILED tests/unit/mcp/test_mcp_tools.py::test_a_date_that_is_not_an_ascii_calendar_date_never_reaches_the_warehouse[\u0662\u0660\u0662\u0666-\u0661\u0661-\u0661\u0669]
+FAILED tests/unit/mcp/test_mcp_tools.py::test_a_date_that_is_not_an_ascii_calendar_date_never_reaches_the_warehouse[2026-13-45]
+FAILED tests/unit/mcp/test_mcp_tools.py::test_a_date_that_is_not_an_ascii_calendar_date_never_reaches_the_warehouse[2026-02-30]
+FAILED tests/unit/mcp/test_mcp_tools.py::test_a_date_that_is_not_an_ascii_calendar_date_never_reaches_the_warehouse[20261119_1]
+FAILED tests/unit/mcp/test_mcp_tools.py::test_hours_is_a_plain_int_in_range[1.5]
+FAILED tests/unit/mcp/test_mcp_tools.py::test_hours_is_a_plain_int_in_range[True]
+FAILED tests/unit/mcp/test_mcp_tools.py::test_hours_is_a_plain_int_in_range[6]
+FAILED tests/unit/mcp/test_mcp_tools.py::test_the_profile_selects_the_credentials_and_the_default_is_the_owners
+FAILED tests/unit/mcp/test_sql_gate.py::test_case[SELECT http_request('http://x')-False]
+FAILED tests/unit/mcp/test_sql_gate.py::test_case[SELECT reflect('java.lang.Runtime', 'getRuntime')-False]
+FAILED tests/unit/mcp/test_sql_gate.py::test_case[SELECT java_method('java.lang.Runtime', 'getRuntime')-False]
+FAILED tests/unit/mcp/test_sql_gate.py::test_case[SELECT * FROM read_files('s3://bucket/x')-False]
+FAILED tests/unit/mcp/test_sql_gate.py::test_case[SELECT ai_query('m', 'p')-False]
+FAILED tests/unit/mcp/test_sql_gate.py::test_case[SELECT TRANSFORM(a) USING 'cat' FROM workspace.gold.v_ui_calls-False]
+FAILED tests/unit/mcp/test_sql_gate.py::test_case[SELECT 1 INTO t-False] - As...
+FAILED tests/unit/mcp/test_sql_gate.py::test_case[SELECT * FROM workspace.gold.signal-False]
+FAILED tests/unit/mcp/test_sql_gate.py::test_case[SELECT * FROM workspace.dev_ops.v_ui_calls-False]
+FAILED tests/unit/mcp/test_sql_gate.py::test_case[WITH c AS (SELECT 1) SELECT * FROM workspace.gold.c-False]
+FAILED tests/unit/mcp/test_sql_gate.py::test_case[(SELECT * FROM workspace.dev_gold.v_ui_status)-True]
+FAILED tests/unit/ui/test_app_grants_bundle.py::test_every_app_target_has_its_app_in_the_main_bundles_grants
+FAILED tests/unit/ui/test_export.py::test_a_folder_the_export_did_not_make_is_refused_and_left_alone
+FAILED tests/unit/ui/test_export.py::test_force_writes_beside_what_is_there_and_removes_none_of_it
+FAILED tests/unit/ui/test_export.py::test_the_page_source_is_refused - TypeEr...
+FAILED tests/unit/ui/test_export.py::test_the_cli_says_why_and_exits_1 - Asse...
+FAILED tests/unit/ui/test_export.py::test_a_hung_download_ends_the_process_within_its_bound
+28 failed, 43 passed in 32.09s

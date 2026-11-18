@@ -419,11 +419,16 @@ in the App and `window.WS_SNAPSHOT` in the export.
 | main | `ui_dashboard` | `dashboards` | `file_path`, `dataset_catalog`, `dataset_schema` from the target, `embed_credentials: false` |
 | main | `ui_genie` | `genie_spaces` | `file_path: ../genie/space.json` (read into `serialized_space`, measured) |
 | main | `ui_snapshot` | `jobs` | as "The snapshot" |
-| app | `ui_app` | `apps` | `name: ${var.app_prefix}weather-signal-ui`; `app_prefix` declared as a variable, `dev-` in `dev`, empty in `prod`; resources `sql-warehouse` `CAN_USE`, `ui-volume` `READ_VOLUME`, one `TABLE` `SELECT` per view, all six (validated r4); no `run_as` |
+| app | `ui_app` | `apps` | `name: ${var.app_prefix}weather-signal-ui`; `app_prefix` declared as a variable, `dev-` in `dev`, empty by default; no `prod` target until the prod App is created (build r2 S1); resources `sql-warehouse` `CAN_USE`, `ui-volume` `READ_VOLUME`, one `TABLE` `SELECT` per view, all six (validated r4); no `run_as` |
 
   The App bundle reads the volume and views the main bundle and `setup` create, so it deploys second.
   It declares `catalog`, `schema_prefix`, `app_prefix` and `warehouse_id` itself, which duplicates
   two of the main bundle's variables; `test_bundle_validate.py` checks they agree per target.
+- **Per-target App grants (build r2 S1).** The prod App's grants go into the main bundle's prod
+  variables when the prod App is created: add the App bundle's `prod` target, deploy it, put its
+  principal (`ui_app_prod`) in `targets.prod.variables.gold_grants` and `ui_volume_grants`, then deploy
+  the main bundle to prod. Until then the App bundle has no `prod` target, and
+  `test_app_grants_bundle.py` fails for any App target whose principal those lists omit.
 - **What the App ships (review r3 should-fix).** The App bundle's `source_code_path` is `app/`, so
   `app/static/` and `app/ws_ui/` upload as files; the App needs no wheel. The one shared module,
   `integrity.py`, has its canonical copy in `app/ws_ui/integrity.py`, dependency-free; the wheel
@@ -533,7 +538,7 @@ are shown only after the T-10 `dbsql` call returns.
 
 | Principal | Gets | From |
 |---|---|---|
-| App principal | `SELECT` on the six views; `READ VOLUME` on `gold.ui`; `CAN_USE` on the warehouse; `USE CATALOG` and `USE SCHEMA` added by the platform | `app/databricks.yml` resources only |
+| App principal | `SELECT` on the six views; `READ VOLUME` on `gold.ui`; `CAN_USE` on the warehouse; `USE CATALOG` and `USE SCHEMA` added by the platform | `app/databricks.yml` resources, and `USE_SCHEMA` on `gold` and `READ_VOLUME` on `gold.ui` again in the main bundle's per-target `gold_grants` and `ui_volume_grants` (build r1 S3), since a main deploy replaces those grants |
 | runner | `SELECT` on the views (schema `gold`); `READ VOLUME`, `WRITE VOLUME` on `gold.ui`; `CAN_READ` on the agent's experiment | main bundle |
 | reader `weather-signal-reader` | `SELECT` on the six views; `EXECUTE` on the five `fn_ui_*`; `USE SCHEMA` on `gold`, `USE CATALOG`; `CAN_USE` on the warehouse; `CAN_RUN` on the Genie space | `setup --reader`, warehouse and Genie permissions (to be created) |
 | owner | owns views, functions, dashboard, Genie space, App; writes anywhere; no longer the beat's caller | deploy, `setup` |
