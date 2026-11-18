@@ -1,0 +1,7 @@
+Warning: The "development" property of pipelines is deprecated. Use "mode: development" in your databricks.yml instead. See https://docs.databricks.com/dev-tools/bundles/deployment-modes.
+  at resources.pipelines.weather_signal.development
+  in databricks.yml:52:39
+
+Run URL: https://dbc-7e43cec9-2c0f.cloud.databricks.com/jobs/396313915233032/runs/403049366694521?o=7474649871717555
+
+2026-11-18 13:12:35 "dev_weather-signal-backtest" RUNNING

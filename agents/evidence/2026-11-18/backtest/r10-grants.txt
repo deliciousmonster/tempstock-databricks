@@ -1,0 +1,5 @@
+signal_backtest {'Principal': '1d4f74a4-5668-406b-bcbe-9373c9244fb8', 'ActionType': 'SELECT', 'ObjectType': 'SCHEMA', 'ObjectKey': 'workspace.dev_gold'}
+signal_backtest {'Principal': '1b895fd1-ff55-476c-80dc-d420fa2f3fd4', 'ActionType': 'MODIFY', 'ObjectType': 'TABLE', 'ObjectKey': 'workspace.dev_gold.signal_backtest'}
+signal_backtest {'Principal': '1b895fd1-ff55-476c-80dc-d420fa2f3fd4', 'ActionType': 'SELECT', 'ObjectType': 'SCHEMA', 'ObjectKey': 'workspace.dev_gold'}
+v_ui_backtest {'Principal': '1d4f74a4-5668-406b-bcbe-9373c9244fb8', 'ActionType': 'SELECT', 'ObjectType': 'SCHEMA', 'ObjectKey': 'workspace.dev_gold'}
+v_ui_backtest {'Principal': '1b895fd1-ff55-476c-80dc-d420fa2f3fd4', 'ActionType': 'SELECT', 'ObjectType': 'SCHEMA', 'ObjectKey': 'workspace.dev_gold'}
