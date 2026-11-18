@@ -88,19 +88,24 @@ def test_a_pyfunc_that_disagrees_with_its_tags_gets_no_alias(fitted):
     assert reg.aliased == []
 
 
+DAYS = [date(2026, 11, 5), date(2026, 11, 6), date(2026, 11, 9)]
+
+
+def closes_to(day):
+    return pd.DataFrame({"ticker": ["CDW"], "trade_date": [pd.Timestamp(day)]})
+
+
 def test_closes_short_of_the_instant_refuse_the_fit():
-    days = [date(2026, 11, 5), date(2026, 11, 6), date(2026, 11, 9)]
-    prices = pd.DataFrame({"ticker": ["CDW"], "trade_date": [pd.Timestamp("2026-11-05")]})
     with pytest.raises(train.TrainRefused, match="needs 2026-11-06"):
-        train.require_complete(prices, cal(days))
+        train.require_complete(closes_to("2026-11-05"), cal(DAYS))
 
 
 def test_the_label_lag_sets_the_last_session_needed():
-    days = [date(2026, 11, 5), date(2026, 11, 6), date(2026, 11, 9)]
-    prices = pd.DataFrame({"ticker": ["CDW"], "trade_date": [pd.Timestamp("2026-11-06")]})
-    train.require_complete(prices, cal(days), train.TRAIN_AS_OF)
+    train.require_complete(closes_to("2026-11-06"), cal(DAYS), train.TRAIN_AS_OF)
     with pytest.raises(train.TrainRefused):
-        train.require_complete(prices, cal(days), train.TRAIN_AS_OF + timedelta(days=2))
+        train.require_complete(
+            closes_to("2026-11-06"), cal(DAYS), train.TRAIN_AS_OF + timedelta(days=2)
+        )
 
 
 def test_the_pyfunc_applies_the_same_rule():
