@@ -1,0 +1,65 @@
+# Schemas, volumes, the registered model and the secret scope. Table-level grants are made by `setup`.
+resources:
+  schemas:
+    bronze:
+      catalog_name: ${var.catalog}
+      name: ${var.schema_prefix}bronze
+      grants:
+        - principal: ${var.runner}
+          privileges: [USE_SCHEMA, CREATE_TABLE, CREATE_MATERIALIZED_VIEW]
+    silver:
+      catalog_name: ${var.catalog}
+      name: ${var.schema_prefix}silver
+      grants:
+        - principal: ${var.runner}
+          privileges: [USE_SCHEMA, CREATE_TABLE, CREATE_MATERIALIZED_VIEW, SELECT]
+    gold:
+      catalog_name: ${var.catalog}
+      name: ${var.schema_prefix}gold
+      grants: ${var.gold_grants}  # resources/ui.yml: the runner's, plus the App's once it exists
+    ops:
+      catalog_name: ${var.catalog}
+      name: ${var.schema_prefix}ops
+      grants:
+        - principal: ${var.runner}
+          privileges: [USE_SCHEMA, CREATE_TABLE, SELECT, MODIFY]
+
+  volumes:
+    raw:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.bronze.name}
+      name: raw
+      grants:
+        - principal: ${var.runner}
+          privileges: [READ_VOLUME, WRITE_VOLUME]
+    ledger:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.bronze.name}
+      name: ledger
+      grants:
+        - principal: ${var.runner}
+          privileges: [READ_VOLUME, WRITE_VOLUME]
+    seed:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.bronze.name}
+      name: seed
+      grants:
+        - principal: ${var.runner}
+          privileges: [READ_VOLUME]
+
+  registered_models:
+    cdw_signal:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.gold.name}
+      name: cdw_signal
+      comment: Deterministic CDW signal model; alias `champion` is what `score` loads.
+      grants:
+        - principal: ${var.runner}
+          privileges: [EXECUTE]
+
+  secret_scopes:
+    alphavantage:
+      name: ${var.secret_scope}
+      permissions:
+        - service_principal_name: ${var.runner}
+          level: READ

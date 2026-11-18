@@ -1,0 +1,199 @@
+# Design note: weather-signal foundation
+
+The design is `plan.md` round 6 in the crew's record (`targets/weather-signal/products/foundation`),
+reviewed clean in round 6 and framed sound in round 3. This note records where the build departs
+from it, what it measured, and what it leaves open.
+
+## Invariant
+
+A value reaches a decision only once it was knowable at that decision's `as_of`, and a written
+signal or recommendation is never changed in place. The first is enforced by `asof.visible` and the
+pipeline's `known_at` bounds; the second by `appendOnly`, CHECK constraints, and a guard that reads
+each job-owned table's id, state and history before and after every score.
+
+## Framing round 3 notes, folded in
+
+1. Plan line 317 says the agent principal could unset `appendOnly` "on its own table". Read it as
+   "on a table it holds `MODIFY` on (owned by the owner)": the probe shows a capability that comes
+   with `MODIFY`, not with ownership. `gold.v_guard_hold` is owned by the owner too.
+2. `setup` creates `gold.agent_runs` as the owner (`setup_ddl.agent_runs`), so the agent principal
+   needs no `CREATE TABLE` on `gold`. It is not guarded: it is a run log, not a decision.
+3. The wheel path. Measured at the first `dev` deploy (2026-11-17): both jobs' environment and the
+   pipeline's environment resolve `../dist/*.whl` to
+   `/Workspace/Users/<owner>/.bundle/weather-signal/dev/artifacts/.internal/weather_signal-0.1.0-py3-none-any.whl`,
+   and the ingest job ran from it on serverless environment 4.
+
+## Departures from the plan
+
+- **Agent grants live in `setup.grants`, not the bundle.** The bundle cannot omit them under the
+  one-principal fallback, and catalog-level and table-level grants on tables the bundle does not own
+  cannot be expressed there. Schema and volume grants to the runner stay in the bundle.
+- **`dev` is not `mode: development`.** Development mode requires the user name in the name prefix;
+  the dev target instead sets `schema_prefix: dev_`, pauses triggers by preset and uses its own
+  secret scope, `weather-signal-dev`.
+- **Seeds come from the wheel.** The pipeline reads `metros.csv` and `sessions.csv` packaged in the
+  wheel; the `bronze.seed` volume is created and granted but holds nothing yet.
+- **No `normals` row-count expectation yet.** The plan's "366 rows (fail)" would fail every update
+  until the ERA5 backfill lands; it goes in with stage 4.
+- **ERA5 from 1961, in four anchored segments (wmt-switch, 2026-11-18).** `ERA5_START` is
+  1961-01-01, its own constant: calendar years 1961 to 1990, so a 1961-1990 normal never draws on a
+  scored year; the 17 slots landed under the 1991 start (1991-01-01 to 2007-12-27) cut as they were;
+  2007-12-28 to 2013-06-26 in 365-day chunks; and 2013-06-27 on, unchanged. A slot once landed is
+  never re-cut, and a volume that holds it is not sent again. The tail is the exception by design:
+  it keeps its start and grows on a weekly grid, so each week it is a new slot that re-requests the
+  landed tail's days, about 150 weighted. Previous Runs is unchanged.
+- **Price histories from 1991 (wmt-switch).** `config.HISTORY_START` is 1991-01-01, and a
+  benchmark listed later starts at its first session (`BENCHMARK_FIRST`); fetch, check, slot and
+  landing key all use that per-ticker start. `validate.history` requires every session from the first
+  one on or after the start, each with a close, refuses a bar before the start or on a non-session
+  day, and refuses a close-to-close move of 40% or more, the pipeline's own split guard, so a bad
+  body is refused at landing. `seed/sessions.csv` starts 1990.
+- **Normals are the mean over the 1991 to 2020 years present.** `gold.normals` keeps `n_years`, the
+  distinct years averaged per day of year (30 once the 2007-12-28 to 2013-06-26 chunks land, fewer
+  while any 1991-2020 chunk is absent), and leaves `normal_c` null under 10 years, so the anomaly is
+  null rather than an average of one. Day 366 has 8 leap years in that window and is always null. A
+  visible forecast whose day has no normal holds with the reason `no_normal`, not `stale_forecast`.
+- **The price parser keeps every bar.** `price_bars.from_envelope` does not drop bars that were
+  incomplete at fetch time, so a forged envelope reaches the `known_at` bound and fails the update
+  instead of vanishing. Landing still validates first.
+- **`score` without a champion scores `AlwaysHold`**, and says so in the log; nothing is registered
+  under `gold.cdw_signal@champion` yet.
+- **Every task of one score run uses the run's trigger time** for `as_of`, so a slow `refresh`
+  cannot move `score` and `check` to another hour.
+- **`setup` order:** on a fresh target the pipeline must run once before `setup`, since the
+  functions read its tables.
+
+- **Backfill chunks have their own validators.** A chunk body must be dated from the chunk's first
+  to its last day, with every column as long as `time` and no lead column null at every location; a
+  body that makes a check raise is invalid. ERA5 chunks then use the steady null rule; a Previous Runs
+  chunk lands with `flag = interior_null` when it holds nulls, since a hole in history does not fill
+  on refetch and silver drops null points. Measured: the 2021-03-24 chunk has no lead 2 at 00:00, runs
+  before the archive start.
+- **The backfill ledger is the local file.** Every Mac call is written there before it is sent, one
+  attempt per call, so a retry waits for a later pass and its pacing; each chunk's outcome follows as
+  a line of cost 0, and a chunk last `invalid` or `failed` goes after the fresh ones. One sender at a
+  time holds a `flock` on `om-ledger.jsonl.lock`. Landed envelopes are not re-read, and
+  `X-RateLimit-Remaining` is not consulted. Measured: the header cost equals the formula on both chunk
+  shapes (391.07 and 50). The steady jobs still retry inside one envelope, which counts once.
+- **Backfilled ERA5 days are known at date + 8 d.** `silver.era5_first_seen` takes, per day, the
+  earliest of a steady envelope's fetch and a backfill chunk's (slot `a..b`) date + 8 d, the
+  midnight built in UTC whatever the session zone. Previous Runs history needs no rule of its own:
+  its `known_at` comes from valid time and lead. Open-Meteo's zone-less hours, the session seed's
+  open and close, and the ERA5 bound are read as UTC too (`transform.utc_wall`, `utc_midnight`).
+
+## Discrepancies with the plan, measured
+
+- After the 2025-07-03 half day at a 7.5 h lag, CDW lands at 03:05, not 02:05 like SPY's 02:05 and
+  XLK's 01:05, so all three are visible from 03:30, not 02:30 (`tests/unit/test_features_parity.py`).
+- The 17:55 and 18:24 payloads the plan names were never recorded; `test_run_known_at` uses 18:07,
+  18:35 and 18:41.
+- The fill signature catches a mistyped `P` only well below 12 h. On the 18:07, 18:35 and 18:41
+  payloads, `max_run` is 2 at `P` from 19 to 30 h, 4 at 12 h, 6 at 10 h and 10 at 6 h. The plan's
+  "12 h gives `max_run >= 6`" does not reproduce; a mistype down to 11 h passes the check
+  (`tests/spark/test_silver_known_at_bounds.py`).
+- **The fill signature quarantines one metro at a time; it does not halt.** `lead_not_filled` is a
+  counted expectation on `silver.forecast_fill_check`. Every hour in a run of 6 or more equal to
+  lead 0 goes to `silver.forecast_fill_quarantine` (reason `lead_equals_lead0_6h`) and out of
+  `forecast_daily` for that metro alone. `gold.forecast_index` averages over the metros present and
+  keeps a cell when they carry at least 0.97 of the population weight (`MIN_FORECAST_WEIGHT`). A
+  dropped metro biases the anomaly, since the normal is the 50-metro index's. Measured on dev's
+  observed daily temperatures (11,090 days, `bias.py` in the fill-check evidence): over every single
+  metro and 2,000 random drops of 2 to 5, the worst bias was 3.94 °C with no floor (New York alone
+  2.07) and 0.87 °C (p95 0.51) at 0.97, against a daily anomaly sd of 2.11. By season the
+  break r8 review's exhaustive pass over the 2,620 subsets the floor admits gives a worst bias of
+  0.87 °C against an sd of 2.90 in winter (0.30 of it) and 0.47 against 1.14 in summer (0.41): the
+  floor is relatively looser in summer. Anomalies taken per
+  metro against their own normals halve that at the same floor (0.51, p95 0.22) but need per-metro
+  normals; the floor carries most of the cut, so it is the one built. At 0.97 a lone coincidence at
+  any of the 41 lighter metros (41860 at 0.0245 among them) keeps the cell, and one at a heavier
+  metro holds it. A cell the quarantine alone put under the floor (present plus quarantined weight
+  reaching it) is kept with no value and `quarantined = true`; a cell short for other reasons has no
+  row, as before. The signal holds on a flagged cell as `forecast_quarantined`, not `stale_forecast`.
+  Measured on dev,
+  2026-11-18: the Previous Runs chunk of 2022-04-20 has one such run in 16,800 lead-7 hours, metro
+  41860 (an offshore grid point near San Francisco), 2022-04-29 05:00 to 10:00 UTC at 10.0 to
+  10.2 °C, with leads 1 to 6 off by 0.2 to 1.1 °C. That is the weather matching a 7-day forecast to
+  0.1 °C, not a filled column; the parse reads the column the request names. A filled column or a
+  mistyped `P` repeats across metros: `silver.forecast_fill_summary` counts metros per envelope and
+  lead, its `fill_one_metro` expectation counts in the event log, and the score job's `check` task
+  fails with `forecast_filled` when an envelope fetched in the last 7 days has a lead quarantined at
+  5 or more metros, which mails the owner through the job's failure notification, once per
+  envelope: the task records each envelope it reports in `ops.fill_alerts` (created by `setup`, or
+  by the task itself, which holds CREATE TABLE on `ops`) and skips those on later runs. It reads
+  `fetched_at` as epoch seconds, since `collect()` returns naive timestamps (a Connect client's in
+  local time), and `check_report.as_utc` reads any naive value as UTC.
+
+## Backtest (owner, 2026-11-18)
+
+The unscheduled `backtest` job scores every CDW session in `silver.prices_daily` from 2013-06-27 at
+horizon 0 and writes `gold.signal_backtest`: the `signal` columns plus `backtest_run_id`
+(`h0:<model>:<version>`), `input_kind` and `created_at`. A rerun replaces its run id's rows in one
+commit and leaves other run ids; `gold.signal` is not touched. No code sets `cdw_signal@champion`,
+so the live model on dev is AlwaysHold, which would hold every session; the backtest therefore
+scores an explicit model, `threshold_wf` version 1 (`backtest_fit`): a ThresholdModel refit at the
+first session of each calendar year, choosing the sign (+1 or -1) and threshold (0.5, 1, 1.5, 2 or
+3 °C) whose trades earned the most next-session return over every earlier session whose next close
+was known at that refit, with at least 30 trades; with no such pair it holds (all of 2013). Each
+row's `features` records `model_coef` and `model_threshold_c`. The grid, the yearly cadence and the
+objective were set before looking at results; they are not tuned. Each session decides at 21:30 UTC (`asof.backtest_as_of`)
+and sees only rows whose `known_at` is at or before it, as the live frame does. The forecast feature
+is the lead-2 cell for the session (`input_kind = 'forecast'`) when one is visible; otherwise it is
+the latest observed ERA5 anomaly known by then (`'observed'`), which is the day about 8 days before
+the session, since a backfilled ERA5 day is known at its date plus 8 days. An observed row is a
+persistence input, not a forecast: it says what the weather was a week earlier. `'none'` means
+neither was known, and the row holds as `no_input`; an observed day with no normal (Dec 31 of a
+leap year is day 366, which the normals leave null) holds as `no_normal`. The task logs the rows by
+kind and by those two reasons, and fails without writing when they pass 1% of sessions, so an empty
+forecast or normals table cannot pass as a quiet run of holds. `features` is strict JSON (a NaN is
+null), since Spark's `get_json_object` returns null for a whole document with a bare NaN.
+
+`gold.v_ui_backtest`, which `setup` creates beside the table, shows only the newest run (by
+`created_at`), so two run ids never double a session in the App's History. Only the App reads it:
+its SELECT grant is in the App bundle with the other `v_ui_*` grants, and it is not in the UI's
+`VIEWS`, so the agent SQL gate, Genie and the snapshot don't see it. On dev the backtest job runs
+as the runner, as prod's jobs do, so the runner's MODIFY on the table is exercised there.
+
+Not fixed, stated: the 1991-2020 normals include years after some decision instants (every session
+before 2021 compares against a mean that used its own and later years). The observed value is the
+latest revision `weather_observed_daily` holds, not the value as first seen; ERA5 revisions are
+small, unmeasured here. The fit pools observed and forecast sessions as one feature, though they
+are different signals. Archived forecasts start 2021-03-24 on dev and cover only the cells the
+backfill has landed so far.
+The normals key on day of year, so after Feb 28 a leap year compares each day with the next
+calendar day's normal, and Dec 31 of a leap year has none; the live forecast index shares this.
+
+## Measured on the `dev` target
+
+- The ingest job on serverless jobs compute reached Open-Meteo and Alpha Vantage, read the key from
+  the secret scope and landed both envelopes. This settles framing r2 change 1 for jobs compute.
+
+## Not covered
+
+- The tamper tests run as the owner, not the runner principal; no OAuth secret exists for either
+  principal, so `test_agent_contract.py` skips, and the agent's refusal with `check` unable to read
+  is not exercised.
+- `weather-signal lead-boundary` and `weather-signal av-lag` (stage 3 measurements) are not built.
+- The `check` task's metrics cover the calendar's end and price disagreements; the Yahoo, forecast
+  timing, `stale_prices`, Alpha Vantage outage and lineage checks exist in `check_report` but are not
+  yet fed from tables.
+- Nothing here measures `P`, ERA5 first-seen lags or the Alpha Vantage serving lag: stage 3.
+
+- A filled first sighting is permanent. `forecast_hourly` keeps each key's first sighting, so when
+  the first envelope for an hour is filled and quarantined, a later clean envelope never replaces
+  it; only a full refresh of the streaming table recovers the cell.
+- The app does not show `signal.reasons`, so `forecast_quarantined` (like every model reason) is
+  visible in `gold.signal` and `v_ui_outlook` but not on screen; that is the UI's change to make.
+- `ops.fill_alerts` is written before the task fails; if the failure mail is lost, the envelope is
+  not reported again. A heavy metro (ranks 1 to 9, over 0.03) short for any reason other than the
+  quarantine removes its cell with no row, and the signal holds as `stale_forecast`.
+
+Follow-ups recorded from break rounds 2 and 3, not fixed here:
+
+- Landed chunks are not rechecked by the round-2 validators; a read-only `backfill --verify` would
+  say whether the chain landed any body they now reject.
+- The validators check `time`'s first and last value and its length, not each value, so swapped or
+  duplicated dates pass, as do string or huge values in a column; nothing tests the retry order.
+- Rollback: an 8265e9e build takes no lock and cannot read the new `history.json` (restore the file
+  first).
+- A torn line in `om-ledger.jsonl` or `history.json` raises `JSONDecodeError` on every pass; the hourly
+  Yahoo summary keeps the first pass's file within an hour; `RepairRefused` prints under a traceback.

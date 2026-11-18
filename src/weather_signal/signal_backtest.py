@@ -1,0 +1,176 @@
+"""`gold.signal_backtest`: each CDW session since 2013-06-27 scored at horizon 0 with what was known.
+
+A session's decision sits at `asof.backtest_as_of`. The forecast feature is the archived lead the
+live frame would read; where none is visible, the latest observed ERA5 anomaly known by then.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from collections import Counter
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from weather_signal import asof, backtest_fit, score
+from weather_signal.calendar import Calendar
+from weather_signal.features import Features, Tables, build
+from weather_signal.model import (
+    FORECAST_FEATURE,
+    BaseSignalModel,
+    Signal,
+    SignalInput,
+    ThresholdModel,
+)
+
+START = date(2013, 6, 27)
+HORIZON = 0
+LEAD = asof.fitted_lead(HORIZON)
+PRICE_WINDOW = timedelta(days=21)
+FORECAST, OBSERVED, NO_INPUT = "forecast", "observed", "none"
+# Why a session with no usable anomaly holds; a forecast keeps the model's own reason.
+MISSING = {NO_INPUT: "no_input", OBSERVED: "no_normal"}
+MAX_MISSING_SHARE = 0.01
+
+
+class TooManyMissing(RuntimeError):
+    """More sessions held for a missing input than a sound run has; an input table is short."""
+
+
+@dataclass(frozen=True)
+class Inputs:
+    """The whole history the run reads; every row carries its `known_at`."""
+
+    forecast: pd.DataFrame
+    prices: pd.DataFrame
+    observed: pd.DataFrame
+
+
+def run_id(model: BaseSignalModel) -> str:
+    return f"h{HORIZON}:{model.model_name}:{model.model_version}"
+
+
+def sessions(prices: pd.DataFrame, now: datetime, start: date = START) -> list[date]:
+    """CDW trade dates from `start` whose decision instant has passed."""
+    days = {pd.Timestamp(d).date() for d in prices.loc[prices["ticker"] == "CDW", "trade_date"]}
+    return sorted(d for d in days if d >= start and asof.backtest_as_of(d) <= now)
+
+
+class _Index:
+    """The inputs sorted once, so each session slices them instead of scanning the history."""
+
+    def __init__(self, inp: Inputs) -> None:
+        px = inp.prices.assign(_d=pd.to_datetime(inp.prices["trade_date"])).sort_values("_d")
+        self.px, self.px_days = px.drop(columns="_d"), px["_d"].to_numpy()
+        fc = inp.forecast[inp.forecast["lead_days"] == LEAD]
+        self.fc = dict(iter(fc.groupby(pd.to_datetime(fc["target_date"]).dt.date)))
+        self.fc_empty = fc.iloc[0:0]
+        self.obs = inp.observed.sort_values("date").reset_index(drop=True)
+        known = pd.to_datetime(self.obs["known_at"], utc=True)
+        self.obs_known = known.dt.tz_localize(None).to_numpy()
+
+    def tables(self, day: date) -> Tables:
+        # Trimming by date only shortens the search; `build` still filters on known_at.
+        lo, hi = (np.datetime64(d, "ns") for d in (day - PRICE_WINDOW, day))
+        i, j = self.px_days.searchsorted(lo), self.px_days.searchsorted(hi, side="right")
+        return Tables(self.fc.get(day, self.fc_empty), self.px.iloc[i:j])
+
+    def use_observed(self, f: Features, as_of: datetime) -> bool:
+        """Put the latest observed anomaly known at `as_of` in the forecast feature's place."""
+        limit = pd.Timestamp(asof.utc(as_of)).tz_localize(None).to_datetime64()
+        seen = np.flatnonzero(self.obs_known <= limit)
+        if not len(seen):
+            return False
+        last = self.obs.iloc[seen[-1]]
+        f.values[FORECAST_FEATURE] = float(last["anomaly_c"])
+        f.known_at.append(pd.Timestamp(last["known_at"]).to_pydatetime())
+        f.extra |= {"observed_date": str(pd.Timestamp(last["date"]).date())}
+        return True
+
+
+def _features(day: date, idx: _Index, cal: Calendar) -> tuple[Features, str]:
+    as_of = asof.backtest_as_of(day)
+    f = build(day, day, idx.tables(day), as_of=as_of, cal=cal)
+    kind = FORECAST if "forecast_known_at" in f.extra else NO_INPUT
+    if kind == NO_INPUT and idx.use_observed(f, as_of):
+        kind = OBSERVED
+    asof.assert_no_lookahead([{"known_at": k} for k in f.known_at], as_of)
+    return f, kind
+
+
+def _row(
+    day: date, f: Features, kind: str, model: BaseSignalModel, now: datetime
+) -> dict[str, Any]:
+    as_of = asof.backtest_as_of(day)
+    sig = model.predict(SignalInput(as_of, day, HORIZON, f.values, f.inputs_known_at or as_of))
+    if kind in MISSING and _missing(f.values.get(FORECAST_FEATURE)):
+        prices = tuple(r for r in sig.reasons if r == "stale_prices")
+        sig = Signal("hold", 0.0, 0.0, (MISSING[kind], *prices))
+    row = score.row(as_of, day, HORIZON, sig, model, f, now)
+    return row | {
+        "features": _strict(row["features"]),
+        "backtest_run_id": run_id(model),
+        "input_kind": kind,
+        "created_at": now,
+    }
+
+
+def _missing(x: float | None) -> bool:
+    return x is None or not math.isfinite(x)
+
+
+def _strict(features: str) -> str:
+    """NaN as null: Spark's `get_json_object` returns null for a whole document with a bare NaN."""
+    d = json.loads(features)
+    return json.dumps(
+        {k: None if isinstance(v, float) and _missing(v) else v for k, v in d.items()}
+    )
+
+
+def summary(rows: list[dict[str, Any]]) -> dict[str, int]:
+    """Rows by `input_kind`, and the sessions held for each missing input."""
+    kinds = Counter(r["input_kind"] for r in rows)
+    held = Counter(
+        r["reasons"][0] for r in rows if r["reasons"] and r["reasons"][0] in MISSING.values()
+    )
+    return (
+        {"rows": len(rows)}
+        | {k: kinds[k] for k in (FORECAST, OBSERVED, NO_INPUT)}
+        | {m: held[m] for m in sorted(set(MISSING.values()))}
+    )
+
+
+def check_missing(s: dict[str, int]) -> None:
+    held = sum(s[m] for m in set(MISSING.values()))
+    if held > MAX_MISSING_SHARE * s["rows"]:
+        raise TooManyMissing(f"{held} of {s['rows']} sessions held for a missing input: {s}")
+
+
+def rows(
+    days: Iterable[date],
+    inp: Inputs,
+    cal: Calendar,
+    model: BaseSignalModel | None,
+    now: datetime,
+) -> list[dict[str, Any]]:
+    """Score `days` in order; with no `model`, `backtest_fit` refits one each calendar year."""
+    idx, labels = _Index(inp), backtest_fit.labels(inp.prices)
+    seen: list[backtest_fit.Example] = []
+    out: list[dict[str, Any]] = []
+    year, m = None, model or backtest_fit.fit([], now)
+    for day in days:
+        f, kind = _features(day, idx, cal)
+        if model is None and day.year != year:
+            year, m = day.year, backtest_fit.fit(seen, asof.backtest_as_of(day))
+        if isinstance(m, ThresholdModel):
+            f.extra |= {"model_coef": m.coef, "model_threshold_c": m.threshold}
+        out.append(_row(day, f, kind, m, now))
+        x = f.values.get(FORECAST_FEATURE, math.nan)
+        if not math.isnan(x) and day in labels:
+            seen.append(backtest_fit.Example(x, *labels[day]))
+    return out

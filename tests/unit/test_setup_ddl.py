@@ -1,0 +1,143 @@
+"""`setup` reconciles each job-owned table as one guard act (M6, r4 S4, r5 S4)."""
+
+import json
+
+import pytest
+
+from tests.unit.fake_catalog import FakeCatalog
+from tests.unit.guard_world import RECS, SIG, SPECS, N, world
+from weather_signal import setup
+from weather_signal.guard.repair import RepairRefused
+from weather_signal.setup_ddl import REQUIRED_PROPERTIES, state_problems
+
+
+def _ops(cat, table):
+    return [c.operation for c in cat.history(table, after=-1)]
+
+
+def test_fresh_setup_creates_with_constraints_by_alter_and_records_id():
+    cat = world()
+    assert _ops(cat, RECS) == ["CREATE TABLE"] + ["ADD CONSTRAINT"] * 3
+    props = cat.properties(RECS)
+    for k in REQUIRED_PROPERTIES:
+        assert k in props
+    assert props["delta.deletedFileRetentionDuration"] == "interval 30 days"
+    assert cat.guard[RECS].table_id == cat.table_id(RECS)
+    assert cat.guard[SIG].checked_version == cat.latest_version(SIG)
+    assert not any("CHECK" in s for s in cat.log if s.startswith("CREATE TABLE"))
+
+
+def test_act_row_precedes_the_first_commit_with_planned_parameters():
+    cat = world()
+    first_act = cat.log.index("ACT pending " + RECS)
+    first_commit = next(
+        i for i, s in enumerate(cat.log) if s.startswith(f"CREATE TABLE IF NOT EXISTS {RECS}")
+    )
+    assert first_act < first_commit
+    act = cat.acts(RECS)[0]
+    assert act.status == "complete"
+    adds = [p.parameters for p in act.planned if p.operation == "ADD CONSTRAINT"]
+    assert {"name": "never_flip", "expr": "action IN (signal_action, 'hold')"} in adds
+
+
+def _existing(constraints, props_extra=None):
+    cat = FakeCatalog()
+    for name, spec in SPECS.items():
+        cat.create(name, {"delta.appendOnly": "true", **(props_extra or {})})
+        for c, e in (constraints if name == RECS else spec.constraints).items():
+            cat.execute(f"ALTER TABLE {name} ADD CONSTRAINT {c} CHECK ({e})")
+    return cat
+
+
+def test_reconcile_adds_missing_replaces_changed_leaves_matching():
+    cat = _existing({"never_flip": "1=1", "action_not_null": "action  IS NOT NULL"})
+    before = cat.latest_version(RECS)
+    setup.run(cat, N)
+    new = [(c.operation, c.parameters) for c in cat.history(RECS, after=before)]
+    assert new[0] == ("DROP CONSTRAINT", {"constraint": "never_flip"})
+    assert new[1] == (
+        "ADD CONSTRAINT",
+        {"name": "never_flip", "expr": "action IN (signal_action, 'hold')"},
+    )
+    assert new[2] == (
+        "ADD CONSTRAINT",
+        {"name": "confidence_not_null", "expr": "confidence IS NOT NULL"},
+    )
+    assert not any(p.get("name") == "action_not_null" for _, p in new)
+    set_props = json.loads(new[3][1]["properties"])
+    assert set_props["delta.enableChangeDataFeed"] == "true"
+    assert set_props["delta.logRetentionDuration"] == "interval 30 days"
+    assert set_props["delta.deletedFileRetentionDuration"] == "interval 30 days"
+    assert "delta.appendOnly" not in set_props
+
+
+def test_short_retention_is_raised():
+    cat = _existing(
+        SPECS[RECS].constraints,
+        {
+            "delta.logRetentionDuration": "interval 7 days",
+            "delta.deletedFileRetentionDuration": "interval 30 days",
+            "delta.enableChangeDataFeed": "true",
+        },
+    )
+    setup.run(cat, N)
+    assert cat.properties(RECS)["delta.logRetentionDuration"] == "interval 30 days"
+
+
+def test_second_run_changes_nothing():
+    cat = world()
+    v = {t: cat.latest_version(t) for t in (SIG, RECS)}
+    setup.run(cat, N)
+    assert {t: cat.latest_version(t) for t in (SIG, RECS)} == v
+
+
+def test_refuses_with_open_incident():
+    cat = world()
+    cat.guard[SIG].open_incident = True
+    v = cat.latest_version(SIG)
+    with pytest.raises(RepairRefused):
+        setup.reconcile(cat, SPECS[SIG])
+    assert cat.latest_version(SIG) == v
+
+
+def test_agent_runs_created_by_setup():
+    cat = world()
+    assert N.table("gold", "agent_runs") in cat.tables
+
+
+def test_append_only_is_required_by_name():
+    spec = SPECS[SIG]
+    assert "'delta.appendOnly' = 'true'" in spec.create_sql()
+    cat = world()
+    props = {k: v for k, v in cat.properties(SIG).items() if k != "delta.appendOnly"}
+    assert any("appendOnly" in p for p in state_problems(spec, props, 0))
+
+
+def test_rerun_after_a_drop_records_an_incident_and_creates_nothing():
+    """Review M2: a dropped guarded table is a replacement, never a fresh baseline."""
+    cat = world()
+    original = cat.table_id(RECS)
+    cat.drop(RECS)
+    with pytest.raises(RepairRefused, match="replaced"):
+        setup.run(cat, N)
+    assert RECS not in cat.tables
+    row = cat.guard[RECS]
+    assert row.open_incident and row.table_id == original
+    assert [i.kind for i in cat.incidents(original)] == ["replaced"]
+
+
+def test_rerun_after_drop_and_recreate_keeps_the_old_id():
+    cat = world()
+    original = cat.table_id(RECS)
+    cat.drop(RECS)
+    cat.create(RECS, {})
+    with pytest.raises(RepairRefused):
+        setup.reconcile(cat, SPECS[RECS])
+    assert cat.guard[RECS].table_id == original and cat.guard[RECS].open_incident
+
+
+def test_setup_creates_the_backtest_view_after_its_table():
+    cat = world()
+    log = [q.split(" (")[0].split(" AS ")[0] for q in cat.log]
+    table = log.index(f"CREATE TABLE IF NOT EXISTS {N.table('gold', 'signal_backtest')}")
+    assert log.index(f"CREATE OR REPLACE VIEW {N.schema('gold')}.v_ui_backtest") > table

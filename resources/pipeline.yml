@@ -1,0 +1,30 @@
+# The declarative pipeline over `weather_signal.transform`; triggered by the score job's refresh task.
+resources:
+  pipelines:
+    weather_signal:
+      name: ${var.schema_prefix}weather-signal
+      catalog: ${var.catalog}
+      schema: ${resources.schemas.silver.name}
+      serverless: true
+      continuous: false
+      channel: CURRENT
+      root_path: ../pipelines
+      libraries:
+        - file:
+            path: ../pipelines/weather_signal.py
+      environment:
+        dependencies:
+          - ../dist/*.whl
+      configuration:
+        weather_signal.catalog: ${var.catalog}
+        weather_signal.schema_prefix: ${var.schema_prefix}
+        weather_signal.p_hours: ${var.p_hours}
+        weather_signal.raw: /Volumes/${var.catalog}/${resources.schemas.bronze.name}/raw
+        weather_signal.seed: /Volumes/${var.catalog}/${resources.schemas.bronze.name}/seed
+      event_log:
+        catalog: ${var.catalog}
+        schema: ${resources.schemas.ops.name}
+        name: pipeline_events
+      notifications:
+        - email_recipients: ["${var.owner}"]
+          alerts: [on-update-failure, on-update-fatal-failure, on-flow-failure]

@@ -1,0 +1,173 @@
+"""Owner, 2026-11-18: History runs from the backtest's first session, with its dots and measured result."""
+
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+from datetime import date, timedelta
+from pathlib import Path
+
+from tests.ui.test_export_renders import CHROME, PROBE, probe
+
+STATIC = Path(__file__).resolve().parents[2] / "app" / "static"
+FIRST, LAST = date(2013, 6, 27), date(2026, 11, 17)
+RUN = "h0:threshold_wf:1"
+LABEL = "backtest (walk-forward threshold model)"
+ACTIONS = ("buy", "hold", "sell", "buy")
+
+
+def _days() -> list[date]:
+    return [FIRST + timedelta(days=i) for i in range((LAST - FIRST).days + 1)]
+
+
+def _backtest(coef: float = -1.0) -> list[dict]:
+    sessions = [d for d in _days() if d.weekday() < 5]
+    return [
+        {
+            "target_date": d.isoformat(),
+            "action": ACTIONS[i % 4],
+            "anomaly_c": 1.25,
+            "input_kind": "observed" if d.year != 2021 else "forecast",
+            "model_coef": coef,
+            "model_threshold_c": 0.75,
+            "cdw_close": 100.0,
+            "backtest_run_id": RUN,
+        }
+        for i, d in enumerate(sessions)
+    ]
+
+
+def _api(run: str = RUN, coef: float = -1.0) -> dict[str, dict]:
+    index = [
+        {"date": d.isoformat(), "anomaly_c": 0.5, "cdw_close": 100.0 + i / 100}
+        for i, d in enumerate(_days())
+    ]
+    bt = [r | {"backtest_run_id": run} for r in _backtest(coef)]
+    live = [
+        {
+            "target_date": "2026-11-10",
+            "horizon_days": 0,
+            "as_of": "2026-11-10T10:30:00Z",
+            "shown_action": "buy",
+            "signal_action": "buy",
+            "signal_confidence": 0.6,
+        }
+    ]
+    return {
+        "index": {"data": index[-400:]},
+        "calls?horizon=0": {"data": live},
+        "backtest": {"data": {"backtest": bt, "index": index}},
+    }
+
+
+def render(tmp: Path, api: dict[str, dict], click: str | None = None) -> str:
+    """The App's own page with fetch answered from `api`; `click` presses a range button first."""
+    assert CHROME.is_file(), "Google Chrome is needed for the browser layer"
+    shutil.copytree(STATIC, tmp / "static")
+    stub = (
+        "<script>window.WS_NOW = '2026-11-18T12:20:00Z'; var API = "
+        + json.dumps(api)
+        + "; window.fetch = function (u) { var k = String(u).replace(/^api\\//, '');"
+        " return Promise.resolve(k in API ? { ok: true, json: function () { return API[k]; } }"
+        " : { ok: false, status: 503 }); };</script>\n"
+    )
+    clicker = (
+        "<script>setTimeout(function () { [].slice.call(document.querySelectorAll('.range button'))"
+        f".filter(function (b) {{ return b.textContent === {json.dumps(click)}; }})[0].click(); }}, 900);</script>"
+        if click
+        else ""
+    )
+    page = (STATIC / "index.html").read_text(encoding="utf-8")
+    page = page.replace('<script src="snapshot.js" onerror="void 0"></script>\n', "")
+    page = page.replace('<script src="static/app.js">', stub + '<script src="static/app.js">')
+    (tmp / "page.html").write_text(page.replace("</body>", clicker + PROBE + "</body>"), "utf-8")
+    args = [
+        str(CHROME),
+        "--headless=new",
+        "--disable-gpu",
+        "--no-first-run",
+        "--virtual-time-budget=4000",
+        f"--user-data-dir={tmp / '.chrome'}",
+        "--dump-dom",
+        (tmp / "page.html").as_uri() + "#/history",
+    ]
+    return subprocess.run(args, capture_output=True, text=True, timeout=90, check=True).stdout
+
+
+def _series(chart: dict) -> dict[str, dict]:
+    return {s["label"]: s for s in chart["series"][1:]}
+
+
+def test_history_runs_from_the_first_backtest_session_with_year_ticks(tmp_path):
+    [chart] = probe(render(tmp_path, _api()))
+    assert chart["x"][0] <= 1372291200  # 2013-06-27T00:00:00Z
+    assert chart["x"][1] >= 1763337600  # 2026-11-17T00:00:00Z
+    ticks = chart["axes"][0]["ticks"]
+    assert ticks and all(re.fullmatch(r"\d{4}", t) for t in ticks), ticks
+    assert _series(chart)["CDW close"]["n"] == len(_days())
+
+
+def test_backtest_dots_are_their_own_lighter_smaller_series(tmp_path):
+    s = _series(probe(render(tmp_path, _api()))[0])
+    bt = _backtest()
+    want = {a: sum(r["action"] == a for r in bt) for a in ("buy", "sell")}
+    assert s[f"buy, {LABEL}"]["n"] == want["buy"] and s[f"sell, {LABEL}"]["n"] == want["sell"]
+    assert s[f"buy, {LABEL}"]["stroke"] != s["buy (agent call)"]["stroke"]
+    assert s[f"buy, {LABEL}"]["dots"] and not s["CDW close"]["dots"]
+    assert s[f"buy, {LABEL}"]["size"] < s["buy (agent call)"]["size"]
+    assert s["buy (agent call)"]["n"] == 1, "live calls stay as they were"
+
+
+def test_backtest_hover_names_the_input_and_that_years_fit(tmp_path):
+    s = _series(probe(render(tmp_path, _api()))[0])
+    hover = s[f"buy, {LABEL}"]["hover"]
+    assert (
+        hover
+        == "buy, anomaly +1.3 °C (observed), fit for 2013: sign -1, warmer sells, threshold 0.75 °C"
+    )
+
+
+def test_lines_join_a_weekend_and_break_across_more_than_a_week(tmp_path):
+    s = _series(probe(render(tmp_path, _api()))[0])
+    assert s["CDW close"]["kept_gaps"] == 1 and s["Temperature index anomaly"]["kept_gaps"] == 1
+
+
+def test_a_year_before_the_first_fit_says_so(tmp_path):
+    s = _series(probe(render(tmp_path, _api(coef=0.0)))[0])
+    assert (
+        s[f"buy, {LABEL}"]["hover"] == "buy, anomaly +1.3 °C (observed), fit for 2013: no fit yet"
+    )
+
+
+def test_the_caption_states_the_measured_result_and_claims_no_edge(tmp_path):
+    dom = render(tmp_path, _api())
+    text = re.search(r'<p class="caption">([^<]*)</p>', dom).group(1)
+    for figure in ("2,396", "51.1%", "53.3%", "49.0% to 52.8%", "43.8%"):
+        assert figure in text, figure
+    assert "no edge" in text and "2013-06-27 to 2026-11-17" in text
+
+
+def test_a_run_the_evaluation_did_not_measure_gets_no_figures(tmp_path):
+    dom = render(tmp_path, _api("h0:threshold_wf:2"))
+    text = re.search(r'<p class="caption">([^<]*)</p>', dom).group(1)
+    assert "No measured result" in text and "%" not in text
+
+
+def test_the_one_year_control_zooms_to_a_year_with_month_ticks(tmp_path):
+    [chart] = probe(render(tmp_path, _api(), click="1 year"))
+    lo, hi = chart["x"]
+    assert 360 * 86400 <= hi - lo <= 366 * 86400
+    ticks = chart["axes"][0]["ticks"]
+    assert ticks and all(re.fullmatch(r"\d{4}-\d{2}", t) for t in ticks), ticks
+
+
+def test_without_the_backtest_the_last_400_days_are_drawn_and_said(tmp_path):
+    api = _api()
+    del api["backtest"]
+    dom = render(tmp_path, api)
+    [chart] = probe(dom)
+    assert _series(chart)["CDW close"]["n"] == 400
+    assert not any(LABEL in k for k in _series(chart))
+    assert "this page shows the last 400 days without it" in dom

@@ -1,0 +1,67 @@
+# The App's own bundle: an App runs as its own service principal, so no target sets run_as.
+# It reads the volume and views the main bundle and `setup` create, so it deploys second.
+bundle:
+  name: weather-signal-ui-app
+
+variables:
+  catalog:
+    description: Must equal the main bundle's `catalog` (test_bundle_validate checks).
+    default: workspace
+  schema_prefix:
+    description: Must equal the main bundle's `schema_prefix` per target.
+    default: ""
+  app_prefix:
+    description: Prefix of the App's name; App names take no underscore and run 2 to 30 characters.
+    default: ""
+  warehouse_id:
+    description: Must equal the main bundle's `warehouse_id`.
+    default: 5614ef5d495acf76
+
+resources:
+  apps:
+    ui_app:
+      name: ${var.app_prefix}weather-signal-ui
+      description: weather-signal, read-only. Personal demo, not investment advice.
+      source_code_path: .
+      config:
+        command: [python, -m, ws_ui]
+        env:
+          - {name: WS_UI_CATALOG, value: "${var.catalog}"}
+          - {name: WS_UI_GOLD_SCHEMA, value: "${var.schema_prefix}gold"}
+          - {name: WS_UI_WAREHOUSE_ID, value_from: sql-warehouse}
+      resources:
+        - name: sql-warehouse
+          sql_warehouse: {id: "${var.warehouse_id}", permission: CAN_USE}
+        - name: ui-volume
+          uc_securable: {securable_full_name: "${var.catalog}.${var.schema_prefix}gold.ui", securable_type: VOLUME, permission: READ_VOLUME}
+        - name: v-ui-calls
+          uc_securable: {securable_full_name: "${var.catalog}.${var.schema_prefix}gold.v_ui_calls", securable_type: TABLE, permission: SELECT}
+        - name: v-ui-outlook
+          uc_securable: {securable_full_name: "${var.catalog}.${var.schema_prefix}gold.v_ui_outlook", securable_type: TABLE, permission: SELECT}
+        - name: v-ui-status
+          uc_securable: {securable_full_name: "${var.catalog}.${var.schema_prefix}gold.v_ui_status", securable_type: TABLE, permission: SELECT}
+        - name: v-ui-index
+          uc_securable: {securable_full_name: "${var.catalog}.${var.schema_prefix}gold.v_ui_index", securable_type: TABLE, permission: SELECT}
+        - name: v-ui-agent-runs
+          uc_securable: {securable_full_name: "${var.catalog}.${var.schema_prefix}gold.v_ui_agent_runs", securable_type: TABLE, permission: SELECT}
+        - name: v-ui-sources
+          uc_securable: {securable_full_name: "${var.catalog}.${var.schema_prefix}gold.v_ui_sources", securable_type: TABLE, permission: SELECT}
+        - name: v-ui-backtest
+          uc_securable: {securable_full_name: "${var.catalog}.${var.schema_prefix}gold.v_ui_backtest", securable_type: TABLE, permission: SELECT}
+
+targets:
+  dev:
+    default: true
+    workspace: {profile: weather-signal}
+    variables: {schema_prefix: "dev_", app_prefix: "dev-"}
+  # No prod target until the owner creates the prod App (README, "Creating the prod App");
+  # test_app_grants_bundle fails while its principal is missing from the main prod grants.
+  # The target to add then, as it stood at b0a0cdd:
+  # prod:
+  #   mode: production
+  #   workspace:
+  #     profile: weather-signal
+  #     root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/prod
+  #   permissions:
+  #     - user_name: ${workspace.current_user.userName}
+  #       level: CAN_MANAGE

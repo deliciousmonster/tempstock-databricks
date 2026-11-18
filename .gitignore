@@ -1,2 +1,19 @@
-/weather-signal/
-/weather-signal-*/
+.venv/
+dist/
+__pycache__/
+*.pyc
+.databricks/
+.ruff_cache/
+.mypy_cache/
+spark-warehouse/
+metastore_db/
+derby.log
+*.egg-info/
+coverage.xml
+.coverage
+.venv-connect/
+
+# one repo, code at the root (agents/tools/fold-repo.sh)
+/.worktrees/
+/retired/
+build/
