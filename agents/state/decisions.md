@@ -58,3 +58,4 @@ words where they gave them.
 - Dev test rows (2014 as_of, written 2026-11-17 by integration and agent tests) stay; no view filter. Foundation follow-up: integration tests write to scratch tables, not dev_gold. Deploy rule until ui merges into foundation: deploy dev only from the ui checkout (README 07f7ecd).
 
 - 2026-11-18, owner: "the ui charts have no labels on the axis." UI Engineer adds titled, unit-bearing axes to every App chart and the dashboard's widgets, folds in the `signal.reasons` display, redeploys the dev App and rechecks it in headless Chrome.
+- 2026-11-18, owner: "the top chart should have the historical stock price AND the historical temperature anomoly, with trigger points as dots. the bottom chart should have the 7 day forecast with recommended trigger points as dots. for both charts, date is the x-axis, temperature is the left y axis, and stock price is the right y axis". Supersedes the axis-label brief; sent to the UI Engineer.
