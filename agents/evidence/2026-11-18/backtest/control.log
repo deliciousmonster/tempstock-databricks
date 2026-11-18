@@ -1,0 +1,8 @@
+observed-unfiltered: red :: 2 failed, 7 passed in 1.36s
+observed-strict-lt-to-gt: red :: 2 failed, 7 passed in 0.57s
+decide-next-day: red :: 4 failed, 5 passed in 0.53s
+observed-overrides-forecast: red :: 1 failed, 8 passed in 0.60s
+kind-from-rows-not-visibility: red :: 1 failed, 8 passed in 0.54s
+sessions-ignore-now: red :: 1 failed, 8 passed in 0.46s
+sessions-ignore-start: red :: 1 failed, 8 passed in 0.52s
+7/7 red
