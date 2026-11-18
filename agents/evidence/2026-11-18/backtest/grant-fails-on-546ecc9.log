@@ -1,0 +1,2 @@
+FAILED tests/unit/test_bundle_schema.py::test_runner_may_rewrite_a_backtest_table_setup_created
+1 failed, 10 passed, 1 warning in 0.33s

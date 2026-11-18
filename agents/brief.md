@@ -144,12 +144,45 @@ Being plain about it:
   to Claude.
 - **Usage line.** The crew pasted a stale figure for five replies before the owner noticed.
 
-## Where it stands
+## Mechanical recreation (owner, 2026-11-18)
 
-Nothing is built yet:
-- **Foundation:** in its fifth design round.
-- **Agent and crewkit's authentication:** in their fifth, and last, round before the owner decides.
-- **Usage hook:** in its fourth round.
+> Once complete and verified, will the local folder have everything it needs to fully,
+> mechanically (no agent reasoning) recreate the databricks project from scratch? If not, add that
+> to the brief, and determine how we can update the project structure to support that goal.
 
-The next stages are the build in worktrees, the analysis, the API and UI, the soak and the
-presentation.
+It's a goal of the project from here on. The answer on 2026-11-18 was no. The gaps, measured
+against the folder that day:
+
+- **One codebase.** The code sits on five branches (`main`, `foundation`, `foundation-r2`, `ui`,
+  `agent`), and dev may be deployed only from the `ui` checkout, or a deploy deletes the dashboard.
+- **One command.** The order of work is prose in the README: deploy, pipeline, `setup`, the App
+  bundle, the backfill loop, `history` at :20, then pipeline, score and snapshot again.
+- **No scratch scripts.** The loops that ran the backfill and the dev refreshes lived in the
+  session's scratchpad under /private/tmp, outside the repo.
+- **Hand steps in code or a checklist.** Some setup was done by hand and recorded only in the
+  crew's notes: the Unity Gateway endpoint `workspace.default.claude_subscription`, the managed MCP
+  services and the `users` grants on `system.ai`, the service principals and their secrets, the
+  App's OAuth consent and the Free Edition App limit.
+- **Local prerequisites checked, not assumed.** The CLI profile, the Alpha Vantage key file, the
+  backfill ledger under `~/.local/state/weather-signal/` and the agent's launchd job.
+- **No pinned workspace IDs.** The warehouse ID is a default in two bundles, and `setup` takes the
+  App IDs by hand.
+
+The plan is `targets/weather-signal/products/bootstrap/plan.md`. In short:
+- **Merge.** Merge every branch into `main`.
+- **One CLI command.** Add `weather-signal bootstrap --target <t>`, which runs every phase in
+  order. Each phase checks its own result and is safe to rerun.
+- **Hand steps.** List each step only the owner can do in `docs/install.md`, with the command
+  that checks it. `bootstrap` runs those checks first and stops with the exact instruction.
+- **Loops into the CLI.** Move the backfill and refresh loops into the CLI.
+- **Look IDs up.** Look up or create the warehouse and App IDs by name.
+- **Acceptance test.** In the soak stage, `bootstrap` recreates the project under a fresh schema
+  prefix from the repo and `docs/install.md` alone. Its row counts are compared with dev's, and the
+  copy is torn down after.
+
+## Where it stands (2026-11-18)
+
+- **Foundation and UI:** converged and running on dev, with the dashboard and the App.
+- **Agent:** built, not yet verified or reviewed.
+- **Next:** the backtest is building. Then come the History widening, the agent review, mechanical
+  recreation, the soak and the presentation.
