@@ -1,0 +1,22 @@
+load 5.2 561 10107 4885
+days 3369 2013-06-27 2026-11-17
+score 15.0
+(2013, 'none') 5
+(2013, 'observed') 125
+(2014, 'observed') 252
+(2015, 'observed') 252
+(2016, 'observed') 252
+(2017, 'observed') 251
+(2018, 'observed') 251
+(2019, 'observed') 252
+(2020, 'observed') 253
+(2021, 'forecast') 196
+(2021, 'observed') 56
+(2022, 'forecast') 190
+(2022, 'observed') 61
+(2023, 'observed') 250
+(2024, 'observed') 252
+(2025, 'observed') 250
+(2026, 'forecast') 2
+(2026, 'observed') 219
+Counter({(): 3361, ('stale_forecast', 'stale_prices'): 5, ('stale_forecast',): 2, ('stale_prices',): 1})
