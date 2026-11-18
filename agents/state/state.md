@@ -16,7 +16,7 @@ Agent runtime: Claude Agent SDK on the Mac under launchd, on the Claude subscrip
 Each runs as the named `developer-<role>` agent type; its brief is the task's
 `developer render task <task>` entry plus the product's plan.md and latest review file.
 
-- Foundation: should-fix r3 fixed and ERA5 start moved (62e481a; Lead rerun 295 passed, gates pass); `foundation` fast-forwarded to 62e481a and dev redeployed. Next: break round 4 on b1a0bc6..62e481a.
+- Foundation: converged at 611616c (break r5 reproduced no must-fix; Lead rerun 300 passed, gates pass); `foundation` fast-forwarded. Follow-ups: r5 should-fix (cli exit wiring tests, flaky-head held send, --retry-held loop, README layout), integration tests to scratch tables, agent changes 10-12; do them in .worktrees/foundation-r2.
 - crewkit-usage-hook: both crews on v0.15.0 and pushed (developercrew 6fdaabc, employmentcrew f76fd69); Stop hook installed for developercrew. V-int: the owner restarts Claude Code and checks the line; then commit C in each crew.
 - Parity: crewkit 0.16.0 (developer-maintainer) on `agent-sdk` 258ef9b vs v0.15.0.
 - Build: weather-signal agent (developer-engineer-python, build_change) in worktree ~/Developer/databricks/weather-signal-agent, branch `agent` off `foundation`; crewkit 0.16.0 by local path until tagged; no OAuth secret for the agent principal without the owner.
@@ -36,7 +36,7 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 |---|---|---|
 | Plan | `targets/weather-signal/PLAN.md`; decisions through 2026-11-17 | Fold in agent and foundation designs |
 | Stage 1: workspace and access | Done: Free Edition, CLI, Databricks Connect measured | — |
-| weather-signal foundation | r2 fixed on `foundation-r2` (285 tests, gates pass); break round 3 running | You take it live |
+| weather-signal foundation | Converged at 611616c (5 break rounds); follow-ups recorded | Agent changes 10-12; then you take it live |
 | weather-signal agent + crewkit-agent-sdk-auth | crewkit v0.16.0 released (main 6a480b4, pushed); agent build running, moves its pin to the tag | Review agent build |
 | Unity Gateway | Works on Free Edition: Haiku via `workspace.default.claude_subscription`, logged relayed in `system.ai_gateway.usage` (measured). Owner: gateway first, direct fallback | In agent round 5 |
 | crewkit-usage-hook | v0.14.2, v0.15.0 released; both crews on v0.15.0, pushed; hook installed | V-int (you restart), then commit C |

@@ -1,0 +1,4 @@
+doy 1,15,177 -> 24 24 24 | 178,179,300,361 -> 25 25 25 25 | 362..365 -> [np.int64(24), np.int64(24), np.int64(24), np.int64(24)] | 366 -> 6 True
+27 Jun non-leap doy 178 26 Jun 177 28 Dec 362
+leap 27 Jun doy 179  28 Dec doy 363
+fresh: max n_years 8 non-null 0
