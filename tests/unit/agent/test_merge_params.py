@@ -17,7 +17,6 @@ NAMES = {
     "downgrade",
     "downgrade_reason",
     "rationale",
-    "confidence",
     "llm_model_id",
     "llm_route",
     "trace_id",
@@ -26,8 +25,17 @@ NAMES = {
 
 
 def test_text_is_the_foundations():
-    assert merge_sql(RECS, SIGNAL, llm_route=False) == AGENT_MERGE.format(recs=RECS, signal=SIGNAL)
+    assert merge_sql(RECS, SIGNAL, llm_route=True) == AGENT_MERGE.format(recs=RECS, signal=SIGNAL)
     assert f"FROM {SIGNAL} s" in merge_sql(RECS, SIGNAL, llm_route=True)
+
+
+@pytest.mark.parametrize("route", [True, False])
+def test_confidence_is_the_signals_not_bound(route):
+    """Change 11: no `:confidence` marker and no LEAST over a bound value."""
+    sql = merge_sql(RECS, SIGNAL, llm_route=route)
+    assert ":confidence" not in sql
+    assert "LEAST" not in sql.upper()
+    assert "s.confidence AS confidence" in sql
 
 
 def test_route_column_adds_one_marker_and_no_source_change():

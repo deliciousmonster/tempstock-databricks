@@ -1,6 +1,7 @@
 """`dev.gold.agent_runs`: a second MERGE of a run id is a no-op; unknown outcomes and routes are refused; no UPDATE.
 
-The CHECK legs fail on the foundation's table as it stands (foundation change 10).
+The CHECK legs fail on a table without change 10's constraints; the other columns are valid, so
+a NOT NULL refusal can't stand in for the CHECK.
 """
 
 import uuid
@@ -32,10 +33,13 @@ def test_merge_once(spark, n):
 @pytest.mark.parametrize(("col", "value"), [("outcome", "exploded"), ("route", "gateway")])
 def test_unknown_values_refused(spark, n, col, value):
     t = n.table("gold", "agent_runs")
+    vals = {"outcome": "ok", "route": "none", col: value}
     err = sql_error(
-        spark, f"INSERT INTO {t} (run_id, {col}) VALUES ('it-{uuid.uuid4().hex}', '{value}')"
+        spark,
+        f"INSERT INTO {t} (run_id, as_of, outcome, route) VALUES ('it-{uuid.uuid4().hex}', "
+        f"TIMESTAMP'2014-01-01 00:30:00', '{vals['outcome']}', '{vals['route']}')",
     )
-    assert "CHECK" in err.upper() or "CONSTRAINT" in err.upper()
+    assert "CHECK_CONSTRAINT" in err.upper() or "CHECK CONSTRAINT" in err.upper()
 
 
 def test_update_refused(spark, n):

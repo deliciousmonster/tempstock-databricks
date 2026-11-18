@@ -17,7 +17,8 @@ each job-owned table's id, state and history before and after every score.
    "on a table it holds `MODIFY` on (owned by the owner)": the probe shows a capability that comes
    with `MODIFY`, not with ownership. `gold.v_guard_hold` is owned by the owner too.
 2. `setup` creates `gold.agent_runs` as the owner (`setup_ddl.agent_runs`), so the agent principal
-   needs no `CREATE TABLE` on `gold`. It is not guarded: it is a run log, not a decision.
+   needs no `CREATE TABLE` on `gold`. It is not guarded: it is a run log, not a decision. Its
+   `outcome` and `route` CHECKs are added by `ALTER` after the create, as on the guarded tables.
 3. The wheel path. Measured at the first `dev` deploy (2026-11-17): both jobs' environment and the
    pipeline's environment resolve `../dist/*.whl` to
    `/Workspace/Users/<owner>/.bundle/weather-signal/dev/artifacts/.internal/weather_signal-0.1.0-py3-none-any.whl`,

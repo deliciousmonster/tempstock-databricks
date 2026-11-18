@@ -6,7 +6,10 @@ import pytest
 
 from tests.unit.fake_catalog import FakeCatalog
 from tests.unit.guard_world import RECS, SIG, SPECS, N, world
-from weather_signal import setup
+from weather_signal import setup, setup_ddl
+from weather_signal.agent import runlog
+from weather_signal.agent.route import ROUTES
+from weather_signal.agent.store import project
 from weather_signal.guard.repair import RepairRefused
 from weather_signal.setup_ddl import REQUIRED_PROPERTIES, state_problems
 
@@ -17,7 +20,7 @@ def _ops(cat, table):
 
 def test_fresh_setup_creates_with_constraints_by_alter_and_records_id():
     cat = world()
-    assert _ops(cat, RECS) == ["CREATE TABLE"] + ["ADD CONSTRAINT"] * 3
+    assert _ops(cat, RECS) == ["CREATE TABLE"] + ["ADD CONSTRAINT"] * 4
     props = cat.properties(RECS)
     for k in REQUIRED_PROPERTIES:
         assert k in props
@@ -63,8 +66,15 @@ def test_reconcile_adds_missing_replaces_changed_leaves_matching():
         "ADD CONSTRAINT",
         {"name": "confidence_not_null", "expr": "confidence IS NOT NULL"},
     )
+    assert new[3] == (
+        "ADD CONSTRAINT",
+        {
+            "name": "llm_route_valid",
+            "expr": "llm_route IN ('databricks-gateway', 'direct_fallback', 'none')",
+        },
+    )
     assert not any(p.get("name") == "action_not_null" for _, p in new)
-    set_props = json.loads(new[3][1]["properties"])
+    set_props = json.loads(new[4][1]["properties"])
     assert set_props["delta.enableChangeDataFeed"] == "true"
     assert set_props["delta.logRetentionDuration"] == "interval 30 days"
     assert set_props["delta.deletedFileRetentionDuration"] == "interval 30 days"
@@ -103,6 +113,54 @@ def test_refuses_with_open_incident():
 def test_agent_runs_created_by_setup():
     cat = world()
     assert N.table("gold", "agent_runs") in cat.tables
+
+
+RUNS = N.table("gold", "agent_runs")
+
+
+def test_agent_runs_checks_outcome_and_route():
+    """Change 10: the run log refuses an outcome or a route the agent cannot write."""
+    props = world().properties(RUNS)
+    outcome = props["delta.constraints.outcome_valid"]
+    route = props["delta.constraints.route_valid"]
+    for o in runlog.OUTCOMES:
+        assert f"'{o}'" in outcome
+    assert "'exploded'" not in outcome
+    assert route == "route IN ('databricks-gateway', 'direct_fallback', 'none')"
+    assert set(ROUTES) == {"databricks-gateway", "direct_fallback", "none"}
+
+
+def test_agent_runs_rerun_adds_no_constraint_twice():
+    cat = world()
+    v = cat.latest_version(RUNS)
+    setup.run(cat, N)
+    assert cat.latest_version(RUNS) == v
+
+
+def test_agent_runs_has_a_column_for_every_run_field():
+    """Change 10: what the worker writes lands in columns, so `detail` holds nothing it names."""
+    spec = setup_ddl.agent_runs(N)
+    cols = {c.split()[0] for c in spec.columns.split(", ")}
+    row = {
+        **{k: 1 for k in ("rows_written", "downgrades", "hook_denials", "num_turns")},
+        **{k: "x" for k in ("run_id", "as_of", "started_at", "finished_at", "outcome", "route")},
+        **{k: "x" for k in ("fallback_reason", "databricks_service", "refusal", "error", "writer")},
+        **{
+            k: "x"
+            for k in ("backend", "cli_version", "api_provider", "subscription", "sdk_version")
+        },
+        **{k: "x" for k in ("llm_model_id", "prompt_sha", "agent_version", "trace_id")},
+        **{k: 1 for k in ("api_error_status", "duration_ms", "duration_api_ms", "cost_usd_equiv")},
+    }
+    assert "detail" not in project(row, cols)
+    assert project(row, cols)["trace_id"] == "x"
+
+
+def test_recommendations_carry_llm_route():
+    """Change 12: the route is a column with its CHECK, and the agent binds it."""
+    spec = SPECS[RECS]
+    assert "llm_route STRING" in spec.columns
+    assert spec.constraints["llm_route_valid"].startswith("llm_route IN (")
 
 
 def test_append_only_is_required_by_name():

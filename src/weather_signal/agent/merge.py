@@ -1,6 +1,6 @@
 """The foundation's insert-only MERGE, sourced from `gold.signal`, and the values the agent binds to it.
 
-`llm_route` is bound only when the target table has the column (foundation change 12, not yet built).
+`llm_route` is bound only when the target table has it; a table setup made before change 12 lacks it.
 """
 
 from __future__ import annotations
@@ -10,7 +10,6 @@ from typing import Any
 
 from weather_signal.agent.proposal import MergeParams
 
-CONFIDENCE = 1.0  # a no-op under LEAST() until the foundation drops the parameter (change 11)
 TARGETS = ("recommendations", "recommendations_eval")
 
 _HEAD = """
@@ -18,7 +17,7 @@ MERGE INTO {recs} r
 USING (
   SELECT s.as_of, s.target_date, s.horizon_days, s.action AS signal_action,
          CASE WHEN :downgrade THEN 'hold' ELSE s.action END AS action,
-         LEAST(:confidence, s.confidence) AS confidence, :rationale AS rationale,
+         s.confidence AS confidence, :rationale AS rationale,
          CASE WHEN :downgrade AND s.action <> 'hold' THEN :downgrade_reason END AS downgrade_reason,
          :llm_model_id AS llm_model_id,
          concat('models:/', s.model_name, '/', s.model_version) AS signal_model_uri,
@@ -57,7 +56,6 @@ def bind(
         "downgrade": p.downgrade,
         "downgrade_reason": p.downgrade_reason,
         "rationale": p.rationale,
-        "confidence": CONFIDENCE,
         "llm_model_id": meta["llm_model_id"],
         "trace_id": meta["trace_id"],
         "agent_version": meta["agent_version"],

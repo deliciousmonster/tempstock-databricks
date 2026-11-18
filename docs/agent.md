@@ -78,10 +78,13 @@ access-key act the owner names. When he does:
 
 ## Departures from the plan, and what this does not fix
 
-- `recommendations` has no `llm_route` column yet; the agent binds it only when the column exists.
-- `agent_runs` has the foundation's seven columns; the run row's other fields go into `detail` as
-  JSON until the table carries them with its `outcome` and `route` CHECKs. `trace_id` is among them:
-  MLflow's trace id (`tr-` and 32 hex, which `mlflow.get_trace` resolves), never a span id.
+- `setup` gives `recommendations` an `llm_route` column with its CHECK, and `agent_runs` a column
+  for every run field with its `outcome` and `route` CHECKs (foundation changes 10 and 12). Neither
+  adds a column to a table an earlier `setup` made: there the agent binds `llm_route` only when the
+  column exists, unknown run fields go into `detail` as JSON, and adding `llm_route_valid` to such a
+  `recommendations` fails until the column is added by hand. `trace_id` is MLflow's trace id (`tr-`
+  and 32 hex, which `mlflow.get_trace` resolves), never a span id.
+- The `MERGE` writes `s.confidence`; the agent binds no confidence (foundation change 11).
 - The evaluation needs `dev_gold.recommendations_eval`, which the foundation doesn't create yet;
   `run_eval.py` refuses without it.
 - `guard_hold` is an outcome the plan's list lacks: the foundation contract requires the guard read.

@@ -15,10 +15,11 @@ from weather_signal.agent.budget import (
     GATEWAY_PRE_S,
     Budget,
 )
+from weather_signal.setup_ddl import LLM_ROUTES
 
 log = logging.getLogger(__name__)
 
-ROUTES = ("databricks-gateway", "direct_fallback", "none")
+ROUTES = LLM_ROUTES
 CONNECT_TIMEOUT_S = 30.0
 
 
