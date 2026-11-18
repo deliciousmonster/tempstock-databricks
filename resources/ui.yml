@@ -1,0 +1,25 @@
+# The ui slug's resources in the main bundle; the App is in app/databricks.yml (no run_as).
+variables:
+  warehouse_id:
+    description: The SQL warehouse the dashboard and the Genie space run on.
+    default: 5614ef5d495acf76
+
+resources:
+  volumes:
+    ui:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.gold.name}
+      name: ui
+      comment: snapshot.json, written hourly by the ui_snapshot job and read by the App.
+      grants:
+        - principal: ${var.runner}
+          privileges: [READ_VOLUME, WRITE_VOLUME]
+
+  dashboards:
+    ui_dashboard:
+      display_name: ${var.schema_prefix}weather-signal
+      file_path: ../dashboards/weather_signal.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+      dataset_catalog: ${var.catalog}
+      dataset_schema: ${resources.schemas.gold.name}
+      embed_credentials: false

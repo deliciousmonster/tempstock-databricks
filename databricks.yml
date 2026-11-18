@@ -67,3 +67,4 @@ targets:
         raw: {lifecycle: {prevent_destroy: true}}
         ledger: {lifecycle: {prevent_destroy: true}}
         seed: {lifecycle: {prevent_destroy: true}}
+        ui: {lifecycle: {prevent_destroy: true}}

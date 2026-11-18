@@ -14,6 +14,7 @@ from weather_signal.guard.acts import latest_or_none, perform
 from weather_signal.guard.catalog import Catalog, GuardRow
 from weather_signal.guard.repair import RepairRefused, _create_plan
 from weather_signal.setup_ddl import TableSpec, agent_runs, reconcile_plan, specs, state_problems
+from weather_signal.ui import views as ui_views
 
 OPS_DDL = (
     "CREATE TABLE IF NOT EXISTS {ops}.guard_state (table_name STRING, table_id STRING, "
@@ -130,6 +131,6 @@ def run(cat: Catalog, n: Names) -> dict[str, str]:
     ids = {name: reconcile(cat, spec) for name, spec in specs(n).items()}
     runs = agent_runs(n)
     cat.execute(runs.create_sql())
-    for sql in views_and_functions(n):
+    for sql in views_and_functions(n) + ui_views.statements(n):
         cat.execute(sql)
     return ids

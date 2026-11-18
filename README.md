@@ -48,3 +48,15 @@ On a fresh target, run the pipeline once before `setup`: the SQL functions `setu
 pipeline's tables.
 
 Going live (`prod` deploy, unpausing schedules) is the owner's act.
+
+## The UI (`ui` branch)
+
+`setup` also creates the `gold.v_ui_*` views and `gold.fn_ui_*` functions every UI surface reads
+(`src/weather_signal/ui/views.py`). `resources/ui.yml` adds the `ui` volume and the AI/BI dashboard
+`ui_dashboard`, whose datasets read only `v_ui_*`, unqualified, with catalog and schema from the
+target.
+
+One bundle, one `dev` deployment: whichever checkout deploys `-t dev` last defines it. Until `ui`
+is merged into `foundation`, a `dev` deploy from a checkout without `resources/ui.yml` deletes the
+`ui` volume and the dashboard (a new deploy gives the dashboard a new URL). Deploy `dev` from the
+`ui` checkout, or from `foundation` only once it contains `ui`.
