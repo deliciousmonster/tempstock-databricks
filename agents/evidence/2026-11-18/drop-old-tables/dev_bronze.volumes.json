@@ -1,0 +1,47 @@
+[
+  {
+    "catalog_name": "workspace",
+    "created_at": 1794949504114,
+    "created_by": "jaxonrepp@gmail.com",
+    "full_name": "workspace.dev_bronze.ledger",
+    "metastore_id": "4df0b0c6-5731-4979-9bb5-8af30d683478",
+    "name": "ledger",
+    "owner": "jaxonrepp@gmail.com",
+    "schema_name": "dev_bronze",
+    "storage_location": "s3://dbstorage-prod-6ah0g/uc/270dd807-51bb-4763-bcea-b0e7574b0717/4df0b0c6-5731-4979-9bb5-8af30d683478/__unitystorage/catalogs/51429436-81f4-4c18-b611-051b8af11720/volumes/d6353a98-bcba-410c-bcb6-fb4c0a5bb1ad",
+    "updated_at": 1794949504114,
+    "updated_by": "jaxonrepp@gmail.com",
+    "volume_id": "d6353a98-bcba-410c-bcb6-fb4c0a5bb1ad",
+    "volume_type": "MANAGED"
+  },
+  {
+    "catalog_name": "workspace",
+    "created_at": 1794949504127,
+    "created_by": "jaxonrepp@gmail.com",
+    "full_name": "workspace.dev_bronze.raw",
+    "metastore_id": "4df0b0c6-5731-4979-9bb5-8af30d683478",
+    "name": "raw",
+    "owner": "jaxonrepp@gmail.com",
+    "schema_name": "dev_bronze",
+    "storage_location": "s3://dbstorage-prod-6ah0g/uc/270dd807-51bb-4763-bcea-b0e7574b0717/4df0b0c6-5731-4979-9bb5-8af30d683478/__unitystorage/catalogs/51429436-81f4-4c18-b611-051b8af11720/volumes/c10938b9-2a16-4a30-afa6-6c6bf7771a30",
+    "updated_at": 1794949504127,
+    "updated_by": "jaxonrepp@gmail.com",
+    "volume_id": "c10938b9-2a16-4a30-afa6-6c6bf7771a30",
+    "volume_type": "MANAGED"
+  },
+  {
+    "catalog_name": "workspace",
+    "created_at": 1794949504114,
+    "created_by": "jaxonrepp@gmail.com",
+    "full_name": "workspace.dev_bronze.seed",
+    "metastore_id": "4df0b0c6-5731-4979-9bb5-8af30d683478",
+    "name": "seed",
+    "owner": "jaxonrepp@gmail.com",
+    "schema_name": "dev_bronze",
+    "storage_location": "s3://dbstorage-prod-6ah0g/uc/270dd807-51bb-4763-bcea-b0e7574b0717/4df0b0c6-5731-4979-9bb5-8af30d683478/__unitystorage/catalogs/51429436-81f4-4c18-b611-051b8af11720/volumes/4bbec7d7-1aee-4b4d-965e-0da4ba924fe1",
+    "updated_at": 1794949504114,
+    "updated_by": "jaxonrepp@gmail.com",
+    "volume_id": "4bbec7d7-1aee-4b4d-965e-0da4ba924fe1",
+    "volume_type": "MANAGED"
+  }
+]

@@ -41,7 +41,7 @@ Each runs as the named `developer-<role>` agent type; its brief is the task's
 
 ## Standing loops
 
-- backfill-then-archive (agents/tools/backfill-then-archive.sh), PID 55737, detached (nohup), started 2026-11-18T21:39Z from the new path; log `agents/evidence/2026-11-18/backfill-then-archive.log`. Holds until the 00:00Z quota day, sends the ~5,650 weighted left (forecast archive late 2022-2026), then dev pipeline + score, then archive-bronze.py to ~/Developer/tempstock/data (raw only). Next session: read the log; after the archive, message the Workato session (address may have changed after its move) before any later write to data/. Kill only this PID.
+- send-then-archive (agents/tools/send-then-archive.sh), PID 69192, nohup, started 2026-11-18T22:4xZ; log agents/evidence/2026-11-18/send-then-archive.log. Waits for the 00:00Z quota day, sends the old plan's remainder from weather-signal-foundation, then archive-bronze.py to ~/Developer/tempstock/data. Then: run agents/tools/fold-repo.sh (single repo), push main and all branches, message the Workato session; then lane 1 fetch (36 ERA5 chunks, WMT/SPY/XLP histories) from the folded ui code, archive again, bundle destroy -t dev, bootstrap.
 
 ## Status
 
