@@ -47,6 +47,20 @@ CASES = [
         "SELECT target_date, count(*) FROM v_ui_calls GROUP BY 1 UNION ALL SELECT target_date, 0 FROM v_ui_outlook",
         True,
     ),
+    # Review build r3 S1, S2: CTE scope, and exact catalog, schema and names.
+    ("WITH obs AS (SELECT * FROM obs) SELECT * FROM obs", False),
+    ("SELECT * FROM (WITH t AS (SELECT 1) SELECT * FROM t) x, t", False),
+    ("WITH a AS (SELECT * FROM b), b AS (SELECT * FROM v_ui_calls) SELECT * FROM a", False),
+    ("SELECT * FROM other_cat.gold.v_ui_calls", False),
+    ("SELECT * FROM `other`.`gold`.`v_ui_calls`", False),
+    ("SELECT * FROM evil_gold.v_ui_calls", False),
+    ("SELECT * FROM workspace.gold.v_ui_x_secret", False),
+    ("SELECT * FROM workspace.dev_gold.fn_ui_evil()", False),
+    (
+        "WITH a AS (SELECT * FROM workspace.gold.v_ui_calls), b AS (SELECT * FROM a) SELECT * FROM b",
+        True,
+    ),
+    ("SELECT * FROM (WITH t AS (SELECT * FROM v_ui_calls) SELECT * FROM t) x", True),
 ]
 
 
