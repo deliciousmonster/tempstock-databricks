@@ -194,6 +194,19 @@ set (`dev_ops` without `dev_raw`), and the old-commit match stays as a second gu
   `fn_forecast_index`, `fn_prices`, `v_guard_hold`) sit in `signals`; phase `setup` creates them and
   grants the agent principal through `setup.run` and `setup.grants`.
 
+## Round 4 (first live run on dev, 2026-11-19)
+
+- The bundle phase failed: Genie refused `resources.genie_spaces.ui_genie` with a 403 because the
+  `v_ui_*` views did not exist yet (break r1 S4, now measured). The space leaves the bundle. Phase
+  `genie`, after `setup`, lists spaces and creates `<prefix>weather-signal` from `genie/space.json`
+  when absent; `--destroy` trashes the scratch one and the residue check lists any left. The space
+  carries no bundle permissions; the runner's bundle-level CAN_VIEW was for the wheel, not Genie.
+- The partial dev state (`.worktrees/reprovision`, read only) holds 38 keys, none for Genie, and
+  every one is in this branch's bundle, so the next plan there deletes nothing (compared against
+  the t9_ plan's keys; a dev plan was not run).
+- A failed CLI call's Stop now carries its `Error:`/`API` lines from anywhere in the output, then
+  the last lines of stderr and of stdout; the deploy's error had scrolled above eight `Created` lines.
+
 ## Not done here
 
 No live deploy, destroy or run (read-only workspace access in this lane); no second workspace; no

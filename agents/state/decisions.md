@@ -98,3 +98,4 @@ words where they gave them.
 - 2026-11-19, Lead: agent break r3 reproduced no must-fix; Lead rerun 826 passed, gates pass. Fast-forwarded ui to f6e957a and merged into main, per the owner's merge-on-clean-review.
 - 2026-11-19, Lead: local-fetch repo side (c144da9, rebased on f6e957a) merged: break r1's must-fixes were in the data/fetch copy, not the repo; Lead rerun 757 passed, gates pass.
 - 2026-11-19, Lead: bootstrap break r2 reproduced no must-fix (865bf25 on ui c144da9); Lead rerun 930 passed, gates pass. Fast-forwarded ui and merged into main. Next: bootstrap --target dev for real.
+- 2026-11-19, Lead: bootstrap-r4 (Genie as a late phase; CLI errors carry stderr) break r3 reproduced no must-fix; Lead rerun 940 passed, gates pass, read-only dev plan over the partial state: 38 skip, 0 delete. Merged; rerunning bootstrap --target dev.

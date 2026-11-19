@@ -1,0 +1,4 @@
+# read-only: .worktrees/reprovision/.databricks/bundle/dev/resources.json (partial dev deploy, 2026-11-19) vs this branch's t9_ plan keys
+state keys: 38
+genie keys in state: []
+state keys the branch's bundle no longer declares (would plan a delete): []
