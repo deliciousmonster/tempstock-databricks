@@ -17,7 +17,14 @@ from weather_signal.agent.budget import DIRECT_CAP_S, GATEWAY_CAP_S, Budget
 from weather_signal.agent.merge import bind
 from weather_signal.agent.proposal import fill
 from weather_signal.agent.route import Outcome, classify, error_text, explain
-from weather_signal.agent.store import EvalStore, FileStore, SparkStore, Store
+from weather_signal.agent.store import (
+    GUARD_OK,
+    GUARD_UNVERIFIED,
+    EvalStore,
+    FileStore,
+    SparkStore,
+    Store,
+)
 from weather_signal.config import Names
 
 log = logging.getLogger("weather_signal.agent")
@@ -79,15 +86,32 @@ def open_store(h: Hour) -> Store:
     return EvalStore(spark, Path(h.args.fixture)) if h.args.fixture else spark
 
 
+def _next_wait(h: Hour) -> float | None:
+    """Seconds to sleep before the next read, or `None` past :55 or once 900 s of the hour are gone."""
+    left = (h.as_of + timedelta(seconds=POLL_UNTIL_S) - datetime.now(UTC)).total_seconds()
+    step = min(left, POLL_EVERY_S)
+    return None if left <= 0 or h.budget.elapsed() + step > NO_NEW_READ_S else step
+
+
 def poll(store: Store, h: Hour) -> dict[str, dict[str, Any]]:
     """`fn_agent_inputs(as_of)` until :55, with no new read once 900 s of the hour are gone."""
-    until = h.as_of + timedelta(seconds=POLL_UNTIL_S)
     while True:
         rows = store.inputs(h.as_of)
-        left = (until - datetime.now(UTC)).total_seconds()
-        if rows or left <= 0 or h.budget.elapsed() + min(left, POLL_EVERY_S) > NO_NEW_READ_S:
+        wait = _next_wait(h)
+        if rows or wait is None:
             return rows
-        time.sleep(min(left, POLL_EVERY_S))
+        time.sleep(wait)
+
+
+def await_guard(store: Store, h: Hour) -> str:
+    """`v_guard_hold` read until this as_of is verified, an incident opens, or reads must stop."""
+    while True:
+        state = store.guard(h.as_of)
+        wait = _next_wait(h)
+        if state != GUARD_UNVERIFIED or wait is None:
+            return state
+        log.info("guard not yet verified for %s; reading again in %.0f s", h.as_of, wait)
+        time.sleep(wait)
 
 
 def user_turn(as_of: datetime, dates: list[str]) -> str:
@@ -112,8 +136,9 @@ def run_hour(h: Hour) -> int:
     inputs = poll(store, h)
     if not inputs:
         return _end(h, store, {**row, "outcome": "signal_missing"})
-    if h.hourly and not store.guard_ok(h.as_of):
-        return _end(h, store, {**row, "outcome": "guard_hold", "error": "v_guard_hold"})
+    guard = await_guard(store, h) if h.hourly else GUARD_OK
+    if guard != GUARD_OK:
+        return _end(h, store, {**row, "outcome": "guard_hold", "error": f"v_guard_hold: {guard}"})
     return _explain_and_write(h, store, inputs, row)
 
 

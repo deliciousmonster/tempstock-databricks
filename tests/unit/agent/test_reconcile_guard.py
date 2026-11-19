@@ -23,22 +23,27 @@ class Rejecting:
         self.inserted.append(row["run_id"])
 
 
-def _hour(tmp_path: Path) -> hour.Hour:
+def hourly(
+    tmp_path: Path,
+    *,
+    as_of: datetime = datetime(2026, 11, 18, 14, 30, tzinfo=UTC),
+    budget: Budget | None = None,
+) -> hour.Hour:
     return hour.Hour(
         run_id="now",
-        as_of=datetime(2026, 11, 18, 14, 30, tzinfo=UTC),
+        as_of=as_of,
         started_at=datetime.now(UTC),
         hourly=True,
         args=argparse.Namespace(dry_run=False, eval_run=None, fixture=None),
         seams=None,
         cache=tmp_path,
         log_path=tmp_path / runlog.HOURLY,
-        budget=Budget(0.0, clock=lambda: 0.0),
+        budget=budget or Budget(0.0, clock=lambda: 0.0),
     )
 
 
 def test_a_rejected_row_is_kept_and_the_rest_insert(tmp_path):
-    h = _hour(tmp_path)
+    h = hourly(tmp_path)
     for rid in ("bad", "good"):
         runlog.append(h.log_path, {"run_id": rid, "as_of": "x", "outcome": "ok", "route": "none"})
     runlog.append(h.log_path, {"run_id": "now", "line": "started", "route": "none"})

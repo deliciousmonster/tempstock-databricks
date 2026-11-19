@@ -27,12 +27,14 @@ INPUT_KEYS = (
     "last_close",
     "ret_5d",
 )
+# What the guard says of one as_of; only GUARD_OK lets an hour run.
+GUARD_OK, GUARD_UNVERIFIED, GUARD_INCIDENT = "ok", "unverified", "incident"
 
 
 class Store(Protocol):
     def inputs(self, as_of: datetime) -> dict[str, dict[str, Any]]: ...
     def prices(self) -> list[dict[str, Any]]: ...
-    def guard_ok(self, as_of: datetime) -> bool: ...
+    def guard(self, as_of: datetime) -> str: ...
     def writer(self) -> str: ...
     def merge(self, binds: list[dict[str, Any]], *, llm_route: str) -> int: ...
     def run_ids_present(self, ids: Iterable[str]) -> set[str]: ...
@@ -107,16 +109,15 @@ class SparkStore:
         rows = self._rows(q, {"t": PRIMARY, "d": PRICE_DAYS})
         return [{**{k: _plain(v) for k, v in r.items()}, "ticker": PRIMARY} for r in rows]
 
-    def guard_ok(self, as_of: datetime) -> bool:
+    def guard(self, as_of: datetime) -> str:
+        """An incident unless `open_incident` is false; then ok only once this as_of is post-verified."""
         rows = self._rows(f"SELECT * FROM {self.signals}.v_guard_hold")
-        if not rows:
-            return False
-        r, verified = rows[0], rows[0]["post_verified_as_of"]
-        return (
-            r["open_incident"] is False
-            and verified is not None
-            and _instant(verified) == as_of.astimezone(UTC)
-        )
+        if not rows or rows[0]["open_incident"] is not False:
+            return GUARD_INCIDENT
+        verified = rows[0]["post_verified_as_of"]
+        if verified is not None and _instant(verified) == as_of.astimezone(UTC):
+            return GUARD_OK
+        return GUARD_UNVERIFIED
 
     def writer(self) -> str:
         return str(self._rows("SELECT current_user() AS u")[0]["u"])
@@ -184,8 +185,8 @@ class FileStore:
     def prices(self) -> list[dict[str, Any]]:
         return list(self.data.get("prices", []))
 
-    def guard_ok(self, as_of: datetime) -> bool:
-        return bool(self.data.get("guard_ok", True))
+    def guard(self, as_of: datetime) -> str:
+        return str(self.data.get("guard", GUARD_OK))
 
     def writer(self) -> str:
         return str(self.data.get("writer", "fixture"))
@@ -229,8 +230,8 @@ class EvalStore:
     def prices(self) -> list[dict[str, Any]]:
         return self.file.prices()
 
-    def guard_ok(self, as_of: datetime) -> bool:
-        return True
+    def guard(self, as_of: datetime) -> str:
+        return GUARD_OK
 
     def writer(self) -> str:
         return self.spark.writer()
