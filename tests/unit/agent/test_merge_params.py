@@ -1,4 +1,4 @@
-"""The MERGE is the foundation's, sourced from `gold.signal`; Python binds no action and no signal."""
+"""The MERGE is the foundation's, sourced from `signals.signal`; Python binds no action and no signal."""
 
 from datetime import UTC, date, datetime
 
@@ -9,7 +9,7 @@ from weather_signal.agent.merge import bind, merge_sql
 from weather_signal.agent.proposal import MergeParams
 from weather_signal.agent.route import ROUTES
 
-RECS, SIGNAL = "workspace.dev_gold.recommendations", "workspace.dev_gold.signal"
+RECS, SIGNAL = "workspace.dev_signals.recommendations", "workspace.dev_signals.signal"
 META = {"llm_model_id": "claude-haiku-4-5", "trace_id": "tr-1", "agent_version": "0.1.0"}
 NAMES = {
     "as_of",
@@ -70,8 +70,8 @@ def test_markers_in_text_match_bound_names():
 
 def test_eval_target_and_refusal():
     sql = merge_sql(
-        "workspace.dev_gold.recommendations_eval", SIGNAL, llm_route=True, eval_run=True
+        "workspace.dev_signals.recommendations_eval", SIGNAL, llm_route=True, eval_run=True
     )
     assert "r.eval_run_id = src.eval_run_id" in sql
     with pytest.raises(ValueError, match="not an allowed MERGE target"):
-        merge_sql("workspace.dev_gold.signal", SIGNAL, llm_route=False)
+        merge_sql("workspace.dev_signals.signal", SIGNAL, llm_route=False)

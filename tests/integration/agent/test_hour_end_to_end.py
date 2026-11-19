@@ -35,7 +35,7 @@ def test_end_to_end(live, spark, n, tmp_path):
     got = [
         r.asDict()
         for r in spark.sql(
-            f"SELECT * FROM {n.table('gold', 'recommendations')} WHERE as_of = :a",
+            f"SELECT * FROM {n.table('signals', 'recommendations')} WHERE as_of = :a",
             args={"a": as_of},
         ).collect()
     ]

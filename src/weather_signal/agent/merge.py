@@ -1,4 +1,4 @@
-"""The foundation's insert-only MERGE, sourced from `gold.signal`, and the values the agent binds to it.
+"""The foundation's insert-only MERGE, sourced from `signals.signal`, and the values the agent binds to it.
 
 `llm_route` is bound only when the target table has it; a table setup made before change 12 lacks it.
 """

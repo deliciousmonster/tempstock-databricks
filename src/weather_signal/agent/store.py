@@ -83,25 +83,25 @@ class SparkStore:
         self.spark = spark
         self.n = names
         self.eval_run = eval_run
-        self.gold = names.schema("gold")
+        self.signals = names.schema("signals")
 
     def _rows(self, q: str, args: dict[str, Any] | None = None) -> list[dict[str, Any]]:
         return [r.asDict() for r in self.spark.sql(q, args=args or {}).collect()]
 
     def inputs(self, as_of: datetime) -> dict[str, dict[str, Any]]:
-        a = self._rows(f"SELECT * FROM {self.gold}.fn_agent_inputs(:as_of)", {"as_of": as_of})
+        a = self._rows(f"SELECT * FROM {self.signals}.fn_agent_inputs(:as_of)", {"as_of": as_of})
         if not a:
             return {}
-        f = self._rows(f"SELECT * FROM {self.gold}.fn_forecast_index(:as_of)", {"as_of": as_of})
+        f = self._rows(f"SELECT * FROM {self.signals}.fn_forecast_index(:as_of)", {"as_of": as_of})
         return join(a, f)
 
     def prices(self) -> list[dict[str, Any]]:
-        q = f"SELECT * FROM {self.gold}.fn_prices(:t, :d) ORDER BY trade_date"
+        q = f"SELECT * FROM {self.signals}.fn_prices(:t, :d) ORDER BY trade_date"
         rows = self._rows(q, {"t": PRIMARY, "d": PRICE_DAYS})
         return [{**{k: _plain(v) for k, v in r.items()}, "ticker": PRIMARY} for r in rows]
 
     def guard_ok(self, as_of: datetime) -> bool:
-        rows = self._rows(f"SELECT * FROM {self.gold}.v_guard_hold")
+        rows = self._rows(f"SELECT * FROM {self.signals}.v_guard_hold")
         if not rows:
             return False
         r = rows[0]
@@ -117,10 +117,10 @@ class SparkStore:
 
     def merge(self, binds: list[dict[str, Any]], *, llm_route: str) -> int:
         target = "recommendations_eval" if self.eval_run else "recommendations"
-        recs = f"{self.gold}.{target}"
+        recs = f"{self.signals}.{target}"
         has_route = "llm_route" in self._columns(recs)
         q = merge_sql(
-            recs, f"{self.gold}.signal", llm_route=has_route, eval_run=bool(self.eval_run)
+            recs, f"{self.signals}.signal", llm_route=has_route, eval_run=bool(self.eval_run)
         )
         done = 0
         for b in binds:
@@ -144,11 +144,11 @@ class SparkStore:
         ids = list(ids)
         if not ids:
             return set()
-        q = f"SELECT run_id FROM {self.gold}.agent_runs WHERE array_contains(:ids, run_id)"
+        q = f"SELECT run_id FROM {self.signals}.agent_runs WHERE array_contains(:ids, run_id)"
         return {r["run_id"] for r in self._rows(q, {"ids": ids})}
 
     def insert_run(self, row: dict[str, Any]) -> None:
-        table = f"{self.gold}.agent_runs"
+        table = f"{self.signals}.agent_runs"
         cols = self._columns(table)
         r = project(row, cols)
         sel = ", ".join(f"CAST(:{c} AS {cols[c]}) AS {c}" for c in r)

@@ -115,7 +115,7 @@ def test_agent_runs_created_by_setup():
     assert N.table("signals", "agent_runs") in cat.tables
 
 
-RUNS = N.table("gold", "agent_runs")
+RUNS = N.table("signals", "agent_runs")
 
 
 def test_agent_runs_checks_outcome_and_route():

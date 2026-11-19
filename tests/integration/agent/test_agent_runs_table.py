@@ -1,4 +1,4 @@
-"""`dev.gold.agent_runs`: a second MERGE of a run id is a no-op; unknown outcomes and routes are refused; no UPDATE.
+"""`dev.signals.agent_runs`: a second MERGE of a run id is a no-op; unknown outcomes and routes are refused; no UPDATE.
 
 The CHECK legs fail on a table without change 10's constraints; the other columns are valid, so
 a NOT NULL refusal can't stand in for the CHECK.
@@ -25,14 +25,14 @@ def test_merge_once(spark, n):
     store.insert_run(row)
     store.insert_run({**row, "outcome": "crashed"})
     got = spark.sql(
-        f"SELECT outcome FROM {n.table('gold', 'agent_runs')} WHERE run_id = :r", args={"r": rid}
+        f"SELECT outcome FROM {n.table('signals', 'agent_runs')} WHERE run_id = :r", args={"r": rid}
     ).collect()
     assert [g["outcome"] for g in got] == ["ok"]
 
 
 @pytest.mark.parametrize(("col", "value"), [("outcome", "exploded"), ("route", "gateway")])
 def test_unknown_values_refused(spark, n, col, value):
-    t = n.table("gold", "agent_runs")
+    t = n.table("signals", "agent_runs")
     vals = {"outcome": "ok", "route": "none", col: value}
     err = sql_error(
         spark,
@@ -44,5 +44,5 @@ def test_unknown_values_refused(spark, n, col, value):
 
 def test_update_refused(spark, n):
     assert "DELTA_CANNOT_MODIFY_APPEND_ONLY" in sql_error(
-        spark, f"UPDATE {n.table('gold', 'agent_runs')} SET outcome = 'ok'"
+        spark, f"UPDATE {n.table('signals', 'agent_runs')} SET outcome = 'ok'"
     )
