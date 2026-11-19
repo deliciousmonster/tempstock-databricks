@@ -1,0 +1,15 @@
+## S1: rewrite writes only left, no carry-over
+FAILED tests/unit/agent/test_replay_refused.py::test_a_row_moved_aside_during_the_replay_is_kept
+1 failed, 7 passed in 0.58s
+## S1: hour appends without the lock
+FAILED tests/unit/agent/test_replay_refused.py::test_the_hour_waits_for_the_replay_rewrite
+1 failed, 7 passed in 0.05s
+## S2: no dedupe by run_id
+FAILED tests/unit/agent/test_replay_refused.py::test_one_run_id_twice_is_replayed_and_counted_once
+1 failed, 7 passed in 0.56s
+## S3: every line taken as a row
+FAILED tests/unit/agent/test_replay_refused.py::test_a_bad_or_torn_line_is_quarantined_not_fatal
+1 failed, 7 passed in 0.56s
+## S3: no newline before the hour's row after a torn line
+FAILED tests/unit/agent/test_replay_refused.py::test_an_hour_after_a_torn_line_starts_its_own
+1 failed, 7 passed in 0.59s

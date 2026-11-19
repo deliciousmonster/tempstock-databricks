@@ -12,7 +12,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from weather_signal.agent import runlog
+from weather_signal.agent import refused, runlog
 from weather_signal.agent.budget import DIRECT_CAP_S, GATEWAY_CAP_S, Budget
 from weather_signal.agent.merge import bind
 from weather_signal.agent.proposal import fill
@@ -267,7 +267,7 @@ def _reconcile(h: Hour, store: Store) -> None:
         except Exception as err:  # noqa: BLE001 - the line stays for a later hour; this one runs
             keep = KEEP_REFUSED if _refused(err) else KEEP_ANY
             if _older(h, r, keep):
-                runlog.append(h.cache / runlog.REFUSED, {**r, "refused": error_text(err)})
+                refused.append(h.cache, {**r, "refused": error_text(err)})
                 log.warning("run row %s not taken for %s; moved aside", r["run_id"], keep)
                 continue
             kept.add(r["run_id"])
