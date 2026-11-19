@@ -15,6 +15,7 @@ from weather_signal.bootstrap.cli import Stop
 from weather_signal.bootstrap.context import Ctx
 
 SPACE = "genie/space.json"
+LIST_WAIT_S, LIST_EVERY_S = 60.0, 3.0  # a new space lists some seconds after its create
 DESCRIPTION = "Ask the weather-signal views in plain words. Personal demo, not investment advice."
 
 
@@ -60,3 +61,9 @@ def create(ctx: Ctx) -> None:
         r = ctx.run([*argv, "--profile", ctx.scope.profile])
     if r.rc != 0:
         raise Stop(1, f"genie create-space failed (exit {r.rc}):\n{r.tail()}")
+    waited = 0.0
+    while not found(ctx):
+        if waited >= LIST_WAIT_S:
+            raise Stop(1, f"genie: {title(ctx)} created but not listed after {LIST_WAIT_S:.0f} s")
+        ctx.sleep(LIST_EVERY_S)
+        waited += LIST_EVERY_S

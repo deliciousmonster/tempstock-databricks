@@ -56,6 +56,7 @@ def main(a: argparse.Namespace) -> int:
 
 
 def _run(a: argparse.Namespace, ctx: Ctx) -> int:
+    ctx.needs_connect = not a.destroy and a.only != "preflight"
     if a.destroy or a.write_baseline or a.compare:
         try:
             preflight.check(ctx)
@@ -150,14 +151,23 @@ def connect_setup(s: scope.Scope, runner: str, agent: str, app_sp: str) -> None:
             cat.execute(f"GRANT SELECT ON TABLE {n.table('app', v)} TO `{app_sp}`")
 
 
-def champion_tags(s: scope.Scope) -> Mapping[str, str] | None:
+def uc_client(profile: str) -> Any:
+    """An MlflowClient on Unity Catalog through `profile`, both URIs given, so no default is read.
+
+    Bare, mlflow 3.18 builds its registry from the local tracking URI and refuses (dev, 2026-11-19).
+    """
     import mlflow
 
+    return mlflow.MlflowClient(
+        tracking_uri=f"databricks://{profile}", registry_uri=f"databricks-uc://{profile}"
+    )
+
+
+def champion_tags(s: scope.Scope) -> Mapping[str, str] | None:
     from weather_signal import train
 
-    mlflow.set_registry_uri(f"databricks-uc://{s.profile}")
     try:
-        mv = mlflow.MlflowClient().get_model_version_by_alias(
+        mv = uc_client(s.profile).get_model_version_by_alias(
             s.names.table("signals", train.MODEL), "champion"
         )
     except Exception as err:

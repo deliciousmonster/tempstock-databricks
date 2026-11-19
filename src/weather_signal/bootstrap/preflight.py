@@ -17,6 +17,12 @@ NO_SEED = (
     "pass --seed-from <data folder> (e.g. ~/Developer/tempstock/data); bootstrap fetches only "
     "the catch-up after it, so the history comes from that folder"
 )
+CONNECT = (
+    "databricks.connect is not importable here, and setup and refresh open a Spark session with it; "
+    "run bootstrap from the Connect venv: UV_PROJECT_ENVIRONMENT=.venv-connect uv sync "
+    "--no-default-groups --group dev --group connect, then UV_PROJECT_ENVIRONMENT=.venv-connect "
+    "uv run --no-sync weather-signal bootstrap ..."
+)
 KEY = "Get a free key at https://www.alphavantage.co/support/#api-key and save it to {f}"
 
 
@@ -31,6 +37,10 @@ def check(ctx: Ctx) -> None:
     if me.rc != 0:
         raise Stop(2, "not signed in to the workspace: " + LOGIN.format(p=s.profile))
     _cli_version(ctx)
+    if not ctx.importable("databricks.connect"):
+        if ctx.needs_connect:
+            raise Stop(2, CONNECT)
+        ctx.say(f"preflight: note: {CONNECT}")
     if not ctx.key_file.is_file() or not ctx.key_file.read_text(encoding="utf-8").strip():
         raise Stop(2, KEY.format(f=ctx.key_file))
     cat = ctx.run(
