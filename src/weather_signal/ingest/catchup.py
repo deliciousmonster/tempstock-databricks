@@ -137,6 +137,15 @@ def run(
         return put == "created"
 
     driver.run(work, lambda c: vol.exists(backfill.landing(n.raw, c)) == "present", one)
+    _prices(vol, n, transport, cal, now, tickers, rep)
+    return rep
+
+
+def _prices(
+    vol: Volume, n: config.Names, transport: Transport, cal: Calendar, now: datetime,
+    tickers: tuple[str, ...], rep: Report,
+) -> None:  # fmt: skip
+    """A full history for each ticker whose newest one ends before the last closed session."""
     due = cal.latest_closed_before(now)
     attempt = history.attempt_for(vol, n, transport, cal, now)
     for t in tickers:
@@ -151,4 +160,3 @@ def run(
         else:
             rep.failed += 1
             rep.left.append(f"yahoo {t}: {why}")
-    return rep

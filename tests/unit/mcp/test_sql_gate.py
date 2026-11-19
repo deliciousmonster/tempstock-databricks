@@ -14,9 +14,8 @@ HOOK = ROOT / ".claude" / "hooks" / "sql_gate.py"
 sys.path.insert(0, str(HOOK.parent))
 import sql_gate  # noqa: E402
 
+APP = "workspace.app"
 CASES = [
-    ("SELECT * FROM workspace.app.fn_ui_status()", True),
-    ("WITH c AS (SELECT * FROM workspace.app.v_ui_calls) SELECT * FROM c", True),
     ("select 1 -- trailing comment", True),
     ("CREATE TABLE workspace.default.x (a INT)", False),
     ("INSERT INTO workspace.default.x VALUES (1)", False),
@@ -70,7 +69,14 @@ CASES = [
 ]
 
 
-@pytest.mark.parametrize(("sql", "ok"), CASES)
+# The App's own reads, from the app schema.
+APP_READS = [
+    (f"SELECT * FROM {APP}.fn_ui_status()", True),
+    (f"WITH c AS (SELECT * FROM {APP}.v_ui_calls) SELECT * FROM c", True),
+]
+
+
+@pytest.mark.parametrize(("sql", "ok"), APP_READS + CASES)
 def test_case(sql, ok):
     assert (sql_gate.verdict(sql) is None) is ok
 

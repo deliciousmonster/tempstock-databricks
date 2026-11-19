@@ -356,8 +356,26 @@ def temp_index_daily(observed: DataFrame, metros: DataFrame) -> DataFrame:
 def normals(index_daily: DataFrame, closes: DataFrame | None = None) -> DataFrame:
     """`index.normals` in Spark; `closes` is the primary's `trade_date`s. `period` names the window."""
     lo, hi = NORMALS_YEARS
+    std = _standard_normals(index_daily)
+    if closes is None:
+        return std
+    bounds = _training_half(index_daily, closes)
+    years = index_daily.where(F.year("date").between(lo, hi)).agg(
+        (F.countDistinct(F.year("date")) == hi - lo + 1).alias("complete")
+    )
+    has_half = bounds.agg((F.count("*") > 0).alias("has_half"))
+    use_std = years.crossJoin(has_half).select(
+        (F.col("complete") | ~F.col("has_half")).alias("use_std")
+    )
+    pick = std.crossJoin(use_std).where("use_std")
+    alt = _half_normals(index_daily, bounds).crossJoin(use_std).where("NOT use_std")
+    return pick.unionByName(alt).drop("use_std")
+
+
+def _standard_normals(index_daily: DataFrame) -> DataFrame:
+    lo, hi = NORMALS_YEARS
     expected = F.when(F.col("day_of_year") == 366, expected_years(366)).otherwise(expected_years(1))
-    std = (
+    return (
         index_daily.where(F.year("date").between(lo, hi))
         .groupBy(F.dayofyear("date").alias("day_of_year"))
         .agg(F.avg("index_c").alias("mean_c"), F.countDistinct(F.year("date")).alias("n_years"))
@@ -368,8 +386,10 @@ def normals(index_daily: DataFrame, closes: DataFrame | None = None) -> DataFram
             F.lit(f"{lo}-{hi}").alias("period"),
         )
     )
-    if closes is None:
-        return std
+
+
+def _training_half(index_daily: DataFrame, closes: DataFrame) -> DataFrame:
+    """One row (`first`, `mid`) over the sessions with both an index and a close; none under two."""
     both = index_daily.select("date").join(
         closes.select(F.col("trade_date").alias("date")).distinct(), "date"
     )
@@ -379,10 +399,13 @@ def normals(index_daily: DataFrame, closes: DataFrame | None = None) -> DataFram
         F.count("*").over(Window.partitionBy()).alias("n"),
         F.min("date").over(Window.partitionBy()).alias("first"),
     )
-    bounds = ranked.where((F.col("n") >= 2) & (F.col("i") == F.floor(F.col("n") / 2))).select(
+    return ranked.where((F.col("n") >= 2) & (F.col("i") == F.floor(F.col("n") / 2))).select(
         "first", F.col("date").alias("mid")
     )
-    half = (
+
+
+def _half_normals(index_daily: DataFrame, bounds: DataFrame) -> DataFrame:
+    return (
         index_daily.crossJoin(bounds)
         .where((F.col("date") >= F.col("first")) & (F.col("date") < F.col("mid")))
         .groupBy(F.dayofyear("date").alias("day_of_year"), "first", "mid")
@@ -399,16 +422,6 @@ def normals(index_daily: DataFrame, closes: DataFrame | None = None) -> DataFram
             ).alias("period"),
         )
     )
-    years = index_daily.where(F.year("date").between(lo, hi)).agg(
-        (F.countDistinct(F.year("date")) == hi - lo + 1).alias("complete")
-    )
-    has_half = bounds.agg((F.count("*") > 0).alias("has_half"))
-    use_std = years.crossJoin(has_half).select(
-        (F.col("complete") | ~F.col("has_half")).alias("use_std")
-    )
-    pick = std.crossJoin(use_std).where("use_std")
-    alt = half.crossJoin(use_std).where("NOT use_std")
-    return pick.unionByName(alt).drop("use_std")
 
 
 def forecast_index(

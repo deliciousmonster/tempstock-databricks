@@ -7,8 +7,8 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 
 from tests.unit.fakes import FakeStore
+from tests.unit.test_train import cal as train_cal
 from weather_signal import config
-from weather_signal.calendar import Calendar, Session
 from weather_signal.http import RawResponse
 from weather_signal.ingest import backfill, catchup, history
 from weather_signal.ingest.envelope import landing_path
@@ -36,12 +36,7 @@ def seeded():
 
 
 def cal():
-    days = [date(2026, 12, 30) - timedelta(days=i) for i in range(5)]
-    return Calendar(
-        [Session(d, datetime(d.year, d.month, d.day, 14, 30, tzinfo=UTC),
-                 datetime(d.year, d.month, d.day, 21, tzinfo=UTC)) for d in sorted(days)],
-        date(2026, 12, 30),
-    )  # fmt: skip
+    return train_cal(sorted(date(2026, 12, 30) - timedelta(days=i) for i in range(5)))
 
 
 @pytest.mark.parametrize(
