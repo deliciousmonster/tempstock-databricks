@@ -12,6 +12,7 @@ import pytest
 
 from tests.unit.fakes import FakeStore
 from weather_signal import config
+from weather_signal.agent import launchd
 from weather_signal.bootstrap import phases, scope
 from weather_signal.bootstrap.cli import Result
 from weather_signal.bootstrap.context import Ctx
@@ -25,7 +26,11 @@ WRITES = (
     ("secrets", "put-secret"),
     ("genie", "create-space"),
     ("genie", "trash-space"),
+    ("service-principal-secrets-proxy", "create"),
+    ("-m", "weather_signal.agent"),
 )
+HOST = "https://example.cloud.databricks.com"
+FAKE_SECRET = "fake-secret-value-0001"
 
 
 def ok(doc: Any) -> Result:
@@ -37,8 +42,8 @@ class Workspace:
 
     def __init__(self) -> None:
         self.principals = [
-            {"displayName": "weather-signal-runner", "applicationId": "r-1"},
-            {"displayName": "weather-signal-agent", "applicationId": "a-1"},
+            {"displayName": "weather-signal-runner", "applicationId": "r-1", "id": "11"},
+            {"displayName": "weather-signal-agent", "applicationId": "a-1", "id": "12"},
         ]
         self.schemas = ["dev_raw", "dev_daily", "dev_signals", "dev_ops"]
         self.secrets = [{"key": config.SECRET_KEY}]
@@ -65,6 +70,7 @@ class Workspace:
         self.calls: list[list[str]] = []
         self.stdin: list[str | None] = []
         self.rc: dict[str, Result] = {}
+        self.launched = True
 
     def writes(self) -> list[list[str]]:
         return [c for c in self.calls if tuple(c[1:3]) in WRITES]
@@ -78,6 +84,10 @@ class Workspace:
             return Result(1, "", "")
         if verb in self.rc:
             return self.rc[verb]
+        if a[0] == "launchctl":
+            return Result(0 if self.launched else 113, "", "")
+        if verb == "current-user me" and a[a.index("--profile") + 1] == "weather-signal-agent":
+            return self._answer("agent me", a)
         return self._answer(verb, a)
 
     def _answer(self, verb: str, a: list[str]) -> Result:
@@ -85,6 +95,9 @@ class Workspace:
             return Result(0, "Databricks CLI v1.26.0\n", "")
         answers: dict[str, Any] = {
             "current-user me": {"userName": "owner@example.com"},
+            "agent me": {"userName": "a-1"},
+            "metastores current": {"default_catalog_name": "workspace"},
+            "service-principal-secrets-proxy create": {"id": "s-1", "secret": FAKE_SECRET},
             "catalogs get": {"name": a[3]},
             "warehouses list": self.warehouses,
             "schemas list": [{"name": n} for n in self.schemas],
@@ -120,6 +133,23 @@ class Workspace:
         return Result(0, "{}", "")
 
 
+def agent_installed(c: Ctx) -> None:
+    """A Mac where the agent's profile holds a secret and its LaunchAgent is written."""
+    c.cfg_file.write_text(
+        f"[p]\nhost = {HOST}\n\n[weather-signal-agent]\nhost = {HOST}\nclient_id = a-1\n"
+        "client_secret = already-there\n",
+        encoding="utf-8",
+    )
+    path = launchd.plist_path(c.home)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(
+        launchd.plist(
+            python=c.python, profile="weather-signal-agent", databricks_dir="/bin",
+            home=c.home, prefix=c.scope.prefix,
+        )
+    )  # fmt: skip
+
+
 @pytest.fixture
 def ws() -> Workspace:
     return Workspace()
@@ -150,6 +180,8 @@ def ctx(ws: Workspace, tmp_path: Path) -> Ctx:
         seed_from=archive,
         importable=lambda m: True,
     )
+    c.home, c.cfg_file, c.python = tmp_path / "home", tmp_path / "databrickscfg", "/venv/bin/python"
+    agent_installed(c)
     c.setups = []  # type: ignore[attr-defined]
     c.lines = []  # type: ignore[attr-defined]
     return c

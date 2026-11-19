@@ -105,6 +105,7 @@ class Report:
     failed: int = 0
     deferred: int = 0  # chunks past the budget; the next 03:05 run starts from them
     left: list[str] = field(default_factory=list)
+    settling: list[str] = field(default_factory=list)  # newest close not settled: no failure
 
 
 def run(
@@ -157,6 +158,8 @@ def _prices(
         got, why = attempt(t)
         if got == "valid":
             rep.landed += 1
+        elif got == "settling":
+            rep.settling.append(f"yahoo {t}: {why}")
         else:
             rep.failed += 1
             rep.left.append(f"yahoo {t}: {why}")

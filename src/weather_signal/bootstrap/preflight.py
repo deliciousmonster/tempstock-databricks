@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 
 from weather_signal import config
 from weather_signal.bootstrap import seed
 from weather_signal.bootstrap.cli import Stop, Unknown, not_found
 from weather_signal.bootstrap.context import Ctx
-from weather_signal.bootstrap.scope import RAW_SCHEMA, SCRATCH_PREFIX
+from weather_signal.bootstrap.scope import CATALOG, RAW_SCHEMA, SCRATCH_PREFIX, Scope
 
 MIN_CLI = (1, 26, 0)
 OLD_COMMIT = "9f88ad9"
@@ -17,12 +18,18 @@ NO_SEED = (
     "pass --seed-from <data folder> (e.g. ~/Developer/tempstock/data); bootstrap fetches only "
     "the catch-up after it, so the history comes from that folder"
 )
-CONNECT = (
-    "databricks.connect is not importable here, and setup and refresh open a Spark session with it; "
-    "run bootstrap from the Connect venv: UV_PROJECT_ENVIRONMENT=.venv-connect uv sync "
-    "--no-default-groups --group dev --group connect, then UV_PROJECT_ENVIRONMENT=.venv-connect "
-    "uv run --no-sync weather-signal bootstrap ..."
+# One command: `uv run` creates .venv-connect and syncs it before running (the agent extra too).
+CONNECT_RUN = (
+    "UV_PROJECT_ENVIRONMENT=.venv-connect uv run --no-default-groups --group connect --extra agent "
+    "weather-signal bootstrap"
 )
+
+
+def connect_line(ctx: Ctx, what: str) -> str:
+    """The stop's one line: what is missing here, and the command that builds the venv and reruns."""
+    return f"{what} is not importable here; run: {' '.join([CONNECT_RUN, *ctx.argv])}"
+
+
 KEY = "Get a free key at https://www.alphavantage.co/support/#api-key and save it to {f}"
 
 
@@ -38,11 +45,14 @@ def check(ctx: Ctx) -> None:
         raise Stop(2, "not signed in to the workspace: " + LOGIN.format(p=s.profile))
     _cli_version(ctx)
     if not ctx.importable("databricks.connect"):
+        line = connect_line(ctx, "databricks.connect (setup and refresh open a Spark session)")
         if ctx.needs_connect:
-            raise Stop(2, CONNECT)
-        ctx.say(f"preflight: note: {CONNECT}")
+            raise Stop(2, line)
+        ctx.say(f"preflight: note: {line}")
     if not ctx.key_file.is_file() or not ctx.key_file.read_text(encoding="utf-8").strip():
         raise Stop(2, KEY.format(f=ctx.key_file))
+    if ctx.discover_catalog:
+        s = ctx.scope = _default_catalog(ctx)
     cat = ctx.run(
         ["databricks", "catalogs", "get", s.catalog, "--profile", s.profile, "-o", "json"]
     )
@@ -62,6 +72,17 @@ def check(ctx: Ctx) -> None:
             ctx.say(f"archive: no price history for {', '.join(gone)}; prices start when it lands")
     else:
         raise Stop(2, NO_SEED)
+
+
+def _default_catalog(ctx: Ctx) -> Scope:
+    """The metastore's default catalog for this workspace; `workspace` on Free Edition."""
+    name = str((ctx.cli("metastores", "current") or {}).get("default_catalog_name") or "")
+    if not CATALOG.fullmatch(name):
+        raise Unknown(
+            f"metastores current gave no plain default catalog ({name!r}); pass --catalog"
+        )
+    ctx.say(f"preflight: catalog {name} (the metastore's default)")
+    return replace(ctx.scope, catalog=name)
 
 
 def _cli_version(ctx: Ctx) -> None:

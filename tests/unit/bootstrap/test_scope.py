@@ -1,4 +1,4 @@
-"""The scope: dev or a throwaway tN_ scratch prefix, never prod and never a default profile."""
+"""The scope: dev, a throwaway tN_ scratch prefix or unprefixed prod, never a default profile."""
 
 import pytest
 
@@ -15,8 +15,8 @@ def test_dev_is_dev_prefixed():
     ("profile", "target", "prefix", "catalog"),
     [
         (None, "dev", None, "workspace"),
-        ("p", "prod", None, "workspace"),
         ("p", "accept", "acc_", "workspace"),
+        ("p", "prod", "dev_", "workspace"),
         ("p", "prod", "t1_", "workspace"),
         ("p", "accept", "t1_", "workspace"),
         ("p", "dev", "t1_", "workspace"),
@@ -33,6 +33,14 @@ def test_dev_is_dev_prefixed():
 def test_refused_scopes(profile, target, prefix, catalog):
     with pytest.raises(scope.ScopeError):
         scope.build(profile, target, prefix, catalog)
+
+
+def test_prod_is_unprefixed_and_its_deploy_args_carry_the_pause_status():
+    s = scope.build("p", "prod", None, "workspace")
+    assert (s.prefix, s.app_name) == ("", "weather-signal-ui")
+    args = s.bundle_args("wh-1")
+    assert args[args.index("-t") + 1] == "prod" and "schedule_pause=PAUSED" in args
+    assert "schedule_pause=UNPAUSED" in s.bundle_args("wh-1", "UNPAUSED")
 
 
 def test_scratch_args_carry_every_variable_the_bundle_lacks_a_default_for():

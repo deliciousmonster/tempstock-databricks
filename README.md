@@ -12,9 +12,10 @@ append-only. The design, and what it does not cover, is in [docs/design.md](docs
   `asof`, `features`, `model` and `score` make the signal; `guard/` checks the job-owned tables;
   `setup` creates them; `analysis/` holds every number the notebook shows.
 - `pipelines/weather_signal.py`: the declarative pipeline, wiring only.
-- `resources/`, `databricks.yml`: the bundle. `dev` prefixes every schema and job with `dev_`,
-  pauses every schedule and runs the pipeline with `development: true`, so a failed update stops
-  after one attempt; `prod` keeps production mode and its retries.
+- `resources/`, `databricks.yml`: the bundle. `dev` prefixes every schema and job with `dev_` and
+  runs the pipeline with `development: true`, so a failed update stops after one attempt; `prod`
+  keeps production mode and its retries. Every schedule takes `var.schedule_pause`: `UNPAUSED` on
+  `dev`, so a later deploy keeps it live, and `PAUSED` on `scratch` and `prod`.
 - `tests/`: `unit`, `contract` (recorded payloads), `spark` (local Spark 4) and `integration`
   (the `dev` target over Databricks Connect serverless).
 
@@ -40,7 +41,41 @@ fetch writes the archive directly.
 On a fresh target, run the pipeline once before `setup`: the SQL functions `setup` creates read the
 pipeline's tables.
 
-Going live (`prod` deploy, unpausing schedules) is the owner's act.
+Going live on `prod` (`bootstrap --target prod --live`) is the owner's act.
+
+## Provisioning from a fresh clone
+
+From a clone and a new workspace, with the data folder the local fetch writes
+(`~/Developer/tempstock/data`, holding `manifest.json` and `raw/`):
+
+    databricks auth login --host https://<workspace-host> --profile weather-signal
+    mkdir -p ~/.config/alphavantage && printf '%s' '<key>' > ~/.config/alphavantage/API_KEY
+    UV_PROJECT_ENVIRONMENT=.venv-connect uv run --no-default-groups --group connect --extra agent \
+      weather-signal bootstrap --profile weather-signal --target dev --seed-from ~/Developer/tempstock/data
+
+The inputs:
+
+- `--profile`: the `~/.databrickscfg` profile `auth login` wrote. Bootstrap acts as that user, who
+  must be a workspace admin to create the two service principals and the agent's secret.
+- `--target`: `dev` (prefix `dev_`), `scratch` with `--schema-prefix tN_` (a throwaway copy that
+  `--destroy --yes` removes), or `prod` (no prefix, no App).
+- `--seed-from`: the data folder; bootstrap seeds the raw volume from it and fetches only the
+  catch-up after it.
+- The Alpha Vantage key file: a free key from https://www.alphavantage.co/support/#api-key. It goes
+  to the workspace's secret scope over stdin.
+- Found, not passed: the SQL warehouse (the only one; `--warehouse-name` picks one of several) and
+  the catalog (the metastore's default; `--catalog` overrides it).
+
+The command builds `.venv-connect` on its first run: `setup` and `refresh` need Databricks Connect,
+which cannot share a venv with local PySpark, and the agent's LaunchAgent runs that venv's Python.
+Each phase prints one line. On `dev` the last two phases install the agent and unpause the
+schedules: `agent` creates an OAuth secret for `weather-signal-agent` when its profile has none,
+appends `[weather-signal-agent]` (host, client id, secret) to `~/.databrickscfg` at mode 0600 and
+runs `python -m weather_signal.agent install --yes` with the target's prefix; `live` redeploys the
+bundle with `schedule_pause=UNPAUSED`. When the workspace refuses to make the secret, `agent` stops
+with exit 2 and the one step to take by hand in the workspace settings. On `prod`, both phases run
+only with `--live`; on `scratch`, neither runs. Rerunning the command on a finished workspace writes
+nothing but the catch-up run and `setup`'s grants.
 
 ## Bootstrap
 
@@ -55,9 +90,9 @@ each source's files and date spans, and a rerun seeds what has landed since. Eac
 workspace whether it is done first and prints one line; rerunning it on a finished workspace writes
 nothing but the catch-up run and `setup`'s grants. Without `--seed-from` it refuses: the history
 comes from the folder, never from bootstrap. `--target scratch --schema-prefix tN_`
-builds a throwaway copy, and `--destroy --yes` removes one. Run it from the Connect venv
-(`UV_PROJECT_ENVIRONMENT=.venv-connect uv run --no-sync weather-signal bootstrap ...`): `setup` and
-`refresh` open a Spark session, and preflight stops with exit 2 when `databricks.connect` is missing. `--write-baseline <file> --cutoff
+builds a throwaway copy, and `--destroy --yes` removes one. Run it as the provisioning section
+shows: `setup` and `refresh` open a Spark session, and preflight stops with exit 2 and that one
+command when `databricks.connect` is missing. `--write-baseline <file> --cutoff
 <date>` and `--compare <file>` record and check row counts and digests. Exit codes: 0 done, 1 a
 phase failed or a probe did not answer, 2 an owner step is missing or the scope is refused, 75 a
 lock is held or Apps hit the free daily limit. The design is in
@@ -76,7 +111,7 @@ is merged into `foundation`, a `dev` deploy from a checkout without `resources/u
 `ui` checkout, or from `foundation` only once it contains `ui`.
 
 The `ui_snapshot` job writes `/Volumes/<catalog>/<prefix>signals/ui/snapshot.json` at :15 each hour
-(paused in `dev`); the App in `app/` serves it. The App is declared in the main bundle
+(paused until bootstrap's `live` phase); the App in `app/` serves it. The App is declared in the main bundle
 (`resources/app.yml`) for `dev` and `scratch`, the targets without `run_as`, which an App refuses:
 
 ```sh

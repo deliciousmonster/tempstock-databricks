@@ -29,6 +29,7 @@ class Verdict:
 
 
 OK = Verdict(True)
+SETTLING = "settling"
 
 
 def parse_json(body: bytes) -> Any:
@@ -202,6 +203,9 @@ def history(body: bytes, fetched_at: datetime, cal: Calendar, start: date) -> Ve
     if min(dates) > expected[0]:
         return Verdict(False, f"history starts {min(dates)}, after the first session {expected[0]}")
     missing = [d for d in expected if d not in dates]
+    if missing == [cal.latest_closed_before(fetched_at)]:
+        # Only the newest close is null: the source has not settled it yet; retry, never land.
+        return Verdict(False, f"newest session {missing[0]} not settled", flag=SETTLING)
     if missing:
         return Verdict(False, f"{len(missing)} sessions missing or null, first {missing[0]}")
     return _no_split(bars)

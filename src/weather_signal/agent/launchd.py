@@ -17,8 +17,8 @@ PROFILES = ("weather-signal-agent", "weather-signal-runner", "weather-signal")
 BASE_PATH = "/usr/bin:/bin:/usr/sbin:/sbin"
 
 
-def environment(profile: str, databricks_dir: str) -> dict[str, str]:
-    """Exactly the six names; no `DATABRICKS_*`, so nothing resolves a profile from defaults."""
+def environment(profile: str, databricks_dir: str, prefix: str = "") -> dict[str, str]:
+    """Exactly the seven names; no `DATABRICKS_*`, so nothing resolves a profile from defaults."""
     if profile not in PROFILES:
         raise ValueError(f"profile must be one of {PROFILES}")
     return {
@@ -27,11 +27,20 @@ def environment(profile: str, databricks_dir: str) -> dict[str, str]:
         "CREW_DATABRICKS_PROFILE": GATEWAY_PROFILE,
         "CREW_DATABRICKS_SERVICE": SERVICE,
         "WEATHER_SIGNAL_PROFILE": profile,
+        "WEATHER_SIGNAL_SCHEMA_PREFIX": prefix,
         "PATH": f"{databricks_dir}:{BASE_PATH}",
     }
 
 
-def plist(*, python: str, profile: str, databricks_dir: str, home: Path, minute: int = 40) -> bytes:
+def plist(
+    *,
+    python: str,
+    profile: str,
+    databricks_dir: str,
+    home: Path,
+    prefix: str = "",
+    minute: int = 40,
+) -> bytes:
     cache = home / "Library" / "Caches" / "weather-signal" / "agent-cwd"
     logs = home / "Library" / "Logs" / "weather-signal" / "agent.log"
     return plistlib.dumps(
@@ -39,7 +48,7 @@ def plist(*, python: str, profile: str, databricks_dir: str, home: Path, minute:
             "Label": LABEL,
             "ProgramArguments": [python, "-m", "weather_signal.agent", "run"],
             "StartCalendarInterval": {"Minute": minute},
-            "EnvironmentVariables": environment(profile, databricks_dir),
+            "EnvironmentVariables": environment(profile, databricks_dir, prefix),
             "WorkingDirectory": str(cache),
             "StandardOutPath": str(logs),
             "StandardErrorPath": str(logs),
@@ -66,6 +75,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument(
         "--profile", required=True, choices=PROFILES, help="the identity stage 5 recorded"
     )
+    p.add_argument(
+        "--schema-prefix", default="", help="the names the agent reads and writes; dev_ for dev"
+    )
     p.add_argument("--yes", action="store_true", help="write the plist and bootstrap it")
     a = p.parse_args(argv)
     found = shutil.which("databricks")
@@ -74,7 +86,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     home = Path.home()
     body = plist(
-        python=sys.executable, profile=a.profile, databricks_dir=str(Path(found).parent), home=home
+        python=sys.executable,
+        profile=a.profile,
+        databricks_dir=str(Path(found).parent),
+        home=home,
+        prefix=a.schema_prefix,
     )
     path = plist_path(home)
     sys.stdout.write(f"# {path}\n{body.decode()}\n")

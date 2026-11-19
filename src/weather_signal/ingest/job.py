@@ -167,6 +167,10 @@ def alpha_vantage_slot(
     )
 
 
+class CatchUpFailed(RuntimeError):
+    """A catch_up=true run with a failed chunk or ticker; the job run ends FAILED."""
+
+
 def _secret(scope: str) -> str:
     from databricks.sdk import WorkspaceClient
 
@@ -210,4 +214,7 @@ def main(argv: list[str] | None = None) -> int:
         report["catch_up"] = cu.__dict__
         code = 1 if a.catch_up == "true" and cu.failed else 0
     log.info("ingest %s", json.dumps(report))
+    if code:
+        # A wheel task ignores the return value; only a raise fails the run.
+        raise CatchUpFailed(f"catch-up: {report['catch_up']['failed']} failed")
     return code
