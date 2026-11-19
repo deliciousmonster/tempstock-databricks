@@ -168,7 +168,7 @@ def alpha_vantage_slot(
 
 
 class CatchUpFailed(RuntimeError):
-    """A catch_up=true run with a failed chunk or ticker; the job run ends FAILED."""
+    """A catch-up, asked for or at ERA5_HOUR, with a failed chunk or ticker; the run ends FAILED."""
 
 
 def _secret(scope: str) -> str:
@@ -212,7 +212,7 @@ def main(argv: list[str] | None = None) -> int:
 
         cu = catchup.run(files, n, transport, cal, now, lambda: datetime.now(UTC), time.sleep)
         report["catch_up"] = cu.__dict__
-        code = 1 if a.catch_up == "true" and cu.failed else 0
+        code = 1 if cu.failed else 0
     log.info("ingest %s", json.dumps(report))
     if code:
         # A wheel task ignores the return value; only a raise fails the run.

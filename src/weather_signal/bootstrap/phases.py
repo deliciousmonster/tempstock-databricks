@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Literal
 
 from weather_signal import config
-from weather_signal.bootstrap import agent, genie, plan, preflight, seed
+from weather_signal.bootstrap import agent, genie, plan, preflight, schedules, seed
 from weather_signal.bootstrap.cli import Stop, Unknown
 from weather_signal.bootstrap.context import Ctx
 
@@ -89,9 +89,20 @@ def _todo(ctx: Ctx, *, say: bool = True) -> list[plan.Planned]:
     return todo
 
 
+def _schedules_live(ctx: Ctx) -> bool:
+    """dev, and prod with --live; prod without it keeps the state it has deployed."""
+    if ctx.goes_live():
+        return True
+    if ctx.scope.target != "prod":
+        return False
+    if ctx.was_live is None:
+        ctx.was_live = schedules.deployed(ctx) == "live"
+    return ctx.was_live
+
+
 def bundle_done(ctx: Ctx) -> State:
     """A live set the plan leaves alone stays live; any other change deploys with schedules paused."""
-    if ctx.goes_live():
+    if _schedules_live(ctx):
         ctx.pause = "UNPAUSED"
         if not _todo(ctx, say=False):
             return State.DONE
@@ -218,10 +229,12 @@ def catchup_run(ctx: Ctx) -> None:
 
 
 def live_done(ctx: Ctx) -> State:
-    """Every schedule UNPAUSED where the set goes live; scratch and prod without --live stay paused."""
-    if not ctx.goes_live():
+    """Every schedule UNPAUSED where the set goes live or prod already was; else they stay paused."""
+    if not _schedules_live(ctx):
         ctx.say(f"live: schedules stay paused on {ctx.scope.target}")
         return State.DONE
+    if not ctx.goes_live():
+        ctx.say("live: prod's schedules were live before this run and stay live")
     ctx.pause = "UNPAUSED"
     return _is(not _todo(ctx))
 

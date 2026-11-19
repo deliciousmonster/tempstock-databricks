@@ -66,3 +66,16 @@ def test_install_writes_the_prefix_it_is_given(monkeypatch, tmp_path, capsys):
     out = capsys.readouterr().out
     assert "<key>WEATHER_SIGNAL_SCHEMA_PREFIX</key>\n\t\t<string>dev_</string>" in out
     assert not launchd.plist_path(tmp_path).exists()  # printed only, without --yes
+
+
+def test_install_off_macos_names_the_plist_and_runs_no_launchctl(monkeypatch, tmp_path, capsys):
+    from weather_signal.agent import launchd
+
+    ran = []
+    monkeypatch.setattr(launchd.shutil, "which", lambda n: "/opt/bin/databricks")
+    monkeypatch.setattr(launchd.Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(launchd.sys, "platform", "linux")
+    monkeypatch.setattr(launchd.subprocess, "run", lambda *a, **k: ran.append(a))
+    assert launchd.main(["--profile", "weather-signal-agent", "--yes"]) == 2
+    assert ran == [] and not launchd.plist_path(tmp_path).exists()
+    assert "macOS only" in capsys.readouterr().err

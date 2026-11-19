@@ -27,6 +27,7 @@ WRITES = (
     ("genie", "create-space"),
     ("genie", "trash-space"),
     ("service-principal-secrets-proxy", "create"),
+    ("service-principal-secrets-proxy", "delete"),
     ("-m", "weather_signal.agent"),
 )
 HOST = "https://example.cloud.databricks.com"
@@ -71,6 +72,7 @@ class Workspace:
         self.stdin: list[str | None] = []
         self.rc: dict[str, Result] = {}
         self.launched = True
+        self.jobs: dict[str, str] = {}  # deployed job name -> its schedule's pause_status
 
     def writes(self) -> list[list[str]]:
         return [c for c in self.calls if tuple(c[1:3]) in WRITES]
@@ -84,11 +86,17 @@ class Workspace:
             return Result(1, "", "")
         if verb in self.rc:
             return self.rc[verb]
+        if verb == "jobs list" and "--name" in a:
+            return self._jobs(a[a.index("--name") + 1])
         if a[0] == "launchctl":
             return Result(0 if self.launched else 113, "", "")
         if verb == "current-user me" and a[a.index("--profile") + 1] == "weather-signal-agent":
             return self._answer("agent me", a)
         return self._answer(verb, a)
+
+    def _jobs(self, name: str) -> Result:
+        st = self.jobs.get(name)
+        return ok([{"job_id": 1, "settings": {"schedule": {"pause_status": st}}}] if st else [])
 
     def _answer(self, verb: str, a: list[str]) -> Result:
         if verb == "version":
@@ -181,6 +189,7 @@ def ctx(ws: Workspace, tmp_path: Path) -> Ctx:
         importable=lambda m: True,
     )
     c.home, c.cfg_file, c.python = tmp_path / "home", tmp_path / "databrickscfg", "/venv/bin/python"
+    c.platform = "darwin"
     agent_installed(c)
     c.setups = []  # type: ignore[attr-defined]
     c.lines = []  # type: ignore[attr-defined]

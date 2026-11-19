@@ -25,13 +25,14 @@ targets:
             env:
               - {name: WS_UI_CATALOG, value: "${var.catalog}"}
               - {name: WS_UI_SCHEMA, value: "${resources.schemas.app.name}"}
-              - {name: WS_UI_SNAPSHOT, value: "/Volumes/${var.catalog}/${resources.schemas.signals.name}/ui/snapshot.json"}
+              - {name: WS_UI_SNAPSHOT, value: "/Volumes/${resources.volumes.ui.catalog_name}/${resources.volumes.ui.schema_name}/${resources.volumes.ui.name}/snapshot.json"}
               - {name: WS_UI_WAREHOUSE_ID, value_from: sql-warehouse}
           resources:
             - name: sql-warehouse
               sql_warehouse: {id: "${var.warehouse_id}", permission: CAN_USE}
             - name: ui-volume
-              uc_securable: {securable_full_name: "${var.catalog}.${var.schema_prefix}signals.ui", securable_type: VOLUME, permission: READ_VOLUME}
+              # A ${resources.} reference is the App's dependency edge on the volume; a var-built name is none.
+              uc_securable: {securable_full_name: "${resources.volumes.ui.catalog_name}.${resources.volumes.ui.schema_name}.${resources.volumes.ui.name}", securable_type: VOLUME, permission: READ_VOLUME}
   scratch:
     variables: *app_grants
     resources: *app

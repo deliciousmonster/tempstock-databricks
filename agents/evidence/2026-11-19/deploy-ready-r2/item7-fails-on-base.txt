@@ -1,0 +1,7 @@
+item 7 fails-on-base: tests/unit/test_app_resource_edges.py copied onto be8e612 (<scratch>/r2-base)
+FAILED tests/unit/test_app_resource_edges.py::test_every_uc_name_in_an_app_is_built_from_resource_references[dev.ui_app]
+FAILED tests/unit/test_app_resource_edges.py::test_every_uc_name_in_an_app_is_built_from_resource_references[scratch.ui_app]
+2 failed in 0.07s
+
+on deploy-ready-r2:
+22 passed in 0.36s
