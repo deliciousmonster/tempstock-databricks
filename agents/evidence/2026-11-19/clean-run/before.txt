@@ -1,0 +1,20 @@
+# before, 2026-11-19 (dev_/dev- objects; prod objects omitted)
+## jobs
+311375865405811 dev_weather-signal-score
+1026839751917934 dev_weather-signal-backtest
+437921980388025 dev_weather-signal-ingest
+683038115920544 dev_weather-signal-ui-snapshot
+4905457022950 dev_weather-signal-train
+## schemas
+dev_app
+dev_daily
+dev_ops
+dev_raw
+dev_signals
+## app
+dev-weather-signal-ui None https://dev-weather-signal-ui-7474649871717555.aws.databricksapps.com
+## genie space
+01f1e3b623fd13e3b01cd8833473819b dev_weather-signal
+## pipeline
+70e89bf4-7a12-4fb2-b6de-5cb488d48d9c dev_weather-signal
+## dev raw volume: 106 files in workspace.dev_raw.raw (the bundle key is raw_files); 15 not in data/raw, archived

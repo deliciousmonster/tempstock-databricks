@@ -1,0 +1,64 @@
+preflight: catalog workspace (the metastore's default)
+archive: alphavantage: 1 files
+archive: open-meteo-era5: 48 files, 1961-01-01..1977-12-31, 1991-01-01..2007-12-27, 2013-06-27..2026-11-10
+archive: open-meteo-previous-runs: 41 files, 2021-03-24..2022-10-04
+archive: yahoo: 1 files, 2013-06-27..2026-11-17
+archive: no price history for WMT, XLP; prices start when it lands
+preflight: done
+principals: done
+bundle: create resources.apps.ui_app
+bundle: create resources.apps.ui_app.permissions
+bundle: create resources.dashboards.ui_dashboard
+bundle: create resources.dashboards.ui_dashboard.permissions
+bundle: create resources.jobs.backtest
+bundle: create resources.jobs.backtest.permissions
+bundle: create resources.jobs.ingest
+bundle: create resources.jobs.ingest.permissions
+bundle: create resources.jobs.score
+bundle: create resources.jobs.score.permissions
+bundle: create resources.jobs.train
+bundle: create resources.jobs.train.permissions
+bundle: create resources.jobs.ui_snapshot
+bundle: create resources.jobs.ui_snapshot.permissions
+bundle: create resources.pipelines.weather_signal
+bundle: create resources.pipelines.weather_signal.permissions
+bundle: create resources.registered_models.stock_signal
+bundle: create resources.registered_models.stock_signal.grants
+bundle: create resources.schemas.app
+bundle: create resources.schemas.app.grants
+bundle: create resources.schemas.daily
+bundle: create resources.schemas.daily.grants
+bundle: create resources.schemas.ops
+bundle: create resources.schemas.ops.grants
+bundle: create resources.schemas.raw
+bundle: create resources.schemas.raw.grants
+bundle: create resources.schemas.signals
+bundle: create resources.schemas.signals.grants
+bundle: create resources.secret_scopes.alphavantage
+bundle: create resources.secret_scopes.alphavantage.permissions
+bundle: create resources.volumes.ledger
+bundle: create resources.volumes.ledger.grants
+bundle: create resources.volumes.raw_files
+bundle: create resources.volumes.raw_files.grants
+bundle: create resources.volumes.seed
+bundle: create resources.volumes.seed.grants
+bundle: create resources.volumes.ui
+bundle: create resources.volumes.ui.grants
+bundle: stopped: bundle deploy failed (exit 1):
+Error: cannot create resources.apps.ui_app: Volume 'workspace.dev_signals.ui' does not exist. (404 RESOURCE_DOES_NOT_EXIST)
+HTTP Status: 404 Not Found
+API error_code: RESOURCE_DOES_NOT_EXIST
+API message: Volume 'workspace.dev_signals.ui' does not exist.
+Error: cannot create resources.apps.ui_app.permissions: dependency failed: resources.apps.ui_app
+Error: cannot create resources.schemas.signals.grants: dependency failed: resources.apps.ui_app
+Error: cannot create resources.schemas.app.grants: dependency failed: resources.apps.ui_app
+Error: cannot create resources.volumes.ui.grants: dependency failed: resources.apps.ui_app
+stderr:
+Created volumes.raw_files.grants
+Created dashboards.ui_dashboard.permissions
+Created jobs.backtest.permissions
+Created pipelines.weather_signal
+Created jobs.score
+Created pipelines.weather_signal.permissions
+Created jobs.score.permissions
+Files: 962 uploaded, 0 deleted
