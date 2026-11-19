@@ -1,0 +1,69 @@
+databricks bundle plan -t dev --profile weather-signal --var schema_prefix=dev_ --var app_prefix=dev- --var warehouse_id=<the dev warehouse> --var catalog=workspace --var schedule_pause=UNPAUSED -o json
+read-only, 2026-11-19, against the partial dev state (schemas and volumes, no App); rc 0
+cli_version 1.26.0
+action create
+depends_on [
+ {
+  "node": "resources.schemas.app",
+  "label": "${resources.schemas.app.name}"
+ },
+ {
+  "node": "resources.volumes.ui",
+  "label": "${resources.volumes.ui.catalog_name}"
+ },
+ {
+  "node": "resources.volumes.ui",
+  "label": "${resources.volumes.ui.name}"
+ },
+ {
+  "node": "resources.volumes.ui",
+  "label": "${resources.volumes.ui.schema_name}"
+ }
+]
+env [
+ {
+  "name": "WS_UI_CATALOG",
+  "value": "workspace"
+ },
+ {
+  "name": "WS_UI_SCHEMA",
+  "value": "dev_app"
+ },
+ {
+  "name": "WS_UI_SNAPSHOT",
+  "value": "/Volumes/workspace/dev_signals/ui/snapshot.json"
+ },
+ {
+  "name": "WS_UI_WAREHOUSE_ID",
+  "value_from": "sql-warehouse"
+ }
+]
+resources [
+ {
+  "name": "sql-warehouse",
+  "sql_warehouse": {
+   "id": "5614ef5d495acf76",
+   "permission": "CAN_USE"
+  }
+ },
+ {
+  "name": "ui-volume",
+  "uc_securable": {
+   "permission": "READ_VOLUME",
+   "securable_full_name": "workspace.dev_signals.ui",
+   "securable_type": "VOLUME"
+  }
+ }
+]
+
+base (be8e612), tests/unit/bootstrap/fixtures/plan-scratch.json: the App's depends_on is
+[
+ {
+  "node": "resources.schemas.app",
+  "label": "${resources.schemas.app.name}"
+ },
+ {
+  "node": "resources.schemas.signals",
+  "label": "${resources.schemas.signals.name}"
+ }
+]
