@@ -63,16 +63,21 @@ def test_the_host_zone_reaches_collected_timestamps(denver):
 
 
 def test_guard_passes_a_verified_hour_read_west_of_utc(denver):
-    assert _guard(collected(AS_OF)).guard_ok(AS_OF)
+    assert _guard(collected(AS_OF)).guard(AS_OF) == "ok"
 
 
 @pytest.mark.parametrize(
-    ("verified", "incident"),
-    [(datetime(2026, 11, 19, 5, 30, tzinfo=UTC), False), (AS_OF, True), (None, False)],
+    ("verified", "incident", "state"),
+    [
+        (datetime(2026, 11, 19, 5, 30, tzinfo=UTC), False, "unverified"),
+        (AS_OF, True, "incident"),
+        (AS_OF, None, "incident"),
+        (None, False, "unverified"),
+    ],
 )
-def test_guard_holds_otherwise(denver, verified, incident):
+def test_guard_holds_otherwise(denver, verified, incident, state):
     v = verified and collected(verified)
-    assert not _guard(v, incident=incident).guard_ok(AS_OF)
+    assert _guard(v, incident=incident).guard(AS_OF) == state
 
 
 def test_inputs_carry_utc_instants(denver):

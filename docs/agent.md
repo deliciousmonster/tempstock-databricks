@@ -66,7 +66,10 @@ access-key act the owner names. When he does:
 2. A start past HH:30 + 20 min records `late_start` and exits.
 3. Connect on the named profile, reconciliation of earlier run ids the table lacks (a full line wins
    over a `started` line; a `started` line with a thread dump becomes `deadline_killed`, without one
-   `crashed`), the `v_guard_hold` check, then inputs polled to :55.
+   `crashed`), inputs polled to :55, then `v_guard_hold` read until this as_of is post-verified.
+   An open incident (or an unreadable one) holds at once; an unverified hour is read again every
+   60 s, and holds as `guard_hold` once reads must stop: :55, or 900 s after the worker started,
+   whichever comes first. The hour never runs on an as_of the guard has not verified.
 4. crewkit `connect` on the gateway route. Only `DatabricksGatewayUnavailable` (a pre-check failure,
    before any prompt) goes direct, as `direct_fallback`; a refusal, a connect timeout, a status after
    the prompt and a turn-bound expiry all keep the hour's route and hold what is missing.
@@ -88,6 +91,12 @@ access-key act the owner names. When he does:
 - The evaluation needs `dev_signals.recommendations_eval`, which the foundation doesn't create yet;
   `run_eval.py` refuses without it.
 - `guard_hold` is an outcome the plan's list lacks: the foundation contract requires the guard read.
+- The LaunchAgent stays at minute 40 and the hour waits for the guard instead of reading it once.
+  The score job's `check` task, which writes `post_verified_as_of`, ended 12.3 and 16.1 min after a
+  :30 start (dev, 2026-11-19 07:30 and 08:30), and 16.4 min into a one-off run; the :40 runs on
+  both hours read the guard before it, and held. Reads stop at :55, which covers a score job of up
+  to 25 min, and at 900 s elapsed the turn still has `1200 - 900 - 60 - 75 = 165` s. A later
+  minute would only shorten that margin. A score job past :55 still holds the hour.
 - Databricks Connect collects a `TIMESTAMP` as a naive datetime in the process's local zone and
   binds a naive one from it; `spark.sql.session.timeZone` doesn't reach either conversion (measured
   2026-11-19: session zone `Etc/UTC`, 06:30Z came back as 23:30 on an MST host, so every hour held).
