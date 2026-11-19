@@ -24,9 +24,9 @@ KEY_FILE = Path.home() / ".config/alphavantage/API_KEY"
 def add_parser(sub: Any) -> None:
     b = sub.add_parser("bootstrap", help="recreate the project from the repo and the raw archive")
     b.add_argument("--profile", dest="b_profile", required=True)
-    b.add_argument("--target", required=True, help="dev or scratch")
+    b.add_argument("--target", required=True, help="dev, scratch or prod")
     b.add_argument("--schema-prefix", dest="b_prefix", help="tN_ for --target scratch")
-    b.add_argument("--catalog", dest="b_catalog", default="workspace")
+    b.add_argument("--catalog", dest="b_catalog", help="default: the metastore's default catalog")
     b.add_argument("--warehouse-name", help="the SQL warehouse, when there is more than one")
     b.add_argument("--seed-from", type=Path, help="an archive folder: manifest.json and raw/")
     b.add_argument("--only", choices=["preflight"], help="run preflight alone; writes nothing")
@@ -36,6 +36,7 @@ def add_parser(sub: Any) -> None:
     b.add_argument("--compare", type=Path, help="compare the scope with this baseline")
     b.add_argument("--destroy", action="store_true", help="remove a scratch tN_ scope")
     b.add_argument("--yes", action="store_true", help="confirm --destroy")
+    b.add_argument("--live", action="store_true", help="prod: unpause schedules, install the agent")
     b.set_defaults(fn=main)
 
 
@@ -43,7 +44,7 @@ def main(a: argparse.Namespace) -> int:
     try:
         if a.destroy:
             destroy.refuse_unless_scratch(a.target, a.b_prefix, a.yes)
-        s = scope.build(a.b_profile, a.target, a.b_prefix, a.b_catalog)
+        s = scope.build(a.b_profile, a.target, a.b_prefix, a.b_catalog or "workspace")
     except (scope.ScopeError, Stop) as err:
         sys.stdout.write(f"bootstrap: {err}\n")
         return 2
@@ -114,7 +115,15 @@ def real_ctx(s: scope.Scope, a: argparse.Namespace) -> Ctx:
         seed_from=a.seed_from.expanduser() if a.seed_from else None,
         skip_app=a.skip_app,
         warehouse_name=a.warehouse_name,
+        live=a.live,
+        discover_catalog=a.b_catalog is None,
+        argv=_own_args(sys.argv),
     )
+
+
+def _own_args(argv: list[str]) -> tuple[str, ...]:
+    """What followed `bootstrap` on the command line, so a printed rerun repeats it."""
+    return tuple(argv[argv.index("bootstrap") + 1 :]) if "bootstrap" in argv else ()
 
 
 def _connect_sql(profile: str) -> Any:

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
+import sys
 from collections import Counter
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -40,17 +42,35 @@ class Ctx:
     warehouse_name: str | None = None
     needs_connect: bool = True  # false when no phase ahead opens a Spark session
     importable: Callable[[str], bool] = lambda m: importlib.util.find_spec(m) is not None
+    live: bool = False  # --live: prod's schedules and agent go live in the last phases
+    discover_catalog: bool = False  # no --catalog: preflight reads the metastore's default
+    argv: tuple[str, ...] = ()  # bootstrap's own arguments, for the one command preflight prints
+    python: str = sys.executable
+    home: Path = field(default_factory=Path.home)
+    cfg_file: Path = field(
+        default_factory=lambda: Path(
+            os.environ.get("DATABRICKS_CONFIG_FILE", Path.home() / ".databrickscfg")
+        )
+    )
+    pause: str = "PAUSED"  # every schedule's status in a deploy; the live phase sets UNPAUSED
     # Filled by preflight and principals, read by the phases after them.
     warehouse_id: str = ""
     principals: dict[str, str] = field(default_factory=dict)
     seed: list[Entry] = field(default_factory=list)
     seed_skipped: Counter[str] = field(default_factory=Counter)
 
+    def goes_live(self) -> bool:
+        """dev always (the owner's "start it"); prod only with --live; scratch never."""
+        return self.scope.target == "dev" or (self.scope.target == "prod" and self.live)
+
     def cli(self, *args: str) -> Any:
         return call_json(self.run, ["databricks", *args, "--profile", self.scope.profile])
 
     def bundle(self, verb: str, *args: str) -> list[str]:
-        return ["databricks", "bundle", verb, *args, *self.scope.bundle_args(self.warehouse_id)]
+        return [
+            "databricks", "bundle", verb, *args,
+            *self.scope.bundle_args(self.warehouse_id, self.pause),
+        ]  # fmt: skip
 
     def bundle_run(self, key: str, *extra: str) -> None:
         r = self.run([*self.bundle("run", key), *extra])

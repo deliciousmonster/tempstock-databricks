@@ -62,6 +62,8 @@ def _effective(bundle, target):
 def test_validates_against_the_saved_schema(bundle, target):
     # Python re lacks \\p{L} and \\p{N}; the classes below stand in for them.
     text = (ROOT / "schemas/bundle-schema.json").read_text()
+    # A class of both comes first: substituted inside brackets, each would nest a set.
+    text = text.replace("[\\\\p{L}\\\\p{N}]", "[^\\\\W_]")
     text = text.replace("\\\\p{L}", "[^\\\\W\\\\d_]").replace("\\\\p{N}", "\\\\d")
     validator = jsonschema.Draft202012Validator(json.loads(text))
     errors = list(validator.iter_errors(_effective(bundle, target)))
@@ -80,11 +82,29 @@ def test_prod_run_as_permissions_and_health(bundle):
         assert all(t["timeout_seconds"] > 0 for t in job["tasks"])
 
 
-def test_dev_pauses_every_schedule(bundle):
-    assert bundle["targets"]["dev"]["presets"]["trigger_pause_status"] == "PAUSED"
-    assert (
-        "mode" not in bundle["targets"]["dev"] or bundle["targets"]["dev"]["mode"] != "production"
-    )
+@pytest.mark.parametrize(
+    ("target", "status"), [("dev", "UNPAUSED"), ("scratch", "PAUSED"), ("prod", "PAUSED")]
+)
+def test_each_schedule_takes_the_target_pause_status_and_no_preset_overrides_it(
+    bundle, target, status
+):
+    """dev stays live across a later deploy; bootstrap passes PAUSED until its live phase."""
+    eff = _effective(bundle, target)
+    assert eff["variables"]["schedule_pause"]["default"] == status
+    assert "trigger_pause_status" not in eff.get("presets", {})
+    scheduled = {k: j for k, j in eff["resources"]["jobs"].items() if "schedule" in j}
+    assert set(scheduled) == {"ingest", "score", "ui_snapshot"}
+    assert all(j["schedule"]["pause_status"] == "${var.schedule_pause}" for j in scheduled.values())
+    assert eff.get("mode") != "production" or target == "prod"
+
+
+def test_prod_trains_as_the_model_owner_and_scores_as_the_runner(bundle):
+    """A version and @champion need the model's owner (UC); the runner holds EXECUTE only."""
+    jobs = _effective(bundle, "prod")["resources"]["jobs"]
+    assert jobs["train"]["run_as"] == {"user_name": "${var.owner}"}
+    assert "run_as" not in jobs["score"] and "run_as" not in jobs["ingest"]
+    assert all("run_as" not in _effective(bundle, t)["resources"]["jobs"]["train"]
+               for t in ("dev", "scratch"))  # fmt: skip
 
 
 def _runner_grants(bundle):

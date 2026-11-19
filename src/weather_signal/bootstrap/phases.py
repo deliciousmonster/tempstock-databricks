@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Literal
 
 from weather_signal import config
-from weather_signal.bootstrap import genie, plan, preflight, seed
+from weather_signal.bootstrap import agent, genie, plan, preflight, seed
 from weather_signal.bootstrap.cli import Stop, Unknown
 from weather_signal.bootstrap.context import Ctx
 
@@ -75,7 +75,7 @@ def principals_run(ctx: Ctx) -> None:
         ctx.say(f"principals: created {name}")
 
 
-def bundle_done(ctx: Ctx) -> State:
+def _todo(ctx: Ctx, *, say: bool = True) -> list[plan.Planned]:
     r = ctx.run([*ctx.bundle("plan"), "-o", "json"])
     if r.rc != 0:
         raise Unknown(f"bundle plan: exit {r.rc}: {r.tail(3)}")
@@ -84,9 +84,19 @@ def bundle_done(ctx: Ctx) -> State:
     except json.JSONDecodeError as err:
         raise Unknown("bundle plan output is not JSON") from err
     todo = plan.changes(doc)
-    for p in todo:
+    for p in todo if say else ():
         ctx.say(f"bundle: {p.action} {p.key}")
-    return _is(not todo)
+    return todo
+
+
+def bundle_done(ctx: Ctx) -> State:
+    """A live set the plan leaves alone stays live; any other change deploys with schedules paused."""
+    if ctx.goes_live():
+        ctx.pause = "UNPAUSED"
+        if not _todo(ctx, say=False):
+            return State.DONE
+    ctx.pause = "PAUSED"
+    return _is(not _todo(ctx))
 
 
 def bundle_run(ctx: Ctx) -> None:
@@ -97,7 +107,8 @@ def bundle_run(ctx: Ctx) -> None:
 
 def secret_scope(ctx: Ctx) -> str:
     s = ctx.scope
-    return "weather-signal-dev" if s.target == "dev" else f"weather-signal-{s.prefix}"
+    named = {"dev": "weather-signal-dev", "prod": config.SECRET_SCOPE}
+    return named.get(s.target, f"weather-signal-{s.prefix}")
 
 
 def secret_done(ctx: Ctx) -> State:
@@ -159,6 +170,9 @@ def app_done(ctx: Ctx) -> State:
     if ctx.skip_app:
         ctx.say("app: skipped (--skip-app); the project is not complete without it")
         return State.DONE
+    if ctx.scope.target == "prod":
+        ctx.say("app: none on prod; an App refuses the target's run_as")
+        return State.DONE
     app = ctx.app()
     if app is None:
         raise Unknown(f"App {ctx.scope.app_name} is missing after the bundle phase")
@@ -203,6 +217,15 @@ def catchup_run(ctx: Ctx) -> None:
     ctx.bundle_run("ingest", "--params", "catch_up=true")
 
 
+def live_done(ctx: Ctx) -> State:
+    """Every schedule UNPAUSED where the set goes live; scratch and prod without --live stay paused."""
+    if not ctx.goes_live():
+        ctx.say(f"live: schedules stay paused on {ctx.scope.target}")
+        return State.DONE
+    ctx.pause = "UNPAUSED"
+    return _is(not _todo(ctx))
+
+
 PHASES = (
     Phase("preflight", "checked", preflight_done, _never),
     Phase("principals", "checked", principals_done, principals_run),
@@ -216,6 +239,8 @@ PHASES = (
     Phase("app", "checked", app_done, app_run),
     Phase("train", "checked", train_done, train_run),
     Phase("refresh", "checked", refresh_done, refresh_run),
+    Phase("agent", "checked", lambda ctx: _is(agent.done(ctx)), agent.run),
+    Phase("live", "checked", live_done, bundle_run),
 )
 
 

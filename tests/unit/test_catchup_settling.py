@@ -1,0 +1,96 @@
+"""The catch-up's newest session: unsettled is a retry, a real gap fails, and a failure fails the run.
+
+Measured on dev 2026-11-19 01:05Z: Yahoo SPY's 2026-11-18 close was null four hours after the
+close, the run logged `failed 1` and ended SUCCESS, since a wheel task ignores `main`'s return.
+"""
+
+import json
+from datetime import UTC, date, datetime, time
+
+import pytest
+
+from tests.unit.test_catchup import N, seeded
+from weather_signal.http import RawResponse
+from weather_signal.ingest import catchup, history, job, validate
+
+FETCHED = datetime(2026, 11, 19, 1, 5, tzinfo=UTC)
+
+
+def _chart(days, closes):
+    ts = [int(datetime.combine(d, time(14, 30), tzinfo=UTC).timestamp()) for d in days]
+    result = {"timestamp": ts, "indicators": {"quote": [{"close": closes}]}}
+    return json.dumps({"chart": {"result": [result]}}).encode()
+
+
+def _days(cal):
+    return cal.between(date(1993, 1, 29), cal.latest_closed_before(FETCHED))
+
+
+def test_a_null_newest_close_is_settling_not_invalid(cal):
+    days = _days(cal)
+    assert days[-1] == date(2026, 11, 18)
+    v = validate.history(_chart(days, [100.0] * (len(days) - 1) + [None]), FETCHED, cal, days[0])
+    assert not v.ok and v.flag == validate.SETTLING and "2026-11-18" in v.reason
+
+
+def test_a_null_close_before_the_newest_is_still_a_failure(cal):
+    days = _days(cal)
+    closes = [100.0] * len(days)
+    closes[-2] = None
+    v = validate.history(_chart(days, closes), FETCHED, cal, days[0])
+    assert not v.ok and v.flag is None and "1 sessions missing" in v.reason
+
+
+def test_a_settling_ticker_is_reported_and_not_counted_failed(monkeypatch, cal):
+    monkeypatch.setattr(
+        history, "attempt_for", lambda *a: lambda t: ("settling", "newest session not settled")
+    )
+    monkeypatch.setattr(catchup.backfill, "_fetch_checked", lambda c, t, r: None)
+    s = seeded()
+    for src in ("open-meteo-era5", "open-meteo-previous-runs"):
+        s.files = {k: v for k, v in s.files.items() if f"/{src}/" not in k}
+    rep = catchup.run(s, N, None, cal, FETCHED, lambda: FETCHED, lambda w: None)
+    assert rep.failed == 0 and rep.landed == 0 and rep.left == []
+    assert rep.settling and all("not settled" in x for x in rep.settling)
+
+
+def test_attempt_maps_a_settling_verdict_to_settling_and_lands_nothing(monkeypatch, cal):
+    days = cal.between(history.start_for("SPY"), cal.latest_closed_before(FETCHED))
+    body = _chart(days, [100.0] * (len(days) - 1) + [None])
+
+    class Src:
+        def __init__(self, transport):
+            pass
+
+        def fetch(self, ticker, start, end):
+            return RawResponse(200, {}, body, FETCHED)
+
+    monkeypatch.setattr(history.sources, "YahooChartDaily", Src)
+    s = seeded()
+    before = dict(s.files)
+    got, why = history.attempt_for(s, N, None, cal, FETCHED)("SPY")
+    assert got == "settling" and "not settled" in why
+    assert s.files == before
+
+
+@pytest.fixture
+def ingest_main(monkeypatch):
+    """`job.main` with every workspace and network call replaced; the catch-up report is set per test."""
+    rep = catchup.Report()
+    monkeypatch.setattr(job.Files, "from_sdk", staticmethod(lambda *a: None))
+    monkeypatch.setattr(job, "RequestsTransport", lambda: None)
+    monkeypatch.setattr(job, "load_calendar", lambda: None)
+    monkeypatch.setattr(job, "weather_hour", lambda *a: "skipped")
+    monkeypatch.setattr(catchup, "run", lambda *a: rep)
+    return rep
+
+
+def test_a_failed_catch_up_raises_so_the_wheel_task_fails(ingest_main):
+    ingest_main.failed = 1
+    with pytest.raises(job.CatchUpFailed, match="1 failed"):
+        job.main(["--catch-up", "true", "--skip-alphavantage"])
+
+
+def test_a_settling_catch_up_returns_and_the_run_succeeds(ingest_main):
+    ingest_main.settling = ["yahoo SPY: newest session 2026-11-18 not settled"]
+    assert job.main(["--catch-up", "true", "--skip-alphavantage"]) == 0

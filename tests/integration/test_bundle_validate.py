@@ -1,4 +1,4 @@
-"""`bundle validate` passes for both targets; every `dev` schedule is PAUSED."""
+"""`bundle validate` passes for both targets; `dev` schedules are live unless bootstrap pauses them."""
 
 import json
 
@@ -14,9 +14,13 @@ def test_validate(target):
     assert "Validation OK" in r.stdout + r.stderr
 
 
-def test_dev_schedules_paused():
-    r = cli("bundle", "validate", "-t", "dev", "-o", "json")
+@pytest.mark.parametrize(
+    ("extra", "status"), [((), "UNPAUSED"), (("--var", "schedule_pause=PAUSED"), "PAUSED")]
+)
+def test_dev_schedules_follow_the_pause_variable(extra, status):
+    r = cli("bundle", "validate", "-t", "dev", *extra, "-o", "json")
     assert r.returncode == 0, r.stderr[-800:]
     jobs = json.loads(r.stdout)["resources"]["jobs"]
-    assert jobs and all(j["schedule"]["pause_status"] == "PAUSED" for j in jobs.values())
+    scheduled = [j for j in jobs.values() if "schedule" in j]
+    assert scheduled and all(j["schedule"]["pause_status"] == status for j in scheduled)
     assert all(j["name"].startswith("dev_") for j in jobs.values())

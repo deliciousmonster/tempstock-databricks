@@ -27,7 +27,8 @@ MAX_STEP = timedelta(hours=6)
 INVALID_RETRY_AT = time(4, 20)
 STATE_PATH = Path.home() / ".local/state/weather-signal/history.json"
 
-Fetched = Literal["valid", "invalid", "throttled"]
+# `settling` is retried on the throttled backoff: the newest close is not in the source yet.
+Fetched = Literal["valid", "invalid", "throttled", "settling"]
 
 
 @dataclass
@@ -169,7 +170,7 @@ def attempt_for(
             return "throttled", err.reason
         v = validate.history(resp.body, resp.fetched_at, cal, start)
         if not v.ok:
-            return "invalid", v.reason
+            return ("settling" if v.flag == validate.SETTLING else "invalid"), v.reason
         url = sources.YAHOO.format(ticker=ticker)
         params = src.params(start, end)
         put = job.land(files, n.raw, "yahoo", url, params, slot, slot_time, resp)

@@ -7,7 +7,8 @@ from dataclasses import dataclass
 
 from weather_signal.config import Names
 
-TARGETS = ("dev", "scratch")
+TARGETS = ("dev", "scratch", "prod")
+FIXED_PREFIX = {"dev": "dev_", "prod": ""}
 SCRATCH_PREFIX = re.compile(r"t[0-9]{1,3}_")
 CATALOG = re.compile(r"[a-z_][a-z0-9_]{0,254}")
 # The raw volume's schema; the rename commit changes this one name with the rest.
@@ -45,7 +46,7 @@ class Scope:
         """A backquoted three-part name; the only way SQL here names an object."""
         return f"`{self.catalog}`.`{self.prefix}{schema}`.`{name}`"
 
-    def bundle_args(self, warehouse_id: str) -> list[str]:
+    def bundle_args(self, warehouse_id: str, pause: str = "PAUSED") -> list[str]:
         return [
             "--profile",
             self.profile,
@@ -59,6 +60,8 @@ class Scope:
             f"warehouse_id={warehouse_id}",
             "--var",
             f"catalog={self.catalog}",
+            "--var",
+            f"schedule_pause={pause}",
         ]
 
 
@@ -69,10 +72,11 @@ def build(profile: str | None, target: str, prefix: str | None, catalog: str) ->
         raise ScopeError(f"--target {target!r} is refused; bootstrap takes {' or '.join(TARGETS)}")
     if not CATALOG.fullmatch(catalog):
         raise ScopeError(f"--catalog {catalog!r} is not a plain catalog name")
-    if target == "dev":
-        if prefix not in (None, "dev_"):
-            raise ScopeError("--target dev takes no --schema-prefix; its prefix is dev_")
-        return Scope(profile, target, "dev_", catalog)
+    if target in FIXED_PREFIX:
+        fixed = FIXED_PREFIX[target]
+        if prefix not in (None, fixed):
+            raise ScopeError(f"--target {target} takes no --schema-prefix; its prefix is {fixed!r}")
+        return Scope(profile, target, fixed, catalog)
     if prefix is None or not SCRATCH_PREFIX.fullmatch(prefix):
         raise ScopeError(f"--target scratch needs --schema-prefix tN_ (got {prefix!r})")
     return Scope(profile, target, prefix, catalog)
