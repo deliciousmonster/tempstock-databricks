@@ -1,0 +1,4 @@
+# the suite's one red, rerun alone 3x on this branch; the box was running a peer's release rustc build during the suite
+5 passed in 29.11s
+5 passed in 30.48s
+5 passed in 29.35s
