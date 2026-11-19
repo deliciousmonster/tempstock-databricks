@@ -143,14 +143,22 @@ per_exp AS (
   GROUP BY 1, 2),
 per_ds AS (
   SELECT dataset, max(passed + failed) AS rows_checked, sum(failed) AS violations,
-         count(*) AS expectations FROM per_exp GROUP BY dataset)
+         count(*) AS expectations FROM per_exp GROUP BY dataset),
+fill_file AS (
+  SELECT path, count(DISTINCT cbsa_code, lead_days) AS cells, count(DISTINCT cbsa_code) AS metros
+  FROM {daily}.forecast_fill_quarantine GROUP BY path),
+fill_shape AS (
+  SELECT max_by(cells, cells * 1000 + metros) AS cells, max_by(metros, cells * 1000 + metros) AS metros
+  FROM fill_file HAVING count(*) > 0)
 SELECT 'source' AS kind, 'raw' AS layer, source AS name, last_fetched_at AS at,
        landed_24h AS n, bad_kept AS n_bad, CAST(NULL AS STRING) AS state FROM env
 UNION ALL SELECT 'fresh', layer, dataset, at, NULL, NULL, NULL FROM fresh
 UNION ALL SELECT 'update', 'pipeline', 'last_update', at, NULL, NULL, state FROM upd_state
 UNION ALL SELECT 'expectations', CASE WHEN d.dataset = 'raw_envelopes' THEN 'raw' ELSE 'daily' END,
        d.dataset, u.at, d.rows_checked, d.violations, u.state
-FROM per_ds d CROSS JOIN upd_state u"""
+FROM per_ds d CROSS JOIN upd_state u
+UNION ALL SELECT 'fill_shape', 'daily', 'forecast_fill_quarantine', NULL, cells, metros, NULL
+FROM fill_shape"""
 
 
 def selects(n: Names) -> dict[str, str]:

@@ -101,3 +101,13 @@ def test_a_kind_with_no_trade_is_null_not_zero():
     for r in rows:
         r["input_kind"] = "observed"
     assert measure.summary(rows)["by_input"]["forecast"] is None
+
+
+def test_each_kind_keeps_its_trade_count_when_its_slice_is_too_small():
+    """Break r2 S1: one forecast trade on one day gives a null slice but a count of 1."""
+    rows = _rows("bsshbb", [10, 11, 11, 10, 9, 12])
+    for r, kind in zip(rows, ["forecast", *["observed"] * 5], strict=True):
+        r["input_kind"] = kind
+    m = measure.summary(rows)
+    assert m["by_input"]["forecast"] is None
+    assert m["trades_by_input"] == {"forecast": 1, "observed": 3}

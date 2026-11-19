@@ -214,6 +214,15 @@ def test_quarantined_fill_runs_are_not_a_red_violation_and_a_real_one_still_is(t
         exp | {"name": "forecast_fill_check", "n": 14700, "n_bad": 3},
         exp | {"name": "forecast_fill_summary", "n": 3, "n_bad": 0},
         exp | {"name": "prices_daily", "n": 24566, "n_bad": 1},
+        {
+            "kind": "fill_shape",
+            "layer": "daily",
+            "name": "forecast_fill_quarantine",
+            "at": None,
+            "state": None,
+            "n": 1,
+            "n_bad": 1,
+        },
     ]
     export.write(document(source_rows=rows), tmp_path)
     chips = dict(

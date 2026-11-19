@@ -254,14 +254,19 @@
     return pct(m.hit_rate) + " against " + pct(m.always_buy) + " for always buying (random band " + pct(m.random_band[0])
       + " to " + pct(m.random_band[1]) + "), " + verdict(m);
   }
+  function inputs(m) {
+    var tb = m.trades_by_input, by = m.by_input || {}, n = function (k) { return tb[k].toLocaleString("en-US"); };
+    if (!tb) return "Input kinds were not measured for this run.";
+    return n("observed") + " of them used the latest observed ERA5 anomaly in the forecast's place and " + n("forecast")
+      + " used a forecast" + (tb.observed > tb.forecast ? ", so the whole run measures mostly the observed anomaly, not forecast skill" : "")
+      + ". " + (!tb.forecast ? "No trade used a forecast." : by.forecast ? "Forecast days alone: " + slice(by.forecast) + "."
+        : "Forecast days alone: too few days to measure.");
+  }
   function caption(bt, m) {
     var run = bt.length ? bt[0].backtest_run_id : null;
     if (!m || m.backtest_run_id !== run) return "No measured result is recorded for backtest run " + run + ".";
-    var by = m.by_input || {}, fc = by.forecast, ob = by.observed, n = function (s) { return s ? s.n_trades.toLocaleString("en-US") : "0"; };
-    return "Backtest " + run + ", " + m.first + " to " + m.last + ": " + n(m) + " buy or sell days matched the next close's direction "
-      + slice(m) + ". " + n(ob) + " of them used the latest observed ERA5 anomaly in the forecast's place and " + n(fc)
-      + " used a forecast" + (ob && (!fc || ob.n_trades > fc.n_trades) ? ", so the whole run measures mostly the observed anomaly, not forecast skill" : "") + ". "
-      + (fc ? "Forecast days alone: " + slice(fc) + "." : "No trade used a forecast.");
+    return "Backtest " + run + ", " + m.first + " to " + m.last + ": " + m.n_trades.toLocaleString("en-US")
+      + " buy or sell days matched the next close's direction " + slice(m) + ". " + inputs(m);
   }
 
   function rangeControl(u, box) {

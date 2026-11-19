@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from weather_signal import check_report
 from weather_signal.ui import sources
 
 NOW = datetime(2026, 11, 18, 12, 0)
@@ -50,18 +51,59 @@ def test_an_update_not_completed_makes_no_clean_claim():
     assert labels == ["pipeline update FAILED", "checked"]
 
 
-def test_the_fill_check_counts_quarantined_runs_and_names_the_check_that_flags_a_fill():
-    """2026-11-19 dev: 3 of 14,700 single-metro runs read as violations in red."""
+def _fill(n_bad: int, cells: int | None, metros: int | None) -> list[dict]:
     rows = [
-        {"kind": "expectations", "name": "forecast_fill_check", "state": "COMPLETED", "n_bad": 3},
+        {
+            "kind": "expectations",
+            "name": "forecast_fill_check",
+            "state": "COMPLETED",
+            "n_bad": n_bad,
+        },
         {"kind": "expectations", "name": "forecast_fill_summary", "state": "COMPLETED", "n_bad": 0},
         {"kind": "expectations", "name": "prices_daily", "state": "COMPLETED", "n_bad": 2},
     ]
-    got = {r["name"]: r for r in sources.strip(rows, NOW)}
+    if cells is not None:
+        rows.append(
+            {"kind": "fill_shape", "name": "forecast_fill_quarantine", "n": cells, "n_bad": metros}
+        )
+    return rows
+
+
+def test_the_fill_check_counts_quarantined_runs_and_names_the_check_that_flags_a_fill():
+    """2026-11-19 dev: 3 of 14,700 single-metro runs read as violations in red."""
+    got = {r["name"]: r for r in sources.strip(_fill(3, 1, 1), NOW)}
     assert got["forecast_fill_check"]["counted"] is True
-    assert "forecast_fill_summary checked" in got["forecast_fill_check"]["label"]
-    assert "one metro" not in got["forecast_fill_check"]["label"]
+    assert "one metro at one lead in each file" in got["forecast_fill_check"]["label"]
     assert not got["forecast_fill_summary"]["counted"] and not got["prices_daily"]["counted"]
+    assert "forecast_fill_quarantine" not in got, "the shape row is read, not shown"
+
+
+@pytest.mark.parametrize(
+    ("cells", "metros", "said"),
+    [(6, 1, "1 metro over 6 metro-lead cells"), (3, 3, "3 metros over 3 metro-lead cells")],
+)
+def test_a_file_with_more_than_one_quarantined_cell_stays_red_and_says_what_it_is(
+    cells, metros, said
+):
+    """Break r2 S2: one metro over leads 1 to 6, or 2 to 4 metros at a lead, passes the summary."""
+    [r] = [
+        r for r in sources.strip(_fill(6, cells, metros), NOW) if r["name"] == "forecast_fill_check"
+    ]
+    assert not r["counted"] and f"worst file: {said}" in r["label"]
+
+
+def test_without_the_quarantine_shape_nothing_is_called_weather():
+    [r] = [
+        r for r in sources.strip(_fill(3, None, None), NOW) if r["name"] == "forecast_fill_check"
+    ]
+    assert not r["counted"] and r["label"] == "checked"
+
+
+def test_the_label_names_the_fill_bar_the_checks_use(monkeypatch):
+    """Break r2 S3: the bar is check_report.FILL_ALERT_METROS, not a literal."""
+    monkeypatch.setattr(check_report, "FILL_ALERT_METROS", 7)
+    [r] = [r for r in sources.strip(_fill(3, 1, 1), NOW) if r["name"] == "forecast_fill_check"]
+    assert "7-metro fill bar" in r["label"] and "5-metro" not in r["label"]
 
 
 def test_a_fill_check_in_a_failed_update_is_not_called_weather():

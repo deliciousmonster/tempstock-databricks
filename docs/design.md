@@ -118,7 +118,8 @@ each job-owned table's id, state and history before and after every score.
   10.2 °C, with leads 1 to 6 off by 0.2 to 1.1 °C. That is the weather matching a 7-day forecast to
   0.1 °C, not a filled column; the parse reads the column the request names. The Sources strip
   shows `lead_not_filled` failures as runs quarantined, not as red violations, only while
-  `fill_one_metro` passed in the same update. A filled column or a
+  `fill_one_metro` passed in the same update and every file quarantined one metro at one lead
+  (`v_ui_sources`' `fill_shape` row); otherwise they stay red with the worst file's shape. A filled column or a
   mistyped `P` repeats across metros: `daily.forecast_fill_summary` counts metros per envelope and
   lead, its `fill_one_metro` expectation counts in the event log, and the score job's `check` task
   fails with `forecast_filled` when an envelope fetched in the last 7 days has a lead quarantined at

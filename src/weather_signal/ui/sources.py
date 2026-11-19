@@ -6,6 +6,8 @@ from collections.abc import Iterable, Mapping
 from datetime import datetime, timedelta
 from typing import Any
 
+from weather_signal import check_report
+
 # Keyed by the foundation's own `source` strings (ingest/job.py, backfill.py, history.py).
 CADENCE: dict[str, timedelta | None] = {
     "alphavantage": timedelta(hours=1),
@@ -15,9 +17,11 @@ CADENCE: dict[str, timedelta | None] = {
 }
 # A signals freshness row carries the newest data day, not a landing time (review r4).
 DAY_DATASETS = frozenset({"temp_index_daily"})
-# Expectations that count by design, keyed to the check that calls a run a fill (5 or more metros
-# in one file and lead); counted only when that check ran clean in the same update.
+# Expectations that count by design, keyed to the check that calls a run a fill
+# (FILL_ALERT_METROS metros in one file and lead); see `_counted_label`.
 COUNTED = {"forecast_fill_check": "forecast_fill_summary"}
+# views._sources: metro-lead cells (n) and metros (n_bad) in the file that quarantined the most.
+SHAPE = "fill_shape"
 
 
 def source_state(name: str, at: datetime | None, now: datetime) -> str:
@@ -39,13 +43,29 @@ def _clean_checks(rows: list[Mapping[str, Any]]) -> set[Any]:
     }
 
 
+def _counted_label(name: str, rows: list[Mapping[str, Any]]) -> str | None:
+    """Weather only when the fill check ran clean and every file set aside one metro at one lead."""
+    shape = next((r for r in rows if r.get("kind") == SHAPE), None)
+    if COUNTED[name] not in _clean_checks(rows) or shape is None or shape.get("n") is None:
+        return None
+    cells, metros = int(shape["n"]), int(shape.get("n_bad") or 0)
+    if cells > 1:
+        noun = "metro" if metros == 1 else "metros"
+        return f"worst file: {metros} {noun} over {cells} metro-lead cells"
+    bar = check_report.FILL_ALERT_METROS
+    return (
+        f"one metro at one lead in each file, under the {bar}-metro fill bar; set aside as weather"
+    )
+
+
 def strip(rows: Iterable[Mapping[str, Any]], now: datetime) -> list[dict[str, Any]]:
     """Rows of `v_ui_sources` with `state` and `label` set; a `CADENCE` key with no row is added."""
     rows = list(rows)
-    clean_checks = _clean_checks(rows)
     out: list[dict[str, Any]] = []
     seen: set[str] = set()
     for row in rows:
+        if row.get("kind") == SHAPE:
+            continue
         r = dict(row, counted=False)
         kind, name = r.get("kind"), r.get("name")
         if kind == "source":
@@ -57,9 +77,9 @@ def strip(rows: Iterable[Mapping[str, Any]], now: datetime) -> list[dict[str, An
         elif kind in ("update", "expectations"):
             clean = r.get("state") == "COMPLETED"
             r["label"] = "checked" if clean else f"pipeline update {r.get('state') or 'unknown'}"
-            if clean and name in COUNTED and COUNTED[name] in clean_checks:
-                r["counted"] = True
-                r["label"] = f"each under the 5-metro fill bar, {COUNTED[name]} checked; set aside"
+            said = _counted_label(str(name), rows) if clean and name in COUNTED else None
+            if said:
+                r["counted"], r["label"] = said.startswith("one metro"), said
         out.append(r)
     for name in CADENCE:
         if name not in seen:

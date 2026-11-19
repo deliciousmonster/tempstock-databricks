@@ -55,6 +55,7 @@ MEASURED = {
     "random_mean": 0.505,
     "random_band": [0.4923, 0.5177],
     "share_random_at_or_above": 0.1301,
+    "trades_by_input": {"forecast": 330, "observed": 5670},
     "by_input": {
         "forecast": {
             "n_trades": 330,
@@ -209,8 +210,32 @@ def test_the_forecast_days_are_reported_apart_from_the_observed(tmp_path):
 
 
 def test_a_run_with_no_forecast_trade_says_so(tmp_path):
-    m = MEASURED | {"by_input": {"forecast": None, "observed": MEASURED["by_input"]["observed"]}}
+    m = MEASURED | {
+        "trades_by_input": {"forecast": 0, "observed": 6000},
+        "by_input": {"forecast": None, "observed": MEASURED["by_input"]["observed"]},
+    }
     assert _caption(render(tmp_path, _api(measured=m))).endswith("No trade used a forecast.")
+
+
+def test_a_forecast_slice_too_small_to_measure_keeps_its_count(tmp_path):
+    """Break r2 S1: a null slice with one forecast trade read "0 used a forecast"."""
+    m = MEASURED | {
+        "trades_by_input": {"forecast": 1, "observed": 5999},
+        "by_input": {"forecast": None, "observed": MEASURED["by_input"]["observed"]},
+    }
+    text = _caption(render(tmp_path, _api(measured=m)))
+    assert "1 used a forecast" in text and "0 used a forecast" not in text
+    assert "No trade used a forecast" not in text
+    assert text.endswith("Forecast days alone: too few days to measure.")
+
+
+def test_a_result_without_the_input_split_claims_no_split(tmp_path):
+    """Break r2 S1, cap.js case 5: no by_input printed "0 of them ... and 0 used a forecast"."""
+    m = {k: v for k, v in MEASURED.items() if k not in ("by_input", "trades_by_input")}
+    text = _caption(render(tmp_path, _api(measured=m)))
+    assert "0 of them" not in text and "0 used a forecast" not in text
+    assert "No trade used a forecast" not in text and "mostly the observed" not in text
+    assert text.endswith("Input kinds were not measured for this run.")
 
 
 def test_a_hit_rate_past_the_band_is_called_above_it(tmp_path):

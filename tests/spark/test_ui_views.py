@@ -50,6 +50,8 @@ def world(spark):
         "daily__prices_daily": "SELECT 'WMT' ticker, CAST(NULL AS DATE) trade_date, 0D close, "
         "CAST(NULL AS TIMESTAMP) known_at, 0D ret WHERE false",
         "daily__forecast_hourly": "SELECT CAST(NULL AS TIMESTAMP) known_at WHERE false",
+        "daily__forecast_fill_quarantine": "SELECT 'p' path, 'm' cbsa_code, 1 lead_days, "
+        "CAST(NULL AS TIMESTAMP) valid_time WHERE false",
         "signals__forecast_index": "SELECT CAST(NULL AS TIMESTAMP) known_at WHERE false",
         "raw__raw_envelopes": "SELECT 'x' source, CAST(NULL AS TIMESTAMP) fetched_at, "
         "true sha_ok, 200 http_status WHERE false",
@@ -144,6 +146,22 @@ def test_sources_carries_a_failed_update_state(world):
     _events(world, "FAILED", EXPECT_TWO_OVER_100)
     rows = _rows(world, "v_ui_sources")
     assert {r["state"] for r in rows if r["kind"] in ("update", "expectations")} == {"FAILED"}
+
+
+def test_sources_gives_the_worst_file_shape_of_the_fill_quarantine(world):
+    """Break r2 S2: metros and metro-lead cells in the one file that quarantined the most."""
+    _base(
+        world,
+        "daily__forecast_fill_quarantine",
+        "SELECT * FROM VALUES ('a', '26420', 5, TIMESTAMP'2026-11-19 01:00:00'), "
+        "('a', '26420', 5, TIMESTAMP'2026-11-19 02:00:00'), "
+        "('b', '41860', 4, TIMESTAMP'2022-03-23 01:00:00'), "
+        "('b', '41860', 5, TIMESTAMP'2022-03-23 01:00:00'), "
+        "('b', '28140', 4, TIMESTAMP'2022-03-23 01:00:00') "
+        "AS t(path, cbsa_code, lead_days, valid_time)",
+    )
+    [row] = [r for r in _rows(world, "v_ui_sources") if r["kind"] == "fill_shape"]
+    assert (row["name"], row["n"], row["n_bad"]) == ("forecast_fill_quarantine", 3, 2)
 
 
 def test_sources_counts_a_null_sha_as_bad(world):

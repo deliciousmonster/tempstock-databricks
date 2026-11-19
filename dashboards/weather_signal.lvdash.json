@@ -16,7 +16,7 @@
     "CASE WHEN kind = 'fresh' AND name = 'temp_index_daily' THEN 'latest data day' ",
     "WHEN kind = 'fresh' THEN 'latest known_at' WHEN kind = 'source' THEN 'last landed' ",
     "WHEN state = 'COMPLETED' THEN 'checked' ELSE concat('pipeline update ', coalesce(state, 'unknown')) END AS label ",
-    "FROM v_ui_sources ORDER BY kind, layer, name"
+    "FROM v_ui_sources WHERE kind <> 'fill_shape' ORDER BY kind, layer, name"
    ]
   },
   {

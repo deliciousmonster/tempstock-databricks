@@ -80,10 +80,13 @@ def summary(rows: list[Mapping[str, Any]]) -> dict[str, Any] | None:
         return None
     dates = sorted(str(r["target_date"]) for r in rows if r.get("target_date"))
     by_input = {k: _stats([m for m in moves if m[1] == k]) for k in SLICES}
+    # A slice too small for `_stats` still has its trades; the caption must not call them 0.
+    trades_by_input = {k: sum(a in ("buy", "sell") and i == k for a, i, _ in moves) for k in SLICES}
     return {
         "backtest_run_id": rows[0].get("backtest_run_id"),
         "first": dates[0],
         "last": dates[-1],
         **whole,
         "by_input": by_input,
+        "trades_by_input": trades_by_input,
     }

@@ -104,3 +104,10 @@ cost on an idle box is small.
 Rows already written with NaN stay in the append-only `signals.signal`; only a fresh table is clean.
 The measured result is computed on read and is not stored, so Genie and the dashboard don't show it.
 The forecast slice is a measurement of 330 trades, not a test of forecast skill.
+
+## r3: break r2 should-fix
+
+1. Caption counts. `measure.summary` now carries `trades_by_input`, the buy and sell count per input kind, beside `by_input`. A slice is null both for "no trade" and for "under two days", so the caption takes counts from `trades_by_input` and slice text from `by_input`: count 0 says "No trade used a forecast", a nonzero count with a null slice says "too few days to measure". A payload without `trades_by_input` (an older cached result) says "Input kinds were not measured for this run" and prints no per-kind count.
+2. Fill label. `forecast_fill_summary` groups by file and lead, so it cannot see one metro filled over six leads, or 2 to 4 metros at one lead. `v_ui_sources` now adds one `fill_shape` row: in the file that quarantined the most, its metro-lead cells (`n`) and metros (`n_bad`). `sources.strip` reads it and drops it. The check is counted as weather only when the summary ran clean and the worst file has one cell; any file with more stays red and its label gives the worst file's shape. No shape row means not counted. The dashboard query filters the row out. Dev on 2026-11-19: every quarantining file has one cell and one metro (evidence/2026-11-19/ui-data-fixes-r3/dev-fill-shape.txt). The limit: one cell per file is a stricter bar than the pipeline's (`FILL_ALERT_METROS`), and a real fill confined to one metro at one lead still reads as weather.
+3. The label's bar comes from `check_report.FILL_ALERT_METROS`.
+4. The fn_agent_inputs Spark test builds its features with `features.build` from a forecast known an hour before `as_of`, sets `forecast_known_at`, asserts by the function's declared column names and checks `forecast_known_at <= as_of`.

@@ -1,0 +1,6 @@
+path	cells	metros
+/Volumes/workspace/dev_raw/raw/open-meteo-previous-runs/2022/03/23/00/9de07ba92235c6a6cedb75c4ea2914e95d38fac185eafdb92b36b6cb060f3e9c.json.gz	1	1
+/Volumes/workspace/dev_raw/raw/open-meteo-previous-runs/2026/11/19/08/ee4b21844af6ffcbe824da80af82e91fc7ef2d8bba5c3819975162f96b73b764.json.gz	1	1
+/Volumes/workspace/dev_raw/raw/open-meteo-previous-runs/2026/11/19/07/443f3a350d610f36b7280225251a331ff4bbbc4836cb4309a7c5c56ae45020a9.json.gz	1	1
+/Volumes/workspace/dev_raw/raw/open-meteo-previous-runs/2022/06/29/00/6792360dd47c4f07fd4235ba36098696d285d3f2085408d32c1393993e73b64b.json.gz	1	1
+/Volumes/workspace/dev_raw/raw/open-meteo-previous-runs/2022/04/20/00/4cd6df324dda0f03cf071d5ac38dd941ecf36d4be64b0547362cc00216b8fcf4.json.gz	1	1

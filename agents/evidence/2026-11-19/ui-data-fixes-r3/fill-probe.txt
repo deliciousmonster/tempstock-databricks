@@ -1,0 +1,4 @@
+# scratchpad/probe-ud2.py against this branch (no fill_shape row: not counted)
+4 0 False checked
+6 0 False checked
+6 None False checked
