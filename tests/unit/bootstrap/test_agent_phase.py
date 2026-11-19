@@ -104,7 +104,7 @@ def test_a_secret_that_does_not_sign_in_is_unknown_and_never_replaced(ctx, ws):
     ctx.principals = {"runner": "r-1", "agent": "a-1"}
     real = ws._answer
     ws._answer = lambda verb, a: (
-        Result(1, "", "") if verb == "current-user me" and "weather-signal-agent" in a
+        Result(1, "", "") if verb == "agent me"
         else real(verb, a)
     )  # fmt: skip
     with pytest.raises(Unknown):

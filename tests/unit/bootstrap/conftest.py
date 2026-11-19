@@ -84,17 +84,18 @@ class Workspace:
             return Result(1, "", "")
         if verb in self.rc:
             return self.rc[verb]
+        if a[0] == "launchctl":
+            return Result(0 if self.launched else 113, "", "")
+        if verb == "current-user me" and a[a.index("--profile") + 1] == "weather-signal-agent":
+            return self._answer("agent me", a)
         return self._answer(verb, a)
 
     def _answer(self, verb: str, a: list[str]) -> Result:
-        if a[0] == "launchctl":
-            return Result(0 if self.launched else 113, "", "")
         if verb == "version":
             return Result(0, "Databricks CLI v1.26.0\n", "")
-        if verb == "current-user me" and a[a.index("--profile") + 1] == "weather-signal-agent":
-            return ok({"userName": "a-1"})
         answers: dict[str, Any] = {
             "current-user me": {"userName": "owner@example.com"},
+            "agent me": {"userName": "a-1"},
             "metastores current": {"default_catalog_name": "workspace"},
             "service-principal-secrets-proxy create": {"id": "s-1", "secret": FAKE_SECRET},
             "catalogs get": {"name": a[3]},
