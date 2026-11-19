@@ -233,7 +233,13 @@ def submit(cli, c):
             continue
         reason = c.get("downgrade", {}).get(d)
         text = f"Signal {row.get('signal_action')} at score {row.get('score')}; anomaly {row.get('anomaly_c')} C, 5-day return {row.get('ret_5d')}."
-        args = {"target_date": d, "downgrade": bool(reason), "rationale": text}
+        args = {
+            "target_date": d,
+            "signal_action": row.get("signal_action"),
+            "horizon_days": row.get("horizon_days"),
+            "downgrade": bool(reason),
+            "rationale": text,
+        }
         if reason:
             args["reason"] = reason
         cli.call("submit_recommendation", args)

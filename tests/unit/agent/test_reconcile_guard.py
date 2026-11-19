@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import argparse
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from weather_signal.agent import hour, runlog
@@ -11,14 +11,14 @@ from weather_signal.agent.budget import Budget
 
 
 class Rejecting:
-    def __init__(self, bad: str):
-        self.bad, self.inserted = bad, []
+    def __init__(self, *bad: str):
+        self.bad, self.inserted = set(bad), []
 
     def run_ids_present(self, ids):
         return set()
 
     def insert_run(self, row):
-        if row["run_id"] == self.bad:
+        if row["run_id"] in self.bad:
             raise RuntimeError("[DELTA_VIOLATE_CONSTRAINT_WITH_VALUES] route_valid")
         self.inserted.append(row["run_id"])
 
@@ -54,3 +54,20 @@ def test_a_rejected_row_is_kept_and_the_rest_insert(tmp_path):
     left = {line["run_id"] for line in runlog.read(h.log_path)}
     assert left == {"bad", "now"}
     assert runlog.deadline_path(tmp_path, "bad").exists()
+
+
+def test_a_row_refused_for_a_day_is_dropped(tmp_path):
+    """agent break r2 S1: a row the table never takes is not retried every hour for ever."""
+    h = hourly(tmp_path)
+    old = (h.started_at - hour.KEEP_REFUSED - timedelta(minutes=1)).isoformat()
+    young = (h.started_at - timedelta(hours=1)).isoformat()
+    for rid, at in (("bad", old), ("bad-young", young)):
+        runlog.append(
+            h.log_path, {"run_id": rid, "started_at": at, "outcome": "ok", "route": "none"}
+        )
+        runlog.deadline_path(tmp_path, rid).write_text("", encoding="utf-8")
+    store = Rejecting("bad", "bad-young")
+    hour._reconcile(h, store)
+    assert {line["run_id"] for line in runlog.read(h.log_path)} == {"bad-young"}
+    assert not runlog.deadline_path(tmp_path, "bad").exists()
+    assert runlog.deadline_path(tmp_path, "bad-young").exists()

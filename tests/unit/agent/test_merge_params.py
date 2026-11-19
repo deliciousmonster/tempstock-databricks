@@ -47,7 +47,7 @@ def test_route_column_adds_one_marker_and_no_source_change():
 
 @pytest.mark.parametrize("route", ROUTES)
 def test_bound_names(route):
-    p = MergeParams(True, "stale_inputs", "r" * 40)
+    p = MergeParams("2026-11-19", True, "stale_inputs", "r" * 40)
     out = bind(
         datetime(2026, 11, 18, 14, 30, tzinfo=UTC),
         date(2026, 11, 19),
@@ -75,3 +75,15 @@ def test_eval_target_and_refusal():
     assert "r.eval_run_id = src.eval_run_id" in sql
     with pytest.raises(ValueError, match="not an allowed MERGE target"):
         merge_sql("workspace.dev_signals.signal", SIGNAL, llm_route=False)
+
+
+def test_values_for_another_date_are_refused():
+    p = MergeParams("2026-11-25", False, None, "r" * 40)
+    with pytest.raises(ValueError, match="2026-11-25 bound to 2026-11-24"):
+        bind(
+            datetime(2026, 11, 19, 11, 30, tzinfo=UTC),
+            date(2026, 11, 24),
+            p,
+            meta=META,
+            llm_route=None,
+        )

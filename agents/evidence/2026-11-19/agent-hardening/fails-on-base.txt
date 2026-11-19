@@ -1,0 +1,51 @@
+# Branch tests copied onto base ui 4d31caa source (scratch worktree), uv run --extra agent pytest -q tests/unit/agent -rfE --continue-on-collection-errors
+# test_submit_tool and test_proposal fail mostly on the new signatures (TypeError); the mutation controls below show each check is load-bearing.
+# test_a_worker_started_at_50_stops_reading_at_55 passes on base by design (existing behaviour, item 3).
+FAILED tests/unit/agent/test_connect_utc.py::test_the_eval_opens_connect_through_the_utc_pin
+FAILED tests/unit/agent/test_guard_wait.py::test_inputs_are_read_again_once_the_guard_verifies
+FAILED tests/unit/agent/test_guard_wait.py::test_a_guard_read_that_raises_holds_the_hour
+FAILED tests/unit/agent/test_log_utc.py::test_a_line_written_in_denver_reads_utc_with_z
+FAILED tests/unit/agent/test_merge_params.py::test_bound_names[databricks-gateway]
+FAILED tests/unit/agent/test_merge_params.py::test_bound_names[direct] - Type...
+FAILED tests/unit/agent/test_merge_params.py::test_bound_names[direct_fallback]
+FAILED tests/unit/agent/test_merge_params.py::test_bound_names[none] - TypeEr...
+FAILED tests/unit/agent/test_merge_params.py::test_values_for_another_date_are_refused
+FAILED tests/unit/agent/test_proposal.py::test_no_field_is_an_action - Assert...
+FAILED tests/unit/agent/test_proposal.py::test_proposal_passes_through[p0] - ...
+FAILED tests/unit/agent/test_proposal.py::test_proposal_passes_through[p1] - ...
+FAILED tests/unit/agent/test_proposal.py::test_none_is_a_downgrade_naming_missing[llm_unavailable]
+FAILED tests/unit/agent/test_proposal.py::test_none_is_a_downgrade_naming_missing[llm_incomplete]
+FAILED tests/unit/agent/test_proposal.py::test_fill_binds_every_date - TypeEr...
+FAILED tests/unit/agent/test_proposal.py::test_a_proposal_for_another_date_is_never_bound
+FAILED tests/unit/agent/test_reconcile_guard.py::test_a_row_refused_for_a_day_is_dropped
+FAILED tests/unit/agent/test_route.py::test_every_date_submitted_is_ok_whatever_ended_the_turn[turn0]
+FAILED tests/unit/agent/test_route.py::test_every_date_submitted_is_ok_whatever_ended_the_turn[turn1]
+FAILED tests/unit/agent/test_submit_tool.py::test_accepts_and_records - TypeE...
+FAILED tests/unit/agent/test_submit_tool.py::test_refuses[args0-unknown target_date]
+FAILED tests/unit/agent/test_submit_tool.py::test_refuses[args1-reason must be]
+FAILED tests/unit/agent/test_submit_tool.py::test_refuses[args2-needs a reason]
+FAILED tests/unit/agent/test_submit_tool.py::test_refuses[args3-already hold]
+FAILED tests/unit/agent/test_submit_tool.py::test_refuses[args4-rationale must be]
+FAILED tests/unit/agent/test_submit_tool.py::test_refuses[args5-rationale must be]
+FAILED tests/unit/agent/test_submit_tool.py::test_refuses[args6-boolean] - Ty...
+FAILED tests/unit/agent/test_submit_tool.py::test_second_submit_for_a_date_refused
+FAILED tests/unit/agent/test_submit_tool.py::test_get_prices_bounds[0] - Type...
+FAILED tests/unit/agent/test_submit_tool.py::test_get_prices_bounds[31] - Typ...
+FAILED tests/unit/agent/test_submit_tool.py::test_get_prices_bounds[True] - T...
+FAILED tests/unit/agent/test_submit_tool.py::test_get_prices_bounds[5] - Type...
+FAILED tests/unit/agent/test_submit_tool.py::test_another_dates_facts_are_refused
+FAILED tests/unit/agent/test_submit_tool.py::test_facts_must_be_the_dates_own[kw0-out_of_range does not hold]
+FAILED tests/unit/agent/test_submit_tool.py::test_facts_must_be_the_dates_own[kw1-is not 2026-11-24's input]
+FAILED tests/unit/agent/test_submit_tool.py::test_facts_must_be_the_dates_own[kw2-is not 2026-11-24's input]
+FAILED tests/unit/agent/test_submit_tool.py::test_schema_requires_the_echo - ...
+ERROR tests/unit/agent/test_scorers.py
+37 failed, 122 passed, 1 error in 1.60s
+
+Mutation controls on the branch source (scratch copy), each mutation reverted after its run:
+_facts returns None: 5 failed, 14 passed in 0.07s
+params skips the date check: 1 failed, 7 passed in 0.03s
+bind skips the date check: 1 failed, 10 passed in 0.42s
+no input re-read after the guard: 1 failed, 6 passed in 0.06s
+pin_utc without tzset: 1 failed, 10 passed in 0.34s
+await_guard without the :55 limit (left pinned large): 1 failed, 6 passed in 0.06s
+(the plain removal of 'left <= 0' hangs: a negative step sleeps backwards on the fake clock; stopped)

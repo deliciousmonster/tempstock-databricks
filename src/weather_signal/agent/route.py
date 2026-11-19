@@ -75,7 +75,7 @@ def classify(o: Outcome, n_dates: int, n_submitted: int) -> tuple[str, str]:
     missing = "llm_incomplete"
     if status == "process" or (status == "error" and o.turn.subtype == "success"):
         missing = "llm_unavailable" if n_submitted == 0 else "llm_incomplete"
-    if status == "ok" and n_submitted == n_dates:
+    if n_submitted == n_dates:  # every row carries a model rationale; `error` keeps the turn's end
         return "ok", missing
     if n_submitted > 0:
         return "partial", missing

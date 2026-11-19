@@ -50,6 +50,8 @@ def bind(
     llm_route: str | None,
 ) -> dict[str, Any]:
     """The named markers for one date: never an action, never the in-memory signal."""
+    if p.target_date != target_date.isoformat():
+        raise ValueError(f"values for {p.target_date} bound to {target_date}")
     out: dict[str, Any] = {
         "as_of": as_of,
         "target_date": target_date,

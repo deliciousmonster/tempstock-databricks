@@ -5,9 +5,11 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any
 
 from weather_signal.agent.proposal import MODEL_REASONS, Proposal
+from weather_signal.agent.scorers import ACTIONS, faults
 from weather_signal.config import PRIMARY
 
 log = logging.getLogger(__name__)
@@ -26,6 +28,7 @@ class Session:
 
     inputs: dict[str, dict[str, Any]]
     prices: list[dict[str, Any]]
+    as_of: datetime
     proposals: dict[str, Proposal] = field(default_factory=dict)
     denials: int = 0
 
@@ -53,6 +56,8 @@ def schemas(dates: list[str]) -> dict[str, dict[str, Any]]:
             "type": "object",
             "properties": {
                 "target_date": date,
+                "signal_action": {"type": "string", "enum": list(ACTIONS)},
+                "horizon_days": {"type": "integer"},
                 "downgrade": {"type": "boolean"},
                 "reason": {"type": "string", "enum": list(MODEL_REASONS)},
                 "rationale": {
@@ -61,7 +66,7 @@ def schemas(dates: list[str]) -> dict[str, dict[str, Any]]:
                     "maxLength": RATIONALE_MAX,
                 },
             },
-            "required": ["target_date", "downgrade", "rationale"],
+            "required": ["target_date", "signal_action", "horizon_days", "downgrade", "rationale"],
             "additionalProperties": False,
         },
     }
@@ -90,6 +95,10 @@ def get_prices(s: Session, args: dict[str, Any]) -> dict[str, Any]:
 
 def refusal(s: Session, args: dict[str, Any]) -> str | None:
     """Why a submission is refused, or `None` when it is accepted; the first failed check wins."""
+    return _shape(s, args) or _facts(s, args)
+
+
+def _shape(s: Session, args: dict[str, Any]) -> str | None:
     d, down, reason, text = (
         args.get(k) for k in ("target_date", "downgrade", "reason", "rationale")
     )
@@ -103,15 +112,30 @@ def refusal(s: Session, args: dict[str, Any]) -> str | None:
         ),
         (lambda: bool(down) and reason is None, "a downgrade needs a reason"),
         (
-            lambda: bool(down) and s.inputs.get(str(d), {}).get("signal_action") == "hold",
-            "the signal is already hold; nothing to downgrade",
-        ),
-        (
             lambda: not isinstance(text, str) or not RATIONALE_MIN <= len(text) <= RATIONALE_MAX,
             f"rationale must be {RATIONALE_MIN} to {RATIONALE_MAX} characters",
         ),
     )
     return next((why for failed, why in checks if failed()), None)
+
+
+def _facts(s: Session, args: dict[str, Any]) -> str | None:
+    """The submission against its own date's inputs: the echoed facts, the thresholds, the text."""
+    d = str(args["target_date"])
+    row = s.inputs[d]
+    echo = {k: args.get(k) for k in ("signal_action", "horizon_days")}
+    if echo != {k: row.get(k) for k in echo}:
+        return f"{echo} is not {d}'s input; call get_inputs for {d} and describe that date"
+    if args["downgrade"] and row.get("signal_action") == "hold":
+        return "the signal is already hold; nothing to downgrade"
+    found = faults(row, s.as_of)
+    if args["downgrade"] and args.get("reason") not in found:
+        return f"{args.get('reason')} does not hold for {d}'s inputs"
+    if not args["downgrade"] and found:
+        return f"{d}'s inputs breach {list(found)}; downgrade with one of them"
+    if any(p.rationale == args["rationale"] for p in s.proposals.values()):
+        return "that rationale was already given for another date; write this date's own"
+    return None
 
 
 def submit(s: Session, args: dict[str, Any]) -> dict[str, Any]:
@@ -163,7 +187,8 @@ def server(s: Session) -> Any:
 
     @tool(
         "submit_recommendation",
-        "Submit one date's explanation, optionally downgrading it to hold for a named reason.",
+        "Submit one date's explanation, echoing its signal_action and horizon_days from "
+        "get_inputs, optionally downgrading it to hold for a named reason.",
         sch["submit_recommendation"],
     )
     async def _submit(args: dict[str, Any]) -> dict[str, Any]:

@@ -5,13 +5,14 @@ import pytest
 
 pytest.importorskip("claude_agent_sdk")
 
+from tests.unit.agent.test_submit_tool import AS_OF
 from weather_signal.agent.options import MAX_TURNS, agent_cwd, options
 from weather_signal.agent.tools import ALLOWED, Session, server
 
 
 @pytest.fixture
 def opts(tmp_path):
-    s = Session(inputs={"2026-11-18": {"signal_action": "sell"}}, prices=[])
+    s = Session(inputs={"2026-11-18": {"signal_action": "sell"}}, prices=[], as_of=AS_OF)
     return options(s, version="0.1.0", cwd=agent_cwd(tmp_path / "cache"))
 
 
@@ -40,7 +41,7 @@ async def _listed():
     from mcp.client.session import ClientSession
     from mcp.shared.memory import create_client_server_memory_streams
 
-    srv = server(Session(inputs={}, prices=[]))["instance"]
+    srv = server(Session(inputs={}, prices=[], as_of=AS_OF))["instance"]
     async with create_client_server_memory_streams() as (cs, ss), anyio.create_task_group() as tg:
         tg.start_soon(lambda: srv.run(ss[0], ss[1], srv.create_initialization_options()))
         async with ClientSession(cs[0], cs[1]) as client:

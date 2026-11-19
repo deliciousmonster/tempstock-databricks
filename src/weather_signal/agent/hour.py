@@ -33,6 +33,7 @@ POLL_UNTIL_S = 25 * 60  # :55 for an :30 as_of
 NO_NEW_READ_S = 900.0
 POLL_EVERY_S = 60.0
 CONNECT_S = 120.0
+KEEP_REFUSED = timedelta(hours=24)
 
 
 @dataclass
@@ -106,7 +107,10 @@ def poll(store: Store, h: Hour) -> dict[str, dict[str, Any]]:
 def await_guard(store: Store, h: Hour) -> str:
     """`v_guard_hold` read until this as_of is verified, an incident opens, or reads must stop."""
     while True:
-        state = store.guard(h.as_of)
+        try:
+            state = store.guard(h.as_of)
+        except Exception as err:  # noqa: BLE001 - an unreadable guard holds the hour, as an incident does
+            return f"unreadable ({error_text(err)})"
         wait = _next_wait(h)
         if state != GUARD_UNVERIFIED or wait is None:
             return state
@@ -136,9 +140,15 @@ def run_hour(h: Hour) -> int:
     inputs = poll(store, h)
     if not inputs:
         return _end(h, store, {**row, "outcome": "signal_missing"})
-    guard = await_guard(store, h) if h.hourly else GUARD_OK
-    if guard != GUARD_OK:
-        return _end(h, store, {**row, "outcome": "guard_hold", "error": f"v_guard_hold: {guard}"})
+    if h.hourly:
+        guard = await_guard(store, h)
+        if guard != GUARD_OK:
+            return _end(
+                h, store, {**row, "outcome": "guard_hold", "error": f"v_guard_hold: {guard}"}
+            )
+        inputs = store.inputs(h.as_of)  # the verify may follow a re-score of this as_of
+        if not inputs:
+            return _end(h, store, {**row, "outcome": "signal_missing"})
     return _explain_and_write(h, store, inputs, row)
 
 
@@ -151,7 +161,7 @@ def _explain_and_write(
     from weather_signal.agent.tools import Session
     from weather_signal.agent.tracing import Tracer, tracking_uri
 
-    session = Session(inputs=inputs, prices=store.prices())
+    session = Session(inputs=inputs, prices=store.prices(), as_of=h.as_of)
     version = agent_version()
     tracer = Tracer(h.seams.tracking_uri or tracking_uri(profile()))
     meta_tags = {
@@ -226,6 +236,9 @@ def _reconcile(h: Hour, store: Store) -> None:
         try:
             store.insert_run(r)
         except Exception as err:  # noqa: BLE001 - the line stays for a later hour; this one runs
+            if _expired(h, r):
+                log.warning("run row %s refused past %s; dropped", r["run_id"], KEEP_REFUSED)
+                continue
             kept.add(r["run_id"])
             log.warning("earlier run row %s not inserted (%s)", r["run_id"], error_text(err))
     for f in rec.deadline_files:
@@ -234,6 +247,15 @@ def _reconcile(h: Hour, store: Store) -> None:
     if rec.rows:
         log.info("reconciled %d earlier run rows", len(rec.rows) - len(kept))
     _drop_inserted(h, kept)
+
+
+def _expired(h: Hour, row: dict[str, Any]) -> bool:
+    """A refused row older than `KEEP_REFUSED` is one the table will never take."""
+    try:
+        started = datetime.fromisoformat(str(row.get("started_at")))
+    except ValueError:
+        return False
+    return started.tzinfo is not None and h.started_at - started > KEEP_REFUSED
 
 
 def _drop_inserted(h: Hour, kept: set[str]) -> None:

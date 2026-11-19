@@ -101,3 +101,14 @@ def test_first_attempt_keeps_the_route_crewkit_took(monkeypatch, verdict, taken)
     out = anyio.run(lambda: route._session(None, "p", 5.0, key_file=None, route=None))
     assert (out.route, out.fallback_reason) == (taken, None)
     assert out.route != "direct_fallback"
+
+
+@pytest.mark.parametrize(
+    "turn", [Turn("bound", error="turn_bound"), Turn("error", subtype="error_max_turns")]
+)
+def test_every_date_submitted_is_ok_whatever_ended_the_turn(turn):
+    """agent break r1 S3: all seven rows carry a model rationale, so the hour is not `partial`."""
+    assert classify(Outcome("turn", "databricks-gateway", turn=turn), 7, 7) == (
+        "ok",
+        "llm_incomplete",
+    )

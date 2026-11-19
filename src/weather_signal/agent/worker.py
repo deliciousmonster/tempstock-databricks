@@ -81,11 +81,20 @@ def parse_as_of(text: str) -> datetime:
     return t
 
 
-def setup_logging() -> None:
-    level = os.environ.get("WEATHER_SIGNAL_LOG_LEVEL", "INFO").upper()
-    logging.basicConfig(
-        level=level, stream=sys.stderr, format="%(asctime)s %(levelname)s %(name)s %(message)s"
+def log_formatter() -> logging.Formatter:
+    """UTC with an explicit `Z`, whatever the process zone is when a line is written."""
+    f = logging.Formatter(
+        "%(asctime)s.%(msecs)03dZ %(levelname)s %(name)s %(message)s", "%Y-%m-%dT%H:%M:%S"
     )
+    f.converter = time.gmtime
+    return f
+
+
+def setup_logging() -> None:
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(log_formatter())
+    level = os.environ.get("WEATHER_SIGNAL_LOG_LEVEL", "INFO").upper()
+    logging.basicConfig(level=level, handlers=[handler])
 
 
 def main(argv: list[str] | None = None) -> NoReturn:
