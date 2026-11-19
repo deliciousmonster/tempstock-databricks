@@ -207,6 +207,17 @@ set (`dev_ops` without `dev_raw`), and the old-commit match stays as a second gu
 - A failed CLI call's Stop now carries its `Error:`/`API` lines from anywhere in the output, then
   the last lines of stderr and of stdout; the deploy's error had scrolled above eight `Created` lines.
 
+## Round 5 (second live dev run, 2026-11-19: stopped at train)
+
+- The champion probe's bare `MlflowClient()` built its registry from the local sqlite tracking URI
+  and mlflow 3.18 refused. `command.uc_client(profile)` passes `databricks://<profile>` and
+  `databricks-uc://<profile>` and sets nothing process-wide. Measured read-only on dev: the model
+  exists with no aliases and `champion_tags` returns None. Training runs in the train job, where
+  `databricks`/`databricks-uc` resolve to the job's own workspace.
+- Preflight stops with exit 2 when `databricks.connect` is missing and a Spark phase lies ahead,
+  naming `.venv-connect`; `--only preflight` prints it as a note.
+- Phase `genie` waits up to 60 s, every 3 s, for a new space to list before its done-check.
+
 ## Not done here
 
 No live deploy, destroy or run (read-only workspace access in this lane); no second workspace; no

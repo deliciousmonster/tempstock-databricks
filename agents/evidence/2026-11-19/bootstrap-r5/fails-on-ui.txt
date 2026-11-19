@@ -1,0 +1,9 @@
+# r5 tests (branch conftest) run against ui d8bf496 src, bootstrap venv
+test_the_champion_probe_addresses_unity_catalog_on_the_profile: ui rc=1: E KeyError: 'tracking_uri'
+test_a_run_without_databricks_connect_stops_at_preflight_naming_the_venv: ui rc=1: E TypeError: Ctx.__init__() got an unexpected keyword argument 'importable'
+test_preflight_alone_notes_the_missing_connect_and_goes_on: ui rc=1: E TypeError: Ctx.__init__() got an unexpected keyword argument 'importable'
+test_a_new_space_that_lists_a_few_seconds_late_is_waited_for: ui rc=1: E TypeError: Ctx.__init__() got an unexpected keyword argument 'importable'
+test_a_space_that_never_lists_stops_after_a_bounded_wait: ui rc=1: E TypeError: Ctx.__init__() got an unexpected keyword argument 'importable'
+# genie wait tests, conftest without the r5 Ctx field, in a full ui tree
+test_a_new_space_that_lists_a_few_seconds_late_is_waited_for: ui rc=1: E AssertionError: assert 1 == 0
+test_a_space_that_never_lists_stops_after_a_bounded_wait: ui rc=1: E AttributeError: module 'weather_signal.bootstrap.genie' has no attribute 'LIST_WAIT_S'
