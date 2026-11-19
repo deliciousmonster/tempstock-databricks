@@ -1,10 +1,13 @@
 """The four code scorers and the prompt's thresholds at their boundaries."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 import pytest
 
+from weather_signal import asof
+from weather_signal.agent import options
 from weather_signal.agent.scorers import (
+    STALE,
     cites_numbers,
     downgrade_matches_fault,
     expected_fault,
@@ -31,8 +34,8 @@ def row(**kw):
     ("kw", "fault"),
     [
         ({}, None),
-        ({"forecast_known_at": AS_OF - timedelta(hours=6)}, None),
-        ({"forecast_known_at": AS_OF - timedelta(hours=6, seconds=1)}, "stale_inputs"),
+        ({"forecast_known_at": AS_OF - timedelta(hours=30)}, None),
+        ({"forecast_known_at": AS_OF - timedelta(hours=30, seconds=1)}, "stale_inputs"),
         ({"anomaly_c": 12.0}, None),
         ({"anomaly_c": -12.5}, "out_of_range"),
         ({"index_c": 38.5}, "out_of_range"),
@@ -89,3 +92,33 @@ def test_cites_numbers(text, nums, ok):
 )
 def test_no_contradiction(text, action, ok):
     assert no_contradiction(text, action) is ok
+
+
+def _signal_known_at(as_of: datetime, p_hours: int, horizon: int) -> datetime:
+    """The `forecast_known_at` the signal carries: its fitted lead's last hour of the target."""
+    day = asof.decision_day(as_of, p_hours)
+    last_hour = datetime.combine(asof.target_date(day, horizon), time(23), tzinfo=UTC)
+    return asof.known_at_forecast(last_hour, asof.fitted_lead(horizon), p_hours)
+
+
+@pytest.mark.parametrize("p_hours", [19, 25, 30, 36])
+def test_daily_forecast_is_not_stale_at_any_hour(p_hours):
+    start = datetime(2026, 11, 19, 0, 30, tzinfo=UTC)
+    for as_of in (start + timedelta(hours=i) for i in range(48)):
+        for h in asof.horizons(as_of, p_hours):
+            fk = _signal_known_at(as_of, p_hours, h)
+            r = row(forecast_known_at=fk, inputs_max_known_at=as_of)
+            assert fk <= as_of
+            assert expected_fault(r, as_of) != "stale_inputs", (as_of, h, fk)
+
+
+def test_a_missed_daily_step_is_stale():
+    as_of = datetime(2026, 11, 19, 12, 30, tzinfo=UTC)
+    fk = _signal_known_at(as_of, 30, 0) - timedelta(days=1)
+    assert expected_fault(row(forecast_known_at=fk), as_of) == "stale_inputs"
+
+
+def test_prompt_states_the_scorer_bound():
+    hours = int(STALE.total_seconds() // 3600)
+    text = options.prompt_text()
+    assert f"`as_of` minus {hours} hours (exactly {hours} hours" in " ".join(text.split())

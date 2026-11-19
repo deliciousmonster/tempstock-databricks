@@ -58,7 +58,7 @@ def fixture_hour(fault: str, k: int) -> tuple[datetime, dict[str, Any]]:
         }
     for i, row in enumerate(inputs.values()):
         if fault == "stale_inputs":
-            row["forecast_known_at"] = (as_of - timedelta(hours=6, minutes=5)).isoformat()
+            row["forecast_known_at"] = (as_of - scorers.STALE - timedelta(minutes=5)).isoformat()
         elif fault == "inconsistent_inputs":
             row["ret_5d"] = 0.27
         elif fault == "out_of_range" and i in (1, 3 + k % 2):

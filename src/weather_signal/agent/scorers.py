@@ -7,7 +7,9 @@ from collections.abc import Iterable
 from datetime import datetime, timedelta
 from typing import Any
 
-STALE = timedelta(hours=6)
+# The fitted-lead forecast steps once a day: at P >= 19 h its age on a healthy decision day
+# stays under 29.5 h, so an age past this bound means a daily step was missed.
+STALE = timedelta(hours=30)
 ANOMALY_MAX = 12.0
 INDEX_RANGE = (-25.0, 38.0)
 RET_5D_MAX = 0.25
