@@ -14,6 +14,7 @@ ORDER = [
     "catchup",
     "pipeline",
     "setup",
+    "genie",
     "app",
     "train",
     "refresh",

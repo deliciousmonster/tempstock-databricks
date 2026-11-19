@@ -88,9 +88,9 @@ principal's `USE_SCHEMA` on `signals` and `app` and `READ_VOLUME` on `ui` sit in
 `${resources.apps.ui_app.service_principal_client_id}`; no principal id is pinned. Their default
 lists the runner alone, which is what `prod` gets until it carries an App. The App's `SELECT` on the
 `v_ui_*` views is granted by `setup`, since the views do not exist at a fresh land's first deploy.
-The Genie space `ui_genie` is inline in
-`resources/ui.yml` because a `file_path` space is not interpolated; `genie/space.json` is its
-readable copy and `test_genie_space.py` keeps the two equal.
+The Genie space is not a bundle resource: Genie refuses a space over views that do not exist,
+and the first deploy comes before them. Bootstrap's `genie` phase creates it from
+`genie/space.json` after `setup`, titled `<prefix>weather-signal`, and `--destroy` trashes it.
 
 `weather-signal --schema-prefix dev_ ui-export --out <dir>` downloads that snapshot within 60 s,
 refuses it unless its sha256 checks, and writes `index.html`, `static/` and `snapshot.js`; the

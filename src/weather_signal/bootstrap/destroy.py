@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from weather_signal.bootstrap import genie
 from weather_signal.bootstrap.cli import Stop
 from weather_signal.bootstrap.context import Ctx
 from weather_signal.bootstrap.scope import SCRATCH_PREFIX
@@ -39,6 +40,7 @@ def residue(ctx: Ctx) -> list[str]:
         for x in ctx.cli("pipelines", "list-pipelines") or []
         if str(x.get("name", "")).startswith(s.prefix)
     ]
+    left += [f"genie space {genie.title(ctx)} {i}" for i in genie.found(ctx)]
     return left
 
 
@@ -47,6 +49,12 @@ def destroy(ctx: Ctx) -> int:
     r = ctx.run([*ctx.bundle("destroy"), "--auto-approve"])
     if r.rc != 0:
         raise Stop(1, f"bundle destroy failed (exit {r.rc}):\n{r.tail()}")
+    for space in genie.found(
+        ctx
+    ):  # made by bootstrap, not the bundle; the title carries the tN_ prefix
+        t = ctx.run(["databricks", "genie", "trash-space", space, "--profile", ctx.scope.profile])
+        if t.rc != 0:
+            raise Stop(1, f"genie trash-space {space} failed (exit {t.rc}):\n{t.tail()}")
     left = residue(ctx)
     for x in left:
         ctx.say(f"destroy: still present: {x}")
