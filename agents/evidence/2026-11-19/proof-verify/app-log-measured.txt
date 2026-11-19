@@ -1,0 +1,7 @@
+databricks apps logs dev-weather-signal-ui --profile weather-signal, 2026-11-19 ~3:50 pm MST, read-only
+--tail-lines 0:   67 lines, exit 1 after 62 s ("log stream closed with code 1006 (unexpected EOF)")
+--tail-lines 200: 67 lines, exit 0 in 3.4 s
+Active deployment 01f1e45f81ca170a9612e63210ae673e: "Starting deployment" 21:23:52Z,
+"[APP] Application startup complete." and "Uvicorn running" 21:24:00Z, "Deployment successful" 21:24:01Z.
+No /healthz line in the log; the one HTTP line is a browser GET / 302 at 22:48:04Z.
+The check passes on the startup line after the active deployment's start; exit 1 with the lines present is read, not failed.

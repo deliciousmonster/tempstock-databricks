@@ -35,7 +35,6 @@ HOLDS_OFF = ("--var", "dev_holds=false")
 RESIDUE_WAIT_S, RESIDUE_EVERY_S = 900.0, 15.0  # an App's delete finishes minutes after destroy
 SCORE_EVERY_S = 60.0
 Stream = Callable[[list[str], Path, int], int]  # argv, log, the lock descriptor it inherits
-Http = Callable[[str], tuple[int, str]]
 
 
 @dataclass
@@ -47,7 +46,6 @@ class Proof:
     python: str
     read: Callable[[str], bytes | None]
     stream: Stream
-    http: Http
     paused: bool = False  # set once the run starts pausing dev
     destroying: bool = False  # set once the destroy may have begun, or on a resume
     bootstrapping: bool = False  # set once the bootstrap starts: dev is being made again
@@ -364,28 +362,6 @@ def _stream(argv: list[str], log: Path, fd: int) -> int:
         return proc.wait()
 
 
-def _http(profile: str) -> Http:
-    """GET with the profile's OAuth token, held in memory only; (status, first bytes of body)."""
-
-    def get(url: str) -> tuple[int, str]:
-        import requests
-
-        r = subprocess.run(
-            ["databricks", "auth", "token", "--profile", profile, "-o", "json"],
-            capture_output=True, text=True, check=False, stdin=subprocess.DEVNULL,
-        )  # fmt: skip
-        token = json.loads(r.stdout or "{}").get("access_token") if r.returncode == 0 else None
-        if not token:
-            return 0, "databricks auth token gave no token"
-        try:
-            resp = requests.get(url, headers={"Authorization": f"Bearer {token}"}, timeout=30)
-        except requests.RequestException as err:
-            return 0, type(err).__name__
-        return resp.status_code, resp.text[:200]
-
-    return get
-
-
 def real_proof(a: argparse.Namespace) -> Proof:
     from weather_signal.bootstrap import command
     from weather_signal.ingest.files import Files
@@ -406,7 +382,6 @@ def real_proof(a: argparse.Namespace) -> Proof:
         python=sys.executable,
         read=Files.from_sdk(a.profile).read,
         stream=_stream,
-        http=_http(a.profile),
     )
 
 

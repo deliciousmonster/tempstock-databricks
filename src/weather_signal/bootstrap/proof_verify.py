@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import plistlib
+import re
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
@@ -18,6 +19,7 @@ if TYPE_CHECKING:
 
 SETUP_TABLES = (("signals", "signal_backtest"), *(("signals", t) for t in pc.LIVE_TABLES))
 DONE_STATES = ("TERMINATED", "INTERNAL_ERROR", "SKIPPED")
+LOG_LINES = 200
 
 
 def _bootstrap_record(p: Proof) -> tuple[dict[str, Any], str]:
@@ -52,15 +54,15 @@ def jobs_by_name(p: Proof) -> dict[str, list[dict[str, Any]]]:
 
 def _app(p: Proof) -> list[pc.Check]:
     doc = p.ctx.app()
-    out = [pc.app_check(doc)]
-    url = str((doc or {}).get("url") or "")
-    try:
-        status, body = p.http(f"{url}/healthz") if url else (0, "no url")
-    except (OSError, ValueError) as err:  # token or transport failure: a FAIL, not a crash
-        status, body = 0, f"{type(err).__name__}: {str(err)[:120]}"
-    why = f"/healthz {status}" + ("" if status == 200 else f": {body[:120]}")
-    out.append(pc.Check("app serving", status == 200 and "serving" in body, why))
-    return out
+    dep = str(((doc or {}).get("active_deployment") or {}).get("deployment_id") or "")
+    s = p.ctx.scope
+    argv = ["databricks", "apps", "logs", s.app_name, "--tail-lines", str(LOG_LINES)]
+    # Read the lines even on exit 1: its stream can close with 1006 after printing them.
+    r = p.ctx.run([*argv, "--profile", s.profile])
+    check = pc.app_log_check(r.out, dep)
+    if not check.ok and r.rc != 0:
+        check = pc.Check(check.name, False, f"{check.detail}; apps logs exit {r.rc}: {r.tail(1)}")
+    return [pc.app_check(doc), check]
 
 
 def _agent_profile(p: Proof) -> pc.Check:
@@ -112,34 +114,40 @@ def verify(p: Proof, wait_s: float = 75 * 60) -> int:
     return _write(p, "verify", "dev proof: verify", checks, notes)
 
 
-def _agent_sql(p: Proof, since: datetime) -> tuple[Any, list[Any], list[Any]]:
+def _agent_sql(p: Proof, since: datetime) -> tuple[Any, list[str], list[Any], list[Any]]:
     n = p.ctx.scope.names
-    first = (
-        f"SELECT * FROM {n.table('signals', 'agent_runs')} "
-        f"WHERE started_at >= timestamp_seconds({int(since.timestamp())}) ORDER BY started_at LIMIT 1"
+    runs_t, signal_t = n.table("signals", "agent_runs"), n.table("signals", "signal")
+    runs = p.ctx.sql(
+        f"SELECT a.run_id, a.as_of, a.outcome, a.started_at, s.as_of IS NOT NULL AS has_signal "
+        f"FROM {runs_t} a LEFT JOIN (SELECT DISTINCT as_of FROM {signal_t}) s "
+        f"ON s.as_of = a.as_of WHERE a.started_at >= timestamp_seconds({int(since.timestamp())}) "
+        "ORDER BY a.started_at"
     )
-    runs = p.ctx.sql(first)
-    if not runs:
-        return None, [], []
-    run_cte = f"WITH run AS ({first})"
+    run, earlier = pc.graded_run(runs)
+    if run is None:
+        return None, earlier, [], []
+    rid = str(run["run_id"])
+    if not re.fullmatch(r"[0-9a-f-]{8,64}", rid):
+        raise Unknown(f"agent run id {rid!r} is not a hex id")
+    run_cte = f"WITH run AS (SELECT * FROM {runs_t} WHERE run_id = '{rid}')"
     recs = p.ctx.sql(
         f"{run_cte} SELECT r.target_date, r.signal_action, r.action, r.downgrade_reason "
         f"FROM {n.table('signals', 'recommendations')} r JOIN run ON r.as_of = run.as_of "
         "AND r.written_at >= run.started_at"
     )
     signal = p.ctx.sql(
-        f"{run_cte} SELECT s.target_date, s.action FROM {n.table('signals', 'signal')} s "
-        "JOIN run ON s.as_of = run.as_of"
+        f"{run_cte} SELECT s.target_date, s.action FROM {signal_t} s JOIN run ON s.as_of = run.as_of"
     )
-    return runs[0], recs, signal
+    return run, earlier, recs, signal
 
 
 def verify_agent(p: Proof, since: datetime | None) -> int:
     if since is None:
         since = datetime.fromisoformat(_bootstrap_record(p)[0]["ended"])
-    run, recs, signal = _agent_sql(p, since)
+    run, earlier, recs, signal = _agent_sql(p, since)
     checks = pc.agent_checks(run, recs, signal)
-    notes = [f"first agent run started at or after {since.isoformat()}"]
+    graded = f"graded run {run['run_id']} as_of {run['as_of']}" if run else "no graded run yet"
+    notes = [f"agent runs started at or after {since.isoformat()}; {graded}", *earlier]
     return _write(p, "verify-agent", "dev proof: agent run", checks, notes)
 
 

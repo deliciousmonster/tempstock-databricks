@@ -213,13 +213,15 @@ then the same command with `run --yes` in place of `plan`, and after the next :4
 - `verify` (run again on its own after a stop): every phase printed `done` or `ran` and the exit was
   0; every pipeline and `signals` table answers a count, each with rows except the quarantine tables
   and the live `signal`, `recommendations` and `agent_runs`; every job exists once and the scheduled
-  ones are `UNPAUSED`; the App is RUNNING, ACTIVE and SUCCEEDED and `/healthz` answers 200 (a token or transport
-  failure is a FAIL naming it); the agent
+  ones are `UNPAUSED`; the App is RUNNING, ACTIVE and SUCCEEDED, and its log (`databricks apps logs
+  --tail-lines 200`) shows the active deployment's `Application startup complete` with no shutdown
+  after it. An HTTP probe can't stand in: the Apps front door answers `/healthz` itself. The agent
   profile signs in as `weather-signal-agent`; the LaunchAgent's Python is in this checkout's
   `.venv-connect`, with prefix `dev_` and profile `weather-signal-agent`, and is loaded; the first scheduled `score` run after bootstrap
   ended SUCCESS (it waits up to `--wait-min`, 75 by default). Report: `verify.md` and `verify.json`.
-- `verify-agent`, after the next :40: the first `agent_runs` row since bootstrap ended has outcome
-  `ok`; every `signal` row of its `as_of` has a recommendation; each recommendation's
+- `verify-agent`, after the next :40: the first `agent_runs` row since bootstrap ended whose `as_of`
+  hour has `signal` rows has outcome `ok`, and earlier runs (a correct `signal_missing` before the
+  first score) are listed as info; with no such run yet it fails. Every `signal` row of its `as_of` has a recommendation; each recommendation's
   `signal_action` is the model's action, and any other action is a `hold` with a `downgrade_reason`.
   Report: `verify-agent.md`.
 

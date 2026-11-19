@@ -132,6 +132,23 @@ def app_check(doc: Mapping[str, Any] | None) -> Check:
     return Check("app running", ok, f"app {app}, compute {compute}, deployment {deploy}")
 
 
+def app_log_check(log: str, deployment_id: str) -> Check:
+    """The app's own log: the active deployment started and Uvicorn finished its startup.
+    The Apps front door answers /healthz itself, so an HTTP probe never reaches the app."""
+    lines = log.splitlines()
+    starts = [i for i, x in enumerate(lines) if f"Starting deployment {deployment_id}" in x]
+    if not deployment_id or not starts:
+        why = f"deployment {deployment_id or '(none)'} not in the app log's last lines"
+        return Check("app serving", False, why)
+    after = lines[starts[-1] :]
+    up = [x for x in after if "[APP]" in x and "Application startup complete" in x]
+    down = [x for x in after if "[APP]" in x and "Application shutdown" in x]
+    ok = bool(up) and not down
+    seen = (down or up or ["no 'Application startup complete'"])[-1].split(" [")[0]
+    state = "shut down" if down else "startup complete" if up else "not started"
+    return Check("app serving", ok, f"app log: deployment {deployment_id} {state} ({seen})")
+
+
 def launch_agent_check(
     doc: Mapping[str, Any] | None, bin_dir: Path, prefix: str, profile: str
 ) -> Check:
@@ -171,15 +188,29 @@ def score_run_check(run: Mapping[str, Any] | None) -> Check:
     )
 
 
+def graded_run(
+    runs: Sequence[Mapping[str, Any]],
+) -> tuple[Mapping[str, Any] | None, list[str]]:
+    """The first run, by start, whose as_of hour has signal rows; earlier runs as info notes."""
+    earlier: list[str] = []
+    for r in runs:
+        if r.get("has_signal"):
+            return r, earlier
+        earlier.append(f"info: {r.get('run_id')} as_of {r.get('as_of')}: {r.get('outcome')}, "
+                       "no signal rows for its hour")  # fmt: skip
+    return None, earlier
+
+
 def agent_checks(
     run: Mapping[str, Any] | None,
     recs: Sequence[Mapping[str, Any]],
     signal: Sequence[Mapping[str, Any]],
 ) -> list[Check]:
-    """The first agent run after the proof: outcome ok, one recommendation per signal row,
-    each carrying the model's action or a hold with its downgrade reason."""
+    """The first agent run whose hour has signal rows: outcome ok, one recommendation per signal
+    row, each carrying the model's action or a hold with its downgrade reason."""
     if run is None:
-        return [Check("agent run", False, "no agent run since the bootstrap ended")]
+        why = "no graded run yet: no agent run since the bootstrap has signal rows for its hour"
+        return [Check("agent run", False, why)]
     out = [
         Check("agent run", run.get("outcome") == "ok", f"{run.get('run_id')}: {run.get('outcome')}")
     ]

@@ -5,10 +5,19 @@ import json
 import pytest
 
 from tests.unit.bootstrap.conftest import ok
-from tests.unit.bootstrap.proof_world import DEV, ENDED, _destroys, _plist, _run, _state, _stream
+from tests.unit.bootstrap.proof_world import (
+    APP_LOG,
+    DEV,
+    ENDED,
+    _destroys,
+    _plist,
+    _run,
+    _state,
+    _stream,
+)
 from weather_signal.bootstrap import phases, proof, proof_verify, scope
 from weather_signal.bootstrap import proof_checks as pc
-from weather_signal.bootstrap.cli import Result
+from weather_signal.bootstrap.cli import Result, Unknown
 
 # The guard: only dev_ objects in the deployed state.
 
@@ -181,8 +190,31 @@ def test_a_failed_or_missing_score_run_fails_verify(p, ws):
     assert proof_verify.verify(p, wait_s=0) == 1
 
 
-def test_an_app_that_does_not_serve_fails_verify(p, ws):
-    p.http = lambda url: (401, "")
+def test_the_app_log_of_the_active_deployment_passes_app_serving(p, ws):
+    rc, checks = _verify(p, ws)
+    detail = checks["app serving"]["detail"]
+    assert checks["app serving"]["ok"] and "dep-2 startup complete (2026-11-19T21:24:00Z)" in detail
+    logs = [c for c in ws.calls if c[1:3] == ["apps", "logs"]]
+    assert logs and "--follow" not in logs[0] and "-f" not in logs[0]
+
+
+def test_an_app_log_stream_that_closes_with_exit_1_after_its_lines_still_passes(p, ws):
+    ws.rc["apps logs"] = Result(1, APP_LOG, "Error: log stream closed with code 1006\n")
+    assert proof_verify._app(p)[1].ok
+
+
+@pytest.mark.parametrize(
+    "log",
+    [
+        "",
+        APP_LOG.split("2026-11-19T21:23:52Z")[0],
+        APP_LOG.replace("21:24:00Z [APP] INFO:     Application startup complete.", "21:24:00Z x"),
+        APP_LOG + "2026-11-19T23:00:00Z [APP] INFO:     Application shutdown complete.\n",
+    ],
+    ids=["empty", "only-an-older-deployment", "no-startup-line", "shut-down-after"],
+)
+def test_an_app_log_without_the_active_deployment_up_fails_verify(p, ws, log):
+    ws.rc["apps logs"] = Result(0, log, "")
     rc, checks = _verify(p, ws)
     assert rc == 1 and not checks["app serving"]["ok"]
 
@@ -245,9 +277,52 @@ def test_verify_agent_reads_the_first_run_after_since_and_writes_its_report(p):
             return _recs(("2026-11-20", "buy", "buy", None), ("2026-11-21", "sell", "sell", None))
         if "signal.signal" in q or "dev_signals.signal " in q:
             return SIGNAL
-        return [{"run_id": "r", "outcome": "ok"}]
+        return [{"run_id": "0a1b2c3d", "as_of": "22:30", "outcome": "ok", "has_signal": True}]
 
     p.ctx.sql = sql
     assert proof_verify.verify_agent(p, ENDED) == 0
     assert f"timestamp_seconds({int(ENDED.timestamp())})" in seen[0]
     assert "PASS" in (p.out / "verify-agent.md").read_text(encoding="utf-8").splitlines()[0]
+
+
+MISSING = {"run_id": "6c3dc61e", "as_of": "21:30", "outcome": "signal_missing", "has_signal": False}
+GRADED = {"run_id": "9f8e7d6c", "as_of": "22:30", "outcome": "ok", "has_signal": True}
+
+
+def _agent_world(p, runs):
+    def sql(q):
+        if "recommendations" in q:
+            return _recs(("2026-11-20", "buy", "buy", None), ("2026-11-21", "sell", "sell", None))
+        if "WITH run" in q:
+            assert "'9f8e7d6c'" in q
+            return SIGNAL
+        return runs
+
+    p.ctx.sql = sql
+    rc = proof_verify.verify_agent(p, ENDED)
+    return rc, (p.out / "verify-agent.md").read_text(encoding="utf-8")
+
+
+def test_verify_agent_grades_the_first_run_with_signal_and_notes_earlier_missing_ones(p):
+    rc, md = _agent_world(p, [MISSING, GRADED])
+    assert rc == 0, md
+    assert "graded run 9f8e7d6c as_of 22:30" in md
+    assert "- info: 6c3dc61e as_of 21:30: signal_missing" in md
+    assert "| FAIL |" not in md
+
+
+def test_verify_agent_fails_when_no_run_has_signal_yet(p):
+    rc, md = _agent_world(p, [MISSING])
+    assert rc == 1 and "| FAIL | agent run | no graded run yet" in md
+    assert "- info: 6c3dc61e" in md
+
+
+def test_a_graded_run_that_is_not_ok_still_fails(p):
+    rc, md = _agent_world(p, [MISSING, {**GRADED, "outcome": "guard_hold"}])
+    assert rc == 1 and "| FAIL | agent run | 9f8e7d6c: guard_hold |" in md
+
+
+def test_a_run_id_that_is_not_hex_is_never_put_in_sql(p):
+    p.ctx.sql = lambda q: [{**GRADED, "run_id": "x' OR '1'='1"}]
+    with pytest.raises(Unknown, match="not a hex id"):
+        proof_verify.verify_agent(p, ENDED)

@@ -38,6 +38,17 @@ def _state(**extra):
     return {"state_version": 1, "state": st}
 
 
+# `databricks apps logs` as measured on dev: an older deployment, then the active one starting.
+APP_LOG = """\
+2026-11-19T20:10:00Z [BUILD] [INFO] Starting deployment dep-1...
+2026-11-19T20:10:09Z [APP] INFO:     Application startup complete.
+2026-11-19T21:23:52Z [BUILD] [INFO] Starting deployment dep-2...
+2026-11-19T21:24:00Z [APP] INFO:     Application startup complete.
+2026-11-19T21:24:00Z [APP] INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+2026-11-19T21:24:01Z [BUILD] [INFO] Deployment successful
+2026-11-19T22:48:04Z [HTTP] 192.0.2.1 - - "GET / HTTP/1.1" 302 489 "-" "Mozilla/5.0"
+"""
+
 UNSCHEDULED = ("dev_weather-signal-backtest", "dev_weather-signal-train")
 DEV = scope.build("p", "dev", None, "workspace")
 
@@ -110,12 +121,14 @@ def p(ctx, ws, tmp_path):
     )
     _wire(ctx, ws)
     ws.app = {**ws.app, "url": "https://dev-app.example", "app_status": {"state": "RUNNING"},
-              "compute_status": {"state": "ACTIVE"}}  # fmt: skip
+              "compute_status": {"state": "ACTIVE"},
+              "active_deployment": {"deployment_id": "dep-2", "status": {"state": "SUCCEEDED"}}}  # fmt: skip
+    ws.rc["apps logs"] = Result(0, APP_LOG, "")
     ws.built = ws.app
     pr = proof.Proof(
         ctx=ctx, out=tmp_path / "out", seed_from=ctx.seed_from, main=main,
         python=str(main / ".venv-connect/bin/python"), read=files.get,
-        stream=lambda argv, log, fd=None: _stream(ws, argv, log), http=lambda url: (200, '{"ok":"serving"}'),
+        stream=lambda argv, log, fd=None: _stream(ws, argv, log),
     )  # fmt: skip
     _plist(ctx, pr.python)
     return pr

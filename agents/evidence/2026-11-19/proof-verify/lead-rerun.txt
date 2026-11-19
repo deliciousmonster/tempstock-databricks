@@ -1,0 +1,4 @@
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1252 passed, 1 warning in 245.93s (0:04:05)
+gates comments, lengths, duplication with python on 350 files, what the branch brings against main: pass
