@@ -23,6 +23,8 @@ class Guarded:
         self.clock = [0.0]
         self.start_s = start_s
         self.input_reads = 0
+        self.asleep_s: list[float] = []
+        self.wall = [0.0]  # wall seconds added, one per sleep, monotonic paused
 
     def inputs(self, as_of):
         self.input_reads += 1
@@ -53,10 +55,11 @@ def _run(tmp_path: Path, store: Guarded, monkeypatch) -> dict:
     class Clock(datetime):
         @classmethod
         def now(cls, tz=None):
-            return as_of + timedelta(seconds=store.start_s + store.clock[0])
+            return as_of + timedelta(seconds=store.start_s + store.clock[0] + store.wall[0])
 
     def sleep(s):
         store.clock[0] += s
+        store.wall[0] += store.asleep_s.pop(0) if store.asleep_s else 0.0
 
     def wrote(h, store, inputs, row):
         store.explained = inputs
@@ -170,3 +173,23 @@ def test_no_reread_past_either_limit(tmp_path, monkeypatch, ok_after, read_s, st
     assert (store.clock[0] + start_s > hour.POLL_UNTIL_S) is not past_900
     assert (row["outcome"], store.input_reads) == ("guard_hold", 1)
     assert row["error"] == "inputs re-read: verified past the no-new-read limit"
+
+
+def test_a_mac_asleep_across_55_holds_the_reread(tmp_path, monkeypatch):
+    """agent-hardening break r2 S3: monotonic time pauses in sleep; the wall clock decides :55."""
+    store = Guarded(1)
+    store.asleep_s = [20 * 60.0]  # lid shut after the first read, opened at :61
+    row = _run(tmp_path, store, monkeypatch)
+    assert store.clock[0] < hour.NO_NEW_READ_S
+    assert (row["outcome"], store.input_reads) == ("guard_hold", 1)
+    assert row["error"] == "inputs re-read: verified past the no-new-read limit"
+
+
+def test_the_worker_clock_follows_a_seamed_start(tmp_path):
+    """A `--seams` start in the past keeps its offset: `now` is that start plus wall time since."""
+    from tests.unit.agent.test_reconcile_guard import hourly as make
+
+    start = datetime(2026, 11, 19, 11, 40, tzinfo=UTC)
+    h = make(tmp_path, as_of=start - timedelta(minutes=10), started_at=start)
+    h.skew = start - datetime.now(UTC)
+    assert abs((h.now() - start).total_seconds()) < 5

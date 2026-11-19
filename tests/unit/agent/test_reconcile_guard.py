@@ -6,6 +6,8 @@ import argparse
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pytest
+
 from weather_signal.agent import hour, runlog
 from weather_signal.agent.budget import Budget
 
@@ -82,7 +84,7 @@ def runlog_error(err):
     return f"{type(err).__name__}: {err}"
 
 
-def test_a_row_held_back_by_an_outage_is_never_dropped(tmp_path):
+def test_a_row_held_back_by_an_outage_is_kept_for_days(tmp_path):
     """agent-hardening break r1 S5: a laptop asleep over a weekend is not a refusal."""
     h = hourly(tmp_path)
     old = (h.started_at - hour.KEEP_REFUSED * 3).isoformat()
@@ -92,3 +94,34 @@ def test_a_row_held_back_by_an_outage_is_never_dropped(tmp_path):
     assert {line["run_id"] for line in runlog.read(h.log_path)} == {"away"}
     assert runlog.deadline_path(tmp_path, "away").exists()
     assert runlog.read(tmp_path / runlog.REFUSED) == []
+
+
+def test_a_log_left_with_no_line_is_rewritten_empty(tmp_path):
+    """agent-hardening break r2 S1: every row moved aside and no line yet for this run."""
+    h = hourly(tmp_path)
+    old = (h.started_at - hour.KEEP_REFUSED * 2).isoformat()
+    runlog.append(h.log_path, {"run_id": "bad", "started_at": old, "outcome": "ok"})
+    hour._reconcile(h, Rejecting("bad"))
+    assert h.log_path.read_text(encoding="utf-8") == ""
+    assert [r["run_id"] for r in runlog.read(tmp_path / runlog.REFUSED)] == ["bad"]
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        RuntimeError("[CAST_OVERFLOW] The value 1e40 of the type DOUBLE cannot be cast"),
+        RuntimeError("[DATATYPE_MISMATCH.CAST_WITHOUT_SUGGESTION] cannot resolve"),
+        ConnectionError("Connect session lost"),
+    ],
+)
+def test_every_error_class_is_capped_by_age_and_recorded(tmp_path, error):
+    """agent-hardening break r2 S2: a refusal outside the tokens does not grow the log for ever."""
+    h = hourly(tmp_path)
+    old = (h.started_at - hour.KEEP_ANY - timedelta(minutes=1)).isoformat()
+    week = (h.started_at - hour.KEEP_ANY + timedelta(hours=1)).isoformat()
+    for rid, at in (("old", old), ("week", week)):
+        runlog.append(h.log_path, {"run_id": rid, "started_at": at, "outcome": "ok"})
+    hour._reconcile(h, Rejecting("old", "week", error=error))
+    assert {line["run_id"] for line in runlog.read(h.log_path)} == {"week"}
+    moved = runlog.read(tmp_path / runlog.REFUSED)
+    assert [(r["run_id"], r["refused"]) for r in moved] == [("old", runlog_error(error))]

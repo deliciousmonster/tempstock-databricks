@@ -145,3 +145,27 @@ Branch `agent-hardening-r2` from main 62a662d. Evidence: `agents/evidence/2026-1
   cache, not only to a warning. Any other error (Connect, a warehouse asleep) keeps the row retryable
   indefinitely with its deadline file. `_drop_inserted` now writes an empty log when no line is left,
   which the outage test found raising `FileNotFoundError` on main.
+
+## Round 3: break r2 should-fix
+
+Branch `agent-hardening-r3` from main 6083385. Evidence: `agents/evidence/2026-11-19/agent-hardening-r3/`.
+
+- S1, the empty-log prune. `test_a_log_left_with_no_line_is_rewritten_empty` moves the only row aside
+  with no line for the current run, so `_drop_inserted` reaches an empty list. In a real hour the
+  `started` line is written first, so this path only matters to a caller like the test; the test passes
+  on main because the fix is there, and removing `tmp.touch()` fails it.
+- S2, every error class capped. A row a table refusal token names (`CONSTRAINT`, `CAST_INVALID_INPUT`,
+  `UNRESOLVED_COLUMN`) leaves `runs.jsonl` after 24 h; any other error, `CAST_OVERFLOW`,
+  `DATATYPE_MISMATCH` or an outage, after 7 days (`KEEP_ANY`). Each row moved aside goes to
+  `runs-refused.jsonl` with its error. A laptop asleep for more than a week loses its run rows from
+  `runs.jsonl` into that file, where S4 replays them.
+- S3, one clock across sleep. `Hour.now()` is the wall clock plus `skew`, the `--seams` start time
+  minus the wall clock at start (zero under launchd). `_next_wait` and `reread` both take :55 and the
+  900 s line from it. `time.monotonic` stops while macOS sleeps; the wall clock does not. The turn
+  budget and the faulthandler deadline still run on monotonic time, which is unchanged here.
+  `test_a_mac_asleep_across_55_holds_the_reread` sleeps the fake wall clock 20 min while monotonic
+  advances 60 s; main re-reads, the branch holds.
+- S4, replay. `python -m weather_signal.agent replay-refused` reads `runs-refused.jsonl`, skips run ids
+  the table already has, inserts the rest and rewrites the file with the rows still refused, exiting 1
+  if any remain. It is run by hand after a schema deploy; nothing runs it hourly. Chosen over an hourly
+  retry keyed on a schema change because that needs a schema fingerprint the agent does not keep.
