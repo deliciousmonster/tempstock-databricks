@@ -1,0 +1,2 @@
+1005 passed, 1 warning in 202.86s (0:03:22)
+gates comments, lengths, duplication with python on 315 files, what the branch brings against ui: pass

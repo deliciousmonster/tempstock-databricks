@@ -104,3 +104,7 @@ words where they gave them.
 ## 2026-11-19 owner: "Proceed"
 
 On the Lead's list to make the app complete, proven and mechanically deployable: fix the prod train grant, the dev re-pause on deploy and the catch-up exit code; put the agent install and its OAuth secret in provisioning; tear dev down and run bootstrap once from empty; check the App in a browser. Plan: targets/weather-signal/products/deploy-ready/plan.md.
+
+## 2026-11-19 merge: deploy-ready
+
+ui fast-forwarded to be8e612 and merged into main. Break r1: no must-fix, 11 should-fix. Lead rerun: 1005 passed, gates pass.
