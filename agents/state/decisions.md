@@ -130,3 +130,5 @@ ui fast-forwarded to 0e87f7d (agent waits for the score verify up to :55/900 s) 
 - 2026-11-19 (Lead, standing merge rule): ui-data-fixes merged into main. Break r1 0 must-fix, 5 should-fix (caption overstates: 95% of trades use observed ERA5 not forecast; "no edge" wording; one-metro label unchecked; design S4 claim; append-only NaN rows). Lead rerun 1082 passed. Should-fix to ui-data-fixes-r2 before the proof. deploy-hardening r1: M1 (files landed after archive listing destroyed unarchived; Lead reproduced with the reviewer's test) back to the Engineer.
 
 - 2026-11-19 (Lead, standing merge rule): ui-data-fixes-r2 merged. Break 0 must-fix, 4 should-fix (null-slice caption, multi-metro-at-one-lead quarantine label, hard-coded 5, Spark test known_at); Lead rerun 1090 passed.
+
+- 2026-11-19 (Lead, standing merge rule): agent-hardening-r2 merged. Break 0 must-fix, 4 should-fix (untested tmp.touch, permanent refusals outside 3 tokens retried forever, monotonic vs wall clock across sleep at :55, refused rows never replayed); Lead rerun 1089 passed.
