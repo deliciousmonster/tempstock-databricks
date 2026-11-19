@@ -10,10 +10,12 @@ from pathlib import Path
 
 import pytest
 
-from tests.ui.export_fixture import document
+from tests.ui.export_fixture import AS_OF, document
 from tests.unit.ui.test_integrity import integrity
 from weather_signal.ui import export
 
+# Virtual time, not wall time; 3000 flaked under a loaded box (2026-11-19), so the page gets 10 s.
+BUDGET_MS = 10000
 CHROME = Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 pytestmark = pytest.mark.skipif(
     sys.platform != "darwin", reason="the browser layer runs on the Mac (plan: macos-local)"
@@ -53,7 +55,7 @@ def render(out: Path, now: str, route: str = "#/outlook") -> str:
         "--headless=new",
         "--disable-gpu",
         "--no-first-run",
-        "--virtual-time-budget=3000",
+        f"--virtual-time-budget={BUDGET_MS}",
         f"--user-data-dir={out / '.chrome'}",
         "--dump-dom",
         (out / "seam.html").as_uri() + route,
@@ -183,3 +185,42 @@ def test_each_hold_shows_its_reason_in_plain_words(tmp_path):
         render(tmp_path, "2026-11-18T12:20:00Z", "#/call/2026-11-18T10:30:00Z/2026-11-22")
     )
     assert "<dt>hold reason</dt><dd>no climate normal for this date</dd>" in call
+
+
+def test_a_missing_anomaly_names_its_cause_and_says_no_normal_only_for_no_normal(tmp_path):
+    """2026-11-19 dev: every stale_prices hold read "no normal" while the normal existed."""
+    export.write(document(), tmp_path)
+    text = html.unescape(render(tmp_path, "2026-11-18T12:20:00Z"))
+    lines = re.findall(r'<div class="signal">(model signal: [^<]*)</div>', text)
+    assert lines == [
+        "model signal: buy, anomaly 1.50 C",
+        "model signal: buy, anomaly -1.50 C",
+        "model signal: buy, anomaly not recorded",
+        "model signal: buy, anomaly not recorded",
+        "model signal: hold, no normal",
+        "model signal: hold, forecast quarantined",
+        "model signal: hold, anomaly not recorded",
+    ]
+    call = html.unescape(
+        render(tmp_path, "2026-11-18T12:20:00Z", "#/call/2026-11-18T10:30:00Z/2026-11-21")
+    )
+    assert "<dt>forecast anomaly (C)</dt><dd>anomaly not recorded</dd>" in call
+
+
+def test_quarantined_fill_runs_are_not_a_red_violation_and_a_real_one_still_is(tmp_path):
+    """2026-11-19 dev: forecast_fill_check's single-metro runs were drawn as 3 red violations."""
+    exp = {"kind": "expectations", "layer": "daily", "at": AS_OF, "state": "COMPLETED"}
+    rows = [
+        exp | {"name": "forecast_fill_check", "n": 14700, "n_bad": 3},
+        exp | {"name": "prices_daily", "n": 24566, "n_bad": 1},
+    ]
+    export.write(document(source_rows=rows), tmp_path)
+    chips = dict(
+        (html.unescape(t).split(":")[0], (cls, html.unescape(t)))
+        for cls, t in re.findall(
+            r'<span class="chip ([a-z]*)">([^<]*)</span>', render(tmp_path, "2026-11-18T12:20:00Z")
+        )
+    )
+    cls, text = chips["forecast_fill_check"]
+    assert cls == "" and "3 runs quarantined" in text and "violations" not in text
+    assert chips["prices_daily"][0] == "bad" and "1 violations" in chips["prices_daily"][1]

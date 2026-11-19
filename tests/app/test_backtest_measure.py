@@ -1,0 +1,82 @@
+"""The History caption's measured result is computed from the run's own rows (2026-11-19: dev had
+9,030 backtest rows and the page said none was recorded)."""
+
+from __future__ import annotations
+
+import random
+from datetime import date, timedelta
+
+import pytest
+from ws_ui import measure
+
+RUN = "h0:threshold_wf:1"
+ACTION = {"b": "buy", "s": "sell", "h": "hold"}
+
+
+def _rows(actions: str, closes: list[float]) -> list[dict]:
+    day = date(1991, 1, 10)
+    return [
+        {
+            "target_date": (day + timedelta(days=i)).isoformat(),
+            "action": ACTION[a],
+            "close": c,
+            "backtest_run_id": RUN,
+        }
+        for i, (a, c) in enumerate(zip(actions, closes, strict=True))
+    ]
+
+
+def test_each_trade_is_judged_by_the_next_close():
+    # b: up next (hit); s: flat next (miss); s: down next (hit); h; b: up next (hit); last has no next.
+    rows = _rows("bsshbb", [10, 11, 11, 10, 9, 12])
+    m = measure.summary(rows)
+    assert (m["n_days"], m["n_trades"], m["buys"], m["sells"]) == (5, 4, 2, 2)
+    assert m["hit_rate"] == 0.75 and m["always_buy"] == 0.4
+    assert (m["first"], m["last"], m["backtest_run_id"]) == ("1991-01-10", "1991-01-15", RUN)
+
+
+def test_row_order_is_by_date_not_by_arrival():
+    rows = _rows("bsshbb", [10, 11, 11, 10, 9, 12])
+    assert measure.summary(list(reversed(rows))) == measure.summary(rows)
+
+
+@pytest.mark.parametrize("rows", [[], _rows("hhh", [1, 2, 3]), [{"key": "backtest"}]])
+def test_a_run_with_no_trade_measures_nothing(rows):
+    assert measure.summary(rows) is None
+
+
+def test_the_random_baseline_matches_a_monte_carlo_of_the_same_draw():
+    rng = random.Random(20261119)
+    n = 600
+    closes = [100.0]
+    for _ in range(n - 1):
+        closes.append(closes[-1] * (1 + rng.choice((-0.01, 0.0, 0.01, 0.012))))
+    actions = "".join(rng.choice("bbbssh") for _ in range(n))
+    m = measure.summary(_rows(actions, closes))
+    moves = [b / a - 1 for a, b in zip(closes, closes[1:], strict=False)]
+    acts = actions[: n - 1]
+    nb, ns = acts.count("b"), acts.count("s")
+    sims = []
+    for _ in range(20000):
+        pick = rng.sample(moves, nb + ns)
+        sims.append((sum(x > 0 for x in pick[:nb]) + sum(x < 0 for x in pick[nb:])) / (nb + ns))
+    sims.sort()
+    mc_mean = sum(sims) / len(sims)
+    lo, hi = sims[int(0.025 * len(sims))], sims[int(0.975 * len(sims))]
+    assert m["random_mean"] == pytest.approx(mc_mean, abs=0.002)
+    assert m["random_band"][0] == pytest.approx(lo, abs=0.006)
+    assert m["random_band"][1] == pytest.approx(hi, abs=0.006)
+    hit = sum(
+        (a == "b" and x > 0) or (a == "s" and x < 0) for a, x in zip(acts, moves, strict=True)
+    )
+    share = sum(s >= hit / (nb + ns) - 1e-12 for s in sims) / len(sims)
+    assert m["share_random_at_or_above"] == pytest.approx(share, abs=0.03)
+
+
+def test_the_route_serves_the_measured_result_beside_the_rows(client, monkeypatch):
+    c, main, _ = client
+    rows = _rows("bsshbb", [10, 11, 11, 10, 9, 12])
+    monkeypatch.setattr(main.source, "live", lambda key, p: rows if key == "backtest" else [])
+    main._backtest.clear()
+    data = c.get("/api/backtest").json()["data"]
+    assert data["measured"] == measure.summary(rows) and data["measured"]["hit_rate"] == 0.75

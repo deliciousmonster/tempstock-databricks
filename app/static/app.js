@@ -84,6 +84,15 @@
     stale_forecast: "forecast not available in time",
     stale_prices: "prices not available in time"
   };
+  // A null anomaly names its cause from the hold reasons; "no normal" only when the model said so.
+  var NO_ANOMALY = { no_normal: "no normal", horizon_unavailable: "no forecast this far ahead",
+    forecast_quarantined: "forecast quarantined", stale_forecast: "forecast not in time" };
+  function anomalyText(c) {
+    var a = c.forecast_anomaly_c;
+    if (a !== null && a !== undefined) return "anomaly " + Number(a).toFixed(2) + " C";
+    var rs = (c.reasons || []).filter(function (r) { return NO_ANOMALY[r]; });
+    return rs.length ? NO_ANOMALY[rs[0]] : "anomaly not recorded";
+  }
   function holdReason(c) {
     if (c.signal_action !== "hold") return null;
     var rs = c.reasons || [];
@@ -97,8 +106,9 @@
       var t = r.kind === "source" ? r.name + ": " + (r.label || r.state) + (r.at ? " " + String(r.at).slice(0, 16) : "")
         : r.kind === "fresh" ? r.layer + " " + r.name + ": " + (r.label || "") + " " + String(r.at || "none").slice(0, 10)
         : r.kind === "update" ? "pipeline update " + (r.state || "unknown")
+        : r.counted ? r.name + ": " + r.n + " rows checked, " + r.n_bad + " runs quarantined (" + r.label + ")"
         : r.name + ": " + r.n + " rows checked, " + r.n_bad + " violations (" + (r.label || r.state) + ")";
-      add(s, el("span", "chip " + (r.state === "stale" || r.n_bad > 0 ? "bad" : ""), t));
+      add(s, el("span", "chip " + (r.state === "stale" || (r.n_bad > 0 && !r.counted) ? "bad" : ""), t));
     });
     return s;
   }
@@ -117,7 +127,7 @@
         a.href = "#/call/" + encodeURIComponent(c.as_of) + "/" + c.target_date;
         var ct = callText(c);
         add(a, el("div", "date", c.target_date + "  (h" + c.horizon_days + ")"), el("div", "call " + ct.cls, ct.text),
-          el("div", "signal", "model signal: " + c.signal_action + (c.forecast_anomaly_c === null || c.forecast_anomaly_c === undefined ? ", no normal" : ", anomaly " + Number(c.forecast_anomaly_c).toFixed(2) + " C")),
+          el("div", "signal", "model signal: " + c.signal_action + ", " + anomalyText(c)),
           holdReason(c) ? el("div", "signal reason", "hold reason: " + holdReason(c)) : null,
           c.downgrade_reason ? el("div", "signal", "downgraded: " + c.downgrade_reason) : null);
         add(card, a, badge(c, status));
@@ -136,7 +146,7 @@
         var dl = el("dl"), ct = callText(c);
         [["call", ct.text], ["integrity", null], ["model signal", c.signal_action], ["hold reason", holdReason(c) || "not a hold"],
          ["confidence", c.signal_confidence],
-         ["forecast anomaly (C)", c.forecast_anomaly_c === null ? "no normal" : c.forecast_anomaly_c],
+         ["forecast anomaly (C)", c.forecast_anomaly_c === null || c.forecast_anomaly_c === undefined ? anomalyText(c) : c.forecast_anomaly_c],
          ["forecast known at", c.forecast_known_at], ["last close", c.last_close], ["5-day return", c.ret_5d],
          ["model", c.model_name + " " + c.model_version], ["downgrade", c.downgrade_reason], ["audit", c.audit_problem || "none"],
          ["written at", c.written_at], ["rationale", c.rationale],
@@ -233,9 +243,18 @@
       + (b.model_threshold_c === null || b.model_threshold_c === undefined ? "none" : Number(b.model_threshold_c).toFixed(2) + " °C");
   }
 
-  // The one evaluation on record predates the stock switch; no current run has a measured result.
-  function caption(bt) {
-    return "No measured result is recorded for backtest run " + (bt.length ? bt[0].backtest_run_id : null) + ".";
+  function pct(v) { return (100 * v).toFixed(1) + "%"; }
+  // The App measures the run from its own rows (ws_ui/measure.py), so figures always match the dots.
+  function caption(bt, m) {
+    var run = bt.length ? bt[0].backtest_run_id : null;
+    if (!m || m.backtest_run_id !== run) return "No measured result is recorded for backtest run " + run + ".";
+    var verdict = m.hit_rate > m.random_band[1] ? "This is above the random band."
+      : m.hit_rate < m.random_band[0] ? "This is below the random band." : "This shows no edge.";
+    return "Backtest " + run + ", " + m.first + " to " + m.last + ": " + m.n_trades.toLocaleString("en-US")
+      + " buy or sell days matched the next close's direction " + pct(m.hit_rate) + " of the time. Always buying matched "
+      + pct(m.always_buy) + "; the same number of buys and sells on random days matches " + pct(m.random_band[0]) + " to "
+      + pct(m.random_band[1]) + " (95% band), and " + pct(m.share_random_at_or_above) + " of random runs would do at least as well. "
+      + verdict;
   }
 
   function rangeControl(u, box) {
@@ -250,7 +269,7 @@
     box.insertBefore(bar, box.firstChild);
   }
 
-  function historyChart(index, calls, bt) {
+  function historyChart(index, calls, bt, measured) {
     // Break the lines across a gap of more than 7 days instead of joining them (review r4).
     var xs = [], temp = [], price = [], trig = [], tests = bt ? [] : null, byDate = {}, btDate = {}, prev = null;
     calls.forEach(function (c) { byDate[c.target_date] = c; });
@@ -271,7 +290,7 @@
       tempAxis: "Temperature anomaly (°C)", priceLabel: tk + " close", priceAxis: tk + " close (USD)" });
     rangeControl(u, box);
     if (!temp.some(function (v) { return v !== null; })) add(box, el("p", "mode", "No temperature anomaly in this range yet."));
-    add(box, el("p", "caption", bt ? caption(bt) : "The backtest is read live by the App; this page shows the last 400 days without it."));
+    add(box, el("p", "caption", bt ? caption(bt, measured) : "The backtest is read live by the App; this page shows the last 400 days without it."));
   }
 
   function outlookChart(rows) {
@@ -304,7 +323,7 @@
         : "The last 400 days of " + tk + " closes and the temperature index anomaly.")
         + " Large dots are the horizon-0 trigger points: filled for an agent call, a ring for a model signal where the agent made none. Small light dots are the "
         + BACKTEST + ". Holds are not drawn. A blank stretch has no data; nothing is joined across it."));
-      historyChart(rows, res[1].data || [], full ? tests : null);
+      historyChart(rows, res[1].data || [], full ? tests : null, full ? full.measured : null);
     });
   }
 

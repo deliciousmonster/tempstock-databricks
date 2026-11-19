@@ -25,7 +25,8 @@
    "queryLines": [
     "SELECT target_date, horizon_days, coalesce(shown_action, 'no agent call') AS call, ",
     "signal_action AS model_signal, signal_confidence, forecast_anomaly_c, ",
-    "CASE WHEN forecast_anomaly_c IS NULL THEN 'no normal' ELSE 'normal' END AS anomaly_basis, ",
+    "CASE WHEN forecast_anomaly_c IS NOT NULL THEN 'normal' WHEN array_contains(reasons, 'no_normal') ",
+    "THEN 'no normal' ELSE 'anomaly not recorded' END AS anomaly_basis, ",
     "downgrade_reason, coalesce(run_outcome, 'no run recorded') AS run_outcome, ",
     "coalesce(audit_problem, 'none') AS audit, written_at FROM v_ui_outlook ORDER BY horizon_days"
    ]
@@ -635,7 +636,7 @@
        },
        "frame": {
         "showTitle": true,
-        "title": "Forecast anomaly by date, coloured by call (no bar: no normal)"
+        "title": "Forecast anomaly by date, coloured by call (no bar: no anomaly recorded)"
        }
       }
      },

@@ -46,3 +46,22 @@ def test_an_update_not_completed_makes_no_clean_claim():
     ]
     labels = [r["label"] for r in sources.strip(rows, NOW)[:2]]
     assert labels == ["pipeline update FAILED", "checked"]
+
+
+def test_the_fill_check_counts_quarantined_runs_and_names_the_check_that_flags_a_fill():
+    """2026-11-19 dev: 3 of 14,700 single-metro runs read as violations in red."""
+    rows = [
+        {"kind": "expectations", "name": "forecast_fill_check", "state": "COMPLETED", "n_bad": 3},
+        {"kind": "expectations", "name": "forecast_fill_summary", "state": "COMPLETED", "n_bad": 0},
+        {"kind": "expectations", "name": "prices_daily", "state": "COMPLETED", "n_bad": 2},
+    ]
+    got = {r["name"]: r for r in sources.strip(rows, NOW)}
+    assert got["forecast_fill_check"]["counted"] is True
+    assert "forecast_fill_summary flags a fill" in got["forecast_fill_check"]["label"]
+    assert not got["forecast_fill_summary"]["counted"] and not got["prices_daily"]["counted"]
+
+
+def test_a_fill_check_in_a_failed_update_is_not_called_weather():
+    rows = [{"kind": "expectations", "name": "forecast_fill_check", "state": "FAILED", "n_bad": 3}]
+    [r] = sources.strip(rows, NOW)[:1]
+    assert not r["counted"] and r["label"] == "pipeline update FAILED"

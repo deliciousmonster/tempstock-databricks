@@ -53,7 +53,7 @@ def _past(d: int, shown: str | None, signal: str) -> dict:
     return c
 
 
-def document(last_close: float | None = None) -> dict:
+def document(last_close: float | None = None, source_rows: list[dict] | None = None) -> dict:
     calls = []
     for k in range(7):
         c = {key: None for key in CALL}
@@ -84,6 +84,6 @@ def document(last_close: float | None = None) -> dict:
         "v_ui_status": [STATUS],
         "v_ui_index": INDEX,
         "v_ui_agent_runs": [],
-        "v_ui_sources": [],
+        "v_ui_sources": source_rows or [],
     }
     return snapshot.build(rows, {}, None, NOW)

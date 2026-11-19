@@ -6,7 +6,6 @@ live frame would read; where none is visible, the latest observed ERA5 anomaly k
 
 from __future__ import annotations
 
-import json
 import math
 from collections import Counter
 from collections.abc import Iterable
@@ -115,7 +114,6 @@ def _row(
         sig = Signal("hold", 0.0, 0.0, (MISSING[kind], *prices))
     row = score.row(as_of, day, HORIZON, sig, model, f, now)
     return row | {
-        "features": _strict(row["features"]),
         "backtest_run_id": run_id(model),
         "input_kind": kind,
         "created_at": now,
@@ -124,14 +122,6 @@ def _row(
 
 def _missing(x: float | None) -> bool:
     return x is None or not math.isfinite(x)
-
-
-def _strict(features: str) -> str:
-    """NaN as null: Spark's `get_json_object` returns null for a whole document with a bare NaN."""
-    d = json.loads(features)
-    return json.dumps(
-        {k: None if isinstance(v, float) and _missing(v) else v for k, v in d.items()}
-    )
 
 
 def summary(rows: list[dict[str, Any]]) -> dict[str, int]:

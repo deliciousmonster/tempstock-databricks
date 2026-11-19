@@ -3,6 +3,7 @@ stock its rows carry."""
 
 from __future__ import annotations
 
+import html
 import json
 import re
 import shutil
@@ -10,7 +11,7 @@ import subprocess
 from datetime import date, timedelta
 from pathlib import Path
 
-from tests.ui.test_export_renders import CHROME, PROBE, probe
+from tests.ui.test_export_renders import BUDGET_MS, CHROME, PROBE, probe
 
 STATIC = Path(__file__).resolve().parents[2] / "app" / "static"
 FIRST, LAST = date(2013, 6, 27), date(2026, 11, 17)
@@ -41,7 +42,25 @@ def _backtest(coef: float = -1.0) -> list[dict]:
     ]
 
 
-def _api(run: str = RUN, coef: float = -1.0, ticker: str = "WMT") -> dict[str, dict]:
+MEASURED = {
+    "backtest_run_id": RUN,
+    "first": "1991-01-10",
+    "last": "2026-11-18",
+    "n_days": 9029,
+    "n_trades": 6000,
+    "buys": 4000,
+    "sells": 2000,
+    "hit_rate": 0.5123,
+    "always_buy": 0.52,
+    "random_mean": 0.505,
+    "random_band": [0.4923, 0.5177],
+    "share_random_at_or_above": 0.1301,
+}
+
+
+def _api(
+    run: str = RUN, coef: float = -1.0, ticker: str = "WMT", measured: dict | None = MEASURED
+) -> dict[str, dict]:
     index = [
         {"date": d.isoformat(), "anomaly_c": 0.5, "close": 100.0 + i / 100, "ticker": ticker}
         for i, d in enumerate(_days())
@@ -60,7 +79,7 @@ def _api(run: str = RUN, coef: float = -1.0, ticker: str = "WMT") -> dict[str, d
     return {
         "index": {"data": index[-400:]},
         "calls?horizon=0": {"data": live},
-        "backtest": {"data": {"backtest": bt, "index": index}},
+        "backtest": {"data": {"backtest": bt, "index": index, "measured": measured}},
     }
 
 
@@ -90,7 +109,7 @@ def render(tmp: Path, api: dict[str, dict], click: str | None = None) -> str:
         "--headless=new",
         "--disable-gpu",
         "--no-first-run",
-        "--virtual-time-budget=4000",
+        f"--virtual-time-budget={BUDGET_MS}",
         f"--user-data-dir={tmp / '.chrome'}",
         "--dump-dom",
         (tmp / "page.html").as_uri() + "#/history",
@@ -143,10 +162,28 @@ def test_a_year_before_the_first_fit_says_so(tmp_path):
     )
 
 
-def test_the_reused_run_id_shows_no_figures_from_the_earlier_stock(tmp_path):
-    dom = render(tmp_path, _api())
-    text = re.search(r'<p class="caption">([^<]*)</p>', dom).group(1)
-    assert "No measured result" in text and "%" not in text and "no edge" not in text
+def _caption(dom: str) -> str:
+    return html.unescape(re.search(r'<p class="caption">([^<]*)</p>', dom).group(1))
+
+
+def test_the_caption_gives_the_measured_result_of_the_run_drawn(tmp_path):
+    """2026-11-19 dev: the run had 9,030 rows and the page said no result was recorded."""
+    text = _caption(render(tmp_path, _api()))
+    assert "No measured result" not in text
+    assert text.startswith(f"Backtest {RUN}, 1991-01-10 to 2026-11-18: 6,000 buy or sell days")
+    assert "51.2% of the time" in text and "Always buying matched 52.0%" in text
+    assert "49.2% to 51.8% (95% band)" in text and "13.0% of random runs" in text
+    assert text.endswith("This shows no edge.")
+
+
+def test_a_hit_rate_past_the_band_is_called_above_it(tmp_path):
+    text = _caption(render(tmp_path, _api(measured=MEASURED | {"hit_rate": 0.53})))
+    assert text.endswith("This is above the random band.")
+
+
+def test_a_run_with_nothing_measured_gets_no_figures(tmp_path):
+    text = _caption(render(tmp_path, _api(measured=None)))
+    assert text == f"No measured result is recorded for backtest run {RUN}." and "%" not in text
 
 
 def test_labels_name_the_stock_the_rows_carry(tmp_path):
@@ -156,9 +193,8 @@ def test_labels_name_the_stock_the_rows_carry(tmp_path):
     assert "XLP close and temperature anomaly" in dom and "XLP closes" in dom
 
 
-def test_a_run_the_evaluation_did_not_measure_gets_no_figures(tmp_path):
-    dom = render(tmp_path, _api("h0:threshold_wf:2"))
-    text = re.search(r'<p class="caption">([^<]*)</p>', dom).group(1)
+def test_a_result_for_another_run_gets_no_figures(tmp_path):
+    text = _caption(render(tmp_path, _api("h0:threshold_wf:2")))
     assert "No measured result" in text and "%" not in text
 
 

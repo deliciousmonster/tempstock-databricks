@@ -15,6 +15,9 @@ CADENCE: dict[str, timedelta | None] = {
 }
 # A signals freshness row carries the newest data day, not a landing time (review r4).
 DAY_DATASETS = frozenset({"temp_index_daily"})
+# Expectations that count by design: each failed row is one metro's run set aside as weather, and
+# the dataset named here is the check that calls many metros at once a fill (docs/design.md).
+COUNTED = {"forecast_fill_check": "forecast_fill_summary"}
 
 
 def source_state(name: str, at: datetime | None, now: datetime) -> str:
@@ -33,7 +36,7 @@ def strip(rows: Iterable[Mapping[str, Any]], now: datetime) -> list[dict[str, An
     out: list[dict[str, Any]] = []
     seen: set[str] = set()
     for row in rows:
-        r = dict(row)
+        r = dict(row, counted=False)
         kind, name = r.get("kind"), r.get("name")
         if kind == "source":
             seen.add(str(name))
@@ -44,6 +47,9 @@ def strip(rows: Iterable[Mapping[str, Any]], now: datetime) -> list[dict[str, An
         elif kind in ("update", "expectations"):
             clean = r.get("state") == "COMPLETED"
             r["label"] = "checked" if clean else f"pipeline update {r.get('state') or 'unknown'}"
+            if clean and name in COUNTED:
+                r["counted"] = True
+                r["label"] = f"one metro each, set aside as weather; {COUNTED[name]} flags a fill"
         out.append(r)
     for name in CADENCE:
         if name not in seen:
@@ -57,6 +63,7 @@ def strip(rows: Iterable[Mapping[str, Any]], now: datetime) -> list[dict[str, An
                     "label": "not landed",
                     "n": None,
                     "n_bad": None,
+                    "counted": False,
                 }
             )
     return out

@@ -14,7 +14,7 @@ from fastapi import Path as PathParam
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from ws_ui import integrity
+from ws_ui import integrity, measure
 from ws_ui.source import Source, Unavailable
 
 log = logging.getLogger("ws_ui")
@@ -225,13 +225,14 @@ _backtest: dict[str, Any] = {}
 
 @app.get("/api/backtest")
 def backtest() -> dict[str, Any]:
-    """The newest backtest run and the full-range index for the History chart, live, kept 15 minutes."""
+    """The newest backtest run, its measured result and the full-range index, live, kept 15 minutes."""
     doc = snap()
     if not _backtest or time.monotonic() - _backtest["at"] > BACKTEST_TTL_S:
         try:
             rows = {"backtest": source.live("backtest", {}), "index": source.live("index_full", {})}
         except Unavailable as err:
             raise HTTPException(503, str(err)) from err
+        rows["measured"] = measure.summary(rows["backtest"])
         _backtest.update(at=time.monotonic(), data=rows)
     return envelope(_backtest["data"], doc, "live")
 

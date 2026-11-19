@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from collections import Counter
 from collections.abc import Iterable
 from datetime import UTC, date, datetime
@@ -62,11 +63,19 @@ def row(
         "reasons": list(sig.reasons),
         "model_name": model.model_name,
         "model_version": model.model_version,
-        "features": json.dumps(features, default=str, allow_nan=True),
+        "features": strict_json(features),
         "inputs_max_known_at": f.inputs_known_at if f else None,
         "scored_at": now or datetime.now(UTC),
         "ticker": PRIMARY,
     }
+
+
+def strict_json(features: dict[str, Any]) -> str:
+    """NaN and infinity as null: Spark's `get_json_object` reads a document with a bare NaN as null."""
+    clean = {
+        k: None if isinstance(v, float) and not math.isfinite(v) else v for k, v in features.items()
+    }
+    return json.dumps(clean, default=str, allow_nan=False)
 
 
 def assert_unique(rows: Iterable[dict[str, Any]]) -> None:

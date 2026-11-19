@@ -119,6 +119,17 @@ def test_start_is_the_seventh_session_of_1991(cal):
     assert signal_backtest.START == date(1991, 1, 10)
 
 
+def test_the_session_before_start_holds_for_stale_prices_and_start_does_not(cal):
+    """wmt-switch lane2 review r1 S4: START is the first session with a five-day return."""
+    prices = prices_at_close(cal, date(1991, 1, 2), date(1991, 1, 20))
+    days = [date(1991, 1, 9), signal_backtest.START]
+    obs = _observed((date(1990, 12, 30), 3.0), (date(1991, 1, 1), 3.0))
+    inp = signal_backtest.Inputs(_forecast().iloc[0:0], prices, obs)
+    before, start = signal_backtest.rows(days, inp, cal, MODEL, NOW)
+    assert before["action"] == "hold" and "stale_prices" in before["reasons"]
+    assert "stale_prices" not in start["reasons"] and start["action"] == "buy"
+
+
 def test_sessions_start_at_start_and_stop_before_now(cal):
     prices = prices_at_close(cal, date(1990, 12, 1), date(1991, 1, 20))
     now = datetime.combine(date(1991, 1, 15), time(21), tzinfo=asof.UTC)

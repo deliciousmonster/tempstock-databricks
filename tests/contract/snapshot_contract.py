@@ -42,8 +42,8 @@ SECTIONS = {
     },
     "index": {"date", "close", "anomaly_c"},
     "runs": {"as_of", "started_at", "route", "outcome", "duration_s"},
-    # v_ui_sources gives every row all eight; app.js reads each of them by kind (review build r2 S3).
-    "sources": {"kind", "name", "state", "label", "at", "layer", "n", "n_bad"},
+    # v_ui_sources gives every row all eight and strip adds `counted`; app.js reads each by kind.
+    "sources": {"kind", "name", "state", "label", "at", "layer", "n", "n_bad", "counted"},
 }
 STATUS = {"open_incident", "post_verified_as_of", "guarded_tables", "read_at"}
 AS_OF = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00Z")

@@ -18,7 +18,11 @@ def test_backtest_is_read_live_once_and_kept(client, monkeypatch):
     first = c.get("/api/backtest").json()
     second = c.get("/api/backtest").json()
     assert first["source"] == "live"
-    assert first["data"] == {"backtest": [{"key": "backtest"}], "index": [{"key": "index_full"}]}
+    assert first["data"] == {
+        "backtest": [{"key": "backtest"}],
+        "index": [{"key": "index_full"}],
+        "measured": None,
+    }
     assert second["data"] == first["data"] and reads == ["backtest", "index_full"]
 
 
