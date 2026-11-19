@@ -112,3 +112,7 @@ ui fast-forwarded to be8e612 and merged into main. Break r1: no must-fix, 11 sho
 ## 2026-11-19 merge: deploy-ready-r2
 
 ui fast-forwarded to ef0da3e (App volume by resource reference; r1 should-fix 1-6) and merged into main. Break r1: no must-fix, 3 should-fix. Lead rerun: 1029 passed, gates pass.
+
+## 2026-11-19 merge: agent-guard-tz
+
+ui fast-forwarded to a84a7c2 (Connect sessions read UTC; guard_ok compares aware UTC) and merged into main. Break r1: no must-fix, 3 should-fix. Lead rerun: 1037 passed, gates pass. Owner authorized the dev App OAuth consent for the browser check.
