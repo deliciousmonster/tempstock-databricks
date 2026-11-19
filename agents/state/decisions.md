@@ -100,3 +100,7 @@ words where they gave them.
 - 2026-11-19, Lead: bootstrap break r2 reproduced no must-fix (865bf25 on ui c144da9); Lead rerun 930 passed, gates pass. Fast-forwarded ui and merged into main. Next: bootstrap --target dev for real.
 - 2026-11-19, Lead: bootstrap-r4 (Genie as a late phase; CLI errors carry stderr) break r3 reproduced no must-fix; Lead rerun 940 passed, gates pass, read-only dev plan over the partial state: 38 skip, 0 delete. Merged; rerunning bootstrap --target dev.
 - 2026-11-19, Lead: bootstrap-r5 (UC MLflow client for the champion probe, Connect in preflight, Genie list wait) break r4 reproduced no must-fix; Lead rerun 945 passed, gates pass. Merged; rerunning bootstrap --target dev to finish train and refresh.
+
+## 2026-11-19 owner: "Proceed"
+
+On the Lead's list to make the app complete, proven and mechanically deployable: fix the prod train grant, the dev re-pause on deploy and the catch-up exit code; put the agent install and its OAuth secret in provisioning; tear dev down and run bootstrap once from empty; check the App in a browser. Plan: targets/weather-signal/products/deploy-ready/plan.md.
