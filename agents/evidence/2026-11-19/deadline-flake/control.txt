@@ -1,0 +1,4 @@
+# control: deadline.py with the watchdog's os.killpg replaced by pass; the fixed test must fail
+E   assert False
+/Users/jrepp/Developer/tempstock/databricks/.worktrees/deadline-flake/tests/process/agent/test_deadline.py:103: assert False
+1 failed in 50.44s

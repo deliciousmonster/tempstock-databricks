@@ -1,0 +1,12 @@
+# tests/process/agent/test_deadline.py::test_group_leader_takes_a_sigterm_deaf_child_with_it, 10 runs, each beside 10 busy python processes (load.sh 10); load before: { 97.69 71.51 51.55 }
+run 1 load1=98.10: 1 passed in 21.03s 
+run 2 load1=101.68: 1 passed in 20.77s 
+run 3 load1=88.71: 1 passed in 21.53s 
+run 4 load1=79.91: 1 passed in 20.76s 
+run 5 load1=76.79: 1 passed in 20.77s 
+run 6 load1=69.26: 1 passed in 20.73s 
+run 7 load1=64.95: 1 passed in 20.77s 
+run 8 load1=57.24: 1 passed in 20.70s 
+run 9 load1=50.60: 1 passed in 20.73s 
+run 10 load1=49.66: 1 passed in 21.04s 
+# passed: 10 / 10

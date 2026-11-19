@@ -7,7 +7,10 @@ import time
 
 import pytest
 
+from weather_signal.agent.deadline import BACKSTOP_S
 from weather_signal.agent.runlog import HOURLY
+
+DEADLINE_S = 20  # spawn measured at up to 6 s after start at load average 75 to 86
 
 
 def deadline_files(world):
@@ -71,16 +74,30 @@ def _alive(pid):
     return True
 
 
-def test_group_leader_takes_a_sigterm_deaf_child_with_it(world):
-    """(e) As under launchd, the worker leads its group; the fake ignores SIGTERM, as launchd's sends."""
-    world.seams.update(deadline_s=6, turn_s=300)
-    world.cue([{"turn": "hang", "eof_deaf": 600}])
-    assert world.run(timeout=60, new_session=True).rc == 1
-    pid = next(e["pid"] for e in world.fake() if "spawn" in e)
-    deadline = time.monotonic() + 3
-    while _alive(pid) and time.monotonic() < deadline:
+def _gone_within(pid, ceiling_s):
+    """Poll until `pid` is gone or `ceiling_s` passes; a condition, not a fixed window."""
+    end = time.monotonic() + ceiling_s
+    while _alive(pid):
+        if time.monotonic() > end:
+            return False
         time.sleep(0.1)
-    gone = not _alive(pid)
+    return True
+
+
+def test_group_leader_takes_a_sigterm_deaf_child_with_it(world):
+    """(e) As under launchd, the worker leads its group; the fake ignores SIGTERM, as launchd's sends.
+
+    The deadline must fire after the fake has spawned: under load the spawn took up to 6 s, so a 6 s
+    deadline sometimes killed the worker first and there was no child to test. The worker may end by
+    the dump's `_exit(1)` or, when the dump hangs (measured under load), by the backstop's SIGKILL
+    `BACKSTOP_S` later; either way the watchdog must take the group with it.
+    """
+    world.seams.update(deadline_s=DEADLINE_S, turn_s=300)
+    world.cue([{"turn": "hang", "eof_deaf": 600}])
+    r = world.run(timeout=DEADLINE_S + BACKSTOP_S + 60, new_session=True)
+    assert r.rc == 1 or (r.rc == -9 and r.elapsed >= DEADLINE_S + BACKSTOP_S), r
+    pid = next(e["pid"] for e in world.fake() if "spawn" in e)
+    gone = _gone_within(pid, 30)
     if not gone:
         os.kill(pid, 9)
     assert gone

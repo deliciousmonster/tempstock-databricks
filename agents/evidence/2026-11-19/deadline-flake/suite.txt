@@ -1,0 +1,3 @@
+# full suite on deadline-flake, load before: { 28.25 55.21 50.84 }
+1097 passed, 1 warning in 280.29s (0:04:40)
+suite rc: not captured (zsh); 1097 passed, 0 failed
