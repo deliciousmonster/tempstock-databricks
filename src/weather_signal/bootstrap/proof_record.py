@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -78,3 +79,67 @@ def resume_refusals(p: Proof) -> list[str]:
     if _verified(p):
         out.append(f"the run in {p.out} completed (verify passed); nothing to resume")
     return out
+
+
+def _update(p: Proof, **fields: Any) -> None:
+    doc = _load(p) or {}
+    doc.update(fields)
+    p.write(MANIFEST, json.dumps(doc, indent=1) + "\n")
+
+
+def pointer(p: Proof) -> Path:
+    """Beside bootstrap's lock: the --out of a run whose destroy began and whose bootstrap has not
+    yet exited 0, so a fresh run with another --out cannot become the recovery."""
+    s = p.ctx.scope
+    return p.ctx.state_dir / f"proof-{s.target}-{s.prefix}.json"
+
+
+def destroy_began(p: Proof, keys: list[str]) -> None:
+    """Record the resources the destroy was planned for (the first time only) and point at this run."""
+    if not (_load(p) or {}).get("destroy_keys"):
+        _update(p, destroy_began_at=p.ctx.now().isoformat(), destroy_keys=sorted(keys))
+    path = pointer(p)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"out": str(p.out)}) + "\n", encoding="utf-8")
+
+
+def bootstrap_began(p: Proof) -> None:
+    _update(p, bootstrap_began_at=p.ctx.now().isoformat())
+
+
+def bootstrap_ended(p: Proof, rc: int) -> None:
+    """A bootstrap that exits 0 has restored the ledger: this run no longer blocks a fresh one."""
+    _update(p, bootstrap_rc=rc)
+    if rc == 0 and pending(p) == p.out:
+        pointer(p).unlink(missing_ok=True)
+
+
+def pending(p: Proof) -> Path | None:
+    try:
+        out = Path(json.loads(pointer(p).read_text(encoding="utf-8"))["out"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return out if (out / MANIFEST).is_file() else None
+
+
+def bootstrap_began_in(out: Path) -> bool:
+    try:
+        return bool(
+            json.loads((out / MANIFEST).read_text(encoding="utf-8")).get("bootstrap_began_at")
+        )
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def may_finish_destroy(p: Proof, keys: list[str]) -> list[str]:
+    """[] when a resume may run `bundle destroy` again: this run's destroy began, its bootstrap
+    did not, and every resource still deployed is one the destroy was planned for."""
+    doc = _load(p) or {}
+    if not doc.get("destroy_keys"):
+        return ["this run began no destroy"]
+    if doc.get("destroyed_at"):
+        return ["this run's destroy finished, so dev was deployed again since"]
+    if doc.get("bootstrap_began_at"):
+        return ["this run's bootstrap has started, so dev was deployed again"]
+    extra = sorted(set(keys) - set(doc["destroy_keys"]))
+    return [f"{k}: deployed, not in the destroy this run began" for k in extra]

@@ -15,7 +15,7 @@ import signal
 import subprocess
 import sys
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -99,7 +99,14 @@ def deployed_state(p: Proof) -> dict[str, Any] | None:
         doc: dict[str, Any] = json.loads(r.out)
     except json.JSONDecodeError as err:
         raise Unknown(f"{path} is not JSON") from err
-    return doc
+    state = doc.get("state") if isinstance(doc, dict) else None
+    return None if isinstance(state, dict) and not resource_keys(doc) else doc
+
+
+def resource_keys(state: dict[str, Any]) -> list[str]:
+    """The deployed resources `bundle destroy` deletes: `resources.<type>.<name>` keys."""
+    inner = state.get("state")
+    return sorted(k for k in inner if str(k).count(".") == 2) if isinstance(inner, dict) else []
 
 
 def _guard_state(p: Proof) -> dict[str, Any] | None:
@@ -112,13 +119,17 @@ def _guard_state(p: Proof) -> dict[str, Any] | None:
     return state
 
 
-def teardown(p: Proof, last_check: Callable[[], list[str]] = list) -> list[str]:
-    """`bundle destroy` of the dev state the guard passed, its Genie space, then no dev_ residue.
-    `last_check` runs after every other read and immediately before the destroy."""
+def teardown(
+    p: Proof, destroy_state: bool, last_check: Callable[[], list[str]] = list
+) -> list[str]:
+    """`bundle destroy` of the dev state the guard passed (only with `destroy_state`), its Genie
+    space, then no dev_ residue. `last_check` runs after every other read, right before the destroy."""
     ctx, lines = p.ctx, []
-    if _guard_state(p) is not None:
+    state = _guard_state(p) if destroy_state else None
+    if state is not None:
         ctx.warehouse_id = preflight._warehouse(ctx)
         lines += last_check()
+        record.destroy_began(p, resource_keys(state))
         p.destroying = True
         r = ctx.run([*ctx.bundle("destroy"), "--auto-approve"])
         p.write("destroy-bundle.log", r.err + r.out)
@@ -153,6 +164,7 @@ def bootstrap(p: Proof, fd: int) -> int:
     argv = bootstrap_argv(p)
     began = p.ctx.now()
     rc = p.stream(argv, p.out / "bootstrap.log", fd)
+    record.bootstrap_ended(p, rc)
     doc = {"argv": argv, "rc": rc, "began": began.isoformat(), "ended": p.ctx.now().isoformat()}
     p.write("bootstrap.json", json.dumps(doc, indent=1) + "\n")
     return rc
@@ -195,6 +207,7 @@ def run(p: Proof, resume: bool = False) -> int:
         bad.append(f"{p.out} holds no complete archive ({COMPLETE}); nothing to resume")
     elif resume:
         bad += record.resume_refusals(p)
+    bad += _pending_refusal(p)
     used = [x for x in EARLIER_RUN if (p.out / x).exists()]
     if used and not resume:
         bad.append(
@@ -235,30 +248,40 @@ def _signals_raise() -> Iterator[None]:
 
 
 def way_back(p: Proof) -> str:
-    """The one command that finishes what a stopped run left: before the destroy, a bootstrap
-    unpauses dev and loads the agent; during the destroy, this run resumed with its archive; once
-    the bootstrap has started, the same bootstrap again (it restores the ledger only where absent)."""
+    """The one command that finishes what a stopped run left: during the destroy, this run resumed;
+    once the archive is complete (and from the bootstrap on), bootstrap with its ledger, which it
+    restores only where absent; before that, a bare bootstrap to unpause dev and load the agent."""
     s = p.ctx.scope
-    if p.bootstrapping:
+    if p.destroying and not p.bootstrapping:
+        return (
+            f"{p.python} -m weather_signal.bootstrap.proof run --yes --resume --profile "
+            f"{s.profile} --seed-from {p.seed_from} --out {p.out}"
+        )
+    if p.bootstrapping or (p.out / record.MANIFEST).is_file():
         return " ".join(bootstrap_argv(p))
-    if not p.destroying:
-        exe = Path(p.python).parent / "weather-signal"
-        return f"{exe} bootstrap --profile {s.profile} --target dev"
-    return (
-        f"{p.python} -m weather_signal.bootstrap.proof run --yes --resume --profile {s.profile} "
-        f"--seed-from {p.seed_from} --out {p.out}"
-    )
+    exe = Path(p.python).parent / "weather-signal"
+    return f"{exe} bootstrap --profile {s.profile} --target dev"
+
+
+def _pending_refusal(p: Proof) -> list[str]:
+    """A destroy began under another --out and its bootstrap has not exited 0: that run is the
+    only recovery, since only its folder holds the ledger."""
+    other = record.pending(p)
+    if other is None or other == p.out:
+        return []
+    q = replace(p, out=other, destroying=True, bootstrapping=record.bootstrap_began_in(other))
+    return [f"the run in {other} began a destroy and has not finished; To finish: {way_back(q)}"]
 
 
 def _locked(p: Proof, fd: int, resume: bool) -> int:
     """The run under bootstrap's lock, which the bootstrap it starts inherits."""
     state = _guard_state(p)
-    if resume and state is not None:
-        # A resume destroys nothing deployed: this dev was made after the archive, or its
-        # destroy never finished, and either way the archive in this folder may not hold it.
-        raise Stop(2, f"dev is deployed (bundle state present), so {p.out} cannot be resumed; "
-                      "if a bootstrap failed, rerun the bootstrap line it printed, otherwise "
-                      "start a fresh run with a new --out")  # fmt: skip
+    left = resource_keys(state) if state is not None else []
+    if resume and state is not None and (bad := record.may_finish_destroy(p, left)):
+        # Resume destroys only what is left of the destroy this run began; a dev deployed
+        # again may hold claims its archive lacks.
+        raise Stop(2, f"dev is deployed (bundle state present), so {p.out} cannot be resumed: "
+                      f"{'; '.join(bad)}. To finish: {' '.join(bootstrap_argv(p))}")  # fmt: skip
     if not resume and state is None:
         raise Stop(2, "dev has no deployed state, so there is no ledger left to archive; rerun with "
                       "--resume and the --out of the run that destroyed it")  # fmt: skip
@@ -269,9 +292,10 @@ def _locked(p: Proof, fd: int, resume: bool) -> int:
         elif record.was_destroyed(p) and not destroy.residue(p.ctx):
             _step(p, "resume", ["destroy: recorded complete in run.json, no dev residue; skipped"])
         else:
-            _step(p, "resume", teardown(p))
+            _step(p, "resume", teardown(p, destroy_state=state is not None))
             record.destroyed(p)
         p.bootstrapping = True
+        record.bootstrap_began(p)
         rc = bootstrap(p, fd)
     except BaseException as err:  # Ctrl-C, SIGTERM, SIGHUP and a probe that does not answer
         if p.paused or p.destroying:
@@ -289,7 +313,8 @@ def _archive_then_destroy(p: Proof) -> None:
     got, lines = pa.archive(p, deployed=True)
     _step(p, "archive", [*lines, *pa.unchanged(p, got, deployed=True)])
     record.write(p, got)
-    _step(p, "destroy", teardown(p, lambda: ["recount: " + x for x in pa.unchanged(p, got, True)]))
+    recount = lambda: ["recount: " + x for x in pa.unchanged(p, got, True)]  # noqa: E731
+    _step(p, "destroy", teardown(p, True, recount))
     record.destroyed(p)
 
 

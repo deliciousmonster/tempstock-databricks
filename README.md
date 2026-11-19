@@ -183,21 +183,24 @@ then the same command with `run --yes` in place of `plan`, and after the next :4
   seed phase restores the archived ledger before catch-up, so a slot claimed today is not claimed
   again on the shared Alpha Vantage key; its lines go to `$OUT/bootstrap.log`. (6) verify, below.
   Any stop after the pause, Ctrl-C, SIGTERM, SIGHUP and a probe that does not answer included,
-  prints the one command that finishes: before the destroy, `<main>/.venv-connect/bin/weather-signal
-  bootstrap --profile weather-signal --target dev`, whose live phase unpauses every schedule (with
-  `jobs update` when `bundle plan` shows no drift) and whose agent phase loads the agent; during the
-  destroy, `proof run --yes --resume ... --out <the same folder>`; once the bootstrap has started,
-  that same bootstrap line with `--ledger-from` (restore is put-if-absent, so a rerun claims nothing
-  twice). The archive step writes `$OUT/run.json` (profile, prefix, data folder, every ledger file
-  archived with its size) and records there when the destroy finished. `--resume` refuses a folder
-  without `run.json`, one written for another profile, prefix or data folder, one whose
-  `archive/ledger` lacks a listed file, and one whose `verify.json` passed. It never destroys a dev
-  that is deployed: with bundle state present it stops and says to rerun the bootstrap line or start
-  a fresh run with a new `--out`. With no state it finishes the Genie trash and residue wait, or
-  skips them when `run.json` records the destroy finished and no `dev_` residue is left, then
-  bootstraps with that folder's ledger. A run that finds dev already destroyed refuses and points
-  at `--resume`, so the ledger is never lost to an empty archive. `--ledger-from` is refused on any
-  target but dev.
+  prints the one command that finishes. Before the archive is complete it is
+  `<main>/.venv-connect/bin/weather-signal bootstrap --profile weather-signal --target dev`, whose
+  live phase unpauses every schedule and whose agent phase loads the agent. Once the archive is
+  complete, and again once the bootstrap has started, it is that bootstrap with `--ledger-from
+  $OUT/archive/ledger` (restore is put-if-absent, so a rerun claims nothing twice). While the destroy
+  is under way it is `proof run --yes --resume ... --out <the same folder>`. The archive step writes
+  `$OUT/run.json` (profile, prefix, data folder, every ledger file archived with its size); before
+  `bundle destroy` it records the resource keys the destroy is for, and points at the folder from
+  `~/.local/state/weather-signal/proof-dev-dev_.json` until a bootstrap exits 0. While that pointer
+  names another folder, a fresh run is refused and given that run's command. `--resume` refuses a
+  folder without `run.json`, one for another profile, prefix or data folder, one whose
+  `archive/ledger` lacks a listed file, and one whose `verify.json` passed. With bundle state
+  present it runs `bundle destroy` again only when this run's destroy began, its bootstrap did not,
+  and every resource still deployed is one that destroy was for; otherwise it stops and prints the
+  bootstrap line. With no state it finishes the Genie trash and residue wait, or skips them when
+  `run.json` records the destroy finished and no `dev_` residue is left, then bootstraps with the
+  folder's ledger. A state file with no resources counts as not deployed. `--ledger-from` is
+  refused on any target but dev.
   The exported tables are a record, not restored: bootstrap rebuilds `signal_backtest`, and the
   score job and the agent write the live tables again from the next hour.
 - `verify` (run again on its own after a stop): every phase printed `done` or `ran` and the exit was

@@ -33,7 +33,7 @@ def test_a_missing_key_file_is_exit_2(ctx):
 
 
 def test_a_missing_catalog_is_exit_2_and_a_silent_one_unknown(ctx, ws):
-    ws.rc["catalogs get"] = Result(1, "", "Catalog 'workspace' does not exist.")
+    ws.rc["catalogs get"] = Result(1, "", "Error: Catalog 'workspace' does not exist.\n")
     assert refused(ctx).code == 2
     ws.rc["catalogs get"] = Result(1, "", "connection reset")
     with pytest.raises(Unknown):

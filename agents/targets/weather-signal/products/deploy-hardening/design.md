@@ -212,3 +212,18 @@ Tests: `tests/unit/bootstrap/test_proof_r3.py`, 12; all 12 fail on the rebased r
 Tests: `tests/unit/bootstrap/test_proof_r4.py`, 14 (S2 runs once per signal); all 14 fail on the rebased r3 head
 (`evidence/2026-11-19/deploy-hardening-r4/fails-on-base.txt`). The fake workspace now answers the
 domain print, an ssh-like session (`gui=False`) and `pgrep` with a count of straggler hits.
+
+## 12. Break review r4 (head 09505e5): M1 and S1-S3
+
+| Item | Status | What changed |
+|---|---|---|
+| M1 a destroy that fails part-way leads to a bare bootstrap | fixed | `teardown` records `destroy_keys` (the state's `resources.*` keys, first time only) in `run.json` and writes a pointer to the folder beside bootstrap's lock before `bundle destroy`. `--resume` with state present reruns the destroy when the destroy began, the bootstrap did not, and the remaining keys are a subset of `destroy_keys`; otherwise it stops and prints the bootstrap with `--ledger-from`. A fresh run (or a resume of another folder) is refused while the pointer names a folder; the refusal carries that run's command. The pointer is removed when a bootstrap exits 0. `way_back` prints the bootstrap with `--ledger-from` for every stop once `run.json` exists, except during the destroy (`--resume`). The reviewer's repro is ported as `test_M1_a_failed_destroy_is_finished_by_the_resume_it_prints` and the fresh-run refusal test. |
+| S1 empty state counts as deployed | fixed | `deployed_state` returns None when the state object holds no `resources.<type>.<name>` key. |
+| S2 `not_found` matches "404" | fixed | it matches the CLI's own `Error: ... does not exist / doesn't exist / not found` line, or the API codes `RESOURCE_DOES_NOT_EXIST` and `NOT_FOUND` as whole words. The CLI prints no error code on stderr (measured: `workspace export`, `volumes read`, `jobs get` on absent objects print `Error: ... doesn't exist.` / `does not exist.` only). Two fakes that lacked the `Error:` prefix now carry it. |
+| S3 resume's destroy branch | fixed | `teardown(p, destroy_state)`: with False it reads no state and never reaches `bundle destroy`; a resume passes True only in the partial-destroy case above. |
+
+Not fixed: `run.json` binds ledger files by size, not content. A state outside the user's `.bundle/weather-signal/dev`
+path still reads as absent (safe, as the review found). The pointer lives on this Mac only.
+
+Tests: `tests/unit/bootstrap/test_proof_r5.py`, 15 (S2 parametrized six ways); 12 fail on the rebased r4 head and the
+3 that pass are S2 controls (`evidence/2026-11-19/deploy-hardening-r5/fails-on-base.txt`).

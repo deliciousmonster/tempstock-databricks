@@ -1,0 +1,34 @@
+base: 6e8b9c7 deploy-hardening r4: resume binds to run.json and destroys nothing deployed; SIGTERM/SIGHUP, agent exit wait, gui session check (r4 head rebased on main 0048935); r5 tests and fakes copied in
+cmd: uv run --offline --extra agent pytest -q --tb=line tests/unit/bootstrap/test_proof_r5.py
+E   AssertionError: assert 2 in (0, 1)
+     +  where 2 = <function main at 0x1077d5ee0>(['run', '--yes', '--resume', '--profile', 'p', '--seed-from', ...], make=<function test_M1_a_failed_destroy_is_finished_by_the_resume_it_prints.<locals>.<lambda> at 0x10782c9a0>)
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh5-base/tests/unit/bootstrap/test_proof_r5.py:54: AssertionError: assert 2 in (0, 1)
+E   AssertionError: Regex pattern did not match.
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh5-base/tests/unit/bootstrap/test_proof_r5.py:66: AssertionError: Regex pattern did not match.
+E   Failed: DID NOT RAISE Stop
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh5-base/tests/unit/bootstrap/test_proof_r5.py:85: Failed: DID NOT RAISE Stop
+E   AttributeError: module 'weather_signal.bootstrap.proof_record' has no attribute 'pointer'
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh5-base/tests/unit/bootstrap/test_proof_r5.py:92: AttributeError: module 'weather_signal.bootstrap.proof_record' has no attribute 'pointer'
+E   AssertionError: Regex pattern did not match.
+      Actual message: 'dev is deployed (bundle state present), so /private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-1416/test_M1_resume_refuses_a_resou0/out cannot be resumed; if a bootstrap failed, rerun the bootstrap line it printed, otherwise start a fresh run with a new --out'
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh5-base/tests/unit/bootstrap/test_proof_r5.py:103: AssertionError: Regex pattern did not match.
+E   AssertionError: assert (False)
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh5-base/tests/unit/bootstrap/test_proof_r5.py:121: AssertionError: assert (False)
+E   AssertionError: assert {'state_version': 1, 'state': {}} is None
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh5-base/tests/unit/bootstrap/test_proof_r5.py:130: AssertionError: assert {'state_version': 1, 'state': {}} is None
+E   assert False is True
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh5-base/tests/unit/bootstrap/test_proof_r5.py:145: assert False is True
+E   AssertionError: assert True is False
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh5-base/tests/unit/bootstrap/test_proof_r5.py:145: AssertionError: assert True is False
+E   AssertionError: assert True is False
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh5-base/tests/unit/bootstrap/test_proof_r5.py:145: AssertionError: assert True is False
+E   TypeError: teardown() got an unexpected keyword argument 'destroy_state'
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh5-base/tests/unit/bootstrap/test_proof_r5.py:151: TypeError: teardown() got an unexpected keyword argument 'destroy_state'
+E   AssertionError: Regex pattern did not match.
+      Actual message: 'dev is deployed (bundle state present), so /private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-1416/test_M1_resume_refuses_a_dev_d0/out cannot be resumed; if a bootstrap failed, rerun the bootstrap line it printed, otherwise start a fresh run with a new --out'
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh5-base/tests/unit/bootstrap/test_proof_r5.py:164: AssertionError: Regex pattern did not match.
+FAILED tests/unit/bootstrap/test_proof_r5.py::test_M1_a_failed_destroy_is_finished_by_the_resume_it_prints
+FAILED tests/unit/bootstrap/test_proof_r5.py::test_M1_a_fresh_run_after_a_failed_destroy_is_refused_and_names_the_resume
+FAILED tests/unit/bootstrap/test_proof_r5.py::test_M1_a_fresh_run_after_a_failed_bootstrap_names_that_bootstrap_with_its_ledger
+12 failed, 3 passed in 0.43s
+the 3 that pass on base are S2 controls: two absent errors already matched, TABLE_OR_VIEW_NOT_FOUND already unmatched

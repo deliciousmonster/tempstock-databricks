@@ -1,0 +1,19 @@
+head: working tree on main 0048935; cmd: uv run --extra agent pytest -q tests/unit tests/contract tests/spark tests/app tests/ui tests/process
+........................................................................ [ 63%]
+........................................................................ [ 69%]
+........................................................................ [ 75%]
+........................................................................ [ 81%]
+........................................................................ [ 87%]
+........................................................................ [ 93%]
+........................................................................ [ 98%]
+..............                                                           [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/mlflow/pyfunc/model.py:323
+  /Users/jrepp/Developer/tempstock/databricks/.worktrees/deploy-hardening/.venv/lib/python3.12/site-packages/mlflow/pyfunc/model.py:323: UserWarning: [31mType hint used in the model's predict function is not supported for MLflow's schema validation. Type hints must be wrapped in list[...] because MLflow assumes the predict method to take multiple input instances. Specify your type hint as `list[typing.Any]` for a valid signature. Remove the type hint to disable this warning. To enable validation for the input data, specify input example or model signature when logging the model. [0m
+    func_info = _get_func_info_if_type_hint_supported(predict_attr)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1238 passed, 1 warning in 413.40s (0:06:53)
+
+After the full run: the destroyed_at guard in may_finish_destroy, its test, and conftest/test tidying for the gate landed while it ran; tests/unit rerun on the final tree:
+1057 passed, 1 warning in 163.89s (0:02:43)

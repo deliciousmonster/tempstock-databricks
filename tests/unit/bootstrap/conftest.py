@@ -97,11 +97,8 @@ class Workspace:
         if verb == "genie get-space":
             hit = [s for s in self.spaces + self.pending if s["space_id"] == a[3]]
             return ok(hit[0]) if hit else Result(1, "", "Error: Space does not exist.\n")
-        if a[0] == "launchctl":
+        if a[0] in ("launchctl", "pgrep"):
             return self._launchctl(a)
-        if a[0] == "pgrep":
-            self.straggler -= 1
-            return Result(0, "4242\n", "") if self.straggler >= 0 else Result(1, "", "")
         if verb == "current-user me" and a[a.index("--profile") + 1] == "weather-signal-agent":
             return self._answer("agent me", a)
         return self._answer(verb, a)
@@ -112,6 +109,9 @@ class Workspace:
         return ok([job] if st else [])
 
     def _launchctl(self, a: list[str]) -> Result:
+        if a[0] == "pgrep":
+            self.straggler -= 1
+            return Result(0, "4242\n", "") if self.straggler >= 0 else Result(1, "", "")
         if a[1] == "bootout":
             self.launched = False
             return Result(0, "", "")
@@ -165,7 +165,7 @@ class Workspace:
             schema = a[4].removeprefix("dev_")
             return ok([{"name": t} for t in self.tables.get(schema, [])])
         if verb == "apps get":
-            return ok(self.app) if self.app else Result(1, "", "App does not exist")
+            return ok(self.app) if self.app else Result(1, "", "Error: App does not exist.\n")
         if verb == "workspace export":
             return (
                 Result(0, self.metadata, "")
