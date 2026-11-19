@@ -142,12 +142,20 @@ def _rebase(f: TextIO, real: Path, staged: str, block: str) -> None:
         f.write(now.rstrip("\n") + "\n" + block)
 
 
+def _holds(real: Path, secret: str) -> bool:
+    """Whether the config already carries this secret: the rename landed, so it is in use."""
+    try:
+        return bool(secret) and f"client_secret = {secret}\n" in real.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return False  # unreadable: the profile cannot be using it
+
+
 def _write_profile(ctx: Ctx, host: str) -> None:
     """Stage the file plus one section, mint the secret into it, rename over the real file."""
     real = ctx.cfg_file.resolve()  # a symlinked config keeps its link; its target gets the write
     tmp = real.with_name(real.name + ".weather-signal.tmp")
     block = f"\n[{PROFILE}]\nhost = {host}\nclient_id = {ctx.principals['agent']}\n"
-    sp, sid = _sp_id(ctx), None
+    sp, sid, secret = _sp_id(ctx), None, ""
     try:
         text = real.read_text(encoding="utf-8") if real.exists() else ""
         tmp.unlink(missing_ok=True)
@@ -167,7 +175,7 @@ def _write_profile(ctx: Ctx, host: str) -> None:
         why = f"could not write {real} ({err.strerror or type(err).__name__})"
         raise Stop(1, _orphan(ctx, sp, sid, why)) from None
     except KeyboardInterrupt:
-        if sid is not None:
+        if sid is not None and not _holds(real, secret):
             ctx.say(f"agent: {_orphan(ctx, sp, sid, 'interrupted before the profile was written')}")
         raise
     finally:

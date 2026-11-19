@@ -139,20 +139,36 @@ def secret_run(ctx: Ctx) -> None:
 
 
 def seed_done(ctx: Ctx) -> State:
-    if ctx.seed_from is None:
-        return State.DONE
-    have = ctx.list_volume(ctx.scope.raw_volume)
-    return _is(not seed.missing(ctx.seed, have, ctx.scope.raw_volume))
+    raw = ctx.seed_from is None or not seed.missing(
+        ctx.seed, ctx.list_volume(ctx.scope.raw_volume), ctx.scope.raw_volume
+    )
+    return _is(raw and not _ledger_todo(ctx))
+
+
+def _ledger_todo(ctx: Ctx) -> list[str]:
+    """Files of `--ledger-from` the ledger volume lacks; a claim already there is never replaced."""
+    if ctx.ledger_from is None:
+        return []
+    have = ctx.list_volume(ctx.scope.names.ledger)
+    return [x for x in seed.files_under(ctx.ledger_from) if x not in have]
 
 
 def seed_run(ctx: Ctx) -> None:
+    if ctx.ledger_from is not None:
+        n = seed.restore(ctx.ledger_from, _ledger_todo(ctx), ctx.store, ctx.scope.names.ledger)
+        ctx.say(f"seed: restored {n} ledger files from {ctx.ledger_from}, before any ingest claims")
     if ctx.seed_from is None:
         return
     todo = seed.missing(ctx.seed, ctx.list_volume(ctx.scope.raw_volume), ctx.scope.raw_volume)
     n = seed.upload(ctx.seed_from, todo, ctx.store, ctx.scope.raw_volume)
-    ctx.say(
-        f"seed: uploaded {n} of {len(ctx.seed)} archive files; {seed.skipped_line(ctx.seed_skipped)}; "
+    ledger = (
         "the ledger volume starts empty (the archive holds raw files only)"
+        if ctx.ledger_from is None
+        else "the ledger restored above"
+    )
+    ctx.say(
+        f"seed: uploaded {n} of {len(ctx.seed)} archive files; "
+        f"{seed.skipped_line(ctx.seed_skipped)}; {ledger}"
     )
 
 

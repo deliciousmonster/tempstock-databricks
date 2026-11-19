@@ -155,23 +155,37 @@ then the same command with `run --yes` in place of `plan`, and after the next :4
 `verify-agent`.
 
 - `plan` only reads: the dev bundle's deployed state (`.bundle/weather-signal/dev/state/resources.json`,
-  exactly what `bundle destroy` deletes), the `dev_` objects present, the files to archive and the
-  bootstrap command. It writes `plan.md` and exits 2 when anything would be refused.
-- `run --yes`: (1) archive: every raw-volume file the data folder lacks, or holds at another size,
-  and every ledger-volume file, downloaded to `$OUT/archive/` with its size checked; a mismatch stops
-  before the destroy. (2) destroy: refused unless every deployed resource is a `dev_` object
-  (schemas, jobs, pipeline and dashboard `dev_`, the App `dev-`, volumes and the model in a `dev_`
-  schema, the scope `weather-signal-dev`, catalog `workspace`); then `bundle destroy -t dev`, the
-  Genie space `dev_weather-signal` trashed, and a wait of up to 15 minutes until no `dev_` schema,
-  job, pipeline, App or space is left. The principals, their secrets and `[weather-signal-agent]`
-  stay. (3) `weather-signal bootstrap --profile weather-signal --target dev --seed-from <data>`,
-  its lines in `$OUT/bootstrap.log`. (4) verify, below.
+  exactly what `bundle destroy` deletes), the `dev_` objects present, the files and tables to
+  archive and the bootstrap command. It changes nothing in the workspace or in
+  `~/.local/state/weather-signal`, writes `plan.md`, and exits 2 when anything would be refused.
+- `run --yes` takes bootstrap's dev lock (`~/.local/state/weather-signal/bootstrap-dev-dev_.lock`)
+  for the whole run and hands it to the bootstrap it starts; a held lock exits 75 before anything.
+  A `--out` that holds an earlier run (`archive/`, `before.txt`, `bootstrap.json`) is refused: use a
+  new folder per run. Then (1) pause: every `UNPAUSED` dev schedule is paused and the run waits up
+  to 30 minutes for every dev job's active runs to end. (2) archive: every raw-volume file the data
+  folder lacks or holds with other bytes (compared by SHA-256), every ledger-volume file, and the
+  `signals` tables `signal`, `recommendations`, `agent_runs`, `recommendations_eval` and
+  `signal_backtest` as JSON lines, all under `$OUT/archive/`, never overwriting a file. A volume the
+  dev state deploys that does not exist stops it. (3) list again: a file that landed or changed, or
+  a table whose count moved, since the archive stops it. Every stop in (1) to (3) leaves dev
+  undestroyed and its schedules paused; `bootstrap --target dev` unpauses them. (4) destroy:
+  refused unless every deployed resource is a `dev_` object (schemas, jobs, pipeline and dashboard
+  `dev_`, the App `dev-`, volumes and the model in a `dev_` schema, the scope `weather-signal-dev`,
+  catalog `workspace`); then `bundle destroy -t dev`, the Genie space `dev_weather-signal` trashed,
+  and a wait of up to 15 minutes until no `dev_` schema, job, pipeline, App or space is left. The
+  principals, their secrets and `[weather-signal-agent]` stay. (5) `weather-signal bootstrap
+  --profile weather-signal --target dev --seed-from <data> --ledger-from $OUT/archive/ledger`: the
+  seed phase restores the archived ledger before catch-up, so a slot claimed today is not claimed
+  again on the shared Alpha Vantage key; its lines go to `$OUT/bootstrap.log`. (6) verify, below.
+  The exported tables are a record, not restored: bootstrap rebuilds `signal_backtest`, and the
+  score job and the agent write the live tables again from the next hour.
 - `verify` (run again on its own after a stop): every phase printed `done` or `ran` and the exit was
   0; every pipeline and `signals` table answers a count, each with rows except the quarantine tables
   and the live `signal`, `recommendations` and `agent_runs`; every job exists once and the scheduled
-  ones are `UNPAUSED`; the App is RUNNING, ACTIVE and SUCCEEDED and `/healthz` answers 200; the agent
+  ones are `UNPAUSED`; the App is RUNNING, ACTIVE and SUCCEEDED and `/healthz` answers 200 (a token or transport
+  failure is a FAIL naming it); the agent
   profile signs in as `weather-signal-agent`; the LaunchAgent's Python is in this checkout's
-  `.venv-connect` with prefix `dev_` and is loaded; the first scheduled `score` run after bootstrap
+  `.venv-connect`, with prefix `dev_` and profile `weather-signal-agent`, and is loaded; the first scheduled `score` run after bootstrap
   ended SUCCESS (it waits up to `--wait-min`, 75 by default). Report: `verify.md` and `verify.json`.
 - `verify-agent`, after the next :40: the first `agent_runs` row since bootstrap ended has outcome
   `ok`; every `signal` row of its `as_of` has a recommendation; each recommendation's

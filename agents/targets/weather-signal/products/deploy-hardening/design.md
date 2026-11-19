@@ -156,3 +156,31 @@ columns plus `eval_run_id STRING NOT NULL`, with the `never_flip` CHECK. `run_ev
 reads `n.table("signals", "recommendations_eval")`; only those three lines and the docstring line
 changed, beside the agent lane's `connect.session` edit. Tests: `test_recommendations_eval.py`
 (every column the eval MERGE inserts exists; the CHECK; a rerun adds nothing; no `gold` left).
+
+## 9. Break review r1 (head 1da6250): M1 and S1-S8
+
+The invariant: `run` destroys nothing it has not archived, and nothing lands between the archive
+and the destroy unseen. Every probe that does not answer (`jobs update`, `list-runs`, `volumes read`,
+`tables get`, a count) stops the run before the destroy; unknown never authorizes it. New module
+`bootstrap/proof_archive.py` holds steps 1-3; `bootstrap/lock.py` the lock handoff. Tests in
+`tests/unit/bootstrap/test_proof_r2.py`; the proof fixture moved to `proof_world.py`.
+
+| Item | Status | What changed |
+|---|---|---|
+| M1 files landed after the listing | fixed | pause every `UNPAUSED` dev schedule (`jobs update`, the listed schedule with `pause_status` PAUSED), wait up to 30 min for every dev job's `list-runs --active-only` to empty, archive, then list and hash again and Stop on any new or changed file. A stop leaves dev paused, and the message names `bootstrap --target dev` as the way back (dev's live phase unpauses). |
+| S1 live tables | fixed | the five `signals` tables exported as JSON lines (`default=str`) under `archive/tables/`; recounted before the destroy, a moved count stops it. Not restored: a record. A same-count change (an UPDATE) is not detected. |
+| S2 reused `--out` | fixed | `run` refuses an out with `archive/`, `before.txt` or `bootstrap.json`; every archive file is opened `xb`. |
+| S3 lock | fixed | `lock.held` takes `bootstrap-dev-dev_.lock` (the file `sender_lock` uses) for the whole run; Busy is exit 75 before anything. The bootstrap child inherits the descriptor (`pass_fds`, `WEATHER_SIGNAL_BOOTSTRAP_LOCK_FD`); `bootstrap_lock` accepts it only when it is the same inode, and `flock` on that shared description succeeds where a fresh open fails (measured in a subprocess test). |
+| S4 plan not read-only | fixed | `genie.found(ctx, tidy=False)` and `destroy.residue(ctx, tidy=False)` never drop the record; `plan` uses both. |
+| S5 size-only compare, missing root | fixed | every raw-volume file is downloaded and compared by SHA-256 with the data folder (11 MB, 93 files locally, measured); a volume the deployed state names that `volumes read` calls absent stops it. |
+| S6 ledger | fixed | `bootstrap --ledger-from DIR` (new): the seed phase creates each ledger file if absent, before catch-up; an existing claim is kept. The proof passes `$OUT/archive/ledger`. |
+| S7 profile, `/healthz` | fixed | the LaunchAgent check also wants `WEATHER_SIGNAL_PROFILE=weather-signal-agent`; an `OSError` or `ValueError` from the probe is a FAIL naming it. Whether the Apps proxy accepts the `auth token` bearer is still expected, not measured. |
+| S8 interrupt after the rename | fixed | before deleting, `_holds` re-reads the config; a config that carries the new secret keeps it. Control: an interrupt before the rename still deletes. |
+
+Not fixed here: the LaunchAgent (`:40`) is not paused, since the proof does not touch the installed
+agent; a row it writes after the export moves a count and stops the destroy, so it costs a rerun,
+not data. The pipeline's own tables are not exported; bootstrap rebuilds them from raw.
+
+Fails on base (`fails-on-base.txt` under `evidence/2026-11-19/deploy-hardening-r2/`): 19 of 20 new
+tests fail on the rebased r1 head; the control passes. The lock tests fail on base because
+`proof.lock` does not exist, not on an assertion.

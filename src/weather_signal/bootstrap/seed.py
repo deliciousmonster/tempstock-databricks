@@ -181,6 +181,24 @@ def upload(root: Path, todo: Iterable[Entry], store: Store, volume: str) -> int:
     return n
 
 
+def files_under(root: Path) -> list[str]:
+    """Every file below `root`, as posix paths relative to it; none when it is absent."""
+    if not root.is_dir():
+        return []
+    return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
+
+
+def restore(root: Path, todo: Iterable[str], store: Store, volume: str) -> int:
+    """Create each file in the volume if absent: a ledger claim is kept, never overwritten."""
+    n = 0
+    for rel in todo:
+        out = store.put_if_absent(f"{volume}/{rel}", (root / rel).read_bytes())
+        if out == "unknown":
+            raise Unknown(f"restore of {rel} did not answer")
+        n += out == "created"
+    return n
+
+
 def list_volume_sdk(profile: str) -> ListVolume:
     """Sizes of every file under a volume folder, keyed by the path below it (Files API listing)."""
 

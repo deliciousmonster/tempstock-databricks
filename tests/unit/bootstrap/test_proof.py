@@ -1,135 +1,14 @@
 """The dev proof: archive, destroy dev_ only, bootstrap, verify; all against the fake workspace."""
 
 import json
-from datetime import UTC, datetime
 
 import pytest
 
 from tests.unit.bootstrap.conftest import ok
-from weather_signal.agent import launchd
+from tests.unit.bootstrap.proof_world import DEV, ENDED, _destroys, _plist, _run, _state, _stream
 from weather_signal.bootstrap import phases, proof, proof_verify, scope
 from weather_signal.bootstrap import proof_checks as pc
 from weather_signal.bootstrap.cli import Result
-
-RAW = "/Volumes/workspace/dev_raw/raw"
-LEDGER = "/Volumes/workspace/dev_raw/ledger"
-ENDED = datetime(2026, 11, 18, 12, 0, tzinfo=UTC)
-
-
-def _state(**extra):
-    st = {
-        "resources.schemas.raw": {"state": {"name": "dev_raw", "catalog_name": "workspace"}},
-        "resources.schemas.raw.grants": {"state": {}},
-        "resources.jobs.score": {"state": {"name": "dev_weather-signal-score"}},
-        "resources.apps.ui_app": {"state": {"name": "dev-weather-signal-ui"}},
-        "resources.dashboards.ui_dashboard": {"state": {"display_name": "dev_weather-signal"}},
-        "resources.volumes.raw_files": {
-            "state": {"name": "raw", "catalog_name": "workspace", "schema_name": "dev_raw"}
-        },
-        "resources.secret_scopes.alphavantage": {"state": {"scope": "weather-signal-dev"}},
-        **extra,
-    }
-    return {"state_version": 1, "state": st}
-
-
-UNSCHEDULED = ("dev_weather-signal-backtest", "dev_weather-signal-train")
-DEV = scope.build("p", "dev", None, "workspace")
-
-
-def _volumes(ctx):
-    """One raw file the data folder has, one it lacks, and a ledger file; (listing, bytes)."""
-    raw = ctx.seed_from / "raw" / "yahoo/2026/11/18/21"
-    raw.mkdir(parents=True)
-    (raw / "local.json.gz").write_bytes(b"12345")
-    vols = {
-        RAW: {"yahoo/2026/11/18/21/local.json.gz": 5, "yahoo/2026/11/19/05/only.json.gz": 3},
-        LEDGER: {"alphavantage.jsonl": 4},
-    }
-    files = {
-        f"{RAW}/yahoo/2026/11/19/05/only.json.gz": b"abc",
-        f"{LEDGER}/alphavantage.jsonl": b"1234",
-    }
-    return vols, files
-
-
-def _wire(ctx, ws):
-    """The deployed state, destroy and trash effects, run listings and the unscheduled jobs."""
-    real = ws._answer
-
-    def answer(verb, a):
-        if verb == "workspace export" and a[3].endswith("/dev/state/resources.json"):
-            return ok(ws.state) if ws.state else Result(1, "", "Error: Path doesn't exist.\n")
-        if verb == "bundle destroy":
-            ws.schemas, ws.app, ws.state = [], None, None
-        if verb == "genie trash-space":
-            ws.spaces = [s for s in ws.spaces if s["space_id"] != a[3]]
-        if verb == "jobs list-runs":
-            return ok(ws.runs)
-        return real(verb, a)
-
-    def run(argv, stdin=None):
-        a = list(argv)
-        if a[1:3] == ["jobs", "list"] and "--name" in a and a[a.index("--name") + 1] in UNSCHEDULED:
-            ws.calls.append(a)
-            return ok([{"job_id": 2, "settings": {"name": a[a.index("--name") + 1]}}])
-        return ws(a, stdin)
-
-    ws._answer, ctx.run = answer, run
-
-
-@pytest.fixture
-def p(ctx, ws, tmp_path):
-    main = tmp_path / "main"
-    (main / ".venv-connect/bin").mkdir(parents=True)
-    vols, files = _volumes(ctx)
-    ctx.list_volume = lambda root: vols.get(root, {})
-    ws.state, ws.runs, ws.streamed = _state(), [], []
-    ws.jobs = dict.fromkeys(
-        ["dev_weather-signal-ingest", "dev_weather-signal-score", "dev_weather-signal-ui-snapshot"],
-        "UNPAUSED",
-    )
-    _wire(ctx, ws)
-    ws.app = {**ws.app, "url": "https://dev-app.example", "app_status": {"state": "RUNNING"},
-              "compute_status": {"state": "ACTIVE"}}  # fmt: skip
-    ws.built = ws.app
-    pr = proof.Proof(
-        ctx=ctx, out=tmp_path / "out", seed_from=ctx.seed_from, main=main,
-        python=str(main / ".venv-connect/bin/python"), read=files.get,
-        stream=lambda argv, log: _stream(ws, argv, log), http=lambda url: (200, '{"ok":"serving"}'),
-    )  # fmt: skip
-    _plist(ctx, pr.python)
-    return pr
-
-
-def _stream(ws, argv, log, lines=None):
-    ws.streamed.append(argv)
-    ws.app = ws.built  # what bootstrap makes again
-    log.parent.mkdir(parents=True, exist_ok=True)
-    body = lines if lines is not None else [f"{x.name}: ran" for x in phases.PHASES]
-    log.write_text("\n".join(body) + "\n", encoding="utf-8")
-    ws.runs = [_run(ENDED, "SUCCESS")]
-    return 0
-
-
-def _run(at, result, trigger="PERIODIC"):
-    return {
-        "run_id": 7, "trigger": trigger, "start_time": int(at.timestamp() * 1000) + 60_000,
-        "state": {"life_cycle_state": "TERMINATED", "result_state": result},
-    }  # fmt: skip
-
-
-def _plist(ctx, python):
-    path = launchd.plist_path(ctx.home)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(
-        launchd.plist(python=python, profile="weather-signal-agent", databricks_dir="/bin",
-                      home=ctx.home, prefix="dev_")
-    )  # fmt: skip
-
-
-def _destroys(ws):
-    return [c for c in ws.calls if c[1:3] == ["bundle", "destroy"]]
-
 
 # The guard: only dev_ objects in the deployed state.
 
@@ -165,10 +44,13 @@ def test_only_the_dev_scope_is_accepted():
             pc.refuse_unless_dev(s)
 
 
-def test_volume_only_keeps_files_absent_locally_or_at_another_size(tmp_path):
+def test_volume_only_keeps_files_absent_locally_or_with_other_bytes(tmp_path):
     (tmp_path / "a").write_bytes(b"12")
     (tmp_path / "b").write_bytes(b"12")
-    assert pc.volume_only({"a": 2, "b": 5, "c": 1}, tmp_path) == [("b", 5), ("c", 1)]
+    (tmp_path / "d").write_bytes(b"12")
+    have = {"a": b"12", "b": b"12345", "c": b"1", "d": b"34"}
+    assert pc.volume_only(have, tmp_path) == ["b", "c", "d"]
+    assert pc.volume_only(have, None) == ["a", "b", "c", "d"]
 
 
 # plan: read-only.
@@ -231,7 +113,8 @@ def test_a_full_run_archives_destroys_dev_bootstraps_and_passes(p, ws):
     assert d[d.index("-t") + 1] == "dev" and "schema_prefix=dev_" in d and "--auto-approve" in d
     assert [c[3] for c in ws.writes() if c[1:3] == ["genie", "trash-space"]] == ["g-1"]
     assert ws.streamed[0][1:] == [
-        "bootstrap", "--profile", "p", "--target", "dev", "--seed-from", str(p.seed_from)
+        "bootstrap", "--profile", "p", "--target", "dev", "--seed-from", str(p.seed_from),
+        "--ledger-from", str(p.out / "archive/ledger"),
     ]  # fmt: skip
     assert ws.streamed[0][0] == str(p.main / ".venv-connect/bin/weather-signal")
 

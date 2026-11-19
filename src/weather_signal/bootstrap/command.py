@@ -11,11 +11,11 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
-from weather_signal.bootstrap import baseline, destroy, phases, preflight, scope
+from weather_signal.bootstrap import baseline, destroy, lock, phases, preflight, scope
 from weather_signal.bootstrap.cli import Stop, Unknown, subprocess_runner
 from weather_signal.bootstrap.context import Ctx
 from weather_signal.bootstrap.seed import list_volume_sdk
-from weather_signal.ingest.lock import Busy, sender_lock
+from weather_signal.ingest.lock import Busy
 
 STATE = Path.home() / ".local/state/weather-signal"
 KEY_FILE = Path.home() / ".config/alphavantage/API_KEY"
@@ -29,6 +29,7 @@ def add_parser(sub: Any) -> None:
     b.add_argument("--catalog", dest="b_catalog", help="default: the metastore's default catalog")
     b.add_argument("--warehouse-name", help="the SQL warehouse, when there is more than one")
     b.add_argument("--seed-from", type=Path, help="an archive folder: manifest.json and raw/")
+    b.add_argument("--ledger-from", type=Path, help="ledger files to restore before ingest runs")
     b.add_argument("--only", choices=["preflight"], help="run preflight alone; writes nothing")
     b.add_argument("--skip-app", action="store_true", help="leave the App undeployed")
     b.add_argument("--write-baseline", type=Path, help="write the scope's baseline to this file")
@@ -49,7 +50,7 @@ def main(a: argparse.Namespace) -> int:
         sys.stdout.write(f"bootstrap: {err}\n")
         return 2
     try:
-        with sender_lock(STATE / f"bootstrap-{s.target}-{s.prefix}"):
+        with lock.bootstrap_lock(lock.path(STATE, s.target, s.prefix)):
             return _run(a, real_ctx(s, a))
     except Busy as err:
         sys.stdout.write(f"bootstrap: {err}\n")
@@ -113,6 +114,7 @@ def real_ctx(s: scope.Scope, a: argparse.Namespace) -> Ctx:
         key_file=KEY_FILE,
         repo=Path.cwd(),
         seed_from=a.seed_from.expanduser() if a.seed_from else None,
+        ledger_from=a.ledger_from.expanduser() if getattr(a, "ledger_from", None) else None,
         skip_app=a.skip_app,
         warehouse_name=a.warehouse_name,
         live=a.live,

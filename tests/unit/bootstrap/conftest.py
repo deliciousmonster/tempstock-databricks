@@ -22,6 +22,7 @@ WRITES = (
     ("bundle", "deploy"),
     ("bundle", "run"),
     ("bundle", "destroy"),
+    ("jobs", "update"),
     ("service-principals", "create"),
     ("secrets", "put-secret"),
     ("genie", "create-space"),
@@ -198,3 +199,6 @@ def ctx(ws: Workspace, tmp_path: Path) -> Ctx:
     c.setups = []  # type: ignore[attr-defined]
     c.lines = []  # type: ignore[attr-defined]
     return c
+
+
+from tests.unit.bootstrap.proof_world import p  # noqa: E402, F401  (the proof's fixture)

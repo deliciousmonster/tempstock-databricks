@@ -1,0 +1,41 @@
+base: d10a0e7 (r1 rebased onto main 4d850c3); new tests overlaid with proof_world.py and conftest.py; PYTHONPATH=<base>/src
+E   Failed: DID NOT RAISE Stop
+E   assert (0 == 3)
+E   IndexError: list index out of range
+E   Failed: DID NOT RAISE Stop
+E   ImportError: cannot import name 'proof_archive' from 'weather_signal.bootstrap' (src/weather_signal/bootstrap/__init__.py)
+E   Failed: DID NOT RAISE Stop
+E   Failed: DID NOT RAISE Stop
+E   Failed: DID NOT RAISE Stop
+E   Failed: DID NOT RAISE Stop
+E   AttributeError: module 'weather_signal.bootstrap.proof' has no attribute 'lock'
+E   AttributeError: module 'weather_signal.bootstrap.proof' has no attribute 'lock'
+E   AttributeError: module 'weather_signal.bootstrap.proof' has no attribute 'lock'
+E   FileNotFoundError: [Errno 2] No such file or directory: '
+E   FileNotFoundError: [Errno 2] No such file or directory: '
+E   Failed: DID NOT RAISE Stop
+E   AssertionError: assert <State.DONE: 'done'> is <State.NOT_DONE: 'not done'>
+E   assert (not True)
+E   OSError: connection reset
+E   AssertionError: assert [['databricks...rofile', ...]] == []
+FAILED tests/unit/bootstrap/test_proof_r2.py::test_a_file_landing_after_the_archive_stops_the_destroy
+FAILED tests/unit/bootstrap/test_proof_r2.py::test_every_unpaused_dev_schedule_is_paused_before_the_archive
+FAILED tests/unit/bootstrap/test_proof_r2.py::test_an_active_run_is_waited_out_before_the_archive
+FAILED tests/unit/bootstrap/test_proof_r2.py::test_a_run_that_never_ends_stops_before_the_archive
+FAILED tests/unit/bootstrap/test_proof_r2.py::test_the_signals_tables_are_exported_before_the_destroy
+FAILED tests/unit/bootstrap/test_proof_r2.py::test_a_row_written_after_the_export_stops_the_destroy
+FAILED tests/unit/bootstrap/test_proof_r2.py::test_a_reused_out_is_refused_before_anything[archive/raw/x]
+FAILED tests/unit/bootstrap/test_proof_r2.py::test_a_reused_out_is_refused_before_anything[before.txt]
+FAILED tests/unit/bootstrap/test_proof_r2.py::test_a_reused_out_is_refused_before_anything[bootstrap.json]
+FAILED tests/unit/bootstrap/test_proof_r2.py::test_a_held_bootstrap_lock_stops_the_run_before_anything
+FAILED tests/unit/bootstrap/test_proof_r2.py::test_the_lock_is_held_while_bootstrap_runs_and_handed_to_it
+FAILED tests/unit/bootstrap/test_proof_r2.py::test_a_child_bootstrap_takes_the_lock_its_parent_handed_down
+FAILED tests/unit/bootstrap/test_proof_r2.py::test_plan_keeps_the_genie_record
+FAILED tests/unit/bootstrap/test_proof_r2.py::test_a_volume_file_with_the_local_size_but_other_bytes_is_archived
+FAILED tests/unit/bootstrap/test_proof_r2.py::test_a_missing_volume_the_state_deploys_stops_before_the_destroy
+FAILED tests/unit/bootstrap/test_proof_r2.py::test_bootstrap_restores_the_ledger_and_keeps_a_claim_already_there
+FAILED tests/unit/bootstrap/test_proof_r2.py::test_a_launch_agent_running_as_another_profile_fails_verify
+FAILED tests/unit/bootstrap/test_proof_r2.py::test_a_healthz_probe_that_raises_is_a_failed_check
+FAILED tests/unit/bootstrap/test_proof_r2.py::test_an_interrupt_after_the_profile_lands_keeps_its_secret
+PASSED tests/unit/bootstrap/test_proof_r2.py::test_an_interrupt_before_the_rename_still_deletes_the_new_secret
+19 failed, 1 passed in 0.50s

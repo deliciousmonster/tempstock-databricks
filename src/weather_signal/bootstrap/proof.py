@@ -1,13 +1,15 @@
 """The dev teardown-and-reprovision proof: archive, destroy dev_ only, bootstrap from empty, verify.
 
-`plan` reads and writes nothing in the workspace; `run --yes` does the four steps; `verify` and
-`verify-agent` only read. Each step writes its report under `--out`.
+`plan` reads and writes nothing in the workspace or this machine's state; `run --yes` holds
+bootstrap's dev lock throughout and hands it to the bootstrap it starts; `verify` and
+`verify-agent` only read. Each step writes its report under `--out`, which a run never reuses.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from collections.abc import Callable
@@ -17,15 +19,17 @@ from pathlib import Path
 from typing import Any
 
 from weather_signal.agent import launchd
-from weather_signal.bootstrap import destroy, genie, preflight, proof_verify, schedules, scope
+from weather_signal.bootstrap import destroy, genie, lock, preflight, proof_verify, schedules, scope
+from weather_signal.bootstrap import proof_archive as pa
 from weather_signal.bootstrap import proof_checks as pc
 from weather_signal.bootstrap.cli import Stop, Unknown, not_found
 from weather_signal.bootstrap.context import Ctx
+from weather_signal.ingest.lock import Busy
 
 PROFILE_AGENT = launchd.PROFILES[0]
 RESIDUE_WAIT_S, RESIDUE_EVERY_S = 900.0, 15.0  # an App's delete finishes minutes after destroy
 SCORE_EVERY_S = 60.0
-Stream = Callable[[list[str], Path], int]
+Stream = Callable[[list[str], Path, int], int]  # argv, log, the lock descriptor it inherits
 Http = Callable[[str], tuple[int, str]]
 
 
@@ -52,17 +56,12 @@ class Proof:
 
 def bootstrap_argv(p: Proof) -> list[str]:
     exe = str(Path(p.python).parent / "weather-signal")
-    s = p.ctx.scope
-    return [
-        exe,
-        "bootstrap",
-        "--profile",
-        s.profile,
-        "--target",
-        "dev",
-        "--seed-from",
-        str(p.seed_from),
-    ]
+    argv = [exe, "bootstrap", "--profile", p.ctx.scope.profile, "--target", "dev"]
+    return [*argv, "--seed-from", str(p.seed_from), "--ledger-from", str(_ledger(p))]
+
+
+def _ledger(p: Proof) -> Path:
+    return p.out / "archive" / "ledger"
 
 
 def refusals(p: Proof) -> list[str]:
@@ -97,40 +96,6 @@ def deployed_state(p: Proof) -> dict[str, Any] | None:
     return doc
 
 
-def _volumes(p: Proof) -> list[tuple[str, str, list[tuple[str, int]]]]:
-    """(name, volume path, files to keep): raw files the data folder lacks, and every ledger file."""
-    n = p.ctx.scope.names
-    raw, ledger = p.ctx.scope.raw_volume, n.volume_path("raw", "ledger")
-    keep_raw = pc.volume_only(p.ctx.list_volume(raw), p.seed_from / "raw")
-    return [
-        ("raw", raw, keep_raw),
-        ("ledger", ledger, sorted(p.ctx.list_volume(ledger).items())),
-    ]
-
-
-def archive(p: Proof) -> list[str]:
-    """Download each volume-only file into `out/archive/<volume>/`, its size checked; else Stop."""
-    lines = []
-    for name, volume, files in _volumes(p):
-        for path, size in files:
-            try:
-                data = p.read(f"{volume}/{path}")
-            except Exception as err:
-                raise Stop(
-                    1, f"archive: {volume}/{path} unreadable ({type(err).__name__})"
-                ) from err
-            if data is None or len(data) != size:
-                got = "absent" if data is None else f"{len(data)} bytes"
-                raise Stop(
-                    1, f"archive: {volume}/{path} is {got}, listed {size}; nothing destroyed"
-                )
-            dest = p.out / "archive" / name / path
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_bytes(data)
-        lines.append(f"{name}: {len(files)} files archived from {volume}, sizes checked")
-    return lines
-
-
 def _guard_state(p: Proof) -> dict[str, Any] | None:
     state = deployed_state(p)
     bad = pc.destroy_refusals(state, p.ctx.scope) if state is not None else []
@@ -162,10 +127,10 @@ def teardown(p: Proof) -> list[str]:
     return [*lines, "residue: none"]
 
 
-def bootstrap(p: Proof) -> int:
+def bootstrap(p: Proof, fd: int) -> int:
     argv = bootstrap_argv(p)
     began = p.ctx.now()
-    rc = p.stream(argv, p.out / "bootstrap.log")
+    rc = p.stream(argv, p.out / "bootstrap.log", fd)
     doc = {"argv": argv, "rc": rc, "began": began.isoformat(), "ended": p.ctx.now().isoformat()}
     p.write("bootstrap.json", json.dumps(doc, indent=1) + "\n")
     return rc
@@ -177,15 +142,19 @@ def plan(p: Proof) -> int:
     state = deployed_state(p)
     bad += pc.destroy_refusals(state, p.ctx.scope) if state is not None else []
     keys = sorted(k for k in (state or {}).get("state", {}) if k.count(".") == 2)
-    vols = [f"{name}: {len(files)} files to archive from {v}" for name, v, files in _volumes(p)]
-    spaces = genie.found(p.ctx)
+    vols = [
+        f"{name}: {len(files)} files to archive from {v}"
+        for name, (v, files) in pa.lost(p, state is not None).items()
+    ]
+    tables = [f"{p.ctx.scope.names.table('signals', t)}: export as JSON lines" for t in pa.TABLES]
     lines = [
         f"# dev proof plan, {p.ctx.now().isoformat()}", "",
         "## Refusals", *([f"- {b}" for b in bad] or ["- none"]), "",
-        "## Present now (dev_ / dev-)", *[f"- {x}" for x in destroy.residue(p.ctx)], "",
-        "## 1. Archive", *[f"- {v}" for v in vols], "",
+        "## Present now (dev_ / dev-)", *[f"- {x}" for x in destroy.residue(p.ctx, tidy=False)], "",
+        "## 1. Pause every dev schedule, wait for active runs, archive, list again", "",
+        *[f"- {v}" for v in vols], *[f"- {x}" for x in tables], "",
         f"## 2. Destroy: {len(keys)} deployed resources", *[f"- {k}" for k in keys],
-        *[f"- genie space {s}" for s in spaces], "",
+        *[f"- genie space {s}" for s in genie.found(p.ctx, tidy=False)], "",
         "## 3. Bootstrap", f"    {' '.join(bootstrap_argv(p))}", "",
         "## 4. Verify, then verify-agent after the next :40", "",
     ]  # fmt: skip
@@ -194,23 +163,44 @@ def plan(p: Proof) -> int:
     return 2 if bad else 0
 
 
+EARLIER_RUN = ("archive", "before.txt", "bootstrap.json")
+
+
 def run(p: Proof) -> int:
     bad = refusals(p)
+    used = [x for x in EARLIER_RUN if (p.out / x).exists()]
+    if used:
+        bad.append(f"{p.out} holds an earlier run ({', '.join(used)}); pass a new --out")
     if bad:
         raise Stop(2, "; ".join(bad))
-    _guard_state(p)
+    s = p.ctx.scope
+    try:
+        with lock.held(lock.path(p.ctx.state_dir, s.target, s.prefix)) as fd:
+            return _locked(p, fd)
+    except Busy as err:
+        raise Stop(75, f"{err}; nothing paused, archived or destroyed") from err
+
+
+def _step(p: Proof, name: str, lines: list[str]) -> None:
+    p.write(f"{name}.txt", "\n".join(lines) + "\n")
+    for x in lines:
+        p.say(f"{name}: {x}")
+
+
+def _locked(p: Proof, fd: int) -> int:
+    """The run under bootstrap's lock, which the bootstrap it starts inherits."""
+    deployed = _guard_state(p) is not None
     p.write("before.txt", "\n".join(destroy.residue(p.ctx)) + "\n")
-    for step, fn in (("archive", archive), ("destroy", teardown)):
-        lines = fn(p)
-        p.write(f"{step}.txt", "\n".join(lines) + "\n")
-        for x in lines:
-            p.say(f"{step}: {x}")
-    p.say(f"bootstrap: exit {bootstrap(p)}")
+    _step(p, "pause", [*pa.pause(p), *pa.drain(p)])
+    got, lines = pa.archive(p, deployed)
+    _step(p, "archive", [*lines, *pa.unchanged(p, got, deployed)])
+    _step(p, "destroy", teardown(p))
+    p.say(f"bootstrap: exit {bootstrap(p, fd)}")
     return proof_verify.verify(p)
 
 
-def _stream(argv: list[str], log: Path) -> int:
-    """Run bootstrap, its lines to the terminal and to `log` as they come."""
+def _stream(argv: list[str], log: Path, fd: int) -> int:
+    """Run bootstrap, its lines to the terminal and to `log` as they come; it inherits the lock."""
     log.parent.mkdir(parents=True, exist_ok=True)
     with (
         log.open("w", encoding="utf-8") as f,
@@ -220,6 +210,8 @@ def _stream(argv: list[str], log: Path) -> int:
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
+            pass_fds=(fd,),
+            env={**os.environ, lock.ENV: str(fd)},
         ) as proc,
     ):
         for line in proc.stdout or ():

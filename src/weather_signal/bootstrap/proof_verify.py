@@ -42,7 +42,7 @@ def _counts(p: Proof) -> dict[str, int | None]:
     return out
 
 
-def _jobs(p: Proof) -> dict[str, list[dict[str, Any]]]:
+def jobs_by_name(p: Proof) -> dict[str, list[dict[str, Any]]]:
     pre = p.ctx.scope.prefix
     return {
         f"{pre}{n}": list(p.ctx.cli("jobs", "list", "--name", f"{pre}{n}") or [])
@@ -54,8 +54,12 @@ def _app(p: Proof) -> list[pc.Check]:
     doc = p.ctx.app()
     out = [pc.app_check(doc)]
     url = str((doc or {}).get("url") or "")
-    status, body = p.http(f"{url}/healthz") if url else (0, "no url")
-    out.append(pc.Check("app serving", status == 200 and "serving" in body, f"/healthz {status}"))
+    try:
+        status, body = p.http(f"{url}/healthz") if url else (0, "no url")
+    except (OSError, ValueError) as err:  # token or transport failure: a FAIL, not a crash
+        status, body = 0, f"{type(err).__name__}: {str(err)[:120]}"
+    why = f"/healthz {status}" + ("" if status == 200 else f": {body[:120]}")
+    out.append(pc.Check("app serving", status == 200 and "serving" in body, why))
     return out
 
 
@@ -72,7 +76,8 @@ def _agent_profile(p: Proof) -> pc.Check:
 def _launch_agent(p: Proof) -> pc.Check:
     path = launchd.plist_path(p.ctx.home)
     doc = plistlib.loads(path.read_bytes()) if path.is_file() else None
-    check = pc.launch_agent_check(doc, p.main / ".venv-connect" / "bin", p.ctx.scope.prefix)
+    bin_dir = p.main / ".venv-connect" / "bin"
+    check = pc.launch_agent_check(doc, bin_dir, p.ctx.scope.prefix, launchd.PROFILES[0])
     loaded = p.ctx.run(["launchctl", "print", f"gui/{os.getuid()}/{launchd.LABEL}"]).rc == 0
     return pc.Check(check.name, check.ok and loaded, f"{check.detail}; loaded {loaded}")
 
@@ -95,7 +100,7 @@ def verify(p: Proof, wait_s: float = 75 * 60) -> int:
     rec, log = _bootstrap_record(p)
     checks = [pc.phases_check(log, int(rec["rc"]), [x.name for x in phases.PHASES])]
     checks += pc.table_checks(_counts(p))
-    jobs = _jobs(p)
+    jobs = jobs_by_name(p)
     checks += pc.job_checks(
         jobs, [f"{p.ctx.scope.prefix}{n}" for n in schedules.scheduled_jobs(p.ctx.repo)]
     )

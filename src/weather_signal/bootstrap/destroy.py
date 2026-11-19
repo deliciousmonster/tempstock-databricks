@@ -18,7 +18,7 @@ def refuse_unless_scratch(target: str, prefix: str, yes: bool) -> None:
         raise Stop(2, "--destroy needs --yes")
 
 
-def residue(ctx: Ctx) -> list[str]:
+def residue(ctx: Ctx, tidy: bool = True) -> list[str]:
     s = ctx.scope
     left = [
         f"schema {x['name']}"
@@ -40,7 +40,7 @@ def residue(ctx: Ctx) -> list[str]:
         for x in ctx.cli("pipelines", "list-pipelines") or []
         if str(x.get("name", "")).startswith(s.prefix)
     ]
-    left += [f"genie space {genie.title(ctx)} {i}" for i in genie.found(ctx)]
+    left += [f"genie space {genie.title(ctx)} {i}" for i in genie.found(ctx, tidy)]
     return left
 
 

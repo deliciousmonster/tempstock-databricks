@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
@@ -71,14 +72,19 @@ def destroy_refusals(doc: Any, s: Scope) -> list[str]:
     return out
 
 
-def volume_only(have: Mapping[str, int], local: Path) -> list[tuple[str, int]]:
-    """Volume files the local folder lacks or holds at another size: what a destroy would lose."""
+def volume_only(have: Mapping[str, bytes], local: Path | None) -> list[str]:
+    """Volume files the local folder lacks or holds with other bytes: what a destroy would lose.
+    With no local folder every file counts."""
     out = []
-    for path, size in sorted(have.items()):
-        p = local / path
-        if not p.is_file() or p.stat().st_size != size:
-            out.append((path, size))
+    for path, data in sorted(have.items()):
+        p = None if local is None else local / path
+        if p is None or not p.is_file() or _digest(p.read_bytes()) != _digest(data):
+            out.append(path)
     return out
+
+
+def _digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
 
 
 def phases_check(log: str, rc: int, names: Sequence[str]) -> Check:
@@ -126,15 +132,22 @@ def app_check(doc: Mapping[str, Any] | None) -> Check:
     return Check("app running", ok, f"app {app}, compute {compute}, deployment {deploy}")
 
 
-def launch_agent_check(doc: Mapping[str, Any] | None, bin_dir: Path, prefix: str) -> Check:
-    """The installed plist runs a Python in the main checkout's .venv-connect against this prefix."""
+def launch_agent_check(
+    doc: Mapping[str, Any] | None, bin_dir: Path, prefix: str, profile: str
+) -> Check:
+    """The installed plist runs a Python in the main checkout's .venv-connect, as the agent's
+    profile, against this prefix."""
     if doc is None:
         return Check("launch agent", False, "no plist")
     env = doc.get("EnvironmentVariables") or {}
     have = str((doc.get("ProgramArguments") or [""])[0])
-    pre = env.get("WEATHER_SIGNAL_SCHEMA_PREFIX")
-    ok = Path(have).parent == bin_dir and pre == prefix
-    return Check("launch agent", ok, f"python {have}, prefix {pre!r}; want {bin_dir}/, {prefix!r}")
+    pre, prof = env.get("WEATHER_SIGNAL_SCHEMA_PREFIX"), env.get("WEATHER_SIGNAL_PROFILE")
+    ok = Path(have).parent == bin_dir and pre == prefix and prof == profile
+    return Check(
+        "launch agent",
+        ok,
+        f"python {have}, prefix {pre!r}, profile {prof!r}; want {bin_dir}/, {prefix!r}, {profile!r}",
+    )
 
 
 def first_scheduled(runs: Iterable[Mapping[str, Any]], after_ms: int) -> Mapping[str, Any] | None:

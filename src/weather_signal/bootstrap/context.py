@@ -47,6 +47,7 @@ class Ctx:
     key_file: Path
     repo: Path
     seed_from: Path | None = None
+    ledger_from: Path | None = None  # a proof's archived ledger, restored before catch-up
     skip_app: bool = False
     warehouse_name: str | None = None
     needs_connect: bool = True  # false when no phase ahead opens a Spark session

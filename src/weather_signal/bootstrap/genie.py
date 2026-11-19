@@ -54,24 +54,26 @@ def forget(ctx: Ctx) -> None:
     _record(ctx).unlink(missing_ok=True)
 
 
-def _recorded(ctx: Ctx) -> list[str]:
-    """The space this machine created that may not list yet: a fresh record get-space confirms."""
+def _recorded(ctx: Ctx, tidy: bool) -> list[str]:
+    """The space this machine created that may not list yet: a fresh record get-space confirms.
+    `tidy` drops a record that no longer counts; a read-only caller passes False."""
+    drop = forget if tidy else (lambda c: None)
     try:
         doc = json.loads(_record(ctx).read_text(encoding="utf-8"))
         sid, made = str(doc["space_id"]), datetime.fromisoformat(doc["created_at"])
     except FileNotFoundError:
         return []
     except (OSError, ValueError, KeyError, TypeError):
-        forget(ctx)
+        drop(ctx)
         return []
     if (ctx.now() - made).total_seconds() > RECORD_TRUST_S:
-        forget(ctx)  # past the lag the list is the truth; a trashed space must not count
+        drop(ctx)  # past the lag the list is the truth; a trashed space must not count
         return []
     r = ctx.run(
         ["databricks", "genie", "get-space", sid, "--profile", ctx.scope.profile, "-o", "json"]
     )
     if not_found(r):
-        forget(ctx)
+        drop(ctx)
         return []
     if r.rc != 0:
         raise Unknown(f"genie get-space {sid}: exit {r.rc}: {r.tail(3)}")
@@ -82,13 +84,14 @@ def _recorded(ctx: Ctx) -> list[str]:
     return [sid] if same else []
 
 
-def found(ctx: Ctx) -> list[str]:
+def found(ctx: Ctx, tidy: bool = True) -> list[str]:
     """Listed spaces with this title; inside the list lag, the one this machine just created."""
     listed = [str(s["space_id"]) for s in spaces(ctx) if s.get("title") == title(ctx)]
     if listed:
-        forget(ctx)
+        if tidy:
+            forget(ctx)
         return listed
-    return _recorded(ctx)
+    return _recorded(ctx, tidy)
 
 
 def create(ctx: Ctx) -> None:
