@@ -61,7 +61,8 @@
           "* Integrity (verified, held, flagged) is not in these views; never say a call is verified. v_ui_status has the guard inputs and read_at.\n",
           "* v_ui_index has days with an index and no close (before 1991, weekends and holidays); ticker names the stock of each close; anomaly_c is null on a day of year missing any 1961-1990 year.\n",
           "* Times are UTC. as_of is the hour a call was made; target_date is the day it is for; horizon_days is target_date minus the as_of date.\n",
-          "* v_ui_outlook is the latest outlook: today (horizon 0) plus the next six days (horizons 1 to 6). \"The next seven days\" means all of v_ui_outlook; never filter it with target_date > CURRENT_DATE, which drops today.\n"
+          "* v_ui_outlook is the latest outlook: today (horizon 0) plus the next six days (horizons 1 to 6). \"The next seven days\" means all of v_ui_outlook; never filter it with target_date > CURRENT_DATE, which drops today.\n",
+          "* In v_ui_sources the row with kind = 'fill_shape' is not rows checked: n is the metro-lead cells and n_bad the metros in the worst forecast file quarantined in the last 7 days. Leave it out of any sum or count of rows.\n"
         ]
       }
     ],

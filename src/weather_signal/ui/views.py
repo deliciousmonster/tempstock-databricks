@@ -6,6 +6,7 @@ is what `setup` runs. JSON fields are read with `get_json_object`, which local S
 
 from __future__ import annotations
 
+from weather_signal import check_report
 from weather_signal.config import PRIMARY, Names
 from weather_signal.model import STOCK_RET_5D
 from weather_signal.setup_ddl import BACKTEST_VIEW as BACKTEST_VIEW
@@ -114,6 +115,7 @@ def _agent_runs(n: Names) -> str:
 
 def _sources(n: Names) -> str:
     signals, daily, raw, ops = (n.schema(s) for s in ("signals", "daily", "raw", "ops"))
+    window = check_report.FILL_ALERT_WINDOW.days
     return f"""
 WITH env AS (
   SELECT source, max(fetched_at) AS last_fetched_at,
@@ -146,10 +148,11 @@ per_ds AS (
          count(*) AS expectations FROM per_exp GROUP BY dataset),
 fill_file AS (
   SELECT path, count(DISTINCT cbsa_code, lead_days) AS cells, count(DISTINCT cbsa_code) AS metros
-  FROM {daily}.forecast_fill_quarantine GROUP BY path),
+  FROM {daily}.forecast_fill_quarantine
+  WHERE fetched_at > current_timestamp() - INTERVAL {window} DAYS GROUP BY path),
 fill_shape AS (
-  SELECT max_by(cells, cells * 1000 + metros) AS cells, max_by(metros, cells * 1000 + metros) AS metros
-  FROM fill_file HAVING count(*) > 0)
+  SELECT coalesce(max_by(cells, cells * 1000 + metros), 0) AS cells,
+         coalesce(max_by(metros, cells * 1000 + metros), 0) AS metros FROM fill_file)
 SELECT 'source' AS kind, 'raw' AS layer, source AS name, last_fetched_at AS at,
        landed_24h AS n, bad_kept AS n_bad, CAST(NULL AS STRING) AS state FROM env
 UNION ALL SELECT 'fresh', layer, dataset, at, NULL, NULL, NULL FROM fresh
@@ -195,7 +198,7 @@ def functions(n: Names) -> list[str]:
         f"CREATE OR REPLACE FUNCTION {app}.fn_ui_sources() RETURNS TABLE "
         "(kind STRING, layer STRING, name STRING, at TIMESTAMP, n BIGINT, n_bad BIGINT, state STRING) "
         "COMMENT 'Sources, freshness and the last pipeline update with its expectations.' "
-        f"RETURN SELECT * FROM {app}.v_ui_sources",
+        f"RETURN SELECT * FROM {app}.v_ui_sources WHERE kind <> 'fill_shape'",
         f"CREATE OR REPLACE FUNCTION {app}.fn_ui_status() RETURNS TABLE "
         "(open_incident BOOLEAN, post_verified_as_of TIMESTAMP, guarded_tables BIGINT, "
         "read_at TIMESTAMP) "

@@ -43,19 +43,26 @@ def _clean_checks(rows: list[Mapping[str, Any]]) -> set[Any]:
     }
 
 
-def _counted_label(name: str, rows: list[Mapping[str, Any]]) -> str | None:
-    """Weather only when the fill check ran clean and every file set aside one metro at one lead."""
+def _counted_label(name: str, rows: list[Mapping[str, Any]]) -> tuple[bool, str] | None:
+    """Weather only when the fill check ran clean and each recent file set aside one metro at one
+    lead; files older than the alert window rest on the summary alone (design r4)."""
     shape = next((r for r in rows if r.get("kind") == SHAPE), None)
     if COUNTED[name] not in _clean_checks(rows) or shape is None or shape.get("n") is None:
         return None
     cells, metros = int(shape["n"]), int(shape.get("n_bad") or 0)
+    days, bar = check_report.FILL_ALERT_WINDOW.days, check_report.FILL_ALERT_METROS
     if cells > 1:
         noun = "metro" if metros == 1 else "metros"
-        return f"worst file: {metros} {noun} over {cells} metro-lead cells"
-    bar = check_report.FILL_ALERT_METROS
-    return (
-        f"one metro at one lead in each file, under the {bar}-metro fill bar; set aside as weather"
+        return (
+            False,
+            f"worst file in the last {days} days: {metros} {noun} over {cells} metro-lead cells",
+        )
+    recent = (
+        f"no file quarantined in the last {days} days"
+        if cells == 0
+        else f"one metro at one lead in each file of the last {days} days"
     )
+    return True, f"{recent}, older runs under the {bar}-metro fill bar; set aside as weather"
 
 
 def strip(rows: Iterable[Mapping[str, Any]], now: datetime) -> list[dict[str, Any]]:
@@ -79,7 +86,7 @@ def strip(rows: Iterable[Mapping[str, Any]], now: datetime) -> list[dict[str, An
             r["label"] = "checked" if clean else f"pipeline update {r.get('state') or 'unknown'}"
             said = _counted_label(str(name), rows) if clean and name in COUNTED else None
             if said:
-                r["counted"], r["label"] = said.startswith("one metro"), said
+                r["counted"], r["label"] = said
         out.append(r)
     for name in CADENCE:
         if name not in seen:
