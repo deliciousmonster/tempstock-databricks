@@ -186,3 +186,12 @@ def test_the_ingest_job_takes_catch_up_as_a_job_parameter_off_by_default(bundle)
     assert {"name": "catch_up", "default": "false"} in job["parameters"]
     params = job["tasks"][0]["python_wheel_task"]["parameters"]
     assert params[params.index("--catch-up") + 1] == "{{job.parameters.catch_up}}"
+
+
+def test_the_bundle_declares_no_genie_space():
+    """Genie refuses a space over views that do not exist, and the first deploy comes before them."""
+    for f in [ROOT / "databricks.yml", *sorted((ROOT / "resources").glob("*.yml"))]:
+        doc = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        assert "genie_spaces" not in (doc.get("resources") or {}), f
+        for t in (doc.get("targets") or {}).values():
+            assert "genie_spaces" not in ((t or {}).get("resources") or {}), f

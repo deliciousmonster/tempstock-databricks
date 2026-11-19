@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Literal
 
 from weather_signal import config
-from weather_signal.bootstrap import plan, preflight, seed
+from weather_signal.bootstrap import genie, plan, preflight, seed
 from weather_signal.bootstrap.cli import Stop, Unknown
 from weather_signal.bootstrap.context import Ctx
 
@@ -212,6 +212,7 @@ PHASES = (
     Phase("catchup", "reconcile", lambda ctx: State.NOT_DONE, catchup_run),
     Phase("pipeline", "checked", pipeline_done, pipeline_run),
     Phase("setup", "reconcile", lambda ctx: State.NOT_DONE, setup_run),
+    Phase("genie", "checked", lambda ctx: _is(bool(genie.found(ctx))), genie.create),
     Phase("app", "checked", app_done, app_run),
     Phase("train", "checked", train_done, train_run),
     Phase("refresh", "checked", refresh_done, refresh_run),

@@ -31,22 +31,22 @@
   "data_sources": {
     "tables": [
       {
-        "identifier": "${var.catalog}.${resources.schemas.app.name}.v_ui_agent_runs"
+        "identifier": "${catalog}.${app_schema}.v_ui_agent_runs"
       },
       {
-        "identifier": "${var.catalog}.${resources.schemas.app.name}.v_ui_calls"
+        "identifier": "${catalog}.${app_schema}.v_ui_calls"
       },
       {
-        "identifier": "${var.catalog}.${resources.schemas.app.name}.v_ui_index"
+        "identifier": "${catalog}.${app_schema}.v_ui_index"
       },
       {
-        "identifier": "${var.catalog}.${resources.schemas.app.name}.v_ui_outlook"
+        "identifier": "${catalog}.${app_schema}.v_ui_outlook"
       },
       {
-        "identifier": "${var.catalog}.${resources.schemas.app.name}.v_ui_sources"
+        "identifier": "${catalog}.${app_schema}.v_ui_sources"
       },
       {
-        "identifier": "${var.catalog}.${resources.schemas.app.name}.v_ui_status"
+        "identifier": "${catalog}.${app_schema}.v_ui_status"
       }
     ]
   },
