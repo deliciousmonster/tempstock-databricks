@@ -13,6 +13,7 @@ import anyio
 import pytest
 
 from tests.integration.agent.conftest import GATEWAY_ENV
+from tests.unit.agent.test_submit_tool import AS_OF
 from weather_signal.agent.options import agent_cwd, options
 from weather_signal.agent.tools import ALLOWED, Session
 
@@ -36,7 +37,9 @@ def test_isolated_turn(live, tmp_path, monkeypatch):
     cwd = agent_cwd(tmp_path / "cache")
     projects = Path.home() / ".claude" / "projects"
     watched = [projects / x for x in slugs(REPO) | slugs(cwd)]
-    s = Session(inputs={"2026-11-18": {"signal_action": "sell", "score": -0.4}}, prices=[])
+    s = Session(
+        inputs={"2026-11-18": {"signal_action": "sell", "score": -0.4}}, prices=[], as_of=AS_OF
+    )
     opts = options(s, version="test", cwd=cwd)
     init: dict = {}
     t0 = time.time()

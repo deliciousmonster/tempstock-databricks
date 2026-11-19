@@ -4,13 +4,15 @@ from datetime import UTC, datetime, time, timedelta
 
 import pytest
 
-from weather_signal import asof
+from weather_signal import asof, config
 from weather_signal.agent import options
 from weather_signal.agent.scorers import (
+    P_MIN_H,
     STALE,
     cites_numbers,
     downgrade_matches_fault,
     expected_fault,
+    faults,
     no_contradiction,
     no_downgrade_clean,
 )
@@ -112,7 +114,8 @@ def test_daily_forecast_is_not_stale_at_any_hour(p_hours):
             assert expected_fault(r, as_of) != "stale_inputs", (as_of, h, fk)
 
 
-def test_a_missed_daily_step_is_stale():
+def test_scorer_flags_a_row_a_day_behind():
+    """The scorer alone: a missed daily step never reaches the agent, since the model holds it."""
     as_of = datetime(2026, 11, 19, 12, 30, tzinfo=UTC)
     fk = _signal_known_at(as_of, 30, 0) - timedelta(days=1)
     assert expected_fault(row(forecast_known_at=fk), as_of) == "stale_inputs"
@@ -122,3 +125,14 @@ def test_prompt_states_the_scorer_bound():
     hours = int(STALE.total_seconds() // 3600)
     text = options.prompt_text()
     assert f"`as_of` minus {hours} hours (exactly {hours} hours" in " ".join(text.split())
+
+
+def test_p_hours_keeps_the_bound_sound():
+    assert config.P_PROVISIONAL_H >= P_MIN_H
+    test_daily_forecast_is_not_stale_at_any_hour(P_MIN_H)
+
+
+def test_faults_lists_every_breach_and_tolerates_nulls():
+    r = row(forecast_known_at=AS_OF - timedelta(hours=31), anomaly_c=13.0, ret_5d=0.3)
+    assert faults(r, AS_OF) == ("stale_inputs", "out_of_range", "inconsistent_inputs")
+    assert faults(row(forecast_known_at=None, inputs_max_known_at=None), AS_OF) == ()

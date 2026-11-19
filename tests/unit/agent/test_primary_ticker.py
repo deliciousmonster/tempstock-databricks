@@ -38,5 +38,5 @@ def test_prices_bind_and_carry_the_primary():
 def test_prompt_and_tool_name_the_primary():
     text = options.prompt_text()
     assert f"for {config.PRIMARY} stock" in text
-    assert "{" not in text.splitlines()[0]
+    assert "{" not in text  # agent break r3 S1: every placeholder filled, not line 1 alone
     assert config.PRIMARY in tools.PRICES_DOC

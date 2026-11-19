@@ -146,9 +146,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--judge", action="store_true")
     p.add_argument("--previous", help="the first evaluation's verdict.json, for a whole rerun")
     a = p.parse_args(argv)
-    from databricks.connect import DatabricksSession
+    from weather_signal import connect
 
-    spark = DatabricksSession.builder.profile("weather-signal").serverless().getOrCreate()
+    spark = connect.session("weather-signal")  # pins the process zone to UTC first
     n = Names("workspace", "dev_")
     if not spark.catalog.tableExists(n.table("gold", "recommendations_eval")):
         sys.stderr.write(
