@@ -102,7 +102,7 @@ PREVIOUS_RUNS_COLS = ("temperature_2m", *(f"temperature_2m_previous_day{n}" for 
 
 
 def previous_runs_backfill(body: bytes, *, start: date, end: date, n: int = N_LOCATIONS) -> Verdict:
-    """A history chunk: a hole will not fill on refetch, so nulls land flagged; silver drops them."""
+    """A history chunk: a hole will not fill on refetch, so nulls land flagged; daily drops them."""
     last = datetime.combine(end, time(23))
     locs, v = _span(body, "hourly", PREVIOUS_RUNS_COLS, datetime.combine(start, time(0)), last, n)
     hours = (end - start).days * 24 + 24

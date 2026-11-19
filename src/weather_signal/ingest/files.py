@@ -5,6 +5,7 @@ Classified on status alone; a 409's body is plain text as often as JSON, so it i
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Literal, Protocol
@@ -103,6 +104,28 @@ class Files:
         if 200 <= status < 300:
             return body
         raise Unreadable(path)
+
+    def list(self, path: str) -> list[tuple[str, bool]]:
+        """(name, is_directory) for each entry of a folder, [] when absent; `Unreadable` otherwise."""
+        out: list[tuple[str, bool]] = []
+        token = ""
+        while True:
+            query = f"?page_token={quote(token)}" if token else ""
+            try:
+                status, body = self.client.get(
+                    f"{self.host}/api/2.0/fs/directories{quote(path)}{query}", self.auth(), TIMEOUT
+                )
+            except (requests.RequestException, OSError) as err:
+                raise Unreadable(path) from err
+            if status == 404:
+                return out
+            if not 200 <= status < 300:
+                raise Unreadable(path)
+            doc = json.loads(body or b"{}")
+            out += [(c["name"], bool(c.get("is_directory"))) for c in doc.get("contents", [])]
+            token = doc.get("next_page_token") or ""
+            if not token:
+                return out
 
 
 class Unreadable(Exception):

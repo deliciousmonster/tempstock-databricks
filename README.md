@@ -23,8 +23,8 @@ append-only. The design, and what it does not cover, is in [docs/design.md](docs
     uv sync --extra agent                        # without it the agent's layers skip
     uv run ruff check . && uv run ruff format --check . && uv run mypy
     uv run --extra agent pytest -q tests/unit tests/contract tests/spark tests/app tests/ui tests/process
-    databricks bundle validate -t dev            # profile weather-signal
-    databricks bundle deploy -t dev
+    databricks bundle validate -t dev --profile weather-signal --var warehouse_id=<id>
+    uv run weather-signal bootstrap --profile weather-signal --target dev --only preflight
     UV_PROJECT_ENVIRONMENT=.venv-connect uv sync --no-default-groups --group dev --group connect
     UV_PROJECT_ENVIRONMENT=.venv-connect uv run --no-sync pytest -q tests/integration
     uv run weather-signal --schema-prefix dev_ setup --runner <app-id> --agent <app-id>
@@ -42,9 +42,28 @@ pipeline's tables.
 
 Going live (`prod` deploy, unpausing schedules) is the owner's act.
 
+## Bootstrap
+
+`weather-signal bootstrap --profile <p> --target dev --seed-from ~/Developer/tempstock/data` builds
+the whole project on a workspace from this checkout and the data folder: principals (by name,
+created when missing), the bundle, the Alpha Vantage secret (read from
+`~/.config/alphavantage/API_KEY`, sent over stdin), the raw volume from the folder's `raw/`, one
+catch-up run of the ingest job from each source's newest landed slot to now, the pipeline, `setup`
+and its grants, the App, a `@champion` trained on the first half of the sessions with both a close
+and an index, the backtest and the snapshot. A partial folder seeds what it holds; preflight prints
+each source's files and date spans, and a rerun seeds what has landed since. Each phase asks the
+workspace whether it is done first and prints one line; rerunning it on a finished workspace writes
+nothing but the catch-up run and `setup`'s grants. Without `--seed-from` it refuses: the history
+comes from the folder, never from bootstrap. `--target scratch --schema-prefix tN_`
+builds a throwaway copy, and `--destroy --yes` removes one. `--write-baseline <file> --cutoff
+<date>` and `--compare <file>` record and check row counts and digests. Exit codes: 0 done, 1 a
+phase failed or a probe did not answer, 2 an owner step is missing or the scope is refused, 75 a
+lock is held or Apps hit the free daily limit. The design is in
+`agents/targets/weather-signal/products/bootstrap/spec.md`.
+
 ## The UI (`ui` branch)
 
-`setup` also creates the `gold.v_ui_*` views and `gold.fn_ui_*` functions every UI surface reads
+`setup` also creates the `app.v_ui_*` views and `app.fn_ui_*` functions every UI surface reads
 (`src/weather_signal/ui/views.py`). `resources/ui.yml` adds the `ui` volume and the AI/BI dashboard
 `ui_dashboard`, whose datasets read only `v_ui_*`, unqualified, with catalog and schema from the
 target.
@@ -54,25 +73,21 @@ is merged into `foundation`, a `dev` deploy from a checkout without `resources/u
 `ui` volume and the dashboard (a new deploy gives the dashboard a new URL). Deploy `dev` from the
 `ui` checkout, or from `foundation` only once it contains `ui`.
 
-The `ui_snapshot` job writes `/Volumes/<catalog>/<prefix>gold/ui/snapshot.json` at :15 each hour
-(paused in `dev`); the App in `app/` serves it. The App is a bundle of its own with no `run_as`:
+The `ui_snapshot` job writes `/Volumes/<catalog>/<prefix>signals/ui/snapshot.json` at :15 each hour
+(paused in `dev`); the App in `app/` serves it. The App is declared in the main bundle
+(`resources/app.yml`) for `dev` and `scratch`, the targets without `run_as`, which an App refuses:
 
 ```sh
-databricks bundle deploy -t dev                                  # main bundle first
-(cd app && databricks bundle deploy -t dev && databricks bundle run -t dev ui_app)
+databricks bundle deploy -t dev --var warehouse_id=<id>
+databricks bundle run -t dev --var warehouse_id=<id> ui_app
 ```
 
 Grants on the main bundle's schemas and volumes replace whatever else is there, so the App
-principal's `USE_SCHEMA` on `gold` and `READ_VOLUME` on `ui` are in the main bundle, in the complex
-variables `gold_grants` and `ui_volume_grants`. Their default lists the runner alone; `dev` adds
-its App (`ui_app_dev`). A new target's first App deploy creates the principal and grants it itself;
-add its entry to that target's two variables, then deploy the main bundle again, or the next main
-deploy removes them. `prod` lists the runner alone, and `app/databricks.yml` has no `prod`
-target, until the owner creates the prod App. Creating the prod App: uncomment the `prod` target
-kept at the end of `app/databricks.yml` and deploy it; declare a `ui_app_prod` variable in
-`resources/ui.yml` set to the new App's principal, and add `{principal: "${var.ui_app_prod}"}`
-entries (`USE_SCHEMA`, `READ_VOLUME`) to `targets.prod.variables` for both grant lists; then deploy
-the main bundle to prod. Until then only `-t dev` validates for the App bundle. `test_app_grants_bundle.py` fails while an App target lacks its principal in those lists.
+principal's `USE_SCHEMA` on `signals` and `app` and `READ_VOLUME` on `ui` sit in the complex variables
+`signals_grants`, `app_grants` and `ui_volume_grants`, which `resources/app.yml` sets per App target by reference to
+`${resources.apps.ui_app.service_principal_client_id}`; no principal id is pinned. Their default
+lists the runner alone, which is what `prod` gets until it carries an App. The App's `SELECT` on the
+`v_ui_*` views is granted by `setup`, since the views do not exist at a fresh land's first deploy.
 The Genie space `ui_genie` is inline in
 `resources/ui.yml` because a `file_path` space is not interpolated; `genie/space.json` is its
 readable copy and `test_genie_space.py` keeps the two equal.
@@ -90,13 +105,14 @@ built more than 75 min ago (the App's `MAX_AGE`) unless `--stale-ok`, and one wh
 has no offset or is more than 5 min ahead. A failure prints
 `not exported: <why>` and exits 1.
 
-`weather-signal-mcp --schema-prefix dev_` is the Claude beat's local stdio MCP server: `outlook`,
+`weather-signal-mcp --profile weather-signal --schema-prefix dev_ --warehouse-id <id>` (the id from
+`databricks warehouses list`) is the Claude beat's local stdio MCP server: `outlook`,
 `calls`, `runs`, `sources` and `status` over `fn_ui_*`, each call row with `integrity` from the
-App's rule at call time. Every tool uses the credentials of `--profile`, the owner's
-`weather-signal` by default; `--profile weather-signal-reader` once the owner creates the reader.
+App's rule at call time. Every tool uses the credentials of `--profile`, which has no default:
+the owner's `weather-signal`, or `weather-signal-reader` once the owner creates the reader.
 
 `.claude/hooks/sql_gate.py` is the `PreToolUse` fallback for `execute_sql`: it allows only one plain
-`SELECT` over `v_ui_*` and `fn_ui_*` in a gold schema, with no other function, and never allows on
+`SELECT` over `v_ui_*` and `fn_ui_*` in an app schema, with no other function, and never allows on
 its own. The `|| exit 2` blocks the call when the gate cannot run at all. It is not wired in; to
 wire it, add to `.claude/settings.json`:
 

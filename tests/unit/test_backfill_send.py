@@ -13,7 +13,7 @@ from weather_signal.ingest import envelope
 from weather_signal.ingest.om_ledger import append_local
 from weather_signal.ingest.sources import DAILY_VARS, HOURLY_VARS
 
-ROOT = "/Volumes/workspace/dev_bronze/raw"
+ROOT = "/Volumes/workspace/dev_raw/raw"
 ERA5_YEAR = bf.Chunk("open-meteo-era5", date(1991, 1, 1), date(1991, 12, 31), 3)
 PREV_14 = bf.Chunk("open-meteo-previous-runs", date(2021, 3, 24), date(2021, 4, 6), 8)
 

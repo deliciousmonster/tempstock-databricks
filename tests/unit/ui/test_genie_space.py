@@ -20,7 +20,7 @@ def test_inline_space_equals_the_file_and_names_only_ui_views():
     tables = [t["identifier"] for t in space["data_sources"]["tables"]]
     assert tables == sorted(tables)
     assert [t.rsplit(".", 1)[1] for t in tables] == sorted(views.VIEWS)
-    assert all(t.startswith("${var.catalog}.${resources.schemas.gold.name}.") for t in tables)
+    assert all(t.startswith("${var.catalog}.${resources.schemas.app.name}.") for t in tables)
 
 
 def test_the_next_seven_days_include_today():

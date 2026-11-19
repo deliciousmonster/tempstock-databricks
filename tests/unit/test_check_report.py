@@ -86,7 +86,7 @@ def test_three_unreachable_slots_fail_and_name_it():
 
 
 def test_unexpected_lineage_writer_warns():
-    f = cr.lineage({"gold.signal": ["runner-sp", "someone"]}, {"gold.signal": {"runner-sp"}})
+    f = cr.lineage({"signals.signal": ["runner-sp", "someone"]}, {"signals.signal": {"runner-sp"}})
     assert f[0].level == "warn" and "someone" in f[0].detail
     assert cr.verdict(f) == "warn"
 

@@ -19,13 +19,13 @@ TRACE_BOUND_S = 60
 
 
 def snapshot_path(n: Names) -> str:
-    return f"{n.volume_path('gold', 'ui')}/snapshot.json"
+    return f"{n.volume_path('signals', 'ui')}/snapshot.json"
 
 
 def read_views(spark: Any, n: Names) -> dict[str, list[dict[str, Any]]]:
-    gold = n.schema("gold")
+    app = n.schema("app")
     return {
-        v: [r.asDict(recursive=True) for r in spark.sql(f"SELECT * FROM {gold}.{v}").collect()]
+        v: [r.asDict(recursive=True) for r in spark.sql(f"SELECT * FROM {app}.{v}").collect()]
         for v in views.VIEWS
     }
 

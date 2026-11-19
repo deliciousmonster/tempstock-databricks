@@ -1,0 +1,68 @@
+"""What every phase reads and calls, passed in so each phase can be driven by fakes."""
+
+from __future__ import annotations
+
+import json
+from collections import Counter
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from weather_signal.bootstrap.cli import Runner, Stop, Unknown, call_json, not_found
+from weather_signal.bootstrap.scope import Scope
+from weather_signal.bootstrap.seed import Entry, ListVolume
+from weather_signal.ingest.files import Store
+
+Sql = Callable[[str], list[dict[str, Any]]]
+Setup = Callable[[Scope, str, str, str], None]
+Tags = Callable[[Scope], Mapping[str, str] | None]
+
+
+@dataclass
+class Ctx:
+    scope: Scope
+    run: Runner
+    sql: Sql
+    store: Store
+    list_volume: ListVolume
+    setup: Setup
+    champion_tags: Tags
+    now: Callable[[], datetime]
+    sleep: Callable[[float], None]
+    say: Callable[[str], None]
+    key_file: Path
+    repo: Path
+    seed_from: Path | None = None
+    skip_app: bool = False
+    warehouse_name: str | None = None
+    # Filled by preflight and principals, read by the phases after them.
+    warehouse_id: str = ""
+    principals: dict[str, str] = field(default_factory=dict)
+    seed: list[Entry] = field(default_factory=list)
+    seed_skipped: Counter[str] = field(default_factory=Counter)
+
+    def cli(self, *args: str) -> Any:
+        return call_json(self.run, ["databricks", *args, "--profile", self.scope.profile])
+
+    def bundle(self, verb: str, *args: str) -> list[str]:
+        return ["databricks", "bundle", verb, *args, *self.scope.bundle_args(self.warehouse_id)]
+
+    def bundle_run(self, key: str, *extra: str) -> None:
+        r = self.run([*self.bundle("run", key), *extra])
+        if r.rc != 0:
+            raise Stop(1, f"bundle run {key} failed (exit {r.rc}):\n{r.tail()}")
+
+    def app(self) -> dict[str, Any] | None:
+        argv = ["databricks", "apps", "get", self.scope.app_name, "--profile", self.scope.profile]
+        r = self.run([*argv, "-o", "json"])
+        if not_found(r):
+            return None
+        if r.rc != 0:
+            raise Unknown(f"apps get {self.scope.app_name}: exit {r.rc}: {r.tail(3)}")
+        try:
+            doc: dict[str, Any] = json.loads(r.out)
+        except json.JSONDecodeError as err:
+            raise Unknown(f"apps get {self.scope.app_name}: output is not JSON") from err
+        return doc

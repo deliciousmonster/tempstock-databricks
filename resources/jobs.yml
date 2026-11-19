@@ -4,6 +4,9 @@ resources:
     ingest:
       name: ${var.schema_prefix}weather-signal-ingest
       max_concurrent_runs: 1
+      # bootstrap runs it once with catch_up=true after the seed, before any schedule is unpaused
+      parameters:
+        - {name: catch_up, default: "false"}
       queue: {enabled: false}
       performance_target: STANDARD
       schedule:
@@ -30,7 +33,8 @@ resources:
             package_name: weather_signal
             entry_point: weather-signal-ingest
             parameters: [--catalog, "${var.catalog}", --schema-prefix, "${var.schema_prefix}",
-                         --secret-scope, "${var.secret_scope}", --p-hours, "${var.p_hours}"]
+                         --secret-scope, "${var.secret_scope}", --p-hours, "${var.p_hours}",
+                         --catch-up, "{{job.parameters.catch_up}}"]
 
     score:
       name: ${var.schema_prefix}weather-signal-score

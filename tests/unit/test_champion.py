@@ -68,4 +68,4 @@ def test_champion_reads_the_neutral_model_name():
             raise RegistryError("RESOURCE_DOES_NOT_EXIST")
 
     jobs.champion(N, Recording())
-    assert asked == [("workspace.dev_gold.stock_signal", "champion")]
+    assert asked == [("workspace.dev_signals.stock_signal", "champion")]

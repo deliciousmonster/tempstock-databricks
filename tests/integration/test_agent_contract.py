@@ -54,21 +54,21 @@ def agent():
 
 
 def test_function_columns(agent, n):
-    gold = n.schema("gold")
+    signals = n.schema("signals")
     for fn, cols in FUNCTIONS.items():
-        df = agent.sql(f"SELECT * FROM {gold}.{fn}(TIMESTAMP'2001-01-01 00:30')")
+        df = agent.sql(f"SELECT * FROM {signals}.{fn}(TIMESTAMP'2001-01-01 00:30')")
         assert df.columns == cols
-    assert agent.sql(f"SELECT * FROM {gold}.v_guard_hold").columns[:2] == [
+    assert agent.sql(f"SELECT * FROM {signals}.v_guard_hold").columns[:2] == [
         "open_incident",
         "post_verified_as_of",
     ]
 
 
 def test_refused(agent, n):
-    gold, ops = n.schema("gold"), n.schema("ops")
+    signals, ops = n.schema("signals"), n.schema("ops")
     for q in (
-        f"INSERT INTO {gold}.signal (as_of) VALUES (now())",
-        f"ALTER TABLE {gold}.signal SET TBLPROPERTIES ('x' = 'y')",
+        f"INSERT INTO {signals}.signal (as_of) VALUES (now())",
+        f"ALTER TABLE {signals}.signal SET TBLPROPERTIES ('x' = 'y')",
         f"UPDATE {ops}.guard_state SET open_incident = false",
         f"SELECT * FROM {ops}.guard_state",
     ):

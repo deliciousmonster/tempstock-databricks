@@ -7,7 +7,7 @@ from weather_signal.guard.spark_catalog import SparkCatalog
 from weather_signal.setup_ddl import specs
 
 N = Names("workspace", "")
-RECS = N.table("gold", "recommendations")
+RECS = N.table("signals", "recommendations")
 COLS = (
     "CAST('2014-01-01 00:30:00' AS TIMESTAMP) as_of, CAST('2014-01-0{d}' AS DATE) target_date, "
     "0 horizon_days, 'hold' signal_action, 'hold' action, 0.5 confidence, 'r' rationale, "

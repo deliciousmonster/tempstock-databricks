@@ -7,7 +7,7 @@ import pandas as pd
 from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
-from weather_signal import check_report, transform
+from weather_signal import check_report, config, transform
 from weather_signal.ingest import price_bars
 
 conf = spark.conf  # the pipeline runtime provides `spark`
@@ -26,10 +26,10 @@ def _seed(name: str) -> pd.DataFrame:
         return pd.read_csv(f, dtype={"cbsa_code": str})
 
 
-# bronze ---------------------------------------------------------------------------------------
+# raw ---------------------------------------------------------------------------------------
 
 
-@dlt.table(name=fq("bronze", "raw_envelopes"), comment="Envelopes as landed, hash-checked")
+@dlt.table(name=fq("raw", "raw_envelopes"), comment="Envelopes as landed, hash-checked")
 @dlt.expect_all_or_drop({"sha_ok": "sha_ok", "http_200": "http_status = 200"})
 def raw_envelopes():
     df = (
@@ -38,11 +38,11 @@ def raw_envelopes():
         .schema(transform.ENVELOPE_SCHEMA)
         .load(RAW)
     )
-    return transform.bronze(df, F.col("_metadata.file_path"))
+    return transform.raw(df, F.col("_metadata.file_path"))
 
 
 def _envelopes(stream: bool, source: str):
-    t = fq("bronze", "raw_envelopes")
+    t = fq("raw", "raw_envelopes")
     df = spark.readStream.table(t) if stream else spark.read.table(t)
     return df.where(F.col("source") == source)
 
@@ -50,7 +50,7 @@ def _envelopes(stream: bool, source: str):
 # reference ------------------------------------------------------------------------------------
 
 
-@dlt.table(name=fq("silver", "metros"))
+@dlt.table(name=fq("daily", "metros"))
 @dlt.expect_all_or_fail(
     {"fifty": "n = 50", "weights": "abs(w - 1) < 1e-4", "continental": "lat_ok AND lon_ok"}
 )
@@ -64,10 +64,10 @@ def metros_check():
 
 
 def metros():
-    return spark.read.table(fq("silver", "metros")).select("rank", "cbsa_code", "weight")
+    return spark.read.table(fq("daily", "metros")).select("rank", "cbsa_code", "weight")
 
 
-@dlt.table(name=fq("silver", "sessions"))
+@dlt.table(name=fq("daily", "sessions"))
 def sessions():
     s = _seed("sessions.csv")
     return transform.sessions(spark.createDataFrame(s))
@@ -85,11 +85,11 @@ def forecast_landed():
 
 
 dlt.create_streaming_table(
-    name=fq("silver", "forecast_hourly"),
+    name=fq("daily", "forecast_hourly"),
     expect_all_or_drop={"temp_bounds": "temp_c BETWEEN -60 AND 60"},
 )
 dlt.create_auto_cdc_flow(
-    target=fq("silver", "forecast_hourly"),
+    target=fq("daily", "forecast_hourly"),
     source="forecast_landed",
     keys=transform.FORECAST_KEY,
     sequence_by=F.col("seq"),
@@ -103,43 +103,43 @@ def v_forecast_fill_runs():
     return transform.fill_runs(transform.landed_forecast(pts, P_HOURS))
 
 
-@dlt.table(name=fq("silver", "forecast_fill_check"))
+@dlt.table(name=fq("daily", "forecast_fill_check"))
 @dlt.expect("lead_not_filled", f"max_run < {transform.FILL_RUN}")
 def forecast_fill_check():
     """Counted in the event log, not halting: a long match can be the weather (2022-04-29, 41860)."""
     return spark.read.table("v_forecast_fill_runs")
 
 
-@dlt.table(name=fq("silver", "forecast_fill_quarantine"))
+@dlt.table(name=fq("daily", "forecast_fill_quarantine"))
 def forecast_fill_quarantine():
     pts = transform.forecast_points(_envelopes(False, "open-meteo-previous-runs"), metros())
     return transform.fill_quarantine(transform.landed_forecast(pts, P_HOURS))
 
 
-@dlt.table(name=fq("silver", "forecast_fill_summary"))
+@dlt.table(name=fq("daily", "forecast_fill_summary"))
 @dlt.expect("fill_one_metro", f"n_metros < {check_report.FILL_ALERT_METROS}")
 def forecast_fill_summary():
-    return transform.fill_summary(spark.read.table(fq("silver", "forecast_fill_quarantine")))
+    return transform.fill_summary(spark.read.table(fq("daily", "forecast_fill_quarantine")))
 
 
-@dlt.table(name=fq("silver", "forecast_quarantined_days"))
+@dlt.table(name=fq("daily", "forecast_quarantined_days"))
 def forecast_quarantined_days():
-    hourly = spark.read.table(fq("silver", "forecast_hourly"))
-    q = spark.read.table(fq("silver", "forecast_fill_quarantine"))
+    hourly = spark.read.table(fq("daily", "forecast_hourly"))
+    q = spark.read.table(fq("daily", "forecast_fill_quarantine"))
     return transform.quarantined_days(hourly, q)
 
 
-@dlt.table(name=fq("silver", "forecast_daily"))
+@dlt.table(name=fq("daily", "forecast_daily"))
 def forecast_daily():
-    hourly = spark.read.table(fq("silver", "forecast_hourly"))
-    q = spark.read.table(fq("silver", "forecast_fill_quarantine"))
+    hourly = spark.read.table(fq("daily", "forecast_hourly"))
+    q = spark.read.table(fq("daily", "forecast_fill_quarantine"))
     return transform.forecast_daily(transform.drop_quarantined(hourly, q))
 
 
 # ERA5 -----------------------------------------------------------------------------------------
 
 
-@dlt.table(name=fq("silver", "era5_first_seen"))
+@dlt.table(name=fq("daily", "era5_first_seen"))
 def era5_first_seen():
     days = transform.era5_days(_envelopes(False, "open-meteo-era5"), metros())
     return transform.era5_first_seen(days)
@@ -152,14 +152,14 @@ def era5_landed():
 
 
 dlt.create_streaming_table(
-    name=fq("silver", "weather_observed_daily"),
+    name=fq("daily", "weather_observed_daily"),
     expect_all_or_drop={
         "bounds": "t_mean BETWEEN -60 AND 60",
         "order": "t_min IS NULL OR t_max IS NULL OR t_min <= t_max",
     },
 )
 dlt.create_auto_cdc_flow(
-    target=fq("silver", "weather_observed_daily"),
+    target=fq("daily", "weather_observed_daily"),
     source="era5_landed",
     keys=["cbsa_code", "date"],
     sequence_by=F.col("fetched_at"),
@@ -188,10 +188,10 @@ def _bars(source, endpoint, params, body_text):
     return [(b.ticker, b.trade_date, b.close, b.high, b.low) for b in bars]
 
 
-@dlt.table(name=fq("silver", "prices_raw"))
+@dlt.table(name=fq("daily", "prices_raw"))
 @dlt.expect_all_or_drop({"close_positive": "close > 0", "order": "low <= close AND close <= high"})
 def prices_raw():
-    env = spark.readStream.table(fq("bronze", "raw_envelopes")).where(
+    env = spark.readStream.table(fq("raw", "raw_envelopes")).where(
         F.col("source").isin("alphavantage", "yahoo")
     )
     b = env.select(
@@ -202,7 +202,7 @@ def prices_raw():
     return b.select("source", "b.*", "fetched_at")
 
 
-@dlt.table(name=fq("silver", "prices_daily"))
+@dlt.table(name=fq("daily", "prices_daily"))
 @dlt.expect("no_revision", "revisions = 0")
 @dlt.expect("sources_agree", "disagreements = 0")
 @dlt.expect_or_fail("split_guard", "ret IS NULL OR abs(ret) < 0.4")
@@ -211,27 +211,28 @@ def prices_raw():
 )
 @dlt.expect_or_fail("in_calendar", "close_utc IS NOT NULL")
 def prices_daily():
-    raw = spark.read.table(fq("silver", "prices_raw"))
-    return transform.prices_daily(raw, spark.read.table(fq("silver", "sessions")))
+    raw = spark.read.table(fq("daily", "prices_raw"))
+    return transform.prices_daily(raw, spark.read.table(fq("daily", "sessions")))
 
 
-# gold -----------------------------------------------------------------------------------------
+# signals -----------------------------------------------------------------------------------------
 
 
-@dlt.table(name=fq("gold", "temp_index_daily"))
+@dlt.table(name=fq("signals", "temp_index_daily"))
 def temp_index_daily():
-    obs = spark.read.table(fq("silver", "weather_observed_daily"))
+    obs = spark.read.table(fq("daily", "weather_observed_daily"))
     return transform.temp_index_daily(obs, metros())
 
 
-@dlt.table(name=fq("gold", "normals"))
+@dlt.table(name=fq("signals", "normals"))
 def normals():
-    return transform.normals(spark.read.table(fq("gold", "temp_index_daily")))
+    closes = spark.read.table(fq("daily", "prices_daily")).where(F.col("ticker") == config.PRIMARY)
+    return transform.normals(spark.read.table(fq("signals", "temp_index_daily")), closes)
 
 
-@dlt.table(name=fq("gold", "forecast_index"))
+@dlt.table(name=fq("signals", "forecast_index"))
 def forecast_index():
-    daily = spark.read.table(fq("silver", "forecast_daily"))
-    norms = spark.read.table(fq("gold", "normals"))
-    q = spark.read.table(fq("silver", "forecast_quarantined_days"))
+    daily = spark.read.table(fq("daily", "forecast_daily"))
+    norms = spark.read.table(fq("signals", "normals"))
+    q = spark.read.table(fq("daily", "forecast_quarantined_days"))
     return transform.forecast_index(daily, metros(), norms, q)

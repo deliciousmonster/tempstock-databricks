@@ -24,13 +24,15 @@ def validate(target: str) -> subprocess.CompletedProcess[str]:
 
 
 @pytest.mark.parametrize(
-    ("target", "name", "gold"),
-    [("dev", "dev-weather-signal-ui", "dev_gold")],
+    ("target", "name", "signals"),
+    [("dev", "dev-weather-signal-ui", "dev_signals")],
 )
-def test_validate(target, name, gold):
+def test_validate(target, name, signals):
     r = validate(target)
     assert r.returncode == 0, r.stderr[-800:]
     doc = json.loads(r.stdout)
     app = doc["resources"]["apps"]["ui_app"]
     assert app["name"] == name and "run_as" not in doc
-    assert {e["name"]: e.get("value") for e in app["config"]["env"]}["WS_UI_GOLD_SCHEMA"] == gold
+    assert {e["name"]: e.get("value") for e in app["config"]["env"]}[
+        "WS_UI_SIGNALS_SCHEMA"
+    ] == signals

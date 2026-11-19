@@ -1,4 +1,4 @@
-"""Tamper and replacement on `dev` scratch copies of `gold.recommendations`, run as the owner.
+"""Tamper and replacement on `dev` scratch copies of `signals.recommendations`, run as the owner.
 
 Not covered here (stated in the design note): running as the runner principal, and the agent's
 refusal on `post_verified_as_of` with `check` made unable to read.
@@ -23,10 +23,10 @@ def spec(spark, n, run_id):
         s.name,
         *(
             r["tableName"]
-            for r in spark.sql(f"SHOW TABLES IN {n.schema('gold')} LIKE '*{run_id}_*'").collect()
+            for r in spark.sql(f"SHOW TABLES IN {n.schema('signals')} LIKE '*{run_id}_*'").collect()
         ),
     ):
-        drop_scratch(spark, n, name if "." in name else f"{n.schema('gold')}.{name}")
+        drop_scratch(spark, n, name if "." in name else f"{n.schema('signals')}.{name}")
 
 
 def _guard(cat, spec, sent):

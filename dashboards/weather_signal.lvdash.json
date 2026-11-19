@@ -118,7 +118,7 @@
       "multilineTextboxSpec": {
        "lines": [
         "## Sources\n",
-        "What landed, how fresh each layer is, and the last pipeline update with its expectations. Gold is shown by freshness only.\n",
+        "What landed, how fresh each layer is, and the last pipeline update with its expectations. Signals is shown by freshness only.\n",
         "\n_Personal demo. Not investment advice. Weather data by Open-Meteo.com (CC BY 4.0)._"
        ]
       }

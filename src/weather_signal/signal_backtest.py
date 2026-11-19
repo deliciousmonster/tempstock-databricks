@@ -1,4 +1,4 @@
-"""`gold.signal_backtest`: each primary session from `START` scored at horizon 0 with what was known.
+"""`signals.signal_backtest`: each primary session from `START` scored at horizon 0 with what was known.
 
 A session's decision sits at `asof.backtest_as_of`. The forecast feature is the archived lead the
 live frame would read; where none is visible, the latest observed ERA5 anomaly known by then.
@@ -175,4 +175,15 @@ def rows(
         x = f.values.get(FORECAST_FEATURE, math.nan)
         if not math.isnan(x) and day in labels:
             seen.append(backtest_fit.Example(x, *labels[day]))
+    return out
+
+
+def examples(days: Iterable[date], inp: Inputs, cal: Calendar) -> list[backtest_fit.Example]:
+    """Each session's forecast feature with its next-session label, as `rows` collects them."""
+    idx, labels = _Index(inp), backtest_fit.labels(inp.prices)
+    out = []
+    for day in days:
+        x = _features(day, idx, cal)[0].values.get(FORECAST_FEATURE, math.nan)
+        if not math.isnan(x) and day in labels:
+            out.append(backtest_fit.Example(x, *labels[day]))
     return out

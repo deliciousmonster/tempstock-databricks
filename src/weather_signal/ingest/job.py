@@ -182,6 +182,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--p-hours", type=int, default=config.P_PROVISIONAL_H)
     ap.add_argument("--secret-scope", default=config.SECRET_SCOPE)
     ap.add_argument("--skip-alphavantage", action="store_true")
+    ap.add_argument(
+        "--catch-up", choices=["true", "false"], default="false",
+        help="fetch each source from its newest landed slot to now; also runs at ERA5_HOUR",
+    )  # fmt: skip
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO)
     n = config.Names(a.catalog, a.schema_prefix)
@@ -198,5 +202,12 @@ def main(argv: list[str] | None = None) -> int:
             "carried": rep.carried,
             "outcome": rep.outcome,
         }
+    code = 0
+    if a.catch_up == "true" or now.hour == ERA5_HOUR:
+        from weather_signal.ingest import catchup
+
+        cu = catchup.run(files, n, transport, cal, now, lambda: datetime.now(UTC), time.sleep)
+        report["catch_up"] = cu.__dict__
+        code = 1 if a.catch_up == "true" and cu.failed else 0
     log.info("ingest %s", json.dumps(report))
-    return 0
+    return code

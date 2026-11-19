@@ -1,4 +1,4 @@
-"""The `gold.v_ui_*` views and `gold.fn_ui_*` functions every UI surface reads (plan, "The views").
+"""The `app.v_ui_*` views and `app.fn_ui_*` functions every UI surface reads (plan, "The views").
 
 `selects(n)` returns each view's body so the spark tests can build it over fixtures; `statements(n)`
 is what `setup` runs. JSON fields are read with `get_json_object`, which local Spark also parses.
@@ -37,16 +37,16 @@ CALL_SELECT = (
 
 
 def _calls(n: Names) -> str:
-    gold = n.schema("gold")
+    signals = n.schema("signals")
     return f"""
 WITH audit AS (
   SELECT as_of, target_date,
          concat_ws(',', array_sort(array_distinct(flatten(array(
            collect_set(problem),
            IF(max(copies) > 1, array('duplicate'), CAST(array() AS ARRAY<STRING>))))))) AS problems
-  FROM {gold}.v_recommendation_audit GROUP BY as_of, target_date),
+  FROM {signals}.v_recommendation_audit GROUP BY as_of, target_date),
 runs AS (
-  SELECT as_of, max_by(outcome, started_at) AS run_outcome FROM {gold}.agent_runs GROUP BY as_of)
+  SELECT as_of, max_by(outcome, started_at) AS run_outcome FROM {signals}.agent_runs GROUP BY as_of)
 SELECT coalesce(s.as_of, r.as_of) AS as_of,
        coalesce(s.target_date, r.target_date) AS target_date,
        coalesce(s.horizon_days, r.horizon_days) AS horizon_days,
@@ -62,69 +62,69 @@ SELECT coalesce(s.as_of, r.as_of) AS as_of,
        r.action AS shown_action,
        nullif(a.problems, '') AS audit_problem,
        u.run_outcome
-FROM {gold}.signal s
-FULL OUTER JOIN {gold}.recommendations r ON r.as_of = s.as_of AND r.target_date = s.target_date
+FROM {signals}.signal s
+FULL OUTER JOIN {signals}.recommendations r ON r.as_of = s.as_of AND r.target_date = s.target_date
 LEFT JOIN audit a ON a.as_of = coalesce(s.as_of, r.as_of)
   AND a.target_date = coalesce(s.target_date, r.target_date)
 LEFT JOIN runs u ON u.as_of = coalesce(s.as_of, r.as_of)"""
 
 
 def _outlook(n: Names) -> str:
-    gold = n.schema("gold")
+    signals, app = n.schema("signals"), n.schema("app")
     return (
-        f"SELECT c.* FROM {gold}.v_ui_calls c "
-        f"WHERE c.as_of = (SELECT max(as_of) FROM {gold}.signal)"
+        f"SELECT c.* FROM {app}.v_ui_calls c "
+        f"WHERE c.as_of = (SELECT max(as_of) FROM {signals}.signal)"
     )
 
 
 def _status(n: Names) -> str:
-    gold = n.schema("gold")
+    signals = n.schema("signals")
     return f"""
-SELECT (SELECT max(as_of) FROM {gold}.signal) AS latest_signal_as_of,
-       (SELECT max(as_of) FROM {gold}.recommendations) AS latest_agent_as_of,
+SELECT (SELECT max(as_of) FROM {signals}.signal) AS latest_signal_as_of,
+       (SELECT max(as_of) FROM {signals}.recommendations) AS latest_agent_as_of,
        g.open_incident, g.post_verified_as_of, g.tables AS guarded_tables,
-       (SELECT count(*) FROM {gold}.v_recommendation_audit) AS audit_problems,
-       (SELECT max_by(outcome, started_at) FROM {gold}.agent_runs) AS last_run_outcome,
-       (SELECT max_by(route, started_at) FROM {gold}.agent_runs) AS last_run_route,
-       (SELECT max(finished_at) FROM {gold}.agent_runs) AS last_run_finished_at,
+       (SELECT count(*) FROM {signals}.v_recommendation_audit) AS audit_problems,
+       (SELECT max_by(outcome, started_at) FROM {signals}.agent_runs) AS last_run_outcome,
+       (SELECT max_by(route, started_at) FROM {signals}.agent_runs) AS last_run_route,
+       (SELECT max(finished_at) FROM {signals}.agent_runs) AS last_run_finished_at,
        current_timestamp() AS read_at
-FROM {gold}.v_guard_hold g"""
+FROM {signals}.v_guard_hold g"""
 
 
 def _index(n: Names) -> str:
     # Review r4 M1: the spine is every index day and every primary close; neither drops the other.
-    gold, silver = n.schema("gold"), n.schema("silver")
+    signals, daily = n.schema("signals"), n.schema("daily")
     return f"""
-WITH t AS (SELECT date, index_c, n_metros FROM {gold}.temp_index_daily),
-p AS (SELECT trade_date AS date, ticker, close, ret FROM {silver}.prices_daily
+WITH t AS (SELECT date, index_c, n_metros FROM {signals}.temp_index_daily),
+p AS (SELECT trade_date AS date, ticker, close, ret FROM {daily}.prices_daily
       WHERE ticker = '{PRIMARY}')
 SELECT coalesce(t.date, p.date) AS date, t.index_c, nm.normal_c,
        t.index_c - nm.normal_c AS anomaly_c, t.n_metros, p.ticker, p.close, p.ret
 FROM t FULL OUTER JOIN p ON p.date = t.date
-LEFT JOIN {gold}.normals nm ON nm.day_of_year = dayofyear(coalesce(t.date, p.date))"""
+LEFT JOIN {signals}.normals nm ON nm.day_of_year = dayofyear(coalesce(t.date, p.date))"""
 
 
 def _agent_runs(n: Names) -> str:
     return (
         "SELECT run_id, as_of, started_at, finished_at, route, outcome, detail, "
         "(unix_timestamp(finished_at) - unix_timestamp(started_at)) AS duration_s "
-        f"FROM {n.table('gold', 'agent_runs')}"
+        f"FROM {n.table('signals', 'agent_runs')}"
     )
 
 
 def _sources(n: Names) -> str:
-    gold, silver, bronze, ops = (n.schema(s) for s in ("gold", "silver", "bronze", "ops"))
+    signals, daily, raw, ops = (n.schema(s) for s in ("signals", "daily", "raw", "ops"))
     return f"""
 WITH env AS (
   SELECT source, max(fetched_at) AS last_fetched_at,
          count_if(fetched_at > current_timestamp() - INTERVAL 24 HOURS) AS landed_24h,
          count_if(NOT coalesce(sha_ok, false) OR coalesce(http_status, 0) <> 200) AS bad_kept
-  FROM {bronze}.raw_envelopes GROUP BY source),
+  FROM {raw}.raw_envelopes GROUP BY source),
 fresh AS (
-  SELECT 'silver' AS layer, 'forecast_hourly' AS dataset, max(known_at) AS at FROM {silver}.forecast_hourly
-  UNION ALL SELECT 'silver', 'prices_daily', max(known_at) FROM {silver}.prices_daily
-  UNION ALL SELECT 'gold', 'forecast_index', max(known_at) FROM {gold}.forecast_index
-  UNION ALL SELECT 'gold', 'temp_index_daily', CAST(max(date) AS TIMESTAMP) FROM {gold}.temp_index_daily),
+  SELECT 'daily' AS layer, 'forecast_hourly' AS dataset, max(known_at) AS at FROM {daily}.forecast_hourly
+  UNION ALL SELECT 'daily', 'prices_daily', max(known_at) FROM {daily}.prices_daily
+  UNION ALL SELECT 'signals', 'forecast_index', max(known_at) FROM {signals}.forecast_index
+  UNION ALL SELECT 'signals', 'temp_index_daily', CAST(max(date) AS TIMESTAMP) FROM {signals}.temp_index_daily),
 upd AS (
   SELECT max_by(origin.update_id, timestamp) AS update_id FROM {ops}.pipeline_events
   WHERE event_type = 'update_progress'),
@@ -144,11 +144,11 @@ per_exp AS (
 per_ds AS (
   SELECT dataset, max(passed + failed) AS rows_checked, sum(failed) AS violations,
          count(*) AS expectations FROM per_exp GROUP BY dataset)
-SELECT 'source' AS kind, 'bronze' AS layer, source AS name, last_fetched_at AS at,
+SELECT 'source' AS kind, 'raw' AS layer, source AS name, last_fetched_at AS at,
        landed_24h AS n, bad_kept AS n_bad, CAST(NULL AS STRING) AS state FROM env
 UNION ALL SELECT 'fresh', layer, dataset, at, NULL, NULL, NULL FROM fresh
 UNION ALL SELECT 'update', 'pipeline', 'last_update', at, NULL, NULL, state FROM upd_state
-UNION ALL SELECT 'expectations', CASE WHEN d.dataset = 'raw_envelopes' THEN 'bronze' ELSE 'silver' END,
+UNION ALL SELECT 'expectations', CASE WHEN d.dataset = 'raw_envelopes' THEN 'raw' ELSE 'daily' END,
        d.dataset, u.at, d.rows_checked, d.violations, u.state
 FROM per_ds d CROSS JOIN upd_state u"""
 
@@ -167,37 +167,37 @@ def selects(n: Names) -> dict[str, str]:
 
 def functions(n: Names) -> list[str]:
     """The five UC functions the Claude beat reads; each is one SELECT over one view."""
-    gold = n.schema("gold")
+    app = n.schema("app")
     return [
-        f"CREATE OR REPLACE FUNCTION {gold}.fn_ui_outlook() RETURNS TABLE ({CALL_COLUMNS}) "
+        f"CREATE OR REPLACE FUNCTION {app}.fn_ui_outlook() RETURNS TABLE ({CALL_COLUMNS}) "
         "COMMENT 'The latest outlook: one row per target date. shown_action is the agent call; "
         "null means no agent call, and signal_action is the model signal, not a call.' "
-        f"RETURN SELECT {CALL_SELECT} FROM {gold}.v_ui_outlook",
-        f"CREATE OR REPLACE FUNCTION {gold}.fn_ui_calls(target_date DATE) "
+        f"RETURN SELECT {CALL_SELECT} FROM {app}.v_ui_outlook",
+        f"CREATE OR REPLACE FUNCTION {app}.fn_ui_calls(target_date DATE) "
         f"RETURNS TABLE ({CALL_COLUMNS}) "
         "COMMENT 'Every call made for one target date, each as_of and horizon.' "
-        f"RETURN SELECT {CALL_SELECT} FROM {gold}.v_ui_calls c "
+        f"RETURN SELECT {CALL_SELECT} FROM {app}.v_ui_calls c "
         "WHERE c.target_date = fn_ui_calls.target_date",
-        f"CREATE OR REPLACE FUNCTION {gold}.fn_ui_runs(hours INT) RETURNS TABLE "
+        f"CREATE OR REPLACE FUNCTION {app}.fn_ui_runs(hours INT) RETURNS TABLE "
         "(run_id STRING, as_of TIMESTAMP, started_at TIMESTAMP, finished_at TIMESTAMP, "
         "route STRING, outcome STRING, detail STRING, duration_s BIGINT) "
         "COMMENT 'Agent runs started in the last N hours.' "
-        f"RETURN SELECT * FROM {gold}.v_ui_agent_runs r "
+        f"RETURN SELECT * FROM {app}.v_ui_agent_runs r "
         "WHERE r.started_at >= current_timestamp() - make_interval(0, 0, 0, 0, fn_ui_runs.hours)",
-        f"CREATE OR REPLACE FUNCTION {gold}.fn_ui_sources() RETURNS TABLE "
+        f"CREATE OR REPLACE FUNCTION {app}.fn_ui_sources() RETURNS TABLE "
         "(kind STRING, layer STRING, name STRING, at TIMESTAMP, n BIGINT, n_bad BIGINT, state STRING) "
         "COMMENT 'Sources, freshness and the last pipeline update with its expectations.' "
-        f"RETURN SELECT * FROM {gold}.v_ui_sources",
-        f"CREATE OR REPLACE FUNCTION {gold}.fn_ui_status() RETURNS TABLE "
+        f"RETURN SELECT * FROM {app}.v_ui_sources",
+        f"CREATE OR REPLACE FUNCTION {app}.fn_ui_status() RETURNS TABLE "
         "(open_incident BOOLEAN, post_verified_as_of TIMESTAMP, guarded_tables BIGINT, "
         "read_at TIMESTAMP) "
         "COMMENT 'Guard inputs for the integrity rule; they are inputs, not the integrity state.' "
         "RETURN SELECT open_incident, post_verified_as_of, guarded_tables, read_at "
-        f"FROM {gold}.v_ui_status",
+        f"FROM {app}.v_ui_status",
     ]
 
 
 def statements(n: Names) -> list[str]:
-    gold = n.schema("gold")
-    views = [f"CREATE OR REPLACE VIEW {gold}.{k} AS {v.strip()}" for k, v in selects(n).items()]
+    app = n.schema("app")
+    views = [f"CREATE OR REPLACE VIEW {app}.{k} AS {v.strip()}" for k, v in selects(n).items()]
     return views + functions(n)

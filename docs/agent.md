@@ -44,7 +44,7 @@ line to use instead.
 ## The agent principal (owner step)
 
 `weather-signal-agent` is created and granted by `setup.grants` (`USE SCHEMA`, `SELECT`, `EXECUTE` on
-gold; `MODIFY` on `recommendations` and `agent_runs`). It has no OAuth secret, and creating one is an
+signals; `MODIFY` on `recommendations` and `agent_runs`). It has no OAuth secret, and creating one is an
 access-key act the owner names. When he does:
 
 1. In the account console, generate an OAuth secret for the principal; it is shown once.
@@ -71,7 +71,7 @@ access-key act the owner names. When he does:
    before any prompt) goes direct, as `direct_fallback`; a refusal, a connect timeout, a status after
    the prompt and a turn-bound expiry all keep the hour's route and hold what is missing.
 5. One turn bounded by `min(cap, 1200 - E - pre - 75)`, `None` under 30 s of the hour left.
-6. One `MERGE` per date sourced from `gold.signal`; Python binds `downgrade`, the reason, the
+6. One `MERGE` per date sourced from `signals.signal`; Python binds `downgrade`, the reason, the
    rationale and metadata, never an action.
 7. The run row to `runs.jsonl`, then `agent_runs`; the trace flushed in a bounded thread; then
    `os._exit`.
@@ -85,7 +85,7 @@ access-key act the owner names. When he does:
   `recommendations` fails until the column is added by hand. `trace_id` is MLflow's trace id (`tr-`
   and 32 hex, which `mlflow.get_trace` resolves), never a span id.
 - The `MERGE` writes `s.confidence`; the agent binds no confidence (foundation change 11).
-- The evaluation needs `dev_gold.recommendations_eval`, which the foundation doesn't create yet;
+- The evaluation needs `dev_signals.recommendations_eval`, which the foundation doesn't create yet;
   `run_eval.py` refuses without it.
 - `guard_hold` is an outcome the plan's list lacks: the foundation contract requires the guard read.
 - MLflow's usage telemetry is switched off in the worker (`MLFLOW_DISABLE_TELEMETRY`); it posted to

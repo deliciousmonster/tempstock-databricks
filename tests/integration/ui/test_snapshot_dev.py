@@ -13,7 +13,7 @@ APP = Path(__file__).resolve().parents[3] / "app"
 def test_dev_snapshot_meets_the_contract(n):
     from databricks.sdk import WorkspaceClient
 
-    path = f"{n.volume_path('gold', 'ui')}/snapshot.json"
+    path = f"{n.volume_path('signals', 'ui')}/snapshot.json"
     doc = json.loads(WorkspaceClient(profile=PROFILE).files.download(path).contents.read())
     sys.path.insert(0, str(APP))
     from ws_ui import source

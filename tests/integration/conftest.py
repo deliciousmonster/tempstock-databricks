@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -65,6 +66,15 @@ def cli(*args: str, timeout: int = 900) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [exe, *args], capture_output=True, text=True, timeout=timeout, env=env, check=False
     )
+
+
+def warehouse_id() -> str:
+    """The workspace's one SQL warehouse, found as bootstrap's preflight finds it."""
+    out = cli("warehouses", "list", "-o", "json", timeout=120)
+    assert out.returncode == 0, out.stderr
+    rows = json.loads(out.stdout)
+    assert len(rows) == 1, [r.get("name") for r in rows]
+    return str(rows[0]["id"])
 
 
 def sql_error(spark, q: str) -> str:

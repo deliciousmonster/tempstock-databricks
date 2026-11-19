@@ -24,7 +24,7 @@ def app_verify():
 SOURCES = [
     {
         "kind": "source",
-        "layer": "bronze",
+        "layer": "raw",
         "name": "alphavantage",
         "at": NOW,
         "state": None,
@@ -33,7 +33,7 @@ SOURCES = [
     },
     {
         "kind": "fresh",
-        "layer": "gold",
+        "layer": "signals",
         "name": "temp_index_daily",
         "at": NOW,
         "state": None,
@@ -51,7 +51,7 @@ SOURCES = [
     },
     {
         "kind": "expectations",
-        "layer": "silver",
+        "layer": "daily",
         "name": "prices_daily",
         "at": NOW,
         "state": None,

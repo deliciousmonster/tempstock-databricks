@@ -112,10 +112,10 @@ def test_refuses_with_open_incident():
 
 def test_agent_runs_created_by_setup():
     cat = world()
-    assert N.table("gold", "agent_runs") in cat.tables
+    assert N.table("signals", "agent_runs") in cat.tables
 
 
-RUNS = N.table("gold", "agent_runs")
+RUNS = N.table("signals", "agent_runs")
 
 
 def test_agent_runs_checks_outcome_and_route():
@@ -209,5 +209,5 @@ def test_rerun_after_drop_and_recreate_keeps_the_old_id():
 def test_setup_creates_the_backtest_view_after_its_table():
     cat = world()
     log = [q.split(" (")[0].split(" AS ")[0] for q in cat.log]
-    table = log.index(f"CREATE TABLE IF NOT EXISTS {N.table('gold', 'signal_backtest')}")
-    assert log.index(f"CREATE OR REPLACE VIEW {N.schema('gold')}.v_ui_backtest") > table
+    table = log.index(f"CREATE TABLE IF NOT EXISTS {N.table('signals', 'signal_backtest')}")
+    assert log.index(f"CREATE OR REPLACE VIEW {N.schema('app')}.v_ui_backtest") > table

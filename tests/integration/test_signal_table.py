@@ -1,4 +1,4 @@
-"""`gold.signal` (dev): a second score for one `as_of` adds nothing; UPDATE and DELETE are refused."""
+"""`signals.signal` (dev): a second score for one `as_of` adds nothing; UPDATE and DELETE are refused."""
 
 from tests.integration.conftest import sql_error
 from tests.integration.helpers import frame, scratch_as_of
@@ -12,7 +12,7 @@ def _count(spark, table, as_of):
 
 
 def test_second_score_is_a_noop(spark, n, run_id):
-    table, as_of = n.table("gold", "signal"), scratch_as_of(run_id)
+    table, as_of = n.table("signals", "signal"), scratch_as_of(run_id)
     rows = frame(as_of)
     write_signal(spark, n, rows)
     first = _count(spark, table, as_of)
@@ -21,6 +21,6 @@ def test_second_score_is_a_noop(spark, n, run_id):
 
 
 def test_update_and_delete_refused(spark, n):
-    table = n.table("gold", "signal")
+    table = n.table("signals", "signal")
     assert "DELTA_CANNOT_MODIFY_APPEND_ONLY" in sql_error(spark, f"UPDATE {table} SET score = 0")
     assert "DELTA_CANNOT_MODIFY_APPEND_ONLY" in sql_error(spark, f"DELETE FROM {table}")

@@ -1,4 +1,4 @@
-"""`write_backtest` replaces one run id's rows and keeps the others, in a throwaway `dev_pt<run>_gold`."""
+"""`write_backtest` replaces one run id's rows and keeps the others, in a throwaway `dev_pt<run>_signals`."""
 
 from __future__ import annotations
 
@@ -23,8 +23,8 @@ def _rows(model, now):
 
 def test_rerun_replaces_its_own_rows_only(spark, run_id):
     n = config.Names("workspace", f"dev_pt{run_id}_")
-    gold = n.schema("gold")
-    spark.sql(f"CREATE SCHEMA {gold}")
+    signals = n.schema("signals")
+    spark.sql(f"CREATE SCHEMA {signals}")
     try:
         other = ThresholdModel(1.0, 0.5, model_name="t", model_version="1")
         jobs.write_backtest(spark, n, _rows(other, utc(2026, 11, 18, 1)))
@@ -32,8 +32,8 @@ def test_rerun_replaces_its_own_rows_only(spark, run_id):
         jobs.write_backtest(spark, n, _rows(AlwaysHold(), utc(2026, 11, 18, 2)))
         got = spark.sql(
             f"SELECT backtest_run_id, count(*) AS n, max(hour(created_at)) AS h "
-            f"FROM {gold}.signal_backtest GROUP BY 1 ORDER BY 1"
+            f"FROM {signals}.signal_backtest GROUP BY 1 ORDER BY 1"
         ).collect()
         assert [tuple(r) for r in got] == [("h0:always_hold:1", 5, 2), ("h0:t:1", 5, 1)]
     finally:
-        spark.sql(f"DROP SCHEMA IF EXISTS {gold} CASCADE")
+        spark.sql(f"DROP SCHEMA IF EXISTS {signals} CASCADE")

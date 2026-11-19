@@ -21,7 +21,7 @@ from weather_signal.ingest import envelope
 from weather_signal.ingest.files import Files
 
 ROOT = "/Workspace/Users/{user}/.bundle/weather-signal/dev"
-SCHEMAS = ("bronze", "silver", "gold", "ops")
+SCHEMAS = ("raw", "daily", "signals", "ops")
 
 
 def _land(
@@ -80,7 +80,7 @@ def _pipeline(ws, spark, run_id: str, raw: str, prefix: str) -> str:
     p = ws.pipelines.create(
         name=f"dev_pt{run_id}",
         catalog="workspace",
-        schema=f"{prefix}silver",
+        schema=f"{prefix}daily",
         serverless=True,
         continuous=False,
         development=True,
@@ -107,8 +107,8 @@ def _setup(spark, ws, run_id, items):
     prefix = f"dev_pt{run_id}_"
     for s in SCHEMAS:
         spark.sql(f"CREATE SCHEMA IF NOT EXISTS workspace.{prefix}{s}").collect()
-    spark.sql(f"CREATE VOLUME IF NOT EXISTS workspace.{prefix}bronze.raw").collect()
-    raw = f"/Volumes/workspace/{prefix}bronze/raw"
+    spark.sql(f"CREATE VOLUME IF NOT EXISTS workspace.{prefix}raw.raw").collect()
+    raw = f"/Volumes/workspace/{prefix}raw/raw"
     files = Files.from_sdk(PROFILE)
     for it in items:
         _land(files, raw, *it)
@@ -163,25 +163,25 @@ def _items(case: str) -> list:
 
 def _assert_clean(spark, prefix: str, state: str, n_items: int) -> None:
     assert state == "COMPLETED", _events(spark, f"workspace.{prefix}ops")[-3:]
-    fh = f"workspace.{prefix}silver.forecast_hourly"
+    fh = f"workspace.{prefix}daily.forecast_hourly"
     keys = "cbsa_code, valid_time, lead_days"
     n_rows = spark.sql(f"SELECT count(*) AS c FROM {fh}").first()["c"]
     n_keys = spark.sql(f"SELECT count(DISTINCT {keys}) AS c FROM {fh}").first()["c"]
     assert n_rows == n_keys > 0
-    raw = f"workspace.{prefix}bronze.raw_envelopes"
+    raw = f"workspace.{prefix}raw.raw_envelopes"
     assert spark.sql(f"SELECT count(*) AS c FROM {raw}").first()["c"] == n_items
 
 
 def _assert_quarantined(spark, prefix: str, state: str) -> None:
     """The filled lead 3 completes the update, is quarantined, and leaves no daily row."""
     assert state == "COMPLETED", _events(spark, f"workspace.{prefix}ops")[-3:]
-    silver = f"workspace.{prefix}silver"
-    q = spark.sql(f"SELECT DISTINCT lead_days, reason FROM {silver}.forecast_fill_quarantine")
+    daily = f"workspace.{prefix}daily"
+    q = spark.sql(f"SELECT DISTINCT lead_days, reason FROM {daily}.forecast_fill_quarantine")
     assert (3, "lead_equals_lead0_6h") in {(r["lead_days"], r["reason"]) for r in q.collect()}
-    hourly = spark.sql(f"SELECT count(*) AS c FROM {silver}.forecast_hourly WHERE lead_days = 3")
-    daily = spark.sql(f"SELECT count(*) AS c FROM {silver}.forecast_daily WHERE lead_days = 3")
+    hourly = spark.sql(f"SELECT count(*) AS c FROM {daily}.forecast_hourly WHERE lead_days = 3")
+    daily = spark.sql(f"SELECT count(*) AS c FROM {daily}.forecast_daily WHERE lead_days = 3")
     assert hourly.first()["c"] >= 24 and daily.first()["c"] == 0
-    s = spark.sql(f"SELECT max(n_metros) AS n FROM {silver}.forecast_fill_summary")
+    s = spark.sql(f"SELECT max(n_metros) AS n FROM {daily}.forecast_fill_summary")
     assert s.first()["n"] == 1
     # The check task over Connect: naive `collect()` timestamps, one metro is not a fill.
     found = jobs.metrics(spark, config.Names("workspace", prefix), datetime.now(UTC).date())

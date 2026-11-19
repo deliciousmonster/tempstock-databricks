@@ -51,10 +51,10 @@ def extract(out: Path, profile: str = "weather-signal", prefix: str = "dev_") ->
 
     spark = DatabricksSession.builder.profile(profile).serverless().getOrCreate()
     obs = spark.sql(
-        f"SELECT cbsa_code, date, t_mean FROM workspace.{prefix}silver.weather_observed_daily"
+        f"SELECT cbsa_code, date, t_mean FROM workspace.{prefix}daily.weather_observed_daily"
     ).toPandas()
     px = spark.sql(
-        f"SELECT ticker, trade_date, close FROM workspace.{prefix}silver.prices_daily "
+        f"SELECT ticker, trade_date, close FROM workspace.{prefix}daily.prices_daily "
         f"WHERE ticker IN ({', '.join(repr(t) for t in TICKERS)})"
     ).toPandas()
     obs["date"], px["trade_date"] = pd.to_datetime(obs["date"]), pd.to_datetime(px["trade_date"])

@@ -1,4 +1,4 @@
-"""`dev` Delta, no model: the in-memory reader says `buy` where `gold.signal` says `sell`; the row says `sell`."""
+"""`dev` Delta, no model: the in-memory reader says `buy` where `signals.signal` says `sell`; the row says `sell`."""
 
 import argparse
 from datetime import UTC, datetime
@@ -13,7 +13,7 @@ from weather_signal.agent.worker import Seams
 from weather_signal.jobs import write_signal
 
 
-def test_signal_action_comes_from_gold(spark, n, run_id, tmp_path, monkeypatch):
+def test_signal_action_comes_from_signals(spark, n, run_id, tmp_path, monkeypatch):
     as_of = scratch_as_of(f"merge-source-{run_id}")
     rows = [{**r, "action": "sell"} for r in frame(as_of)][:3]
     write_signal(spark, n, rows)
@@ -48,7 +48,7 @@ def test_signal_action_comes_from_gold(spark, n, run_id, tmp_path, monkeypatch):
     h = _hour(run_id, as_of, tmp_path)
     hour._explain_and_write(h, store, store.inputs(as_of), h.base_row())
     got = spark.sql(
-        f"SELECT signal_action, action FROM {n.table('gold', 'recommendations')} WHERE as_of = :a",
+        f"SELECT signal_action, action FROM {n.table('signals', 'recommendations')} WHERE as_of = :a",
         args={"a": as_of},
     ).collect()
     assert len(got) == 3

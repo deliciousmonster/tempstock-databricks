@@ -74,7 +74,7 @@ def test_values_reach_the_warehouse_only_as_parameters(tools):
     t.calls("2026-11-19")
     t.runs(6)
     for sql, _ in rec.sent:
-        assert sql.startswith("SELECT * FROM workspace.dev_gold.fn_ui_") and "2026" not in sql
+        assert sql.startswith("SELECT * FROM workspace.dev_app.fn_ui_") and "2026" not in sql
     assert ("2026-11-19", "DATE") in [v for _, p in rec.sent for v in p.values()]
 
 
@@ -112,8 +112,8 @@ def test_hours_is_a_plain_int_in_range(tools, hours):
     assert rec.sent == []
 
 
-def test_the_profile_selects_the_credentials_and_the_default_is_the_owners(monkeypatch):
-    """Review build r2 S6: `--identity` was a label; the default exited."""
+def test_the_profile_selects_the_credentials_and_none_is_assumed(monkeypatch):
+    """Review build r2 S6: `--identity` was a label. Bootstrap: no profile or warehouse is pinned."""
     seen = {}
     monkeypatch.setattr(
         mcp_server,
@@ -125,10 +125,16 @@ def test_the_profile_selects_the_credentials_and_the_default_is_the_owners(monke
         "server",
         lambda tools: type("S", (), {"run": lambda self, t: seen.update(run=t)})(),
     )
-    assert mcp_server.main([]) == 0 and seen == {"profile": "weather-signal", "run": "stdio"}
-    mcp_server.main(["--profile", "weather-signal-reader"])
+    wh = ["--warehouse-id", "wh"]
+    assert mcp_server.main([*wh, "--profile", "weather-signal"]) == 0
+    assert seen == {"profile": "weather-signal", "run": "stdio"}
+    mcp_server.main([*wh, "--profile", "weather-signal-reader"])
     assert seen["profile"] == "weather-signal-reader"
     with pytest.raises(SystemExit):
-        mcp_server.main(["--identity", "reader"])
+        mcp_server.main([*wh, "--identity", "reader"])
     with pytest.raises(SystemExit):
-        mcp_server.main(["--schema-prefix", "dev_; DROP"])
+        mcp_server.main([*wh, "--schema-prefix", "dev_; DROP"])
+    with pytest.raises(SystemExit):
+        mcp_server.main([])
+    with pytest.raises(SystemExit):
+        mcp_server.main(wh)

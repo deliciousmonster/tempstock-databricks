@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from weather_signal import config, setup
+from weather_signal.bootstrap import command as bootstrap_command
 from weather_signal.guard import repair
 from weather_signal.guard.catalog import Catalog
 from weather_signal.setup_ddl import TableSpec, specs
@@ -56,7 +57,9 @@ def cmd_ui_export(a: argparse.Namespace) -> int:
             if not isinstance(doc, dict):
                 raise export.ExportError(f"{a.from_file} is not a snapshot object")
         else:
-            doc = export.download(f"{_names(a).volume_path('gold', 'ui')}/snapshot.json", a.profile)
+            doc = export.download(
+                f"{_names(a).volume_path('signals', 'ui')}/snapshot.json", a.profile
+            )
         now = datetime.now(UTC)
         say(str(export.write(doc, Path(a.out), force=a.force, now=now, stale_ok=a.stale_ok)))
     except (export.ExportError, OSError, ValueError) as err:
@@ -112,18 +115,7 @@ def _guard_parser(p: argparse.ArgumentParser) -> None:
     d.set_defaults(fn=cmd_guard_adopt_id)
 
 
-def parser() -> argparse.ArgumentParser:
-    ap = argparse.ArgumentParser(prog="weather-signal")
-    ap.add_argument("--catalog", default="workspace")
-    ap.add_argument("--schema-prefix", default="", help="dev_ for the dev target")
-    ap.add_argument("--profile", default="weather-signal")
-    sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("setup", help="create or reconcile tables, views, functions and grants")
-    s.add_argument("--runner", help="the runner principal's application id")
-    s.add_argument("--agent", help="the agent principal's application id; omit for the fallback")
-    s.set_defaults(fn=cmd_setup)
-    _guard_parser(sub.add_parser("guard"))
-    e = sub.add_parser("ui-export", help="the pages and the latest snapshot, for file://")
+def _ui_export_parser(e: argparse.ArgumentParser) -> None:
     e.add_argument("--out", required=True, help="folder to write index.html into")
     e.add_argument("--from", dest="from_file", help="a local snapshot.json instead of the volume")
     e.add_argument(
@@ -133,6 +125,23 @@ def parser() -> argparse.ArgumentParser:
         "--stale-ok", action="store_true", help="export a snapshot older than the 75 min bound"
     )
     e.set_defaults(fn=cmd_ui_export)
+
+
+def parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(prog="weather-signal")
+    ap.add_argument("--catalog", default="workspace")
+    ap.add_argument("--schema-prefix", default="", help="dev_ for the dev target")
+    ap.add_argument("--profile", help="unset: the SDK reads DATABRICKS_CONFIG_PROFILE")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("setup", help="create or reconcile tables, views, functions and grants")
+    s.add_argument("--runner", help="the runner principal's application id")
+    s.add_argument("--agent", help="the agent principal's application id; omit for the fallback")
+    s.set_defaults(fn=cmd_setup)
+    _guard_parser(sub.add_parser("guard"))
+    bootstrap_command.add_parser(sub)
+    _ui_export_parser(
+        sub.add_parser("ui-export", help="the pages and the latest snapshot, for file://")
+    )
     return ap
 
 
