@@ -179,3 +179,10 @@ def test_the_runner_may_read_the_bundle_root_where_it_runs(bundle, target):
     # A job run as the runner installs the wheel from the bundle root; without this it cannot read it.
     perms = _effective(bundle, target)["permissions"]
     assert {"service_principal_name": "${var.runner}", "level": "CAN_VIEW"} in perms
+
+
+def test_the_ingest_job_takes_catch_up_as_a_job_parameter_off_by_default(bundle):
+    job = bundle["resources"]["jobs"]["ingest"]
+    assert {"name": "catch_up", "default": "false"} in job["parameters"]
+    params = job["tasks"][0]["python_wheel_task"]["parameters"]
+    assert params[params.index("--catch-up") + 1] == "{{job.parameters.catch_up}}"

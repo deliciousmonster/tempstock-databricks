@@ -111,3 +111,16 @@ def test_a_ticker_current_through_the_last_close_is_not_fetched(monkeypatch):
     )
     catchup.run(s, N, None, cal(), NOW, lambda: NOW, lambda w: None)
     assert "SPY" not in tried
+
+
+def test_a_gap_past_the_budget_is_deferred_not_failed(monkeypatch):
+    s = FakeStore()
+    put(s, "open-meteo-era5", datetime(2000, 1, 1, tzinfo=UTC), "1991-01-01..2000-01-01")
+    resp = RawResponse(200, {}, b"{}", NOW)
+    monkeypatch.setattr(backfill, "_fetch_checked", lambda c, t, r: (resp, None))
+    monkeypatch.setattr(history, "attempt_for", lambda *a: lambda t: ("valid", "p"))
+    rep = catchup.run(s, N, None, cal(), NOW, lambda: NOW, lambda w: None)
+    assert rep.failed == 0 and rep.deferred > 0
+    assert rep.planned + rep.deferred - len(config.TICKERS) == len(
+        catchup.weather_gap({"open-meteo-era5": date(2000, 1, 1)}, NOW.date())
+    )

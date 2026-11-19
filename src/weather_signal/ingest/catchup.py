@@ -74,6 +74,17 @@ def newest(vol: Volume, root: str, source: str, ticker: str | None = None) -> da
 
 def weather_plan(ends: dict[str, date | None], today: date) -> list[backfill.Chunk]:
     """The chunks after each source's newest end, oldest first, cut to `BUDGET`."""
+    out, spent = [], 0.0
+    for c in weather_gap(ends, today):
+        if spent + c.cost > BUDGET:
+            break
+        out.append(c)
+        spent += c.cost
+    return out
+
+
+def weather_gap(ends: dict[str, date | None], today: date) -> list[backfill.Chunk]:
+    """Every chunk after each source's newest end, oldest first; a source with nothing landed has none."""
     work: list[backfill.Chunk] = []
     era5, prev = ends.get("open-meteo-era5"), ends.get("open-meteo-previous-runs")
     if era5 is not None:
@@ -83,13 +94,7 @@ def weather_plan(ends: dict[str, date | None], today: date) -> list[backfill.Chu
     if prev is not None:
         start = prev + timedelta(days=1)
         work += backfill.chunks("open-meteo-previous-runs", start, today - PREVIOUS_RUNS_LAG, 14, 8)
-    out, spent = [], 0.0
-    for c in sorted(work, key=lambda c: c.start):
-        if spent + c.cost > BUDGET:
-            break
-        out.append(c)
-        spent += c.cost
-    return out
+    return sorted(work, key=lambda c: c.start)
 
 
 @dataclass
@@ -98,6 +103,7 @@ class Report:
     planned: int = 0
     landed: int = 0
     failed: int = 0
+    deferred: int = 0  # chunks past the budget; the next 03:05 run starts from them
     left: list[str] = field(default_factory=list)
 
 
@@ -116,6 +122,7 @@ def run(
     rep.ends = {s: str(e) for s, e in ends.items()}
     work = weather_plan(ends, now.date())
     rep.planned = len(work)
+    rep.deferred = len(weather_gap(ends, now.date())) - len(work)
     driver = backfill.Driver(Ledger(), clock, sleep)
 
     def one(c: backfill.Chunk) -> bool:

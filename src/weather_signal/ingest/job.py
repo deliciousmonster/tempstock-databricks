@@ -208,6 +208,6 @@ def main(argv: list[str] | None = None) -> int:
 
         cu = catchup.run(files, n, transport, cal, now, lambda: datetime.now(UTC), time.sleep)
         report["catch_up"] = cu.__dict__
-        code = 1 if a.catch_up == "true" and (cu.failed or cu.left) else 0
+        code = 1 if a.catch_up == "true" and cu.failed else 0
     log.info("ingest %s", json.dumps(report))
     return code
