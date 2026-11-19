@@ -138,3 +138,5 @@ ui fast-forwarded to 0e87f7d (agent waits for the score verify up to :55/900 s) 
 - 2026-11-19 (Lead, standing merge rule): agent-hardening-r3 merged. Break 0 must-fix, 3 should-fix (replay race overwrites appended row, duplicate run_id count, malformed line crash). Lead rerun 1103 passed; 3 reds were load (browser tests 24/24 at load 17; deadline flake). Final agent round r4 takes S1-S3; what its review leaves is recorded as known and does not block the proof.
 
 - 2026-11-19 (Lead, standing merge rule): deadline-flake merged (test-only; flake was the 6 s deadline racing the fake CLI start and rc -9 from the backup SIGKILL). Break 0 must-fix; killpg-removed control fails.
+
+- 2026-11-19 (Lead, final UI/data round): ui-data-fixes-r4 merged. Break 0 must-fix; known, not blocking: Genie instruction reaches only a new space (the teardown proof recreates it), inputs() throws on a null slice no producer writes, docs/design.md:120 lacks the 7-day window, 3-4 metro fills older than 7 days read as weather (documented).
