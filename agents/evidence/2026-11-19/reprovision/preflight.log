@@ -1,0 +1,6 @@
+archive: alphavantage: 1 files
+archive: open-meteo-era5: 41 files, 1961-01-01..1970-12-31, 1991-01-01..2007-12-27, 2013-06-27..2026-11-10
+archive: open-meteo-previous-runs: 41 files, 2021-03-24..2022-10-04
+archive: yahoo: 1 files, 2013-06-27..2026-11-17
+archive: no price history for WMT, XLP; prices start when it lands
+preflight: done
