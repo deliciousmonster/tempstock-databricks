@@ -89,7 +89,9 @@ def test_a_file_with_more_than_one_quarantined_cell_stays_red_and_says_what_it_i
     [r] = [
         r for r in sources.strip(_fill(6, cells, metros), NOW) if r["name"] == "forecast_fill_check"
     ]
-    assert not r["counted"] and f"worst file: {said}" in r["label"]
+    assert (
+        not r["counted"] and r["label"].startswith("worst file in the last") and said in r["label"]
+    )
 
 
 def test_without_the_quarantine_shape_nothing_is_called_weather():
@@ -134,3 +136,16 @@ def test_the_fill_check_is_called_weather_only_when_the_fill_check_ran_clean(sum
     ]
     r = next(r for r in sources.strip(rows, NOW) if r["name"] == "forecast_fill_check")
     assert not r["counted"] and r["label"] == "checked"
+
+
+def test_with_no_recent_quarantined_file_older_runs_rest_on_the_summary():
+    """Break r3 S3: one old multi-cell file kept the check red; the shape covers the alert window."""
+    [r] = [r for r in sources.strip(_fill(3, 0, 0), NOW) if r["name"] == "forecast_fill_check"]
+    days = check_report.FILL_ALERT_WINDOW.days
+    assert r["counted"] and f"no file quarantined in the last {days} days" in r["label"]
+
+
+def test_the_worst_file_label_names_the_window():
+    [r] = [r for r in sources.strip(_fill(6, 6, 1), NOW) if r["name"] == "forecast_fill_check"]
+    days = check_report.FILL_ALERT_WINDOW.days
+    assert not r["counted"] and r["label"].startswith(f"worst file in the last {days} days: ")

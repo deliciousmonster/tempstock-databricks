@@ -256,7 +256,7 @@
   }
   function inputs(m) {
     var tb = m.trades_by_input, by = m.by_input || {}, n = function (k) { return tb[k].toLocaleString("en-US"); };
-    if (!tb) return "Input kinds were not measured for this run.";
+    if (!tb || !("forecast" in tb) || !("observed" in tb)) return "Input kinds were not measured for this run.";
     return n("observed") + " of them used the latest observed ERA5 anomaly in the forecast's place and " + n("forecast")
       + " used a forecast" + (tb.observed > tb.forecast ? ", so the whole run measures mostly the observed anomaly, not forecast skill" : "")
       + ". " + (!tb.forecast ? "No trade used a forecast." : by.forecast ? "Forecast days alone: " + slice(by.forecast) + "."

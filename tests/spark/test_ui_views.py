@@ -51,7 +51,7 @@ def world(spark):
         "CAST(NULL AS TIMESTAMP) known_at, 0D ret WHERE false",
         "daily__forecast_hourly": "SELECT CAST(NULL AS TIMESTAMP) known_at WHERE false",
         "daily__forecast_fill_quarantine": "SELECT 'p' path, 'm' cbsa_code, 1 lead_days, "
-        "CAST(NULL AS TIMESTAMP) valid_time WHERE false",
+        "CAST(NULL AS TIMESTAMP) valid_time, CAST(NULL AS TIMESTAMP) fetched_at WHERE false",
         "signals__forecast_index": "SELECT CAST(NULL AS TIMESTAMP) known_at WHERE false",
         "raw__raw_envelopes": "SELECT 'x' source, CAST(NULL AS TIMESTAMP) fetched_at, "
         "true sha_ok, 200 http_status WHERE false",
@@ -148,20 +148,36 @@ def test_sources_carries_a_failed_update_state(world):
     assert {r["state"] for r in rows if r["kind"] in ("update", "expectations")} == {"FAILED"}
 
 
-def test_sources_gives_the_worst_file_shape_of_the_fill_quarantine(world):
-    """Break r2 S2: metros and metro-lead cells in the one file that quarantined the most."""
-    _base(
-        world,
-        "daily__forecast_fill_quarantine",
-        "SELECT * FROM VALUES ('a', '26420', 5, TIMESTAMP'2026-11-19 01:00:00'), "
-        "('a', '26420', 5, TIMESTAMP'2026-11-19 02:00:00'), "
-        "('b', '41860', 4, TIMESTAMP'2022-03-23 01:00:00'), "
-        "('b', '41860', 5, TIMESTAMP'2022-03-23 01:00:00'), "
-        "('b', '28140', 4, TIMESTAMP'2022-03-23 01:00:00') "
-        "AS t(path, cbsa_code, lead_days, valid_time)",
-    )
+FILL_ROWS = (
+    "SELECT path, cbsa_code, lead_days, TIMESTAMP'2026-11-19 01:00:00' valid_time, "
+    "current_timestamp() - make_interval(0, 0, 0, age) fetched_at FROM VALUES "
+    "('a', '26420', 5, 1), ('a', '26420', 5, 1), ('b', '41860', 4, 2), ('b', '41860', 5, 2), "
+    "('b', '28140', 4, 2), ('old', '1', 1, 30), ('old', '2', 2, 30), ('old', '3', 3, 30), "
+    "('old', '3', 4, 30) AS t(path, cbsa_code, lead_days, age)"
+)
+
+
+def test_sources_gives_the_worst_recent_file_shape_of_the_fill_quarantine(world):
+    """Break r2 S2 and r3 S3: metros and metro-lead cells in the worst file fetched in the alert
+    window; the 30-day-old file with 4 cells is outside it."""
+    _base(world, "daily__forecast_fill_quarantine", FILL_ROWS)
     [row] = [r for r in _rows(world, "v_ui_sources") if r["kind"] == "fill_shape"]
     assert (row["name"], row["n"], row["n_bad"]) == ("forecast_fill_quarantine", 3, 2)
+
+
+def test_sources_says_no_recent_file_with_a_zero_shape(world):
+    _base(world, "daily__forecast_fill_quarantine", FILL_ROWS + " WHERE age = 30")
+    [row] = [r for r in _rows(world, "v_ui_sources") if r["kind"] == "fill_shape"]
+    assert (row["n"], row["n_bad"]) == (0, 0)
+
+
+def test_fn_ui_sources_leaves_out_the_fill_shape(world):
+    """Break r3 S1: a sum of n over the function counted metro-lead cells as rows checked."""
+    _base(world, "daily__forecast_fill_quarantine", FILL_ROWS)
+    _build(world)
+    [fn] = [f for f in views.functions(N) if ".fn_ui_sources(" in f]
+    rows = world.sql(_local(fn.split(" RETURN ", 1)[1])).collect()
+    assert rows and all(r["kind"] != "fill_shape" for r in rows)
 
 
 def test_sources_counts_a_null_sha_as_bad(world):

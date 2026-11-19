@@ -279,3 +279,11 @@ def test_without_the_backtest_the_last_400_days_are_drawn_and_said(tmp_path):
     assert _series(chart)["WMT close"]["n"] == 400
     assert not any(LABEL in k for k in _series(chart))
     assert "this page shows the last 400 days without it" in dom
+
+
+def test_an_empty_input_split_is_not_measured_not_an_error(tmp_path):
+    """Break r3 S2: `trades_by_input: {}` threw in inputs() and left no caption."""
+    m = MEASURED | {"trades_by_input": {}}
+    assert _caption(render(tmp_path, _api(measured=m))).endswith(
+        "Input kinds were not measured for this run."
+    )
