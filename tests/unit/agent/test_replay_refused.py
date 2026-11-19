@@ -44,3 +44,75 @@ def test_the_cli_names_the_command(monkeypatch, capsys):
     except SystemExit as stop:
         assert stop.code == 0
     assert seen == ["replay"]
+
+
+class Racing(Table):
+    """While the first row inserts, an hour moves another row aside, as `_reconcile` does."""
+
+    def __init__(self, cache, *still_bad: str):
+        super().__init__(*still_bad)
+        self.cache = cache
+
+    def insert_run(self, row):
+        if not self.inserted:
+            runlog.append(self.cache / runlog.REFUSED, {"run_id": "B", "refused": "y"})
+        super().insert_run(row)
+
+
+def test_a_row_moved_aside_during_the_replay_is_kept(tmp_path):
+    """agent-hardening break r3 S1: the rewrite once dropped a row appended while it inserted."""
+    runlog.append(tmp_path / runlog.REFUSED, {"run_id": "A", "refused": "x"})
+    assert refused.replay(tmp_path, Racing(tmp_path)) == (1, 0)
+    assert [r["run_id"] for r in runlog.read(tmp_path / runlog.REFUSED)] == ["B"]
+
+
+def test_the_hour_waits_for_the_replay_rewrite(tmp_path):
+    """r3 S1: the hour's move aside and the replay's rewrite take one lock, so neither loses a line."""
+    import threading
+    from datetime import timedelta
+
+    from tests.unit.agent.test_reconcile_guard import Rejecting, hourly
+    from weather_signal.agent import hour
+
+    h = hourly(tmp_path)
+    old = (h.started_at - hour.KEEP_REFUSED - timedelta(minutes=1)).isoformat()
+    runlog.append(h.log_path, {"run_id": "bad", "started_at": old, "outcome": "ok"})
+    with refused.locked(tmp_path):
+        t = threading.Thread(target=hour._reconcile, args=(h, Rejecting("bad")))
+        t.start()
+        t.join(0.5)
+        assert t.is_alive()
+        assert runlog.read(tmp_path / runlog.REFUSED) == []
+    t.join(10)
+    assert [r["run_id"] for r in runlog.read(tmp_path / runlog.REFUSED)] == ["bad"]
+
+
+def test_one_run_id_twice_is_replayed_and_counted_once(tmp_path):
+    """r3 S2: a crash between the move and the drop leaves a run_id in the file twice."""
+    for rid in ("dup", "dup", "other"):
+        runlog.append(tmp_path / runlog.REFUSED, {"run_id": rid, "refused": "x"})
+    table = Table()
+    assert refused.replay(tmp_path, table) == (2, 0)
+    assert table.inserted == ["dup", "other"]
+
+
+def test_a_bad_or_torn_line_is_quarantined_not_fatal(tmp_path):
+    """r3 S3: a non-object line, a line with no run_id and a torn last line stop nothing."""
+    path = tmp_path / runlog.REFUSED
+    runlog.append(path, {"run_id": "ok", "refused": "x"})
+    with path.open("a", encoding="utf-8") as f:
+        f.write('[1, 2]\n{"outcome": "ok"}\n{"run_id": "torn", "refu')
+    table = Table()
+    assert refused.replay(tmp_path, table) == (1, 0)
+    assert table.inserted == ["ok"]
+    assert runlog.read(path) == []
+    bad = (tmp_path / refused.QUARANTINE).read_text(encoding="utf-8").splitlines()
+    assert bad == ["[1, 2]", '{"outcome": "ok"}', '{"run_id": "torn", "refu']
+
+
+def test_an_hour_after_a_torn_line_starts_its_own(tmp_path):
+    """r3 S3: a row moved aside after a torn line is not glued onto it."""
+    path = tmp_path / runlog.REFUSED
+    path.write_text('{"run_id": "torn", "refu', encoding="utf-8")
+    refused.append(tmp_path, {"run_id": "next", "refused": "x"})
+    assert [r["run_id"] for r in runlog.read(path)] == ["next"]
