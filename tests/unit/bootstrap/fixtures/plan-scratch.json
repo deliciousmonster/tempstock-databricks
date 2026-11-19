@@ -309,6 +309,12 @@
           },
           "max_concurrent_runs": 1,
           "name": "t9_weather-signal-ingest",
+          "parameters": [
+            {
+              "default": "false",
+              "name": "catch_up"
+            }
+          ],
           "performance_target": "STANDARD",
           "queue": {
             "enabled": false
@@ -332,7 +338,9 @@
                   "--secret-scope",
                   "weather-signal-t9_",
                   "--p-hours",
-                  "30"
+                  "30",
+                  "--catch-up",
+                  "{{job.parameters.catch_up}}"
                 ]
               },
               "task_key": "ingest",
