@@ -99,6 +99,14 @@ def main(argv: list[str] | None = None) -> int:
     if not a.yes:
         sys.stderr.write("# printed only; rerun with --yes to install\n")
         return 0
+    if sys.platform != "darwin":
+        sys.stderr.write(f"refused: launchd is macOS only; nothing installed at {path}\n")
+        return 2
+    _install(home, path, body)
+    return 0
+
+
+def _install(home: Path, path: Path, body: bytes) -> None:
     for d in (path.parent, home / "Library" / "Logs" / "weather-signal"):
         d.mkdir(parents=True, exist_ok=True)
     (home / "Library" / "Caches" / "weather-signal" / "agent-cwd").mkdir(
@@ -107,4 +115,3 @@ def main(argv: list[str] | None = None) -> int:
     path.write_bytes(body)
     for c in commands(path):
         subprocess.run(c, check=False)
-    return 0

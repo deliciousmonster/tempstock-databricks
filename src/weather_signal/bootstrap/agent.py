@@ -1,7 +1,8 @@
 """Phase agent: an OAuth secret for `weather-signal-agent` in its CLI profile, then the LaunchAgent.
 
-The secret goes from the create call's captured stdout straight into the profile file, written to
-a temporary name at mode 0600 and renamed into place; it is never in argv, a line said, or an error.
+The profile is staged at mode 0600 before the create, the secret goes from the create's captured
+stdout into it, and it is renamed over the config's real file; a failed write deletes the secret.
+The secret is never in argv, a line said, or an error.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ import configparser
 import json
 import os
 import plistlib
+from pathlib import Path
 from typing import Any
 
 from weather_signal.agent import launchd
@@ -27,8 +29,14 @@ MANUAL = (
 
 def _sections(ctx: Ctx) -> configparser.ConfigParser:
     cp = configparser.ConfigParser(interpolation=None)
-    if ctx.cfg_file.exists():
-        cp.read(ctx.cfg_file, encoding="utf-8")
+    try:
+        if ctx.cfg_file.exists():
+            cp.read(ctx.cfg_file, encoding="utf-8")
+    except (configparser.Error, UnicodeDecodeError):
+        # The parser's text quotes the offending line, which can hold a token.
+        raise Stop(
+            2, f"{ctx.cfg_file} does not parse as a CLI profile file; fix it and rerun"
+        ) from None
     return cp
 
 
@@ -57,7 +65,7 @@ def _complete(ctx: Ctx, sec: dict[str, str]) -> bool:
 
 def _installed(ctx: Ctx) -> bool:
     path = launchd.plist_path(ctx.home)
-    if not path.is_file():
+    if ctx.platform != "darwin" or not path.is_file():
         return False
     doc: dict[str, Any] = plistlib.loads(path.read_bytes())
     env = doc.get("EnvironmentVariables") or {}
@@ -97,34 +105,67 @@ def _sp_id(ctx: Ctx) -> str:
     return ids[0]
 
 
-def _create_secret(ctx: Ctx) -> str:
-    argv = ["databricks", "service-principal-secrets-proxy", "create", _sp_id(ctx)]
+def _create_secret(ctx: Ctx, sp: str) -> tuple[str, str]:
+    """The new secret's id and value."""
+    argv = ["databricks", "service-principal-secrets-proxy", "create", sp]
     r = ctx.run([*argv, "--profile", ctx.scope.profile, "-o", "json"])
     if r.rc != 0:
         raise Stop(2, MANUAL.format(rc=r.rc, p=PROFILE, cfg=ctx.cfg_file))
     try:
-        secret = json.loads(r.out).get("secret")
+        doc = json.loads(r.out)
+        sid, secret = str(doc.get("id") or ""), doc.get("secret")
     except (json.JSONDecodeError, AttributeError) as err:
         raise Stop(1, "the secret create answered with no JSON; nothing was written") from err
     if not secret:
         raise Stop(1, "the secret create answered with no secret; nothing was written")
-    return str(secret)
+    return sid, str(secret)
 
 
-def _append_profile(ctx: Ctx, host: str, secret: str) -> None:
-    """The file as it was plus one section, published by rename; nothing else in it changes."""
-    cfg = ctx.cfg_file
-    text = cfg.read_text(encoding="utf-8") if cfg.exists() else ""
+def _orphan(ctx: Ctx, sp: str, sid: str, real: Path, err: OSError) -> str:
+    """Delete the secret a failed write left with no profile; else name it for the owner."""
+    why = f"could not write {real} ({err.strerror or type(err).__name__})"
+    argv = ["databricks", "service-principal-secrets-proxy", "delete", sp, sid]
+    if sid and ctx.run([*argv, "--profile", ctx.scope.profile]).rc == 0:
+        return f"{why}; the new secret {sid} was deleted, so a rerun makes exactly one"
+    return (
+        f"{why}; delete secret {sid or '(no id returned)'} of weather-signal-agent under Settings > "
+        "Identity and access > Service principals > Secrets, then rerun"
+    )
+
+
+def _write_profile(ctx: Ctx, host: str) -> None:
+    """Stage the file plus one section, mint the secret into it, rename over the real file."""
+    real = ctx.cfg_file.resolve()  # a symlinked config keeps its link; its target gets the write
+    tmp = real.with_name(real.name + ".weather-signal.tmp")
     block = f"\n[{PROFILE}]\nhost = {host}\nclient_id = {ctx.principals['agent']}\n"
-    tmp = cfg.with_name(cfg.name + ".weather-signal.tmp")
-    tmp.unlink(missing_ok=True)
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        f.write(text.rstrip("\n") + "\n" + block + f"client_secret = {secret}\n")
-    os.replace(tmp, cfg)
+    sp, sid = _sp_id(ctx), None
+    try:
+        text = real.read_text(encoding="utf-8") if real.exists() else ""
+        tmp.unlink(missing_ok=True)
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text.rstrip("\n") + "\n" + block)
+            f.flush()
+            sid, secret = _create_secret(ctx, sp)
+            f.write(f"client_secret = {secret}\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, real)
+    except OSError as err:
+        if sid is None:
+            raise Stop(1, f"could not stage {real} ({err.strerror}); no secret was made") from None
+        raise Stop(1, _orphan(ctx, sp, sid, real, err)) from None
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def run(ctx: Ctx) -> None:
+    if ctx.platform != "darwin":
+        raise Stop(
+            2,
+            f"the agent runs under launchd, which is macOS only (this is {ctx.platform}); no secret "
+            f"was made. On the Mac its plist is {launchd.plist_path(ctx.home)}: rerun there",
+        )
     if not ctx.importable("claude_agent_sdk"):
         raise Stop(2, preflight.connect_line(ctx, "the agent extra (claude_agent_sdk)"))
     sec = _profile(ctx)
@@ -134,8 +175,7 @@ def run(ctx: Ctx) -> None:
             f"[{PROFILE}] in {ctx.cfg_file} is not this workspace's agent; remove it and rerun",
         )
     if sec is None:
-        host = _host(ctx)
-        _append_profile(ctx, host, _create_secret(ctx))
+        _write_profile(ctx, _host(ctx))
         ctx.say(
             f"agent: created a secret for weather-signal-agent into [{PROFILE}] of {ctx.cfg_file}"
         )

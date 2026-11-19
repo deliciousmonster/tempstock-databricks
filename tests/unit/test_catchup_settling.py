@@ -42,14 +42,7 @@ def test_a_null_close_before_the_newest_is_still_a_failure(cal):
 
 
 def test_a_settling_ticker_is_reported_and_not_counted_failed(monkeypatch, cal):
-    monkeypatch.setattr(
-        history, "attempt_for", lambda *a: lambda t: ("settling", "newest session not settled")
-    )
-    monkeypatch.setattr(catchup.backfill, "_fetch_checked", lambda c, t, r: None)
-    s = seeded()
-    for src in ("open-meteo-era5", "open-meteo-previous-runs"):
-        s.files = {k: v for k, v in s.files.items() if f"/{src}/" not in k}
-    rep = catchup.run(s, N, None, cal, FETCHED, lambda: FETCHED, lambda w: None)
+    rep = _settling_run(monkeypatch, cal, FETCHED)
     assert rep.failed == 0 and rep.landed == 0 and rep.left == []
     assert rep.settling and all("not settled" in x for x in rep.settling)
 
@@ -94,3 +87,57 @@ def test_a_failed_catch_up_raises_so_the_wheel_task_fails(ingest_main):
 def test_a_settling_catch_up_returns_and_the_run_succeeds(ingest_main):
     ingest_main.settling = ["yahoo SPY: newest session 2026-11-18 not settled"]
     assert job.main(["--catch-up", "true", "--skip-alphavantage"]) == 0
+
+
+def _settling_run(monkeypatch, cal, now):
+    monkeypatch.setattr(
+        history, "attempt_for", lambda *a: lambda t: ("settling", "newest session not settled")
+    )
+    monkeypatch.setattr(catchup.backfill, "_fetch_checked", lambda c, t, r: None)
+    s = seeded()
+    for src in ("open-meteo-era5", "open-meteo-previous-runs"):
+        s.files = {k: v for k, v in s.files.items() if f"/{src}/" not in k}
+    return catchup.run(s, N, None, cal, now, lambda: now, lambda w: None)
+
+
+def test_a_ticker_left_unsettled_for_days_fails_the_catch_up(monkeypatch, cal):
+    """SPY landed through 2026-11-17; on 2026-11-24 four sessions are missing, all settling."""
+    rep = _settling_run(monkeypatch, cal, datetime(2026, 11, 24, 1, 5, tzinfo=UTC))
+    assert rep.failed == 1
+    assert rep.left == ["yahoo SPY: newest session not settled; landed through 2026-11-17"]
+    assert not any("SPY" in x for x in rep.settling)
+
+
+@pytest.mark.parametrize(
+    ("end", "due", "now", "stale"),
+    [
+        (date(2026, 11, 17), date(2026, 11, 18), datetime(2026, 11, 19, 1, 5, tzinfo=UTC), False),
+        (date(2026, 11, 17), date(2026, 11, 20), datetime(2026, 11, 21, 1, 5, tzinfo=UTC), False),
+        (date(2026, 11, 17), date(2026, 11, 23), datetime(2026, 11, 24, 1, 5, tzinfo=UTC), True),
+        (date(2026, 11, 17), date(2026, 11, 18), datetime(2026, 11, 24, 1, 5, tzinfo=UTC), True),
+        (None, date(2026, 11, 23), datetime(2026, 11, 24, 1, 5, tzinfo=UTC), False),
+    ],
+)
+def test_settling_is_bounded_by_three_sessions_or_five_days(cal, end, due, now, stale):
+    assert catchup.settled_too_long(cal, end, due, now) is stale
+
+
+class _AtEra5Hour(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return datetime(2026, 11, 19, job.ERA5_HOUR, 5, tzinfo=UTC)
+
+
+def test_a_failed_scheduled_era5_hour_catch_up_fails_the_run(monkeypatch, ingest_main):
+    monkeypatch.setattr(job, "datetime", _AtEra5Hour)
+    monkeypatch.setattr(job, "era5_day", lambda *a: "skipped")
+    ingest_main.failed = 1
+    with pytest.raises(job.CatchUpFailed, match="1 failed"):
+        job.main(["--skip-alphavantage"])
+
+
+def test_a_clean_scheduled_era5_hour_catch_up_succeeds(monkeypatch, ingest_main):
+    monkeypatch.setattr(job, "datetime", _AtEra5Hour)
+    monkeypatch.setattr(job, "era5_day", lambda *a: "skipped")
+    ingest_main.settling = ["yahoo SPY: newest session 2026-11-18 not settled"]
+    assert job.main(["--skip-alphavantage"]) == 0

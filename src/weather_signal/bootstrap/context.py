@@ -53,6 +53,8 @@ class Ctx:
         )
     )
     pause: str = "PAUSED"  # every schedule's status in a deploy; the live phase sets UNPAUSED
+    was_live: bool | None = None  # prod's deployed schedules, read once before any deploy
+    platform: str = sys.platform
     # Filled by preflight and principals, read by the phases after them.
     warehouse_id: str = ""
     principals: dict[str, str] = field(default_factory=dict)

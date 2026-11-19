@@ -1,5 +1,6 @@
 """Phase agent: the agent's secret into its CLI profile and never anywhere else, then the LaunchAgent."""
 
+import errno
 import stat
 
 import pytest
@@ -135,3 +136,68 @@ def test_a_written_plist_that_launchd_has_not_loaded_is_not_done(ctx, ws):
     ctx.principals = {"runner": "r-1", "agent": "a-1"}
     ws.launched = False
     assert agent.done(ctx) is False
+
+
+def _deletes(ws):
+    return [c for c in ws.calls if c[1:3] == ["service-principal-secrets-proxy", "delete"]]
+
+
+@pytest.fixture
+def full_disk(monkeypatch):
+    """The first rename into the config fails as a full disk does; later ones go through."""
+    real, failed = agent.os.replace, []
+
+    def replace(src, dst):
+        if not failed:
+            failed.append(dst)
+            raise OSError(errno.ENOSPC, "No space left on device")
+        real(src, dst)
+
+    monkeypatch.setattr(agent.os, "replace", replace)
+    return failed
+
+
+def test_a_failed_write_deletes_the_new_secret_and_a_rerun_leaves_one(fresh_mac, ws, full_disk):
+    before = fresh_mac.cfg_file.read_text(encoding="utf-8")
+    assert phases.drive(fresh_mac, only("agent")) == 1
+    assert _deletes(ws) == [
+        ["databricks", "service-principal-secrets-proxy", "delete", "12", "s-1", "--profile", "p"]
+    ]
+    assert fresh_mac.cfg_file.read_text(encoding="utf-8") == before
+    assert list(fresh_mac.cfg_file.parent.glob("*.weather-signal.tmp")) == []
+    assert "was deleted" in fresh_mac.lines[-1] and FAKE_SECRET not in fresh_mac.lines[-1]
+    assert phases.drive(fresh_mac, only("agent")) == 0
+    assert len(_creates(ws)) - len(_deletes(ws)) == 1
+
+
+def test_a_failed_delete_names_the_orphan_and_never_the_secret(fresh_mac, ws, full_disk):
+    ws.rc["service-principal-secrets-proxy delete"] = Result(1, "", "Error: denied")
+    assert phases.drive(fresh_mac, only("agent")) == 1
+    assert "delete secret s-1" in fresh_mac.lines[-1]
+    assert not any(FAKE_SECRET in line for line in fresh_mac.lines)
+
+
+def test_a_symlinked_config_keeps_its_link_and_its_target_gets_the_section(fresh_mac, ws):
+    target = fresh_mac.cfg_file.parent / "dotfiles" / "databrickscfg"
+    target.parent.mkdir()
+    target.write_text(fresh_mac.cfg_file.read_text(encoding="utf-8"), encoding="utf-8")
+    fresh_mac.cfg_file.unlink()
+    fresh_mac.cfg_file.symlink_to(target)
+    assert phases.drive(fresh_mac, only("agent")) == 0
+    assert fresh_mac.cfg_file.is_symlink()
+    assert "[weather-signal-agent]" in target.read_text(encoding="utf-8")
+
+
+def test_a_malformed_config_stops_without_quoting_a_line(fresh_mac, ws):
+    fresh_mac.cfg_file.write_text(f"[p]\nhost = {HOST}\ntoken-line-fake-0002\n", encoding="utf-8")
+    assert phases.drive(fresh_mac, only("agent")) == 2
+    assert not any("token-line-fake-0002" in line for line in fresh_mac.lines)
+    assert _creates(ws) == []
+
+
+def test_off_macos_it_stops_before_the_secret_and_names_the_plist(fresh_mac, ws):
+    fresh_mac.platform = "linux"
+    assert phases.drive(fresh_mac, only("agent")) == 2
+    assert _creates(ws) == [] and _installs(ws) == []
+    assert not any(c[0] == "launchctl" for c in ws.calls)
+    assert str(agent.launchd.plist_path(fresh_mac.home)) in fresh_mac.lines[-1]

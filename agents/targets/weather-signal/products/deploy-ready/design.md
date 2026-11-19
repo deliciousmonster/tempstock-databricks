@@ -115,3 +115,34 @@ Unit only, Linux leg: every path above runs against the fake CLI and a temporary
 file. No test touches a workspace, launchd or a real secret. `tests/integration/test_bundle_validate.py`
 is updated for the pause variable; it runs against the dev workspace and was not run here.
 The live proof is the Lead's devops run (teardown, one bootstrap from empty, browser check).
+
+## 7. Break r1 should-fix (r2)
+
+From `review-break-r1.md`: items 1, 2, 4, 5, 6, 8, 9, and the prerequisites and key step of 12.
+
+- Pause state on a prod rerun (S6). Before the bundle phase plans, `bootstrap/schedules.py` reads
+  each scheduled job's deployed `pause_status` once (`jobs list --name`, job names read from
+  `resources/*.yml`, measured read-only on dev: the list carries `settings.schedule`). All UNPAUSED
+  means prod is live, and the run plans and ends `UNPAUSED` as `--live` would; all PAUSED or none
+  deployed keeps `PAUSED`; a mix is exit 2, and an unanswered list is Unknown, so neither deploys.
+  `--live` is still the only way to take a paused prod live. A live prod with a real change is
+  paused between the bundle and live phases, as dev already is.
+- Settling age (S8). `catchup.settled_too_long`: a ticker whose landed history ends more than
+  `SETTLE_SESSIONS` (3) sessions before the due session, or whose oldest missing session closed
+  more than `SETTLE_DAYS` (5) ago, counts failed, with its landed end in `left`. A ticker with no
+  history landed is not aged.
+- ERA5-hour catch-up (S9). `main` raises `CatchUpFailed` on any failed catch-up, scheduled or asked.
+- Agent write (S1, S2, S4). The temporary file, holding the config plus the section's host and
+  client id, is written before the create; the secret is added and the file renamed over
+  `cfg_file.resolve()`, so a symlinked config keeps its link. An `OSError` after the create deletes
+  that secret by id (`service-principal-secrets-proxy delete`), or names its id for the owner when
+  the delete fails. A config that does not parse is exit 2 naming the file only.
+- Non-macOS (S5). `agent.run` stops with exit 2 before any create and names the plist path;
+  `agent install --yes` refuses before `launchctl`.
+- README: prerequisites and a clipboard key step.
+
+Not fixed: a process killed between the create and the rename still orphans a secret (the next run
+mints one more); the lost-update window of S3; scratch keeps no deployed-live state (it is never
+live by design). Tests: `tests/unit/bootstrap/test_rerun_keeps_pause.py`,
+`tests/unit/test_catchup_settling.py`, `tests/unit/bootstrap/test_agent_phase.py`,
+`tests/unit/agent/test_launchd_plist.py`, `tests/unit/test_readme_provisioning.py`.

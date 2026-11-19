@@ -45,11 +45,20 @@ Going live on `prod` (`bootstrap --target prod --live`) is the owner's act.
 
 ## Provisioning from a fresh clone
 
+Prerequisites:
+
+- macOS: the `agent` phase installs a LaunchAgent and stops on any other system.
+- The `databricks` CLI 1.26.0 or later (`databricks version`; preflight refuses an older one).
+- `uv`; it fetches Python 3.12, which `requires-python` pins, when the machine lacks it.
+- A profile signed in as a workspace admin: `databricks auth login` below writes it, and
+  `databricks current-user me --profile weather-signal` answers once it works.
+
 From a clone and a new workspace, with the data folder the local fetch writes
-(`~/Developer/tempstock/data`, holding `manifest.json` and `raw/`):
+(`~/Developer/tempstock/data`, holding `manifest.json` and `raw/`), copy the Alpha Vantage key to
+the clipboard and run:
 
     databricks auth login --host https://<workspace-host> --profile weather-signal
-    mkdir -p ~/.config/alphavantage && printf '%s' '<key>' > ~/.config/alphavantage/API_KEY
+    mkdir -p ~/.config/alphavantage && (umask 077 && pbpaste > ~/.config/alphavantage/API_KEY)
     UV_PROJECT_ENVIRONMENT=.venv-connect uv run --no-default-groups --group connect --extra agent \
       weather-signal bootstrap --profile weather-signal --target dev --seed-from ~/Developer/tempstock/data
 
@@ -61,8 +70,9 @@ The inputs:
   `--destroy --yes` removes), or `prod` (no prefix, no App).
 - `--seed-from`: the data folder; bootstrap seeds the raw volume from it and fetches only the
   catch-up after it.
-- The Alpha Vantage key file: a free key from https://www.alphavantage.co/support/#api-key. It goes
-  to the workspace's secret scope over stdin.
+- The Alpha Vantage key file: a free key from https://www.alphavantage.co/support/#api-key, read
+  from the clipboard so it never reaches shell history (or saved into the file with an editor).
+  It goes to the workspace's secret scope over stdin.
 - Found, not passed: the SQL warehouse (the only one; `--warehouse-name` picks one of several) and
   the catalog (the metastore's default; `--catalog` overrides it).
 
@@ -74,7 +84,8 @@ appends `[weather-signal-agent]` (host, client id, secret) to `~/.databrickscfg`
 runs `python -m weather_signal.agent install --yes` with the target's prefix; `live` redeploys the
 bundle with `schedule_pause=UNPAUSED`. When the workspace refuses to make the secret, `agent` stops
 with exit 2 and the one step to take by hand in the workspace settings. On `prod`, both phases run
-only with `--live`; on `scratch`, neither runs. Rerunning the command on a finished workspace writes
+only with `--live`, and a rerun without it keeps prod's schedules as deployed, live or paused; on
+`scratch`, neither runs. Rerunning the command on a finished workspace writes
 nothing but the catch-up run and `setup`'s grants.
 
 ## Bootstrap

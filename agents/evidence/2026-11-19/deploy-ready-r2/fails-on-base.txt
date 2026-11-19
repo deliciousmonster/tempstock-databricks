@@ -1,0 +1,47 @@
+items 1-6 fails-on-base: r2's tests and bootstrap conftest copied onto be8e612 (<scratch>/r2-base)
+uv run pytest -q -p no:randomly <the five files>
+______ test_a_failed_write_deletes_the_new_secret_and_a_rerun_leaves_one _______
+full_disk = [PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-1001/test_a_failed_write_deletes_th0/databrickscfg')]
+    def test_a_failed_write_deletes_the_new_secret_and_a_rerun_leaves_one(fresh_mac, ws, full_disk):
+src = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-1001/test_a_failed_write_deletes_th0/databrickscfg.weather-signal.tmp')
+dst = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-1001/test_a_failed_write_deletes_th0/databrickscfg')
+        if not failed:
+            failed.append(dst)
+__________ test_a_failed_delete_names_the_orphan_and_never_the_secret __________
+full_disk = [PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-1001/test_a_failed_delete_names_the0/databrickscfg')]
+    def test_a_failed_delete_names_the_orphan_and_never_the_secret(fresh_mac, ws, full_disk):
+src = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-1001/test_a_failed_delete_names_the0/databrickscfg.weather-signal.tmp')
+dst = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-1001/test_a_failed_delete_names_the0/databrickscfg')
+        if not failed:
+            failed.append(dst)
+>       assert rep.failed == 1
+E        +  where 0 = Report(ends={'open-meteo-era5': 'None', 'open-meteo-previous-runs': 'None', 'yahoo WMT': 'None', 'yahoo SPY': '2026-11...oo WMT: newest session not settled', 'yahoo SPY: newest session not settled', 'yahoo XLP: newest session not settled']).failed
+___________ test_a_failed_scheduled_era5_hour_catch_up_fails_the_run ___________
+ingest_main = Report(ends={}, planned=0, landed=0, failed=1, deferred=0, left=[], settling=[])
+    def test_a_failed_scheduled_era5_hour_catch_up_fails_the_run(monkeypatch, ingest_main):
+        ingest_main.failed = 1
+>       with pytest.raises(job.CatchUpFailed, match="1 failed"):
+FAILED tests/unit/bootstrap/test_rerun_keeps_pause.py::test_the_scheduled_jobs_are_read_from_the_resources
+FAILED tests/unit/bootstrap/test_rerun_keeps_pause.py::test_a_live_prod_rerun_without_live_ends_unpaused
+FAILED tests/unit/bootstrap/test_rerun_keeps_pause.py::test_a_live_prod_with_no_change_deploys_nothing
+FAILED tests/unit/bootstrap/test_rerun_keeps_pause.py::test_mixed_deployed_schedules_are_refused_before_any_deploy
+FAILED tests/unit/bootstrap/test_rerun_keeps_pause.py::test_an_unanswered_jobs_list_deploys_nothing
+FAILED tests/unit/bootstrap/test_agent_phase.py::test_a_failed_write_deletes_the_new_secret_and_a_rerun_leaves_one
+FAILED tests/unit/bootstrap/test_agent_phase.py::test_a_failed_delete_names_the_orphan_and_never_the_secret
+FAILED tests/unit/bootstrap/test_agent_phase.py::test_a_symlinked_config_keeps_its_link_and_its_target_gets_the_section
+FAILED tests/unit/bootstrap/test_agent_phase.py::test_a_malformed_config_stops_without_quoting_a_line
+FAILED tests/unit/bootstrap/test_agent_phase.py::test_off_macos_it_stops_before_the_secret_and_names_the_plist
+FAILED tests/unit/test_catchup_settling.py::test_a_ticker_left_unsettled_for_days_fails_the_catch_up
+FAILED tests/unit/test_catchup_settling.py::test_settling_is_bounded_by_three_sessions_or_five_days[end0-due0-now0-False]
+FAILED tests/unit/test_catchup_settling.py::test_settling_is_bounded_by_three_sessions_or_five_days[end1-due1-now1-False]
+FAILED tests/unit/test_catchup_settling.py::test_settling_is_bounded_by_three_sessions_or_five_days[end2-due2-now2-True]
+FAILED tests/unit/test_catchup_settling.py::test_settling_is_bounded_by_three_sessions_or_five_days[end3-due3-now3-True]
+FAILED tests/unit/test_catchup_settling.py::test_settling_is_bounded_by_three_sessions_or_five_days[None-due4-now4-False]
+FAILED tests/unit/test_catchup_settling.py::test_a_failed_scheduled_era5_hour_catch_up_fails_the_run
+FAILED tests/unit/agent/test_launchd_plist.py::test_install_off_macos_names_the_plist_and_runs_no_launchctl
+FAILED tests/unit/test_readme_provisioning.py::test_the_prerequisites_name_the_cli_floor_uv_python_and_the_login
+FAILED tests/unit/test_readme_provisioning.py::test_no_command_writes_a_literal_key_into_the_key_file
+20 failed, 31 passed, 1 warning in 1.54s
+
+on deploy-ready-r2:
+51 passed, 1 warning in 1.57s
