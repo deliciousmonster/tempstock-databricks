@@ -108,3 +108,7 @@ On the Lead's list to make the app complete, proven and mechanically deployable:
 ## 2026-11-19 merge: deploy-ready
 
 ui fast-forwarded to be8e612 and merged into main. Break r1: no must-fix, 11 should-fix. Lead rerun: 1005 passed, gates pass.
+
+## 2026-11-19 merge: deploy-ready-r2
+
+ui fast-forwarded to ef0da3e (App volume by resource reference; r1 should-fix 1-6) and merged into main. Break r1: no must-fix, 3 should-fix. Lead rerun: 1029 passed, gates pass.
