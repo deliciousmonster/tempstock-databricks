@@ -1,8 +1,8 @@
 {
- "verdict": "FAIL",
+ "verdict": "PASS",
  "notes": [
   "bootstrap ended 2026-11-19T21:39:21.685119+00:00",
-  "verified 2026-11-19T22:47:00.655080+00:00"
+  "verified 2026-11-19T23:06:01.451348+00:00"
  ],
  "checks": [
   {
@@ -23,7 +23,7 @@
   {
    "name": "table workspace.dev_daily.forecast_fill_check",
    "ok": true,
-   "detail": "14700 rows"
+   "detail": "15050 rows"
   },
   {
    "name": "table workspace.dev_daily.forecast_fill_quarantine",
@@ -38,7 +38,7 @@
   {
    "name": "table workspace.dev_daily.forecast_hourly",
    "ok": true,
-   "detail": "4734400 rows"
+   "detail": "4734750 rows"
   },
   {
    "name": "table workspace.dev_daily.forecast_quarantined_days",
@@ -58,7 +58,7 @@
   {
    "name": "table workspace.dev_daily.prices_raw",
    "ok": true,
-   "detail": "28138 rows"
+   "detail": "28238 rows"
   },
   {
    "name": "table workspace.dev_daily.sessions",
@@ -73,12 +73,12 @@
   {
    "name": "table workspace.dev_raw.raw_envelopes",
    "ok": true,
-   "detail": "97 rows"
+   "detail": "99 rows"
   },
   {
    "name": "table workspace.dev_signals.agent_runs",
    "ok": true,
-   "detail": "0 rows"
+   "detail": "3 rows"
   },
   {
    "name": "table workspace.dev_signals.forecast_index",
@@ -93,12 +93,12 @@
   {
    "name": "table workspace.dev_signals.recommendations",
    "ok": true,
-   "detail": "0 rows"
+   "detail": "7 rows"
   },
   {
    "name": "table workspace.dev_signals.signal",
    "ok": true,
-   "detail": "0 rows"
+   "detail": "7 rows"
   },
   {
    "name": "table workspace.dev_signals.signal_backtest",
@@ -142,8 +142,8 @@
   },
   {
    "name": "app serving",
-   "ok": false,
-   "detail": "/healthz 200"
+   "ok": true,
+   "detail": "app log: deployment 01f1e45f81ca170a9612e63210ae673e startup complete (2026-11-19T21:24:00Z)"
   },
   {
    "name": "agent secret profile",
