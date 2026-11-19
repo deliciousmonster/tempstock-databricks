@@ -1,0 +1,74 @@
+## tests/unit/agent/test_launchd_plist.py
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+self = ArgumentParser(prog='python -m weather_signal.agent install', usage=None, description=None, formatter_class=<class 'argparse.HelpFormatter'>, conflict_handler='error', add_help=True)
+message = 'python -m weather_signal.agent install: error: unrecognized arguments: --schema-prefix dev_\n'
+python -m weather_signal.agent install: error: unrecognized arguments: --schema-prefix dev_
+FAILED tests/unit/agent/test_launchd_plist.py::test_install_writes_the_prefix_it_is_given
+ERROR tests/unit/agent/test_launchd_plist.py::test_schedule_and_program[weather-signal-agent]
+ERROR tests/unit/agent/test_launchd_plist.py::test_schedule_and_program[weather-signal-runner]
+ERROR tests/unit/agent/test_launchd_plist.py::test_schedule_and_program[weather-signal]
+ERROR tests/unit/agent/test_launchd_plist.py::test_environment_exactly_seven_with_the_schema_prefix[weather-signal-agent]
+ERROR tests/unit/agent/test_launchd_plist.py::test_environment_exactly_seven_with_the_schema_prefix[weather-signal-runner]
+ERROR tests/unit/agent/test_launchd_plist.py::test_environment_exactly_seven_with_the_schema_prefix[weather-signal]
+ERROR tests/unit/agent/test_launchd_plist.py::test_cwd_and_logs_under_home[weather-signal-agent]
+ERROR tests/unit/agent/test_launchd_plist.py::test_cwd_and_logs_under_home[weather-signal-runner]
+ERROR tests/unit/agent/test_launchd_plist.py::test_cwd_and_logs_under_home[weather-signal]
+1 failed, 1 passed, 9 errors in 0.07s
+## tests/unit/bootstrap/test_agent_phase.py
+ERROR tests/unit/bootstrap/test_agent_phase.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.07s
+## tests/unit/bootstrap/test_live.py
+FAILED tests/unit/bootstrap/test_live.py::test_live_is_the_last_phase_and_agent_the_one_before
+ERROR tests/unit/bootstrap/test_live.py::test_the_bundle_phase_deploys_paused
+ERROR tests/unit/bootstrap/test_live.py::test_dev_goes_live_without_a_flag
+ERROR tests/unit/bootstrap/test_live.py::test_prod_goes_live_only_with_live
+ERROR tests/unit/bootstrap/test_live.py::test_scratch_never_goes_live
+ERROR tests/unit/bootstrap/test_live.py::test_a_rerun_over_a_live_set_neither_pauses_nor_deploys
+1 failed, 5 errors in 0.09s
+## tests/unit/bootstrap/test_phases.py
+ERROR tests/unit/bootstrap/test_phases.py::test_a_probe_that_does_not_answer_stops_with_exit_1_before_any_write[tables list]
+ERROR tests/unit/bootstrap/test_phases.py::test_a_missing_principal_is_created_with_both_entitlements
+ERROR tests/unit/bootstrap/test_phases.py::test_two_principals_of_one_name_refuse_with_exit_2
+ERROR tests/unit/bootstrap/test_phases.py::test_a_bundle_change_deploys_without_auto_approve_and_rechecks
+ERROR tests/unit/bootstrap/test_phases.py::test_a_bundle_still_changing_after_deploy_is_exit_1
+ERROR tests/unit/bootstrap/test_phases.py::test_a_denied_plan_entry_deploys_nothing
+ERROR tests/unit/bootstrap/test_phases.py::test_the_key_goes_over_stdin_never_argv
+ERROR tests/unit/bootstrap/test_phases.py::test_a_scratch_scope_names_its_own_secret_scope
+ERROR tests/unit/bootstrap/test_phases.py::test_the_app_hitting_the_free_daily_limit_is_exit_75
+ERROR tests/unit/bootstrap/test_phases.py::test_skip_app_never_asks_the_app
+ERROR tests/unit/bootstrap/test_phases.py::test_a_champion_of_another_fit_is_retrained
+ERROR tests/unit/bootstrap/test_phases.py::test_an_unknown_snapshot_presence_stops
+ERROR tests/unit/bootstrap/test_phases.py::test_the_seed_line_names_skipped_tickers_and_the_empty_ledger
+ERROR tests/unit/bootstrap/test_phases.py::test_the_catch_up_runs_the_ingest_job_after_the_seed_and_before_the_pipeline
+1 failed, 1 passed, 19 errors in 9.67s
+## tests/unit/bootstrap/test_preflight_deploy_ready.py
+ERROR tests/unit/bootstrap/test_preflight_deploy_ready.py::test_without_connect_it_prints_one_command_that_builds_the_venv_and_reruns
+ERROR tests/unit/bootstrap/test_preflight_deploy_ready.py::test_with_no_catalog_given_the_metastore_default_is_used
+ERROR tests/unit/bootstrap/test_preflight_deploy_ready.py::test_a_given_catalog_is_not_looked_up
+ERROR tests/unit/bootstrap/test_preflight_deploy_ready.py::test_an_unplain_default_catalog_is_unknown
+4 errors in 0.05s
+## tests/unit/bootstrap/test_scope.py
+FAILED tests/unit/bootstrap/test_scope.py::test_prod_is_unprefixed_and_its_deploy_args_carry_the_pause_status
+1 failed, 16 passed in 0.04s
+## tests/unit/test_bundle_schema.py
+FAILED tests/unit/test_bundle_schema.py::test_each_schedule_takes_the_target_pause_status_and_no_preset_overrides_it[dev-UNPAUSED]
+FAILED tests/unit/test_bundle_schema.py::test_each_schedule_takes_the_target_pause_status_and_no_preset_overrides_it[scratch-PAUSED]
+FAILED tests/unit/test_bundle_schema.py::test_each_schedule_takes_the_target_pause_status_and_no_preset_overrides_it[prod-PAUSED]
+FAILED tests/unit/test_bundle_schema.py::test_prod_trains_as_the_model_owner_and_scores_as_the_runner
+4 failed, 16 passed in 0.55s
+## tests/unit/test_catchup_settling.py
+__________ test_a_settling_ticker_is_reported_and_not_counted_failed ___________
+    def test_a_settling_ticker_is_reported_and_not_counted_failed(monkeypatch, cal):
+>       assert rep.failed == 0 and rep.landed == 0 and rep.left == []
+E        +  where 3 = Report(ends={'open-meteo-era5': 'None', 'open-meteo-previous-runs': 'None', 'yahoo WMT': 'None', 'yahoo SPY': '2026-11...oo WMT: newest session not settled', 'yahoo SPY: newest session not settled', 'yahoo XLP: newest session not settled']).failed
+____________ test_a_failed_catch_up_raises_so_the_wheel_task_fails _____________
+ingest_main = Report(ends={}, planned=0, landed=0, failed=1, deferred=0, left=[])
+    def test_a_failed_catch_up_raises_so_the_wheel_task_fails(ingest_main):
+        ingest_main.failed = 1
+>       with pytest.raises(job.CatchUpFailed, match="1 failed"):
+FAILED tests/unit/test_catchup_settling.py::test_a_null_newest_close_is_settling_not_invalid
+FAILED tests/unit/test_catchup_settling.py::test_a_settling_ticker_is_reported_and_not_counted_failed
+FAILED tests/unit/test_catchup_settling.py::test_attempt_maps_a_settling_verdict_to_settling_and_lands_nothing
+FAILED tests/unit/test_catchup_settling.py::test_a_failed_catch_up_raises_so_the_wheel_task_fails
+4 failed, 2 passed, 1 warning in 3.65s
