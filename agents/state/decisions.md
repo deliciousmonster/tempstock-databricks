@@ -116,3 +116,7 @@ ui fast-forwarded to ef0da3e (App volume by resource reference; r1 should-fix 1-
 ## 2026-11-19 merge: agent-guard-tz
 
 ui fast-forwarded to a84a7c2 (Connect sessions read UTC; guard_ok compares aware UTC) and merged into main. Break r1: no must-fix, 3 should-fix. Lead rerun: 1037 passed, gates pass. Owner authorized the dev App OAuth consent for the browser check.
+
+## 2026-11-19 merge: agent-timing
+
+ui fast-forwarded to 0e87f7d (agent waits for the score verify up to :55/900 s) and merged into main. Break r1: no must-fix, 4 should-fix. Lead rerun: 1042 passed, gates pass. The 09:33 auth_refused was the live script's env -i without USER, not the agent.
