@@ -88,6 +88,13 @@ access-key act the owner names. When he does:
 - The evaluation needs `dev_signals.recommendations_eval`, which the foundation doesn't create yet;
   `run_eval.py` refuses without it.
 - `guard_hold` is an outcome the plan's list lacks: the foundation contract requires the guard read.
+- Databricks Connect collects a `TIMESTAMP` as a naive datetime in the process's local zone and
+  binds a naive one from it; `spark.sql.session.timeZone` doesn't reach either conversion (measured
+  2026-11-19: session zone `Etc/UTC`, 06:30Z came back as 23:30 on an MST host, so every hour held).
+  Every Mac session is opened through `weather_signal.connect.session`, which sets the process zone
+  to UTC first, and the store reads a collected instant back as UTC (`_instant`) for the guard
+  check and the inputs it hands the model. This does not fix code that opens a Connect session
+  another way.
 - MLflow's usage telemetry is switched off in the worker (`MLFLOW_DISABLE_TELEMETRY`); it posted to
   MLflow's host from the first run.
 - The env window is process-wide: any thread alive during `connect` sees the reduced `os.environ`.

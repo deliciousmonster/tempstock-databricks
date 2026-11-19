@@ -39,10 +39,9 @@ def spark_session(profile: str | None = None) -> Any:
         from pyspark.sql import SparkSession
 
         return SparkSession.builder.getOrCreate()
-    from databricks.connect import DatabricksSession
+    from weather_signal import connect
 
-    b = DatabricksSession.builder.serverless()
-    return (b.profile(profile) if profile else b).getOrCreate()
+    return connect.session(profile)
 
 
 def _args(prog: str, argv: Sequence[str] | None) -> argparse.Namespace:
