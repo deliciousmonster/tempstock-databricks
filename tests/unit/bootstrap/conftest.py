@@ -57,6 +57,8 @@ class Workspace:
         }
         self.spaces: list[dict[str, Any]] = [{"space_id": "g-1", "title": "dev_weather-signal"}]
         self.created: list[dict[str, Any]] = []
+        self.pending: list[dict[str, Any]] = []
+        self.list_lag = 0
         self.warehouses = [{"id": "wh-1", "name": "Serverless Starter Warehouse"}]
         self.metadata: str | None = None
         self.broken: set[str] = set()
@@ -89,15 +91,21 @@ class Workspace:
             "service-principals list": self.principals,
             "secrets list-secrets": self.secrets,
             "bundle plan": self.plan,
-            "genie list-spaces": {"spaces": self.spaces},
         }
+        if verb == "genie list-spaces":
+            # A new space lists after `list_lag` more list calls, as the API does after a create.
+            if self.pending and self.list_lag <= 0:
+                self.spaces += self.pending
+                self.pending = []
+            self.list_lag -= 1
+            return ok({"spaces": self.spaces})
         if verb in answers:
             return ok(answers[verb])
         if verb == "genie create-space":
             body = json.loads(Path(a[a.index("--json") + 1].removeprefix("@")).read_text())
             self.created.append(body)
-            self.spaces.append({"space_id": f"g-{len(self.spaces) + 1}", "title": body["title"]})
-            return ok({"space_id": self.spaces[-1]["space_id"]})
+            self.pending.append({"space_id": f"g-{len(self.spaces) + 1}", "title": body["title"]})
+            return ok({"space_id": self.pending[-1]["space_id"]})
         if verb == "tables list":
             schema = a[4].removeprefix("dev_")
             return ok([{"name": t} for t in self.tables.get(schema, [])])
@@ -140,6 +148,7 @@ def ctx(ws: Workspace, tmp_path: Path) -> Ctx:
         key_file=key,
         repo=REPO,
         seed_from=archive,
+        importable=lambda m: True,
     )
     c.setups = []  # type: ignore[attr-defined]
     c.lines = []  # type: ignore[attr-defined]

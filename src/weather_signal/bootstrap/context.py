@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 from collections import Counter
 from collections.abc import Callable, Mapping
@@ -37,6 +38,8 @@ class Ctx:
     seed_from: Path | None = None
     skip_app: bool = False
     warehouse_name: str | None = None
+    needs_connect: bool = True  # false when no phase ahead opens a Spark session
+    importable: Callable[[str], bool] = lambda m: importlib.util.find_spec(m) is not None
     # Filled by preflight and principals, read by the phases after them.
     warehouse_id: str = ""
     principals: dict[str, str] = field(default_factory=dict)

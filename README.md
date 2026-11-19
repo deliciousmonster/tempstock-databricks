@@ -55,7 +55,9 @@ each source's files and date spans, and a rerun seeds what has landed since. Eac
 workspace whether it is done first and prints one line; rerunning it on a finished workspace writes
 nothing but the catch-up run and `setup`'s grants. Without `--seed-from` it refuses: the history
 comes from the folder, never from bootstrap. `--target scratch --schema-prefix tN_`
-builds a throwaway copy, and `--destroy --yes` removes one. `--write-baseline <file> --cutoff
+builds a throwaway copy, and `--destroy --yes` removes one. Run it from the Connect venv
+(`UV_PROJECT_ENVIRONMENT=.venv-connect uv run --no-sync weather-signal bootstrap ...`): `setup` and
+`refresh` open a Spark session, and preflight stops with exit 2 when `databricks.connect` is missing. `--write-baseline <file> --cutoff
 <date>` and `--compare <file>` record and check row counts and digests. Exit codes: 0 done, 1 a
 phase failed or a probe did not answer, 2 an owner step is missing or the scope is refused, 75 a
 lock is held or Apps hit the free daily limit. The design is in
