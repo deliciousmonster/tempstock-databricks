@@ -136,3 +136,5 @@ ui fast-forwarded to 0e87f7d (agent waits for the score verify up to :55/900 s) 
 - 2026-11-19 (Lead, standing merge rule): ui-data-fixes-r3 merged. Break 0 must-fix, 4 should-fix; Lead rerun 1104 passed, 1 failed = test_deadline sigterm flake (fails on main under load; fix on deadline-flake). Load avg ~52 from the flake lane's load generator.
 
 - 2026-11-19 (Lead, standing merge rule): agent-hardening-r3 merged. Break 0 must-fix, 3 should-fix (replay race overwrites appended row, duplicate run_id count, malformed line crash). Lead rerun 1103 passed; 3 reds were load (browser tests 24/24 at load 17; deadline flake). Final agent round r4 takes S1-S3; what its review leaves is recorded as known and does not block the proof.
+
+- 2026-11-19 (Lead, standing merge rule): deadline-flake merged (test-only; flake was the 6 s deadline racing the fake CLI start and rc -9 from the backup SIGKILL). Break 0 must-fix; killpg-removed control fails.
