@@ -151,9 +151,7 @@ def main(argv: list[str] | None = None) -> int:
     spark = connect.session("weather-signal")  # pins the process zone to UTC first
     n = Names("workspace", "dev_")
     if not spark.catalog.tableExists(n.table("signals", "recommendations_eval")):
-        sys.stderr.write(
-            "refused: dev_signals.recommendations_eval does not exist; run setup\n"
-        )
+        sys.stderr.write("refused: dev_signals.recommendations_eval does not exist; run setup\n")
         return 2
     eval_run = uuid.uuid4().hex
     runs: list[RunScore] = []

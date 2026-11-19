@@ -37,8 +37,7 @@ def check(ctx: Ctx) -> None:
     s = ctx.scope
     if not (ctx.repo / "databricks.yml").is_file():
         raise Stop(2, f"run bootstrap from the repository root; no databricks.yml in {ctx.repo}")
-    if ctx.goes_live():
-        _main_checkout(ctx)
+    _main_checkout(ctx)
     overrides = ctx.repo / ".databricks/bundle" / s.target / "variable-overrides.json"
     if overrides.exists():
         raise Stop(2, f"{overrides} outranks the target's variables; remove it")
@@ -78,7 +77,7 @@ def check(ctx: Ctx) -> None:
 
 def _main_checkout(ctx: Ctx) -> None:
     """The LaunchAgent runs this checkout's venv, so a worktree that is later removed breaks it."""
-    main = ctx.linked_main(ctx.repo)
+    main = ctx.linked_main(ctx.repo) if ctx.goes_live() else None
     if main is not None:
         raise Stop(
             2,

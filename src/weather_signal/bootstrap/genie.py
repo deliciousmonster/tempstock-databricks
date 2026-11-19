@@ -126,3 +126,15 @@ def _remember(ctx: Ctx, out: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     doc = {"space_id": sid, "created_at": ctx.now().isoformat()}
     path.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+
+
+def trash(ctx: Ctx) -> list[str]:
+    """Trash every space with this scope's title, and its record; the ids trashed."""
+    out = []
+    for space in found(ctx):
+        t = ctx.run(["databricks", "genie", "trash-space", space, "--profile", ctx.scope.profile])
+        if t.rc != 0:
+            raise Stop(1, f"genie trash-space {space} failed (exit {t.rc}):\n{t.tail()}")
+        out.append(space)
+    forget(ctx)
+    return out

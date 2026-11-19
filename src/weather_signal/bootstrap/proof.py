@@ -151,12 +151,7 @@ def teardown(p: Proof) -> list[str]:
         if r.rc != 0:
             raise Stop(1, f"bundle destroy failed (exit {r.rc}):\n{r.tail()}")
         lines.append("bundle destroy: exit 0")
-    for space in genie.found(ctx):
-        t = ctx.run(["databricks", "genie", "trash-space", space, "--profile", ctx.scope.profile])
-        if t.rc != 0:
-            raise Stop(1, f"genie trash-space {space} failed (exit {t.rc}):\n{t.tail()}")
-        lines.append(f"genie: trashed {space}")
-    genie.forget(ctx)
+    lines += [f"genie: trashed {space}" for space in genie.trash(ctx)]
     schedules.release(ctx)
     waited = 0.0
     while left := destroy.residue(ctx):

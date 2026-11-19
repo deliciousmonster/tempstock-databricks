@@ -36,10 +36,8 @@ UNSCHEDULED = ("dev_weather-signal-backtest", "dev_weather-signal-train")
 DEV = scope.build("p", "dev", None, "workspace")
 
 
-@pytest.fixture
-def p(ctx, ws, tmp_path):
-    main = tmp_path / "main"
-    (main / ".venv-connect/bin").mkdir(parents=True)
+def _volumes(ctx):
+    """One raw file the data folder has, one it lacks, and a ledger file; (listing, bytes)."""
     raw = ctx.seed_from / "raw" / "yahoo/2026/11/18/21"
     raw.mkdir(parents=True)
     (raw / "local.json.gz").write_bytes(b"12345")
@@ -51,12 +49,11 @@ def p(ctx, ws, tmp_path):
         f"{RAW}/yahoo/2026/11/19/05/only.json.gz": b"abc",
         f"{LEDGER}/alphavantage.jsonl": b"1234",
     }
-    ctx.list_volume = lambda root: vols.get(root, {})
-    ws.state, ws.runs, ws.streamed = _state(), [], []
-    ws.jobs = dict.fromkeys(
-        ["dev_weather-signal-ingest", "dev_weather-signal-score", "dev_weather-signal-ui-snapshot"],
-        "UNPAUSED",
-    )
+    return vols, files
+
+
+def _wire(ctx, ws):
+    """The deployed state, destroy and trash effects, run listings and the unscheduled jobs."""
     real = ws._answer
 
     def answer(verb, a):
@@ -77,8 +74,21 @@ def p(ctx, ws, tmp_path):
             return ok([{"job_id": 2, "settings": {"name": a[a.index("--name") + 1]}}])
         return ws(a, stdin)
 
-    ws._answer = answer
-    ctx.run = run
+    ws._answer, ctx.run = answer, run
+
+
+@pytest.fixture
+def p(ctx, ws, tmp_path):
+    main = tmp_path / "main"
+    (main / ".venv-connect/bin").mkdir(parents=True)
+    vols, files = _volumes(ctx)
+    ctx.list_volume = lambda root: vols.get(root, {})
+    ws.state, ws.runs, ws.streamed = _state(), [], []
+    ws.jobs = dict.fromkeys(
+        ["dev_weather-signal-ingest", "dev_weather-signal-score", "dev_weather-signal-ui-snapshot"],
+        "UNPAUSED",
+    )
+    _wire(ctx, ws)
     ws.app = {**ws.app, "url": "https://dev-app.example", "app_status": {"state": "RUNNING"},
               "compute_status": {"state": "ACTIVE"}}  # fmt: skip
     ws.built = ws.app

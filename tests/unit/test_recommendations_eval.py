@@ -31,7 +31,8 @@ def test_the_eval_table_keeps_the_never_flip_check_and_a_rerun_adds_nothing():
     assert cat.latest_version(EVAL) == v
 
 
-def test_run_eval_checks_the_signals_schema_not_gold():
+def test_run_eval_names_the_eval_table_in_the_signals_schema_only():
     text = RUN_EVAL.read_text(encoding="utf-8")
-    assert "'gold'" not in text and '"gold"' not in text and "dev_gold" not in text
-    assert 'n.table("signals", "recommendations_eval")' in text
+    schemas = re.findall(r"n\.table\([\"'](\w+)[\"'], [\"']recommendations_eval", text)
+    assert schemas and set(schemas) == {"signals"}
+    assert "dev_signals.recommendations_eval" in text
