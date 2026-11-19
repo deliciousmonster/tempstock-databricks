@@ -91,7 +91,7 @@ def test_doesnt_exist_is_the_cli_wording_of_absent(ctx, ws):
     assert not not_found(Result(1, "", "Error: connection reset"))
 
 
-def test_no_archive_and_no_no_seed_refuses_before_any_fetch(ctx):
-    """Review break r1 S1: an unseeded run spends vendor quota only when asked by name."""
-    ctx.no_seed = False
-    assert "--seed-from" in str(refused(ctx)) and "--no-seed" in str(refused(ctx))
+def test_no_data_folder_refuses_before_any_fetch(ctx):
+    """Review break r1 S1, then seed-only (owner, 2026-11-19): no folder, no run."""
+    ctx.seed_from = None
+    assert "--seed-from" in str(refused(ctx))

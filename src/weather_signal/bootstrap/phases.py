@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Literal
 
 from weather_signal import config
-from weather_signal.bootstrap import loops, plan, preflight, seed
+from weather_signal.bootstrap import plan, preflight, seed
 from weather_signal.bootstrap.cli import Stop, Unknown
 from weather_signal.bootstrap.context import Ctx
 
@@ -131,19 +131,6 @@ def seed_run(ctx: Ctx) -> None:
     )
 
 
-def _seeded(ctx: Ctx) -> State:
-    # An unseeded load is done by its own exit 0, so its done is asked of the loop.
-    return _is(ctx.seed_from is not None)
-
-
-def backfill_run(ctx: Ctx) -> None:
-    loops.backfill(ctx.weather_signal, ctx.sleep)
-
-
-def history_run(ctx: Ctx) -> None:
-    loops.history(ctx.weather_signal, ctx.now, ctx.sleep)
-
-
 def pipeline_tables(repo: Path) -> set[tuple[str, str]]:
     """The (schema, table) pairs the pipeline publishes, read from its source, never a list here."""
     return set(FQ.findall((repo / PIPELINE_SOURCE).read_text(encoding="utf-8")))
@@ -222,8 +209,6 @@ PHASES = (
     Phase("bundle", "checked", bundle_done, bundle_run),
     Phase("secret", "checked", secret_done, secret_run),
     Phase("seed", "checked", seed_done, seed_run),
-    Phase("backfill", "checked", _seeded, backfill_run),
-    Phase("history", "checked", _seeded, history_run),
     Phase("catchup", "reconcile", lambda ctx: State.NOT_DONE, catchup_run),
     Phase("pipeline", "checked", pipeline_done, pipeline_run),
     Phase("setup", "reconcile", lambda ctx: State.NOT_DONE, setup_run),
@@ -231,8 +216,6 @@ PHASES = (
     Phase("train", "checked", train_done, train_run),
     Phase("refresh", "checked", refresh_done, refresh_run),
 )
-# A loop's exit 0 is its done; asking the volume again would repeat the loop's own check.
-SELF_DONE = frozenset({"backfill", "history"})
 
 
 def drive(ctx: Ctx, phases: tuple[Phase, ...] = PHASES) -> int:
@@ -242,7 +225,7 @@ def drive(ctx: Ctx, phases: tuple[Phase, ...] = PHASES) -> int:
                 ctx.say(f"{p.name}: done")
                 continue
             p.run(ctx)
-            if p.kind == "checked" and p.name not in SELF_DONE and p.done(ctx) is not State.DONE:
+            if p.kind == "checked" and p.done(ctx) is not State.DONE:
                 raise Stop(1, f"{p.name}: still not done after its run")
             ctx.say(f"{p.name}: ran")
         except Unknown as err:

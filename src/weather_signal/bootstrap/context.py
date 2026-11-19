@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -27,7 +27,6 @@ class Ctx:
     sql: Sql
     store: Store
     list_volume: ListVolume
-    weather_signal: Callable[[Sequence[str]], int]
     setup: Setup
     champion_tags: Tags
     now: Callable[[], datetime]
@@ -43,7 +42,6 @@ class Ctx:
     principals: dict[str, str] = field(default_factory=dict)
     seed: list[Entry] = field(default_factory=list)
     seed_skipped: Counter[str] = field(default_factory=Counter)
-    no_seed: bool = False
 
     def cli(self, *args: str) -> Any:
         return call_json(self.run, ["databricks", *args, "--profile", self.scope.profile])

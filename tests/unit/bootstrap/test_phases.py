@@ -11,8 +11,6 @@ ORDER = [
     "bundle",
     "secret",
     "seed",
-    "backfill",
-    "history",
     "catchup",
     "pipeline",
     "setup",
@@ -159,14 +157,6 @@ def test_an_unknown_snapshot_presence_stops(ctx, ws):
     ctx.store.unknown_heads.add("/Volumes/workspace/dev_signals/ui/snapshot.json")
     assert phases.drive(ctx, only("refresh")) == 1
     assert ws.writes() == [] and "a probe did not answer" in ctx.lines[-1]
-
-
-def test_an_unseeded_run_drives_both_loads_and_skips_the_seed(ctx, ws):
-    ran = []
-    ctx.weather_signal = lambda args: ran.append(list(args)) or 0
-    assert phases.drive(ctx, only("seed", "backfill", "history")) == 0
-    assert ran == [["backfill", "--send"], ["history"]]
-    assert ctx.store.puts == []
 
 
 def test_the_seed_line_names_skipped_tickers_and_the_empty_ledger(ctx, tmp_path):

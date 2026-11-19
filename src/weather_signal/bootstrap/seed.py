@@ -39,6 +39,7 @@ def load(root: Path) -> tuple[list[Entry], list[str]]:
         files = [
             Entry(f["path"].removeprefix("raw/"), int(f["bytes"]), f["sha256"])
             for f in doc["files"]
+            if str(f["path"]).startswith("raw/")  # fetch/ and state/ are the fetcher's own
         ]
     except FileNotFoundError:
         files = []

@@ -14,8 +14,8 @@ MIN_CLI = (1, 26, 0)
 OLD_COMMIT = "9f88ad9"
 LOGIN = "databricks auth login --host https://<your-workspace-host> --profile {p}"
 NO_SEED = (
-    "pass --seed-from <archive> (e.g. ~/Developer/tempstock/data), or --no-seed to fetch "
-    "everything from the vendors, which spends Open-Meteo and Yahoo quota for days"
+    "pass --seed-from <data folder> (e.g. ~/Developer/tempstock/data); bootstrap fetches only "
+    "the catch-up after it, so the history comes from that folder"
 )
 KEY = "Get a free key at https://www.alphavantage.co/support/#api-key and save it to {f}"
 
@@ -50,7 +50,7 @@ def check(ctx: Ctx) -> None:
         gone = seed.absent_tickers(ctx.seed_from, ctx.seed, config.TICKERS)
         if gone:
             ctx.say(f"archive: no price history for {', '.join(gone)}; prices start when it lands")
-    elif not ctx.no_seed:
+    else:
         raise Stop(2, NO_SEED)
 
 

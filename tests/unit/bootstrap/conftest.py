@@ -111,6 +111,9 @@ def ws() -> Workspace:
 def ctx(ws: Workspace, tmp_path: Path) -> Ctx:
     key = tmp_path / "API_KEY"
     key.write_text("k-123\n", encoding="utf-8")
+    archive = tmp_path / "data"
+    (archive / "raw").mkdir(parents=True)
+    (archive / "manifest.json").write_text('{"files": []}', encoding="utf-8")
     store = FakeStore()
     store.files["/Volumes/workspace/dev_signals/ui/snapshot.json"] = b"{}"
     c = Ctx(
@@ -119,7 +122,6 @@ def ctx(ws: Workspace, tmp_path: Path) -> Ctx:
         sql=lambda q: [{"n": 3369}],
         store=store,
         list_volume=lambda root: {},
-        weather_signal=lambda args: pytest.fail(f"no load in this run: {args}"),
         setup=lambda *a: c.setups.append(a),  # type: ignore[attr-defined]
         champion_tags=lambda s: {"train_as_of": "2008-01-02T00:00:00Z", "fit": phases.TRAIN_FIT},
         now=lambda: datetime(2026, 11, 18, 12, 0, tzinfo=UTC),
@@ -127,7 +129,7 @@ def ctx(ws: Workspace, tmp_path: Path) -> Ctx:
         say=lambda line: c.lines.append(line),  # type: ignore[attr-defined]
         key_file=key,
         repo=REPO,
-        no_seed=True,
+        seed_from=archive,
     )
     c.setups = []  # type: ignore[attr-defined]
     c.lines = []  # type: ignore[attr-defined]

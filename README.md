@@ -45,15 +45,16 @@ Going live (`prod` deploy, unpausing schedules) is the owner's act.
 ## Bootstrap
 
 `weather-signal bootstrap --profile <p> --target dev --seed-from ~/Developer/tempstock/data` builds
-the whole project on a workspace from this checkout and the raw archive: principals (by name,
+the whole project on a workspace from this checkout and the data folder: principals (by name,
 created when missing), the bundle, the Alpha Vantage secret (read from
-`~/.config/alphavantage/API_KEY`, sent over stdin), the raw volume from the archive, the pipeline,
-`setup` and its grants, the App, a `@champion` trained on the first half of the sessions with both a
-close and an index, the backtest and the snapshot. A partial data folder seeds what it holds;
-preflight prints each source's files and date spans, and a rerun seeds what has landed since. Each phase asks the workspace whether it is done first and prints one line; rerunning it
-on a finished workspace writes nothing but `setup`'s grants. With `--no-seed` in place of
-`--seed-from` it fetches instead, with `backfill --send` and hourly `history` passes, spending vendor
-quota; with neither it refuses. `--target scratch --schema-prefix tN_`
+`~/.config/alphavantage/API_KEY`, sent over stdin), the raw volume from the folder's `raw/`, one
+catch-up run of the ingest job from each source's newest landed slot to now, the pipeline, `setup`
+and its grants, the App, a `@champion` trained on the first half of the sessions with both a close
+and an index, the backtest and the snapshot. A partial folder seeds what it holds; preflight prints
+each source's files and date spans, and a rerun seeds what has landed since. Each phase asks the
+workspace whether it is done first and prints one line; rerunning it on a finished workspace writes
+nothing but the catch-up run and `setup`'s grants. Without `--seed-from` it refuses: the history
+comes from the folder, never from bootstrap. `--target scratch --schema-prefix tN_`
 builds a throwaway copy, and `--destroy --yes` removes one. `--write-baseline <file> --cutoff
 <date>` and `--compare <file>` record and check row counts and digests. Exit codes: 0 done, 1 a
 phase failed or a probe did not answer, 2 an owner step is missing or the scope is refused, 75 a

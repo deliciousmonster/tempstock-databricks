@@ -132,3 +132,17 @@ def test_an_upload_that_does_not_answer_is_unknown(tmp_path):
     store.unknown_puts.add(f"{VOL}/open-meteo/2026/11/01/00/a.json.gz")
     with pytest.raises(Unknown):
         seed.upload(root, seed.load(root)[0], store, VOL)
+
+
+def test_only_raw_and_the_manifest_are_read(tmp_path):
+    """The data folder also holds the fetcher's fetch/ and state/; neither is seeded."""
+    root = archive(tmp_path, FILES)
+    doc = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    doc["files"].append({"path": "state/ledger.json", "bytes": 2, "sha256": "x"})
+    (root / "manifest.json").write_text(json.dumps(doc), encoding="utf-8")
+    (root / "state").mkdir()
+    (root / "state" / "ledger.json").write_text("{}", encoding="utf-8")
+    (root / "fetch").mkdir()
+    (root / "fetch" / "log.txt").write_text("x", encoding="utf-8")
+    got, notes = seed.load(root)
+    assert {e.path for e in got} == set(FILES) and notes == []
