@@ -143,6 +143,8 @@ def run(cat: Catalog, n: Names) -> dict[str, str]:
     ids = {name: reconcile(cat, spec) for name, spec in specs(n).items()}
     runs = agent_runs(n)
     cat.execute(runs.create_sql())
+    for step in reconcile_plan(runs, cat.properties(runs.name)):
+        cat.execute(step.sql)
     cat.execute(signal_backtest(n))
     cat.execute(
         f"CREATE OR REPLACE VIEW {n.schema('gold')}.{BACKTEST_VIEW} AS {backtest_view(n).strip()}"

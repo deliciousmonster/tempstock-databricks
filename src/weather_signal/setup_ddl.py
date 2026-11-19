@@ -48,12 +48,35 @@ RECOMMENDATION_COLUMNS = (
     "as_of TIMESTAMP NOT NULL, target_date DATE NOT NULL, horizon_days INT, signal_action STRING, "
     "action STRING, confidence DOUBLE, rationale STRING, downgrade_reason STRING, "
     "llm_model_id STRING, signal_model_uri STRING, trace_id STRING, agent_version STRING, "
-    "written_at TIMESTAMP"
+    "written_at TIMESTAMP, llm_route STRING"
 )
 AGENT_RUNS_COLUMNS = (
-    "run_id STRING NOT NULL, as_of TIMESTAMP, started_at TIMESTAMP, finished_at TIMESTAMP, "
-    "route STRING, outcome STRING, detail STRING"
+    "run_id STRING NOT NULL, as_of TIMESTAMP NOT NULL, started_at TIMESTAMP, finished_at TIMESTAMP, "
+    "outcome STRING NOT NULL, route STRING NOT NULL, fallback_reason STRING, "
+    "databricks_service STRING, api_error_status INT, refusal STRING, error STRING, writer STRING, "
+    "rows_written INT, downgrades INT, hook_denials INT, backend STRING, cli_version STRING, "
+    "api_provider STRING, subscription STRING, llm_model_id STRING, sdk_version STRING, "
+    "duration_ms INT, duration_api_ms INT, num_turns INT, cost_usd_equiv DOUBLE, prompt_sha STRING, "
+    "agent_version STRING, trace_id STRING, detail STRING"
 )
+LLM_ROUTES = ("databricks-gateway", "direct", "direct_fallback", "none")
+AGENT_OUTCOMES = (
+    "ok",
+    "partial",
+    "llm_unavailable",
+    "llm_incomplete",
+    "auth_refused",
+    "signal_missing",
+    "connect_failed",
+    "late_start",
+    "deadline_killed",
+    "crashed",
+    "guard_hold",
+)
+
+
+def _in(col: str, values: tuple[str, ...]) -> str:
+    return f"{col} IN ({', '.join(repr(v) for v in values)})"
 
 
 def specs(n: Names) -> dict[str, TableSpec]:
@@ -78,6 +101,8 @@ def specs(n: Names) -> dict[str, TableSpec]:
                 "never_flip": "action IN (signal_action, 'hold')",
                 "action_not_null": "action IS NOT NULL",
                 "confidence_not_null": "confidence IS NOT NULL",
+                # Rows from before change 12 have none; repair reads a NULL CHECK as false
+                "llm_route_valid": f"llm_route IS NULL OR {_in('llm_route', LLM_ROUTES)}",
             },
             ("as_of",),
         ),
@@ -86,7 +111,17 @@ def specs(n: Names) -> dict[str, TableSpec]:
 
 def agent_runs(n: Names) -> TableSpec:
     """The agent's run log; created here by the owner so the agent principal needs no CREATE TABLE."""
-    return TableSpec(n.table("gold", "agent_runs"), AGENT_RUNS_COLUMNS, ("run_id",), guarded=False)
+    return TableSpec(
+        n.table("gold", "agent_runs"),
+        AGENT_RUNS_COLUMNS,
+        ("run_id",),
+        {
+            "outcome_valid": _in("outcome", AGENT_OUTCOMES),
+            "route_valid": _in("route", LLM_ROUTES),
+            "fallback_has_reason": "route <> 'direct_fallback' OR fallback_reason IS NOT NULL",
+        },
+        guarded=False,
+    )
 
 
 def signal_backtest(n: Names) -> str:

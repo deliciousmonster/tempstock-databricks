@@ -19,11 +19,12 @@ MERGE INTO {recs} r
 USING (
   SELECT s.as_of, s.target_date, s.horizon_days, s.action AS signal_action,
          CASE WHEN :downgrade THEN 'hold' ELSE s.action END AS action,
-         LEAST(:confidence, s.confidence) AS confidence, :rationale AS rationale,
+         s.confidence AS confidence, :rationale AS rationale,
          CASE WHEN :downgrade AND s.action <> 'hold' THEN :downgrade_reason END AS downgrade_reason,
          :llm_model_id AS llm_model_id,
          concat('models:/', s.model_name, '/', s.model_version) AS signal_model_uri,
-         :trace_id AS trace_id, :agent_version AS agent_version, current_timestamp() AS written_at
+         :trace_id AS trace_id, :agent_version AS agent_version, current_timestamp() AS written_at,
+         :llm_route AS llm_route
   FROM {signal} s WHERE s.as_of = :as_of AND s.target_date = :target_date
 ) src
 ON r.as_of = src.as_of AND r.target_date = src.target_date
@@ -31,10 +32,10 @@ WHEN NOT MATCHED THEN INSERT *
 """
 
 
-def agent_args(as_of: datetime, target, downgrade: bool = False, confidence: float = 0.5) -> dict:
+def agent_args(as_of: datetime, target, downgrade: bool = False) -> dict:
     return {
         "downgrade": downgrade,
-        "confidence": confidence,
+        "llm_route": "none",
         "rationale": "it",
         "downgrade_reason": "it",
         "llm_model_id": "it",

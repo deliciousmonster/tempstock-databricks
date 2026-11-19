@@ -11,7 +11,7 @@ from typing import Any
 
 from weather_signal.guard.catalog import GuardRow, Incident, NotFound, RestoreFailed, Unreadable
 from weather_signal.guard.rules import Act, Commit
-from weather_signal.setup_ddl import TableSpec
+from weather_signal.setup_ddl import LLM_ROUTES, TableSpec
 
 Row = dict[str, Any]
 CHECKS = {
@@ -20,6 +20,7 @@ CHECKS = {
     "never_flip": lambda r: r.get("action") in (r.get("signal_action"), "hold"),
     "action_not_null": lambda r: r.get("action") is not None,
     "confidence_not_null": lambda r: r.get("confidence") is not None,
+    "llm_route_valid": lambda r: r.get("llm_route") in (None, *LLM_ROUTES),
 }
 
 
