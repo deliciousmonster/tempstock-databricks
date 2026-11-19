@@ -120,3 +120,5 @@ ui fast-forwarded to a84a7c2 (Connect sessions read UTC; guard_ok compares aware
 ## 2026-11-19 merge: agent-timing
 
 ui fast-forwarded to 0e87f7d (agent waits for the score verify up to :55/900 s) and merged into main. Break r1: no must-fix, 4 should-fix. Lead rerun: 1042 passed, gates pass. The 09:33 auth_refused was the live script's env -i without USER, not the agent.
+
+- 2026-11-19 (Lead, under "merge them once the break reviews pass"): forecast-stale merged. Agent STALE 6 h -> 30 h; forecast known_at steps once a day so 6 h held every hour 11:30Z-04:30Z. Break r1: 0 must-fix, 4 should-fix (P-hours guard, plan.md 6 h text, test name, comment). Lead rerun 1048 passed, gates pass.
