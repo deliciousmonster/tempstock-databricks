@@ -1,13 +1,10 @@
-# Reprovision 2026-11-19, stopped at phase bundle
+# Reprovision 2026-11-19, stopped at phase train
 
-Run: ui 865bf25, worktree .worktrees/reprovision (kept: holds the bundle's local deploy state). Start 00:31:12Z, exit 1 at 00:33:28Z.
+Code: ui d8bf496, worktree .worktrees/reprovision (kept; connect venv .venv-connect built there).
+Runs in bootstrap.log: 1 (865bf25) bundle failed on Genie; 2 (d8bf496) setup needed databricks.connect, reran under .venv-connect, genie stopped on a listing lag; 3 passed through genie and app, train stopped at 01:21:38Z.
 
-Phases: preflight done, principals done, bundle FAILED (deploy exit 1). Later phases did not run.
-Bootstrap logged no error text for the failure; it printed only the CLI's "Created ..." lines and "Files: 946 uploaded".
-
-Measured after the failure (read-only CLI):
-- Schemas present: dev_raw, dev_daily, dev_signals, dev_app, dev_ops.
-- Jobs present: dev_weather-signal-score, -backtest, -ingest, -ui-snapshot, -train.
-- Apps list: empty (the App was not created).
-- Not inspected: volumes, pipeline, model, secret scope, dashboard, Genie space.
-Nothing seeded, no catch-up, no train, no schedule unpaused.
+Phases done in run 3: preflight, principals, bundle, secret, seed (84 of 84 files), catchup (ran), pipeline, setup, genie, app (ran).
+Failed: train, "a probe did not answer: champion of stock_signal: UnsupportedModelRegistryStoreURIException" (exit 1).
+Cause, reproduced read-only: bootstrap/command.py champion_tags calls mlflow.set_registry_uri("databricks-uc://<profile>") then MlflowClient(); under mlflow 3.18 the client builds its registry store from the default tracking URI (sqlite:///mlflow.db) and refuses it. Passing registry_uri to MlflowClient is the likely fix; not applied.
+Not run: train, refresh (backtest, snapshot), score, unpause. Schedules stay paused (bootstrap never unpauses).
+No inventory yet.
