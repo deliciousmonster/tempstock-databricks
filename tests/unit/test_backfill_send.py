@@ -7,7 +7,6 @@ import pytest
 
 from tests.conftest import utc
 from tests.unit.fakes import FakeClock, FakeStore
-from weather_signal import cli
 from weather_signal.http import RawResponse
 from weather_signal.ingest import backfill as bf
 from weather_signal.ingest import envelope
@@ -122,19 +121,6 @@ def test_the_ledger_file_holds_the_next_run_under_the_day_ceiling(tmp_path):
     server = Server(clock, _bodies(ERA5_YEAR))
     _send(store, server, clock, [ERA5_YEAR], ledger)
     assert clock.now() >= utc(2026, 11, 19, 0)
-
-
-def test_cli_send_mode_and_history_command_parse():
-    ap = cli.parser()
-    a = ap.parse_args(["backfill", "--send", "--source", "open-meteo-era5", "--limit", "1"])
-    assert a.send and a.limit == 1 and a.source == "open-meteo-era5" and not a.retry_held
-    assert ap.parse_args(["backfill", "--send", "--retry-held"]).retry_held
-    assert ap.parse_args(["backfill", "--plan"]).plan
-    for bad in (["backfill"], ["backfill", "--plan", "--send"]):
-        with pytest.raises(SystemExit):
-            ap.parse_args(bad)
-    h = ap.parse_args(["history", "--state", "/tmp/s.json"])
-    assert str(h.state) == "/tmp/s.json"
 
 
 def test_plan_chunks_are_the_send_order():
@@ -267,12 +253,6 @@ def test_an_always_invalid_chunk_is_held_after_a_few_passes(tmp_path):
     server = Server(clock, _bodies(ERA5_YEAR))
     rep = bf.send(store, ROOT, server, [ERA5_YEAR], clock.now, clock.sleep, ledger, retry_held=True)
     assert server.calls == ["1991-01-01"] and rep.landed == 1
-
-
-def test_a_busy_sender_exits_temporary_failure_with_a_line_not_a_traceback(capsys):
-    with pytest.raises(SystemExit) as got, cli._refuse_when_busy():
-        raise bf.Busy("another sender holds l.jsonl.lock")
-    assert got.value.code == 75 and "not sent: another sender" in capsys.readouterr().out
 
 
 def _held_three_times(store, clock, ledger, work):

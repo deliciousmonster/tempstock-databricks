@@ -4,19 +4,14 @@ from __future__ import annotations
 
 import argparse
 import json
-import logging
 import sys
-import time
-from collections.abc import Iterator, Sequence
-from contextlib import contextmanager
-from datetime import UTC, date, datetime
+from collections.abc import Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 
 from weather_signal import config, setup
 from weather_signal.guard import repair
 from weather_signal.guard.catalog import Catalog
-from weather_signal.ingest import backfill, history
-from weather_signal.ingest.lock import Busy
 from weather_signal.setup_ddl import TableSpec, specs
 
 
@@ -41,66 +36,6 @@ def _spec(a: argparse.Namespace) -> TableSpec:
     if a.table not in by_short:
         raise SystemExit(f"--table must be one of {sorted(by_short)}")
     return by_short[a.table]
-
-
-@contextmanager
-def _refuse_when_busy() -> Iterator[None]:
-    """Another sender holds the lock: say so and exit 75 (EX_TEMPFAIL), sending nothing."""
-    try:
-        yield
-    except Busy as err:
-        say(f"not sent: {err}")
-        raise SystemExit(75) from None
-
-
-def cmd_backfill(a: argparse.Namespace) -> int:
-    today = date.fromisoformat(a.today) if a.today else datetime.now(UTC).date()
-    work = backfill.select(backfill.plan(today), a.source)
-    if a.plan:
-        for c in work:
-            say(f"{c.source}\t{c.slot}\t{c.days} d\tcost {c.cost:.1f}")
-        say(f"{len(work)} chunks, weighted cost {sum(c.cost for c in work):.1f}; nothing sent")
-        return 0
-    from weather_signal.http import RequestsTransport
-    from weather_signal.ingest.files import Files
-
-    logging.basicConfig(level=logging.INFO)
-    with _refuse_when_busy():
-        rep = backfill.send(
-            Files.from_sdk(a.profile),
-            _names(a).raw,
-            RequestsTransport(),
-            work,
-            lambda: datetime.now(UTC),
-            time.sleep,
-            a.ledger,
-            limit=a.limit,
-            retry_held=a.retry_held,
-        )
-    say(json.dumps(rep.__dict__))
-    return backfill.exit_code(rep)
-
-
-def cmd_history(a: argparse.Namespace) -> int:
-    from weather_signal.calendar import load as load_calendar
-    from weather_signal.http import RequestsTransport
-    from weather_signal.ingest.files import Files
-
-    logging.basicConfig(level=logging.INFO)
-    now = datetime.now(UTC)
-    tickers = tuple(a.tickers.split(",")) if a.tickers else config.TICKERS
-    with _refuse_when_busy():
-        state = history.run_command(
-            Files.from_sdk(a.profile),
-            _names(a),
-            RequestsTransport(),
-            load_calendar(),
-            a.state,
-            now,
-            tickers,
-        )
-    say(json.dumps(history.summary(state, now), indent=1))
-    return history.exit_code(state, tickers)
 
 
 def cmd_setup(a: argparse.Namespace) -> int:
@@ -183,24 +118,6 @@ def parser() -> argparse.ArgumentParser:
     ap.add_argument("--schema-prefix", default="", help="dev_ for the dev target")
     ap.add_argument("--profile", default="weather-signal")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    b = sub.add_parser("backfill", help="Open-Meteo backfill on the Mac")
-    mode = b.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--plan", action="store_true", help="print chunks; send nothing")
-    mode.add_argument(
-        "--send", action="store_true", help="send chunks not landed, under the ledger"
-    )
-    b.add_argument("--source", choices=backfill.SOURCES)
-    b.add_argument("--limit", type=int, help="stop after this many sends")
-    b.add_argument(
-        "--retry-held", action="store_true", help="send chunks held after repeated invalid bodies"
-    )
-    b.add_argument("--ledger", type=Path, default=backfill.LEDGER_PATH)
-    b.add_argument("--today")
-    b.set_defaults(fn=cmd_backfill)
-    y = sub.add_parser("history", help="one pass of the Yahoo per-ticker history backfill")
-    y.add_argument("--state", type=Path, default=history.STATE_PATH)
-    y.add_argument("--tickers", help=f"comma-separated; default {','.join(config.TICKERS)}")
-    y.set_defaults(fn=cmd_history)
     s = sub.add_parser("setup", help="create or reconcile tables, views, functions and grants")
     s.add_argument("--runner", help="the runner principal's application id")
     s.add_argument("--agent", help="the agent principal's application id; omit for the fallback")
