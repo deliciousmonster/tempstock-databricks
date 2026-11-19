@@ -1,0 +1,17 @@
+# after destroy
+## jobs
+## schemas
+## apps
+## genie
+01f1e2aa10121bfc82183842d865c6ce Bakehouse Sales Starter Space
+## pipelines
+## secret scopes
+## registered models / volumes / tables per dev schema
+## dev raw volume files
+Error: no such directory: /Volumes/workspace/dev_raw/raw
+## dev bundle dir
+ID                Type       Language  Path
+2353424229762661  DIRECTORY            /Workspace/Users/jaxonrepp@gmail.com/.bundle/weather-signal/prod
+2883070415587726  DIRECTORY            /Workspace/Users/jaxonrepp@gmail.com/.bundle/weather-signal/scratch-t9_
+2883070415587724  DIRECTORY            /Workspace/Users/jaxonrepp@gmail.com/.bundle/weather-signal/accept
+77401702111200    DIRECTORY            /Workspace/Users/jaxonrepp@gmail.com/.bundle/weather-signal/scratch-zr2_

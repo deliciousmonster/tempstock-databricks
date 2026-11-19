@@ -1,0 +1,22 @@
+: "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/235079981805369/run/72745213610151",
+      "setup_duration": 145000,
+      "start_time": 1795069860240,
+      "state": {
+        "life_cycle_state": "TERMINATED",
+        "result_state": "SUCCESS",
+        "state_message": "",
+        "user_cancelled_or_timedout": false
+      },
+      "status": {
+        "state": "TERMINATED",
+        "termination_details": {
+          "code": "SUCCESS",
+          "message": "",
+          "type": "SUCCESS"
+        }
+      },
+      "task_key": "score"
+    }
+  ],
+  "trigger": "ONE_TIME"
+}

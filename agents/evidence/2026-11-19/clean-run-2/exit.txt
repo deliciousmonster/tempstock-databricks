@@ -1,0 +1,1 @@
+exit=unrecorded (zsh PIPESTATUS; log ends "live: ran", no Stop) wall=1934s

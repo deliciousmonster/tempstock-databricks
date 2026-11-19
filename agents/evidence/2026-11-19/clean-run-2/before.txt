@@ -1,0 +1,27 @@
+# before, 2026-11-19 (dev_/dev- objects; prod omitted)
+## jobs
+179235043144405 dev_weather-signal-score
+761323523665894 dev_weather-signal-backtest
+824604313028595 dev_weather-signal-train
+957297296055398 dev_weather-signal-ui-snapshot
+642018110624495 dev_weather-signal-ingest
+## schemas
+dev_app
+dev_daily
+dev_ops
+dev_raw
+dev_signals
+## apps
+## genie
+01f1e2aa10121bfc82183842d865c6ce Bakehouse Sales Starter Space
+## pipelines
+af0d645f-31dc-45d1-93b7-db62ef29329a dev_weather-signal
+## secret scopes
+weather-signal-dev
+## registered models / volumes / tables per dev schema
+volume workspace.dev_raw.ledger
+volume workspace.dev_raw.raw
+volume workspace.dev_raw.seed
+model workspace.dev_signals.stock_signal
+volume workspace.dev_signals.ui
+## dev raw volume files

@@ -1,0 +1,49 @@
+## schemas
+dev_app
+dev_daily
+dev_ops
+dev_raw
+dev_signals
+## prices per ticker
+SPY | 8510 | 1993-01-29 | 2026-11-18
+WMT | 9036 | 1991-01-02 | 2026-11-18
+XLP | 7020 | 1998-12-22 | 2026-11-18
+## weather_observed_daily
+865000 | 1961-01-01 | 2026-11-11
+## forecast_daily
+196997 | 2021-03-24 | 2026-11-24 | 2021-03-25T05:00:00.000Z | 2026-11-19T05:00:00.000Z
+## signal_backtest
+9030 | 1991-01-10T21:30:00.000Z | 2026-11-18T21:30:00.000Z | 1991-01-10 | 2026-11-18
+## signal
+0 | None | None | None | None
+## agent_runs
+0
+## champion
+workspace.dev_signals.stock_signal None
+## jobs
+235079981805369 dev_weather-signal-score UNPAUSED 0 30 * * * ?
+195584831393663 dev_weather-signal-backtest None None
+917602870348849 dev_weather-signal-train None None
+81012451765301 dev_weather-signal-ui-snapshot UNPAUSED 0 15 * * * ?
+837767035428657 dev_weather-signal-ingest UNPAUSED 0 5 * * * ?
+## app
+dev-weather-signal-ui {'message': 'App has status: App is running', 'state': 'RUNNING'} {'message': 'App compute is running.', 'state': 'ACTIVE'} https://dev-weather-signal-ui-7474649871717555.aws.databricksapps.com
+## genie
+01f1e3de8d8518fba47555df9d7ba70a dev_weather-signal
+01f1e2aa10121bfc82183842d865c6ce Bakehouse Sales Starter Space
+## launchctl
+-	0	dev.weather-signal.agent
+-	-9	com.apple.weatherd
+## champion
+{'version': 1, 'aliases': None, 'status': 'READY', 'run_id': '7d3f2149f9f748a095b70c03dbf53403'}
+[1]
+## after score run
+7 | 2026-11-19T06:30:00.000Z | 2026-11-19T06:30:00.000Z | 2026-11-19 | 2026-11-25
+0
+## agent kickstart
+-	0	dev.weather-signal.agent
+2026-11-18 23:35:29,530 INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+## agent_runs
+89064655333a4d90b9245cff088de9bf | 2026-11-19T06:30:00.000Z | guard_hold | none | None | v_guard_hold
+## v_ui_agent_runs
+89064655333a4d90b9245cff088de9bf | 2026-11-19T06:30:00.000Z | 2026-11-19T06:35:24.440Z | 2026-11-19T06:36:00.109Z | none | guard_hold | None | 36
