@@ -176,9 +176,16 @@ then the same command with `run --yes` in place of `plan`, and after the next :4
   read before `bundle destroy`. (4) destroy:
   refused unless every deployed resource is a `dev_` object (schemas, jobs, pipeline and dashboard
   `dev_`, the App `dev-`, volumes and the model in a `dev_` schema, the scope `weather-signal-dev`,
-  catalog `workspace`); then `bundle destroy -t dev`, the Genie space `dev_weather-signal` trashed,
+  catalog `workspace`); then `bundle destroy -t dev --var dev_holds=false`, the Genie space `dev_weather-signal` trashed,
   and a wait of up to 15 minutes until no `dev_` schema, job, pipeline, App or space is left. The
-  principals, their secrets and `[weather-signal-agent]` stay. (5) `weather-signal bootstrap
+  principals, their secrets and `[weather-signal-agent]` stay. dev's raw schema and its `raw` and
+  `ledger` volumes carry `prevent_destroy: ${var.dev_holds}` (default `true`), so a plain `bundle
+  destroy -t dev` or a deploy that would delete them is refused; only this step passes `false`,
+  after the archive and the recount. prod's holds are literal `true` and take no variable. A
+  destroy that fails while every resource is still deployed and the recount still matches the
+  archive deleted nothing: the run clears its pointer, records `destroy_failed_at` in `run.json`
+  (so `--resume` refuses that folder) and prints the bootstrap with `--ledger-from`, which
+  unpauses dev and loads the agent; run the proof again with a new `--out` after. (5) `weather-signal bootstrap
   --profile weather-signal --target dev --seed-from <data> --ledger-from $OUT/archive/ledger`: the
   seed phase restores the archived ledger before catch-up, so a slot claimed today is not claimed
   again on the shared Alpha Vantage key; its lines go to `$OUT/bootstrap.log`. (6) verify, below.
