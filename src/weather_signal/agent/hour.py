@@ -34,6 +34,7 @@ NO_NEW_READ_S = 900.0
 POLL_EVERY_S = 60.0
 CONNECT_S = 120.0
 KEEP_REFUSED = timedelta(hours=24)
+REFUSALS = ("CONSTRAINT", "CAST_INVALID_INPUT", "UNRESOLVED_COLUMN")
 
 
 @dataclass
@@ -118,6 +119,18 @@ def await_guard(store: Store, h: Hour) -> str:
         time.sleep(wait)
 
 
+def reread(store: Store, h: Hour) -> tuple[dict[str, dict[str, Any]], str | None]:
+    """The inputs once more after the verify, under the same 900 s and :55 limits as every read."""
+    elapsed = h.budget.elapsed()  # the worker's own clock, so a `--seams` start time holds too
+    late = h.started_at + timedelta(seconds=elapsed) > h.as_of + timedelta(seconds=POLL_UNTIL_S)
+    if late or elapsed > NO_NEW_READ_S:
+        return {}, "verified past the no-new-read limit"
+    try:
+        return store.inputs(h.as_of), None
+    except Exception as err:  # noqa: BLE001 - held like an unreadable guard, not crashed
+        return {}, f"unreadable ({error_text(err)})"
+
+
 def user_turn(as_of: datetime, dates: list[str]) -> str:
     return f"as_of: {as_of.isoformat()}\ntarget_dates: {', '.join(dates)}"
 
@@ -146,7 +159,11 @@ def run_hour(h: Hour) -> int:
             return _end(
                 h, store, {**row, "outcome": "guard_hold", "error": f"v_guard_hold: {guard}"}
             )
-        inputs = store.inputs(h.as_of)  # the verify may follow a re-score of this as_of
+        inputs, why = reread(store, h)  # the verify may follow a re-score of this as_of
+        if why is not None:
+            return _end(
+                h, store, {**row, "outcome": "guard_hold", "error": f"inputs re-read: {why}"}
+            )
         if not inputs:
             return _end(h, store, {**row, "outcome": "signal_missing"})
     return _explain_and_write(h, store, inputs, row)
@@ -236,8 +253,9 @@ def _reconcile(h: Hour, store: Store) -> None:
         try:
             store.insert_run(r)
         except Exception as err:  # noqa: BLE001 - the line stays for a later hour; this one runs
-            if _expired(h, r):
-                log.warning("run row %s refused past %s; dropped", r["run_id"], KEEP_REFUSED)
+            if _refused(err) and _expired(h, r):
+                runlog.append(h.cache / runlog.REFUSED, {**r, "refused": error_text(err)})
+                log.warning("run row %s refused past %s; moved aside", r["run_id"], KEEP_REFUSED)
                 continue
             kept.add(r["run_id"])
             log.warning("earlier run row %s not inserted (%s)", r["run_id"], error_text(err))
@@ -247,6 +265,11 @@ def _reconcile(h: Hour, store: Store) -> None:
     if rec.rows:
         log.info("reconciled %d earlier run rows", len(rec.rows) - len(kept))
     _drop_inserted(h, kept)
+
+
+def _refused(err: BaseException) -> bool:
+    """The table turned the row down, as against Connect or the warehouse being unreachable."""
+    return any(m in str(err).upper() for m in REFUSALS)
 
 
 def _expired(h: Hour, row: dict[str, Any]) -> bool:
@@ -263,6 +286,7 @@ def _drop_inserted(h: Hour, kept: set[str]) -> None:
     mine = [line for line in runlog.read(h.log_path) if line.get("run_id") in kept | {h.run_id}]
     tmp = h.log_path.with_suffix(".tmp")
     tmp.unlink(missing_ok=True)
+    tmp.touch()
     for line in mine:
         runlog.append(tmp, line)
     os.replace(tmp, h.log_path)

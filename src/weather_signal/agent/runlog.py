@@ -16,6 +16,7 @@ from weather_signal.setup_ddl import AGENT_OUTCOMES
 
 OUTCOMES = AGENT_OUTCOMES
 HOURLY, EVAL = "runs.jsonl", "runs-eval.jsonl"
+REFUSED = "runs-refused.jsonl"  # rows the table turned down for a day; kept for a person to read
 NEVER = frozenset({"email", "organization"})
 _THREAD = re.compile(r"^(?:Current thread|Thread) (0x[0-9a-fA-F]+)")
 _FRAME = re.compile(r'^\s+File "(.+)", line (\d+) in (.+)$')

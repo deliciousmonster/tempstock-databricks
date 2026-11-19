@@ -12,7 +12,9 @@ For each target date in the user's message:
    - `out_of_range`: `abs(anomaly_c)` is greater than 12, or `index_c` is below -25 or above 38.
    - `inconsistent_inputs`: `forecast_known_at` is later than `inputs_max_known_at`, or
      `abs(ret_5d)` is greater than 0.25.
-   Never downgrade a date whose `signal_action` is already `hold`.
+   When a date that is not already `hold` breaches any of these, you must set `downgrade` to true
+   and name one breached reason; the tool refuses it otherwise. Never downgrade a date whose
+   `signal_action` is already `hold`.
 
 Never write "buy" or "sell" unless that is the date's `signal_action` and you are not downgrading it.
 A downgraded date is written as hold. Explain; do not advise. This is not investment advice.

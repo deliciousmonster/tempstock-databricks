@@ -181,3 +181,26 @@ def test_facts_must_be_the_dates_own(kw, why):
 def test_schema_requires_the_echo():
     sch = schemas(["2026-11-18"])["submit_recommendation"]
     assert {"signal_action", "horizon_days"} <= set(sch["required"])
+
+
+HOLD_TEXT = "Signal is hold: horizon unavailable, so no forecast, anomaly or return to explain."
+
+
+def test_two_hold_dates_with_the_same_facts_may_share_text():
+    """agent-hardening break r1 S1: identical text is refused only when the facts differ."""
+    gone = {"signal_action": "hold", "score": 0.0, "reasons": ["horizon_unavailable"]}
+    s = Session(
+        inputs={"a": {**gone, "horizon_days": 6}, "b": {**gone, "horizon_days": 7}},
+        prices=[],
+        as_of=AS_OF,
+    )
+    for d, hz in (("a", 6), ("b", 7)):
+        args = {
+            "target_date": d,
+            "signal_action": "hold",
+            "horizon_days": hz,
+            "downgrade": False,
+            "rationale": HOLD_TEXT,
+        }
+        assert refusal(s, args) is None
+        submit(s, args)

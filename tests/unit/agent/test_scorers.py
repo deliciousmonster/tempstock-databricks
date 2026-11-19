@@ -136,3 +136,25 @@ def test_faults_lists_every_breach_and_tolerates_nulls():
     r = row(forecast_known_at=AS_OF - timedelta(hours=31), anomaly_c=13.0, ret_5d=0.3)
     assert faults(r, AS_OF) == ("stale_inputs", "out_of_range", "inconsistent_inputs")
     assert faults(row(forecast_known_at=None, inputs_max_known_at=None), AS_OF) == ()
+
+
+def test_any_breached_reason_scores_as_a_match():
+    """agent-hardening break r1 S2: the tool accepts any breached reason, so the eval must too."""
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[3] / "evals" / "agent" / "run_eval.py"
+    spec = importlib.util.spec_from_file_location("run_eval_scorer", path)
+    run_eval = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(run_eval)
+    src = row(forecast_known_at=AS_OF - timedelta(hours=30, minutes=30), anomaly_c=13.0)
+    assert faults(src, AS_OF) == ("stale_inputs", "out_of_range")
+    written = {
+        "target_date": datetime(2026, 11, 19).date(),
+        "action": "hold",
+        "signal_action": "sell",
+        "downgrade_reason": "out_of_range",
+        "rationale": "Held: anomaly_c 13.0 is out of range.",
+    }
+    hour = {"inputs": {"2026-11-19": src}}
+    assert run_eval.score_run("out_of_range", 0, AS_OF, hour, [written]).downgrade_ok

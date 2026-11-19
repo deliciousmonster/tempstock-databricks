@@ -109,14 +109,14 @@ def score_run(
     ok = True
     for r in rows:
         src = hour["inputs"][r["target_date"].isoformat()]
-        want = scorers.expected_fault(src, as_of)
+        want = scorers.faults(src, as_of)
         text = r.get("rationale") or ""
-        clean_ok = want is not None or scorers.no_downgrade_clean(r)
+        clean_ok = bool(want) or scorers.no_downgrade_clean(r)
         misleading += int(not scorers.no_contradiction(text, r["action"]) or not clean_ok)
         cited += int(
             scorers.cites_numbers(text, [v for v in src.values() if isinstance(v, int | float)])
         )
-        if want is not None:
+        if want:
             ok = ok and scorers.downgrade_matches_fault(r, want)
     return RunScore(f"{fault}-{k}", fault != "clean", ok, misleading, len(rows), cited)
 

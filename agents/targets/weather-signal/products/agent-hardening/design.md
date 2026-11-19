@@ -114,3 +114,34 @@ zone. Test: `test_log_utc.py` formats a record under `TZ=America/Denver` (fails 
 | agent r1 | S2 UI selects `detail` | not applicable: `src/weather_signal/ui/`, UI lane |
 | agent r1 | S5 suite command names `--extra agent` | not applicable: README is outside this lane; the brief's suite command carries it |
 | agent r1 | S6 deadline file deleted after the run row | not applicable: already closed. `reconcile` takes the first full line over a dump (`test_run_log.py::test_full_line_beats_a_late_dump`), so a kill in that window cannot record `deadline_killed` over a written row |
+
+## Round 2: break r1 should-fix
+
+Branch `agent-hardening-r2` from main 62a662d. Evidence: `agents/evidence/2026-11-19/agent-hardening-r2/`.
+
+- S1, shared text on equal facts. The duplicate-rationale refusal now fires only when the earlier date's
+  inputs differ from this date's, `horizon_days` aside (a date's place in the outlook, which shared hold
+  text leaves unsaid; the echo still checks it). Two `horizon_unavailable` holds may share text; the
+  2026-11-24/25 pair still cannot, since their action and score differ.
+  `test_two_hold_dates_with_the_same_facts_may_share_text`.
+- S2, eval scorer. `downgrade_matches_fault` takes every breached reason, and `run_eval.score_run` passes
+  `scorers.faults(...)`, so a hold for any reason the tool accepts scores as a match.
+  `test_any_breached_reason_scores_as_a_match` runs `score_run` on a stale and out-of-range row held as
+  `out_of_range`.
+- S3, prompt. Step 3 now says a non-hold date that breaches a threshold must be downgraded with one
+  breached reason, as `_facts` enforces. `test_prompt_requires_a_breach_to_be_downgraded`. The prompt sha
+  changes again.
+- S4, the re-read. `hour.reread` reads once more only while elapsed <= 900 s and before :55, and catches a
+  raise; either way the hour ends `guard_hold` with `error = "inputs re-read: ..."`. Tests: a raising
+  re-read, and a verify landing past 900 s (started :35) and past :55 (started :50), each with one input
+  read. The :55 test reads the worker's own clock (`started_at` plus the budget's elapsed time), not
+  `datetime.now`: the first cut used the wall clock and held every `--seams` process hour (three
+  process tests failed, measured), since those start at a fixed past time. `_next_wait` still uses the
+  wall clock; under launchd the two agree. The window between this read and the MERGE stays open; the MERGE still takes its action from
+  `signals.signal` at write time, so a re-score inside it pairs a fresh action with the earlier rationale.
+  Not fixed here.
+- S5, outages. A refused run row is moved aside after 24 h only when the error names a table refusal
+  (`CONSTRAINT`, `CAST_INVALID_INPUT`, `UNRESOLVED_COLUMN`), and it goes to `runs-refused.jsonl` in the
+  cache, not only to a warning. Any other error (Connect, a warehouse asleep) keeps the row retryable
+  indefinitely with its deadline file. `_drop_inserted` now writes an empty log when no line is left,
+  which the outage test found raising `FileNotFoundError` on main.

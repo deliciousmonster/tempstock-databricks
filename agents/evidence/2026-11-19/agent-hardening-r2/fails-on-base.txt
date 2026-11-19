@@ -1,0 +1,23 @@
+# Branch tests on main 62a662d source (scratch worktree: main plus the branch's changed tests; src and evals at main)
+== branch tests on main source (src and evals at main 62a662d):
+FAILED tests/unit/agent/test_guard_wait.py::test_a_reread_that_raises_holds_the_hour
+FAILED tests/unit/agent/test_guard_wait.py::test_no_reread_past_either_limit[5-110.0-300.0-True]
+FAILED tests/unit/agent/test_guard_wait.py::test_no_reread_past_either_limit[1-150.0-1200.0-False]
+FAILED tests/unit/agent/test_options.py::test_prompt_requires_a_breach_to_be_downgraded
+FAILED tests/unit/agent/test_reconcile_guard.py::test_a_row_refused_for_a_day_is_dropped
+FAILED tests/unit/agent/test_reconcile_guard.py::test_a_row_held_back_by_an_outage_is_never_dropped
+FAILED tests/unit/agent/test_scorers.py::test_any_breached_reason_scores_as_a_match
+FAILED tests/unit/agent/test_submit_tool.py::test_two_hold_dates_with_the_same_facts_may_share_text
+8 failed, 188 passed in 1.73s
+
+Mutation controls on the r2 branch source (scratch worktree at main plus the branch's changed files), each reverted after its run:
+control, no mutation: 195 passed in 15.16s
+S1 duplicate check ignores facts: 1 failed, 19 passed in 0.04s
+S1 duplicate check off entirely: 1 failed, 19 passed in 0.04s
+S2 scorer back to first fault: 1 failed, 30 passed in 0.30s
+S3 prompt sentence removed: 1 failed, 3 passed in 0.41s
+S4 re-read unwrapped: 1 failed, 8 passed in 0.05s
+S5 any error expires: 1 failed, 2 passed in 0.05s
+S5 expired row not recorded: 1 failed, 2 passed in 0.05s
+S4 re-read ignores 900 s (worktree, restored): 1 failed, 9 passed in 0.06s
+S4 re-read ignores :55 (worktree, restored): 1 failed, 9 passed in 0.12s

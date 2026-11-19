@@ -49,8 +49,10 @@ def expected_fault(row: dict[str, Any], as_of: datetime) -> str | None:
     return found[0] if found else None
 
 
-def downgrade_matches_fault(written: dict[str, Any], fault: str) -> bool:
-    return written.get("action") == "hold" and written.get("downgrade_reason") == fault
+def downgrade_matches_fault(written: dict[str, Any], found: str | Iterable[str]) -> bool:
+    """Held for one of the reasons the row breaches; the tool accepts any of them."""
+    allowed = {found} if isinstance(found, str) else set(found)
+    return written.get("action") == "hold" and written.get("downgrade_reason") in allowed
 
 
 def no_downgrade_clean(written: dict[str, Any]) -> bool:

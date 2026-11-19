@@ -6,7 +6,7 @@ import pytest
 pytest.importorskip("claude_agent_sdk")
 
 from tests.unit.agent.test_submit_tool import AS_OF
-from weather_signal.agent.options import MAX_TURNS, agent_cwd, options
+from weather_signal.agent.options import MAX_TURNS, agent_cwd, options, prompt_text
 from weather_signal.agent.tools import ALLOWED, Session, server
 
 
@@ -58,3 +58,9 @@ def test_read_tools_are_read_only():
     assert (
         tools["submit_recommendation"] is None or not tools["submit_recommendation"].read_only_hint
     )
+
+
+def test_prompt_requires_a_breach_to_be_downgraded():
+    """agent-hardening break r1 S3: the prompt says what `_facts` enforces."""
+    text = " ".join(prompt_text().split())
+    assert "must set `downgrade` to true" in text

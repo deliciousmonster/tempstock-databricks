@@ -119,6 +119,11 @@ def _shape(s: Session, args: dict[str, Any]) -> str | None:
     return next((why for failed, why in checks if failed()), None)
 
 
+def _facts_of(row: dict[str, Any]) -> dict[str, Any]:
+    """A date's inputs less its position in the outlook, which shared text may leave unsaid."""
+    return {k: v for k, v in row.items() if k != "horizon_days"}
+
+
 def _facts(s: Session, args: dict[str, Any]) -> str | None:
     """The submission against its own date's inputs: the echoed facts, the thresholds, the text."""
     d = str(args["target_date"])
@@ -133,7 +138,10 @@ def _facts(s: Session, args: dict[str, Any]) -> str | None:
         return f"{args.get('reason')} does not hold for {d}'s inputs"
     if not args["downgrade"] and found:
         return f"{d}'s inputs breach {list(found)}; downgrade with one of them"
-    if any(p.rationale == args["rationale"] for p in s.proposals.values()):
+    if any(
+        p.rationale == args["rationale"] and _facts_of(s.inputs[p.target_date]) != _facts_of(row)
+        for p in s.proposals.values()
+    ):
         return "that rationale was already given for another date; write this date's own"
     return None
 

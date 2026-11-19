@@ -45,7 +45,10 @@ class Guarded:
 
 def _run(tmp_path: Path, store: Guarded, monkeypatch) -> dict:
     as_of = datetime(2026, 11, 19, 11, 30, tzinfo=UTC)
-    h = hourly(tmp_path, as_of=as_of, budget=Budget(0.0, clock=lambda: store.clock[0]))
+    budget = Budget(0.0, clock=lambda: store.clock[0])
+    h = hourly(
+        tmp_path, as_of=as_of, budget=budget, started_at=as_of + timedelta(seconds=store.start_s)
+    )
 
     class Clock(datetime):
         @classmethod
@@ -122,3 +125,48 @@ def test_a_guard_read_that_raises_holds_the_hour(tmp_path, monkeypatch):
     assert row["outcome"] == "guard_hold"
     assert row["error"] == "v_guard_hold: unreadable (ConnectionError: Connect session lost)"
     assert store.reads == 3
+
+
+class RereadRaises(Guarded):
+    def inputs(self, as_of):
+        if self.input_reads == 1:
+            self.input_reads += 1
+            raise ConnectionError("Connect session lost")
+        return super().inputs(as_of)
+
+
+def test_a_reread_that_raises_holds_the_hour(tmp_path, monkeypatch):
+    """agent-hardening break r1 S4: the re-read is wrapped like the guard read beside it."""
+    row = _run(tmp_path, RereadRaises(1), monkeypatch)
+    assert row["outcome"] == "guard_hold"
+    assert row["error"] == "inputs re-read: unreadable (ConnectionError: Connect session lost)"
+
+
+class SlowGuard(Guarded):
+    """Each guard read takes `read_s`, so the verify can land past a no-new-read limit."""
+
+    def __init__(self, ok_after: int, *, read_s: float, start_s: float):
+        super().__init__(ok_after, start_s=start_s)
+        self.read_s = read_s
+
+    def guard(self, as_of):
+        state = super().guard(as_of)
+        self.clock[0] += self.read_s
+        return state
+
+
+@pytest.mark.parametrize(
+    ("ok_after", "read_s", "start_s", "past_900"),
+    [
+        (5, 110.0, 300.0, True),  # started :35; sixth read verifies at 960 s, before :55
+        (1, 150.0, 1200.0, False),  # started :50; second read verifies at :56, 360 s in
+    ],
+)
+def test_no_reread_past_either_limit(tmp_path, monkeypatch, ok_after, read_s, start_s, past_900):
+    """agent-hardening break r1 S4: a verify that lands late holds rather than reading again."""
+    store = SlowGuard(ok_after, read_s=read_s, start_s=start_s)
+    row = _run(tmp_path, store, monkeypatch)
+    assert (store.clock[0] > hour.NO_NEW_READ_S) is past_900
+    assert (store.clock[0] + start_s > hour.POLL_UNTIL_S) is not past_900
+    assert (row["outcome"], store.input_reads) == ("guard_hold", 1)
+    assert row["error"] == "inputs re-read: verified past the no-new-read limit"

@@ -9,17 +9,19 @@ from pathlib import Path
 from weather_signal.agent import hour, runlog
 from weather_signal.agent.budget import Budget
 
+CHECK = RuntimeError("[DELTA_VIOLATE_CONSTRAINT_WITH_VALUES] route_valid")
+
 
 class Rejecting:
-    def __init__(self, *bad: str):
-        self.bad, self.inserted = set(bad), []
+    def __init__(self, *bad: str, error: Exception = CHECK):
+        self.bad, self.inserted, self.error = set(bad), [], error
 
     def run_ids_present(self, ids):
         return set()
 
     def insert_run(self, row):
         if row["run_id"] in self.bad:
-            raise RuntimeError("[DELTA_VIOLATE_CONSTRAINT_WITH_VALUES] route_valid")
+            raise self.error
         self.inserted.append(row["run_id"])
 
 
@@ -28,11 +30,12 @@ def hourly(
     *,
     as_of: datetime = datetime(2026, 11, 18, 14, 30, tzinfo=UTC),
     budget: Budget | None = None,
+    started_at: datetime | None = None,
 ) -> hour.Hour:
     return hour.Hour(
         run_id="now",
         as_of=as_of,
-        started_at=datetime.now(UTC),
+        started_at=started_at or datetime.now(UTC),
         hourly=True,
         args=argparse.Namespace(dry_run=False, eval_run=None, fixture=None),
         seams=None,
@@ -71,3 +74,21 @@ def test_a_row_refused_for_a_day_is_dropped(tmp_path):
     assert {line["run_id"] for line in runlog.read(h.log_path)} == {"bad-young"}
     assert not runlog.deadline_path(tmp_path, "bad").exists()
     assert runlog.deadline_path(tmp_path, "bad-young").exists()
+    dropped = runlog.read(tmp_path / runlog.REFUSED)
+    assert [(r["run_id"], r["refused"]) for r in dropped] == [("bad", runlog_error(CHECK))]
+
+
+def runlog_error(err):
+    return f"{type(err).__name__}: {err}"
+
+
+def test_a_row_held_back_by_an_outage_is_never_dropped(tmp_path):
+    """agent-hardening break r1 S5: a laptop asleep over a weekend is not a refusal."""
+    h = hourly(tmp_path)
+    old = (h.started_at - hour.KEEP_REFUSED * 3).isoformat()
+    runlog.append(h.log_path, {"run_id": "away", "started_at": old, "outcome": "ok"})
+    runlog.deadline_path(tmp_path, "away").write_text("", encoding="utf-8")
+    hour._reconcile(h, Rejecting("away", error=ConnectionError("Connect session lost")))
+    assert {line["run_id"] for line in runlog.read(h.log_path)} == {"away"}
+    assert runlog.deadline_path(tmp_path, "away").exists()
+    assert runlog.read(tmp_path / runlog.REFUSED) == []
