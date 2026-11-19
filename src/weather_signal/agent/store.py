@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Iterable
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -60,8 +60,15 @@ def join(
     return out
 
 
+def _instant(v: datetime) -> datetime:
+    """A collected TIMESTAMP as aware UTC; a naive one is in the process zone, as Connect made it."""
+    return v.astimezone(UTC)
+
+
 def _plain(v: Any) -> Any:
-    if isinstance(v, datetime | date):
+    if isinstance(v, datetime):
+        return _instant(v).isoformat()
+    if isinstance(v, date):
         return v.isoformat()
     if isinstance(v, list | tuple):
         return [_plain(x) for x in v]
@@ -104,9 +111,11 @@ class SparkStore:
         rows = self._rows(f"SELECT * FROM {self.signals}.v_guard_hold")
         if not rows:
             return False
-        r = rows[0]
-        return r["open_incident"] is False and r["post_verified_as_of"] == as_of.replace(
-            tzinfo=None
+        r, verified = rows[0], rows[0]["post_verified_as_of"]
+        return (
+            r["open_incident"] is False
+            and verified is not None
+            and _instant(verified) == as_of.astimezone(UTC)
         )
 
     def writer(self) -> str:

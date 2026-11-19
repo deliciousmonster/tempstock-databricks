@@ -58,15 +58,10 @@ def profile() -> str:
 
 def connect_spark(p: str) -> Any:
     """A Connect serverless session on the named profile; nothing is resolved from the environment."""
-    from databricks.connect import DatabricksSession
-
+    from weather_signal import connect
     from weather_signal.agent.tracing import bounded
 
-    return bounded(
-        lambda: DatabricksSession.builder.profile(p).serverless().getOrCreate(),
-        CONNECT_S,
-        "connect",
-    )
+    return bounded(lambda: connect.session(p), CONNECT_S, "connect")
 
 
 def names_for(h: Hour) -> Names:
