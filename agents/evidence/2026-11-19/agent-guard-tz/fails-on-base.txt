@@ -1,0 +1,8 @@
+# tests/unit/agent/test_connect_utc.py copied onto a detached worktree at ui ef0da3e, measured 2026-11-19
+uv run --extra agent pytest -q tests/unit/agent/test_connect_utc.py
+FAILED test_guard_passes_a_verified_hour_read_west_of_utc
+FAILED test_inputs_carry_utc_instants
+FAILED test_every_connect_session_reads_utc[connect_spark]
+FAILED test_every_connect_session_reads_utc[spark_session]
+4 failed, 4 passed (the 4 passing are the host-zone control and the three guard-holds negatives)
+on 299d767: 8 passed

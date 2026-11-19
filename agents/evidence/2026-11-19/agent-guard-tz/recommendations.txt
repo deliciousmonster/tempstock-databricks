@@ -1,0 +1,11 @@
+# read-only SELECTs after the live run, worktree .venv-connect
+Thu Nov 19 06:46:59 UTC 2026
+SELECT count(*) AS n_total FROM workspace.dev_signals.recommendations
+  {'n_total': 7}
+SELECT as_of, llm_route, count(*) AS n, count(downgrade_reason) AS downgrades FROM workspace.dev_signals.recommendations GROUP BY 1, 2 ORDER BY 1
+  {'as_of': datetime.datetime(2026, 11, 19, 6, 30), 'llm_route': 'databricks-gateway', 'n': 7, 'downgrades': 0}
+SELECT run_id, as_of, outcome, route, rows_written FROM workspace.dev_signals.agent_runs WHERE as_of >= TIMESTAMP'2026-11-19 06:00:00 UTC' ORDER BY started_at
+  {'run_id': '89064655333a4d90b9245cff088de9bf', 'as_of': datetime.datetime(2026, 11, 19, 6, 30), 'outcome': 'guard_hold', 'route': 'none', 'rows_written': None}
+  {'run_id': '5e32113d095d4383bd1158d985d2b2b9', 'as_of': datetime.datetime(2026, 11, 19, 6, 30), 'outcome': 'guard_hold', 'route': 'none', 'rows_written': None}
+  {'run_id': 'b51cbe4e9213427e9c701de122fe9e98', 'as_of': datetime.datetime(2026, 11, 19, 6, 30), 'outcome': 'guard_hold', 'route': 'none', 'rows_written': None}
+  {'run_id': 'e3c2902ea9964134a8cd47d9583b1277', 'as_of': datetime.datetime(2026, 11, 19, 6, 30), 'outcome': 'ok', 'route': 'databricks-gateway', 'rows_written': 7}
