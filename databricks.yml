@@ -32,6 +32,9 @@ variables:
   schedule_pause:
     description: The pause status of every schedule; bootstrap passes PAUSED until its last phase.
     default: PAUSED
+  dev_holds:
+    description: dev's prevent_destroy holds; only the proof's destroy passes false, after its archive.
+    default: true
   p_hours:
     description: Forecast publication delay P in whole hours (provisional 30 until 72 envelopes are measured).
     default: "30"
@@ -60,10 +63,10 @@ targets:
     resources:
       # The raw files and the ledgers are what a recreation cannot refetch for free.
       schemas:
-        raw: {lifecycle: {prevent_destroy: true}}
+        raw: {lifecycle: {prevent_destroy: "${var.dev_holds}"}}
       volumes:
-        raw_files: {lifecycle: {prevent_destroy: true}}
-        ledger: {lifecycle: {prevent_destroy: true}}
+        raw_files: {lifecycle: {prevent_destroy: "${var.dev_holds}"}}
+        ledger: {lifecycle: {prevent_destroy: "${var.dev_holds}"}}
       pipelines:
         # development: one attempt per update, no retry loop; prod keeps production retries
         weather_signal: {development: true}

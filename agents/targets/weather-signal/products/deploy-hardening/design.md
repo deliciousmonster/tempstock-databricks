@@ -227,3 +227,35 @@ path still reads as absent (safe, as the review found). The pointer lives on thi
 
 Tests: `tests/unit/bootstrap/test_proof_r5.py`, 15 (S2 parametrized six ways); 12 fail on the rebased r4 head and the
 3 that pass are S2 controls (`evidence/2026-11-19/deploy-hardening-r5/fails-on-base.txt`).
+
+## 13. proof-destroy: dev's holds, and a destroy that deletes nothing
+
+The 1:25 pm MST run on 2026-11-19 paused dev, unloaded the agent and archived (34 raw files, 30
+ledger files, 4 tables), then `bundle destroy -t dev` was refused at plan time by the dev holds
+deploy-ready 50c62a0 added (`evidence/2026-11-19/proof/destroy-bundle.log`). Review r3 had read a
+base without them.
+
+- dev's three holds read `prevent_destroy: ${var.dev_holds}`, a bundle variable defaulting to
+  `true`; `teardown` alone appends `--var dev_holds=false` (`proof.HOLDS_OFF`), after the dev_-only
+  state guard, the archive and the recount. prod's nine holds stay literal `true`, so no `--var`
+  reaches them. Chosen over a temp copy of the bundle root: one argument, no second config to keep in step.
+- A failed destroy closes the run only when the bundle state still lists exactly the keys it began
+  with and the recount still matches the archive. Then `run.json` gets `destroy_failed_at`, the
+  pointer is removed, `--resume` refuses the folder, and the stop prints the bootstrap with
+  `--ledger-from` (it unpauses dev and loads the agent), the same way back as every other stop
+  after the archive; no stop restores dev by itself. Anything less, an unanswered probe included,
+  keeps today's behaviour: pointer kept, `--resume` printed. A resume never closes a run, since it
+  holds no archive in memory to recount against.
+
+Measured (read-only, scratch copy): `bundle validate` resolves dev's holds to `true` by default
+and `false` with the variable, and prod's stay `true` with it. `bundle plan` does not apply
+`prevent_destroy`: with `--var catalog=proof_probe` forcing recreation it lists the same 10 deletes
+with and without the holds. That `bundle destroy` passes with the variable is expected, not
+measured. Evidence: `evidence/2026-11-19/proof-destroy/`.
+
+Not fixed: "nothing deleted" trusts the bundle state's key list plus the recount of volumes and
+tables; a job or the App deleted while the state still listed it would read as untouched, and
+bootstrap recreates both.
+
+Tests: `tests/unit/bootstrap/test_proof_destroy.py`, 4; 3 fail on main 5807da0, the fourth (a
+destroy that lost a resource stays resumable) is the control.

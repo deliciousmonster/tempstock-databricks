@@ -18,7 +18,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 from weather_signal.agent import launchd
 from weather_signal.bootstrap import destroy, genie, lock, preflight, proof_verify, schedules, scope
@@ -30,6 +30,8 @@ from weather_signal.bootstrap.context import Ctx
 from weather_signal.ingest.lock import Busy
 
 PROFILE_AGENT = launchd.PROFILES[0]
+# dev's prevent_destroy holds (databricks.yml) lifted for this destroy only; prod's are literals.
+HOLDS_OFF = ("--var", "dev_holds=false")
 RESIDUE_WAIT_S, RESIDUE_EVERY_S = 900.0, 15.0  # an App's delete finishes minutes after destroy
 SCORE_EVERY_S = 60.0
 Stream = Callable[[list[str], Path, int], int]  # argv, log, the lock descriptor it inherits
@@ -120,7 +122,7 @@ def _guard_state(p: Proof) -> dict[str, Any] | None:
 
 
 def teardown(
-    p: Proof, destroy_state: bool, last_check: Callable[[], list[str]] = list
+    p: Proof, destroy_state: bool, last_check: Callable[[], list[str]] | None = None
 ) -> list[str]:
     """`bundle destroy` of the dev state the guard passed (only with `destroy_state`), its Genie
     space, then no dev_ residue. `last_check` runs after every other read, right before the destroy."""
@@ -128,13 +130,14 @@ def teardown(
     state = _guard_state(p) if destroy_state else None
     if state is not None:
         ctx.warehouse_id = preflight._warehouse(ctx)
-        lines += last_check()
+        lines += last_check() if last_check else []
         record.destroy_began(p, resource_keys(state))
         p.destroying = True
-        r = ctx.run([*ctx.bundle("destroy"), "--auto-approve"])
+        r = ctx.run([*ctx.bundle("destroy"), *HOLDS_OFF, "--auto-approve"])
         p.write("destroy-bundle.log", r.err + r.out)
         if r.rc != 0:
-            raise Stop(1, f"bundle destroy failed (exit {r.rc}):\n{r.tail()}")
+            msg = f"bundle destroy failed (exit {r.rc}):\n{r.tail()}"
+            _destroy_failed(p, resource_keys(state), last_check, msg)
         lines.append("bundle destroy: exit 0")
     lines += [f"genie: trashed {space}" for space in genie.trash(ctx)]
     schedules.release(ctx)
@@ -145,6 +148,26 @@ def teardown(
         ctx.sleep(RESIDUE_EVERY_S)
         waited += RESIDUE_EVERY_S
     return [*lines, "residue: none"]
+
+
+def _destroy_failed(
+    p: Proof, keys: list[str], recount: Callable[[], list[str]] | None, msg: str
+) -> NoReturn:
+    """A failed destroy that left every resource deployed and the archive's data as archived
+    closes the run: no --resume, no pointer. Anything less, or unknown, keeps it resumable."""
+    untouched = False
+    if recount is not None:  # a resume holds no archive in memory to recount against
+        try:
+            untouched = resource_keys(deployed_state(p) or {}) == keys and bool(recount())
+        except (Stop, Unknown):
+            untouched = False
+    if not untouched:
+        raise Stop(1, msg)
+    record.destroy_failed(p)
+    p.destroying = False
+    raise Stop(1, f"{msg}\nnothing was deleted: all {len(keys)} resources are deployed and the "
+                  "recount matches the archive. This run is closed, not resumable. To unpause dev "
+                  f"and reload the agent: {way_back(p)}; then run the proof with a new --out")  # fmt: skip
 
 
 def _set_aside(p: Proof) -> None:

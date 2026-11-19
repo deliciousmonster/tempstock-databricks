@@ -1,0 +1,4 @@
+bundle validate -t dev  -> {'schemas.raw': True, 'volumes.ledger': True, 'volumes.raw_files': True}
+bundle validate -t dev --var dev_holds=false -> {'schemas.raw': False, 'volumes.ledger': False, 'volumes.raw_files': False}
+bundle validate -t prod  -> {'schemas.app': True, 'schemas.daily': True, 'schemas.ops': True, 'schemas.raw': True, 'schemas.signals': True, 'volumes.ledger': True, 'volumes.raw_files': True, 'volumes.seed': True, 'volumes.ui': True}
+bundle validate -t prod --var dev_holds=false -> {'schemas.app': True, 'schemas.daily': True, 'schemas.ops': True, 'schemas.raw': True, 'schemas.signals': True, 'volumes.ledger': True, 'volumes.raw_files': True, 'volumes.seed': True, 'volumes.ui': True}

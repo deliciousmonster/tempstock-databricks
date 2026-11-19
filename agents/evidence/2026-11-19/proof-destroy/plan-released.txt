@@ -1,0 +1,30 @@
+# databricks bundle plan -t dev -p weather-signal --var schema_prefix=dev_ --var app_prefix=dev- --var warehouse_id=<id> --var schedule_pause=UNPAUSED --var catalog=proof_probe --var dev_holds=false; exit 0; recorded 2026-11-19 13:34 MST, run from a scratch copy
+update apps.ui_app
+update dashboards.ui_dashboard
+update jobs.backtest
+update jobs.ingest
+update jobs.score
+update jobs.train
+update jobs.ui_snapshot
+update pipelines.weather_signal
+recreate registered_models.stock_signal
+update registered_models.stock_signal.grants
+recreate schemas.app
+update schemas.app.grants
+recreate schemas.daily
+update schemas.daily.grants
+recreate schemas.ops
+update schemas.ops.grants
+recreate schemas.raw
+update schemas.raw.grants
+recreate schemas.signals
+update schemas.signals.grants
+recreate volumes.ledger
+update volumes.ledger.grants
+recreate volumes.raw_files
+update volumes.raw_files.grants
+recreate volumes.seed
+update volumes.seed.grants
+recreate volumes.ui
+update volumes.ui.grants
+Plan: 10 to add, 18 to change, 10 to delete, 10 unchanged

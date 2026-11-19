@@ -76,6 +76,9 @@ def resume_refusals(p: Proof) -> list[str]:
         f = ledger / path
         if not f.is_file() or f.stat().st_size != size:
             out.append(f"archive/ledger/{path} is missing or not {size} bytes")
+    if doc.get("destroy_failed_at"):
+        out.append(f"the run in {p.out} closed when its destroy failed with nothing deleted; "
+                   "run the proof again with a new --out")  # fmt: skip
     if _verified(p):
         out.append(f"the run in {p.out} completed (verify passed); nothing to resume")
     return out
@@ -101,6 +104,13 @@ def destroy_began(p: Proof, keys: list[str]) -> None:
     path = pointer(p)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"out": str(p.out)}) + "\n", encoding="utf-8")
+
+
+def destroy_failed(p: Proof) -> None:
+    """A destroy that deleted nothing: close the run and free the next fresh one."""
+    _update(p, destroy_failed_at=p.ctx.now().isoformat())
+    if pending(p) == p.out:
+        pointer(p).unlink(missing_ok=True)
 
 
 def bootstrap_began(p: Proof) -> None:
