@@ -1,0 +1,147 @@
+"""The proof's read-only checks after bootstrap, and after the agent's next run; each writes a report."""
+
+from __future__ import annotations
+
+import json
+import os
+import plistlib
+from datetime import datetime
+from typing import TYPE_CHECKING, Any
+
+from weather_signal.agent import launchd
+from weather_signal.bootstrap import phases, schedules
+from weather_signal.bootstrap import proof_checks as pc
+from weather_signal.bootstrap.cli import Unknown
+
+if TYPE_CHECKING:
+    from weather_signal.bootstrap.proof import Proof
+
+SETUP_TABLES = (("signals", "signal_backtest"), *(("signals", t) for t in pc.LIVE_TABLES))
+DONE_STATES = ("TERMINATED", "INTERNAL_ERROR", "SKIPPED")
+
+
+def _bootstrap_record(p: Proof) -> tuple[dict[str, Any], str]:
+    try:
+        doc = json.loads((p.out / "bootstrap.json").read_text(encoding="utf-8"))
+        log = (p.out / "bootstrap.log").read_text(encoding="utf-8")
+    except (OSError, ValueError) as err:
+        raise Unknown(f"no bootstrap record in {p.out}: {type(err).__name__}") from err
+    return doc, log
+
+
+def _counts(p: Proof) -> dict[str, int | None]:
+    s = p.ctx.scope
+    out: dict[str, int | None] = {}
+    for schema, table in sorted(phases.pipeline_tables(p.ctx.repo) | set(SETUP_TABLES)):
+        name = s.names.table(schema, table)
+        try:
+            rows = p.ctx.sql(f"SELECT count(*) AS n FROM {name}")
+            out[name] = int(rows[0]["n"])
+        except Unknown:
+            out[name] = None
+    return out
+
+
+def _jobs(p: Proof) -> dict[str, list[dict[str, Any]]]:
+    pre = p.ctx.scope.prefix
+    return {
+        f"{pre}{n}": list(p.ctx.cli("jobs", "list", "--name", f"{pre}{n}") or [])
+        for n in schedules.jobs(p.ctx.repo)
+    }
+
+
+def _app(p: Proof) -> list[pc.Check]:
+    doc = p.ctx.app()
+    out = [pc.app_check(doc)]
+    url = str((doc or {}).get("url") or "")
+    status, body = p.http(f"{url}/healthz") if url else (0, "no url")
+    out.append(pc.Check("app serving", status == 200 and "serving" in body, f"/healthz {status}"))
+    return out
+
+
+def _agent_profile(p: Proof) -> pc.Check:
+    rows = p.ctx.cli("service-principals", "list") or []
+    want = [str(r["applicationId"]) for r in rows if r.get("displayName") == "weather-signal-agent"]
+    argv = ["databricks", "current-user", "me", "--profile", launchd.PROFILES[0], "-o", "json"]
+    r = p.ctx.run(argv)
+    me = json.loads(r.out or "{}").get("userName") if r.rc == 0 else None
+    ok = r.rc == 0 and bool(want) and me == want[0]
+    return pc.Check("agent secret profile", ok, f"current-user me exit {r.rc}, is the agent: {ok}")
+
+
+def _launch_agent(p: Proof) -> pc.Check:
+    path = launchd.plist_path(p.ctx.home)
+    doc = plistlib.loads(path.read_bytes()) if path.is_file() else None
+    check = pc.launch_agent_check(doc, p.main / ".venv-connect" / "bin", p.ctx.scope.prefix)
+    loaded = p.ctx.run(["launchctl", "print", f"gui/{os.getuid()}/{launchd.LABEL}"]).rc == 0
+    return pc.Check(check.name, check.ok and loaded, f"{check.detail}; loaded {loaded}")
+
+
+def _score_run(p: Proof, job: list[dict[str, Any]], after: datetime, wait_s: float) -> pc.Check:
+    if len(job) != 1:
+        return pc.score_run_check(None)
+    waited, after_ms = 0.0, int(after.timestamp() * 1000)
+    while True:
+        runs = p.ctx.cli("jobs", "list-runs", "--job-id", str(job[0]["job_id"])) or []
+        run = pc.first_scheduled(runs, after_ms)
+        life = ((run or {}).get("state") or {}).get("life_cycle_state")
+        if (run is not None and life in DONE_STATES) or waited >= wait_s:
+            return pc.score_run_check(run)
+        p.ctx.sleep(60.0)
+        waited += 60.0
+
+
+def verify(p: Proof, wait_s: float = 75 * 60) -> int:
+    rec, log = _bootstrap_record(p)
+    checks = [pc.phases_check(log, int(rec["rc"]), [x.name for x in phases.PHASES])]
+    checks += pc.table_checks(_counts(p))
+    jobs = _jobs(p)
+    checks += pc.job_checks(
+        jobs, [f"{p.ctx.scope.prefix}{n}" for n in schedules.scheduled_jobs(p.ctx.repo)]
+    )
+    checks += [*_app(p), _agent_profile(p), _launch_agent(p)]
+    ended = datetime.fromisoformat(rec["ended"])
+    score = jobs.get(f"{p.ctx.scope.prefix}weather-signal-score", [])
+    checks.append(_score_run(p, score, ended, wait_s))
+    notes = [f"bootstrap ended {rec['ended']}", f"verified {p.ctx.now().isoformat()}"]
+    return _write(p, "verify", "dev proof: verify", checks, notes)
+
+
+def _agent_sql(p: Proof, since: datetime) -> tuple[Any, list[Any], list[Any]]:
+    n = p.ctx.scope.names
+    first = (
+        f"SELECT * FROM {n.table('signals', 'agent_runs')} "
+        f"WHERE started_at >= timestamp_seconds({int(since.timestamp())}) ORDER BY started_at LIMIT 1"
+    )
+    runs = p.ctx.sql(first)
+    if not runs:
+        return None, [], []
+    run_cte = f"WITH run AS ({first})"
+    recs = p.ctx.sql(
+        f"{run_cte} SELECT r.target_date, r.signal_action, r.action, r.downgrade_reason "
+        f"FROM {n.table('signals', 'recommendations')} r JOIN run ON r.as_of = run.as_of "
+        "AND r.written_at >= run.started_at"
+    )
+    signal = p.ctx.sql(
+        f"{run_cte} SELECT s.target_date, s.action FROM {n.table('signals', 'signal')} s "
+        "JOIN run ON s.as_of = run.as_of"
+    )
+    return runs[0], recs, signal
+
+
+def verify_agent(p: Proof, since: datetime | None) -> int:
+    if since is None:
+        since = datetime.fromisoformat(_bootstrap_record(p)[0]["ended"])
+    run, recs, signal = _agent_sql(p, since)
+    checks = pc.agent_checks(run, recs, signal)
+    notes = [f"first agent run started at or after {since.isoformat()}"]
+    return _write(p, "verify-agent", "dev proof: agent run", checks, notes)
+
+
+def _write(p: Proof, stem: str, title: str, checks: list[pc.Check], notes: list[str]) -> int:
+    md, doc = pc.report(title, checks, notes)
+    p.write(f"{stem}.md", md)
+    p.write(f"{stem}.json", doc)
+    verdict = md.splitlines()[0].rsplit(" ", 1)[-1]
+    p.say(f"{stem}: {verdict}, report {p.out / (stem + '.md')}")
+    return 0 if verdict == "PASS" else 1

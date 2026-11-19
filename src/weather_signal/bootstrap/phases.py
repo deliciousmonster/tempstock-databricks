@@ -96,7 +96,7 @@ def _schedules_live(ctx: Ctx) -> bool:
     if ctx.scope.target != "prod":
         return False
     if ctx.was_live is None:
-        ctx.was_live = schedules.deployed(ctx) == "live"
+        ctx.was_live = schedules.deployed(ctx) == "live" or schedules.held(ctx)
     return ctx.was_live
 
 
@@ -111,6 +111,9 @@ def bundle_done(ctx: Ctx) -> State:
 
 
 def bundle_run(ctx: Ctx) -> None:
+    if ctx.pause == "PAUSED" and _schedules_live(ctx):
+        schedules.hold(ctx)
+        ctx.say("bundle: deploying paused; the live phase, or a rerun if a phase stops, unpauses")
     r = ctx.run(ctx.bundle("deploy"))
     if r.rc != 0:
         raise Stop(1, f"bundle deploy failed (exit {r.rc}):\n{r.tail()}")
@@ -236,7 +239,10 @@ def live_done(ctx: Ctx) -> State:
     if not ctx.goes_live():
         ctx.say("live: prod's schedules were live before this run and stay live")
     ctx.pause = "UNPAUSED"
-    return _is(not _todo(ctx))
+    if _todo(ctx):
+        return State.NOT_DONE
+    schedules.release(ctx)
+    return State.DONE
 
 
 PHASES = (

@@ -122,6 +122,9 @@ class Workspace:
             return ok({"spaces": self.spaces})
         if verb in answers:
             return ok(answers[verb])
+        if verb == "genie get-space":
+            hit = [s for s in self.spaces + self.pending if s["space_id"] == a[3]]
+            return ok(hit[0]) if hit else Result(1, "", "Error: Space does not exist.\n")
         if verb == "genie create-space":
             body = json.loads(Path(a[a.index("--json") + 1].removeprefix("@")).read_text())
             self.created.append(body)
@@ -190,6 +193,7 @@ def ctx(ws: Workspace, tmp_path: Path) -> Ctx:
     )
     c.home, c.cfg_file, c.python = tmp_path / "home", tmp_path / "databrickscfg", "/venv/bin/python"
     c.platform = "darwin"
+    c.state_dir, c.linked_main = tmp_path / "state", lambda repo: None
     agent_installed(c)
     c.setups = []  # type: ignore[attr-defined]
     c.lines = []  # type: ignore[attr-defined]

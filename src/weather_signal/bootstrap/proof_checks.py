@@ -1,0 +1,217 @@
+"""The proof's judgements, pure: the dev-only destroy guard, the archive diff and each pass/fail check."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any
+
+from weather_signal.bootstrap.scope import Scope
+
+# The field naming each deployed resource, and what that name must start with on dev.
+OWN = {
+    "schemas": "name",
+    "jobs": "name",
+    "pipelines": "name",
+    "apps": "name",
+    "dashboards": "display_name",
+    "volumes": "schema_name",
+    "registered_models": "schema_name",
+    "secret_scopes": "scope",
+}
+CHILDREN = ("permissions", "grants")
+DEV_SECRET_SCOPE = "weather-signal-dev"
+# Pipeline tables a fresh land may leave empty; every other table must hold rows.
+MAY_BE_EMPTY = ("forecast_fill_quarantine", "forecast_quarantined_days", "forecast_fill_check")
+LIVE_TABLES = ("signal", "recommendations", "agent_runs")  # filled by the schedule and the agent
+
+
+@dataclass(frozen=True)
+class Check:
+    name: str
+    ok: bool
+    detail: str
+
+
+def refuse_unless_dev(s: Scope) -> None:
+    if s.target != "dev" or s.prefix != "dev_" or s.app_prefix != "dev-":
+        raise ValueError(f"the proof destroys only dev_ (got {s.target}, {s.prefix!r})")
+
+
+def _wants(typ: str, s: Scope) -> tuple[str, bool]:
+    """(the required value, whether it is exact) for one resource type."""
+    if typ == "secret_scopes":
+        return DEV_SECRET_SCOPE, True
+    return (s.app_prefix if typ == "apps" else s.prefix), False
+
+
+def destroy_refusals(doc: Any, s: Scope) -> list[str]:
+    """Each deployed resource `bundle destroy` would delete that is not a dev_ object; [] to go on."""
+    refuse_unless_dev(s)
+    state = doc.get("state") if isinstance(doc, Mapping) else None
+    if not isinstance(state, Mapping):
+        return ["the deployed state has no `state` object"]
+    out = []
+    for key, v in state.items():
+        parts = str(key).split(".")
+        if len(parts) == 4 and parts[3] in CHILDREN and ".".join(parts[:3]) in state:
+            continue  # a parent's grants or permissions go with the parent checked here
+        if len(parts) != 3 or parts[0] != "resources" or parts[1] not in OWN:
+            out.append(f"{key}: not a resource type dev deploys")
+            continue
+        st = (v.get("state") if isinstance(v, Mapping) else None) or {}
+        value, field = str(st.get(OWN[parts[1]]) or ""), OWN[parts[1]]
+        want, exact = _wants(parts[1], s)
+        if not (value == want if exact else value.startswith(want)):
+            out.append(f"{key}: {field} {value!r} is not {'' if exact else 'under '}{want!r}")
+        if st.get("catalog_name") not in (None, s.catalog):
+            out.append(f"{key}: catalog {st.get('catalog_name')!r} is not {s.catalog!r}")
+    return out
+
+
+def volume_only(have: Mapping[str, int], local: Path) -> list[tuple[str, int]]:
+    """Volume files the local folder lacks or holds at another size: what a destroy would lose."""
+    out = []
+    for path, size in sorted(have.items()):
+        p = local / path
+        if not p.is_file() or p.stat().st_size != size:
+            out.append((path, size))
+    return out
+
+
+def phases_check(log: str, rc: int, names: Sequence[str]) -> Check:
+    """Exit 0 and each phase's line `<name>: done` or `<name>: ran`, none stopped."""
+    lines = log.splitlines()
+    missing = [n for n in names if not any(x in (f"{n}: done", f"{n}: ran") for x in lines)]
+    stopped = [x for x in lines if ": stopped" in x]
+    ok = rc == 0 and not missing and not stopped
+    why = f"exit {rc}" + (f"; no line for {', '.join(missing)}" if missing else "")
+    return Check("bootstrap phases", ok, why + (f"; {stopped[0]}" if stopped else ""))
+
+
+def table_checks(counts: Mapping[str, int | None]) -> list[Check]:
+    out = []
+    for table, n in sorted(counts.items()):
+        short = table.rsplit(".", 1)[-1]
+        may_be_empty = short in MAY_BE_EMPTY or short in LIVE_TABLES
+        ok = n is not None and (n > 0 or may_be_empty)
+        out.append(
+            Check(f"table {table}", ok, "absent or unreadable" if n is None else f"{n} rows")
+        )
+    return out
+
+
+def job_checks(found: Mapping[str, list[dict[str, Any]]], scheduled: Iterable[str]) -> list[Check]:
+    """One job per name; each scheduled one UNPAUSED."""
+    sched, out = set(scheduled), []
+    for name, rows in sorted(found.items()):
+        if len(rows) != 1:
+            out.append(Check(f"job {name}", False, f"{len(rows)} jobs by this name"))
+            continue
+        status = ((rows[0].get("settings") or {}).get("schedule") or {}).get("pause_status")
+        ok = name not in sched or status == "UNPAUSED"
+        out.append(Check(f"job {name}", ok, f"schedule {status or 'none'}"))
+    return out
+
+
+def app_check(doc: Mapping[str, Any] | None) -> Check:
+    if doc is None:
+        return Check("app running", False, "absent")
+    app = (doc.get("app_status") or {}).get("state")
+    compute = (doc.get("compute_status") or {}).get("state")
+    deploy = ((doc.get("active_deployment") or {}).get("status") or {}).get("state")
+    ok = (app, compute, deploy) == ("RUNNING", "ACTIVE", "SUCCEEDED")
+    return Check("app running", ok, f"app {app}, compute {compute}, deployment {deploy}")
+
+
+def launch_agent_check(doc: Mapping[str, Any] | None, bin_dir: Path, prefix: str) -> Check:
+    """The installed plist runs a Python in the main checkout's .venv-connect against this prefix."""
+    if doc is None:
+        return Check("launch agent", False, "no plist")
+    env = doc.get("EnvironmentVariables") or {}
+    have = str((doc.get("ProgramArguments") or [""])[0])
+    pre = env.get("WEATHER_SIGNAL_SCHEMA_PREFIX")
+    ok = Path(have).parent == bin_dir and pre == prefix
+    return Check("launch agent", ok, f"python {have}, prefix {pre!r}; want {bin_dir}/, {prefix!r}")
+
+
+def first_scheduled(runs: Iterable[Mapping[str, Any]], after_ms: int) -> Mapping[str, Any] | None:
+    periodic = [
+        r
+        for r in runs
+        if r.get("trigger") == "PERIODIC" and int(r.get("start_time") or 0) >= after_ms
+    ]
+    return min(periodic, key=lambda r: int(r["start_time"]), default=None)
+
+
+def score_run_check(run: Mapping[str, Any] | None) -> Check:
+    if run is None:
+        return Check("first scheduled score run", False, "none started yet")
+    st = run.get("state") or {}
+    life, result = st.get("life_cycle_state"), st.get("result_state")
+    return Check(
+        "first scheduled score run",
+        result == "SUCCESS",
+        f"run {run.get('run_id')}: {life} {result}",
+    )
+
+
+def agent_checks(
+    run: Mapping[str, Any] | None,
+    recs: Sequence[Mapping[str, Any]],
+    signal: Sequence[Mapping[str, Any]],
+) -> list[Check]:
+    """The first agent run after the proof: outcome ok, one recommendation per signal row,
+    each carrying the model's action or a hold with its downgrade reason."""
+    if run is None:
+        return [Check("agent run", False, "no agent run since the bootstrap ended")]
+    out = [
+        Check("agent run", run.get("outcome") == "ok", f"{run.get('run_id')}: {run.get('outcome')}")
+    ]
+    by_date = {str(r["target_date"]): r for r in recs}
+    unmatched = [str(s["target_date"]) for s in signal if str(s["target_date"]) not in by_date]
+    out.append(
+        Check(
+            "a recommendation per signal row",
+            bool(signal) and not unmatched,
+            f"{len(recs)} recommendations, {len(signal)} signal rows"
+            + (f"; none for {', '.join(unmatched)}" if unmatched else ""),
+        )
+    )
+    model = {str(s["target_date"]): s.get("action") for s in signal}
+    wrong = [d for d, r in by_date.items() if r.get("signal_action") != model.get(d)]
+    out.append(Check("recommendations carry the model signal", not wrong, _dates(wrong)))
+    unexplained = [
+        d
+        for d, r in by_date.items()
+        if r.get("action") != r.get("signal_action")
+        and not (r.get("action") == "hold" and str(r.get("downgrade_reason") or "").strip())
+    ]
+    downgrades = sum(r.get("action") != r.get("signal_action") for r in recs)
+    out.append(
+        Check(
+            "downgrades explained",
+            not unexplained,
+            f"{downgrades} downgrades"
+            + (f"; unexplained {_dates(unexplained)}" if unexplained else ""),
+        )
+    )
+    return out
+
+
+def _dates(ds: Sequence[str]) -> str:
+    return ", ".join(sorted(ds)) if ds else "all match"
+
+
+def report(title: str, checks: Sequence[Check], notes: Sequence[str] = ()) -> tuple[str, str]:
+    """(markdown, json) with PASS only when every check passed."""
+    verdict = "PASS" if checks and all(c.ok for c in checks) else "FAIL"
+    rows = [f"| {'pass' if c.ok else 'FAIL'} | {c.name} | {c.detail} |" for c in checks]
+    md = "\n".join(
+        [f"# {title}: {verdict}", "", *[f"- {n}" for n in notes], "",
+         "| result | check | detail |", "|---|---|---|", *rows, ""]
+    )  # fmt: skip
+    doc = {"verdict": verdict, "notes": list(notes), "checks": [asdict(c) for c in checks]}
+    return md, json.dumps(doc, indent=1, default=str) + "\n"

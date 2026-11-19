@@ -15,7 +15,9 @@ append-only. The design, and what it does not cover, is in [docs/design.md](docs
 - `resources/`, `databricks.yml`: the bundle. `dev` prefixes every schema and job with `dev_` and
   runs the pipeline with `development: true`, so a failed update stops after one attempt; `prod`
   keeps production mode and its retries. Every schedule takes `var.schedule_pause`: `UNPAUSED` on
-  `dev`, so a later deploy keeps it live, and `PAUSED` on `scratch` and `prod`.
+  `dev`, so a hand deploy keeps it live, and `PAUSED` on `scratch` and `prod`. Bootstrap passes
+  the variable itself (below). Every cron runs in UTC: ingest at :05, `ui_snapshot` at :15 and
+  `score` at :30 each hour.
 - `tests/`: `unit`, `contract` (recorded payloads), `spark` (local Spark 4) and `integration`
   (the `dev` target over Databricks Connect serverless).
 
@@ -78,15 +80,46 @@ The inputs:
 
 The command builds `.venv-connect` on its first run: `setup` and `refresh` need Databricks Connect,
 which cannot share a venv with local PySpark, and the agent's LaunchAgent runs that venv's Python.
-Each phase prints one line. On `dev` the last two phases install the agent and unpause the
-schedules: `agent` creates an OAuth secret for `weather-signal-agent` when its profile has none,
-appends `[weather-signal-agent]` (host, client id, secret) to `~/.databrickscfg` at mode 0600 and
-runs `python -m weather_signal.agent install --yes` with the target's prefix; `live` redeploys the
-bundle with `schedule_pause=UNPAUSED`. When the workspace refuses to make the secret, `agent` stops
-with exit 2 and the one step to take by hand in the workspace settings. On `prod`, both phases run
-only with `--live`, and a rerun without it keeps prod's schedules as deployed, live or paused; on
-`scratch`, neither runs. Rerunning the command on a finished workspace writes
-nothing but the catch-up run and `setup`'s grants.
+Run it from the main checkout: on `dev`, and on `prod` with `--live`, preflight stops with exit 2
+in a linked worktree (`.worktrees/<name>`), since the LaunchAgent would keep that worktree's Python
+after the worktree is removed. Each phase prints one line.
+
+Schedules. When the bundle plan shows any change, the `bundle` phase deploys every schedule
+`PAUSED`, so no job runs against a half-built set, and the last phase, `live`, redeploys with
+`schedule_pause=UNPAUSED` on `dev` and on `prod` with `--live`. Before such a paused deploy of a
+live set, bootstrap writes `~/.local/state/weather-signal/bootstrap-<target>-<prefix>.live`, and
+`live` removes it. A run that stops between the two (a failed catch-up, Ctrl-C) leaves the file,
+and the rerun treats the set as live and unpauses it at `live`: this holds for `prod` without
+`--live` too, which otherwise keeps the state it has deployed, live or paused. `scratch` is never
+unpaused.
+
+The agent. On `dev`, and on `prod` with `--live`, the `agent` phase creates an OAuth secret for
+`weather-signal-agent` when its profile has none, writes `[weather-signal-agent]` (host, client id,
+secret) to `~/.databrickscfg` at mode 0600, and runs `python -m weather_signal.agent install --yes`
+with the target's prefix. The secret goes from the create's output into a staged copy of the file
+and never into argv or a printed line; a write that fails, or a Ctrl-C before the rename, deletes
+the new secret, so a rerun leaves exactly one. A kill by `SIGKILL` in that window is not covered: the
+secret stays on the principal, to delete under Settings > Identity and access > Service principals.
+When the workspace refuses to make the secret, `agent` stops with exit 2 and the one step to take
+by hand. The LaunchAgent fires at minute :40 of every hour on the Mac's clock, ten minutes after
+`score`; a new secret that is not yet signing in stops the phase as a probe that did not answer,
+and a rerun makes no second secret.
+
+Times. Every table stores UTC; `known_at`, `as_of` and the cron above are UTC. Databricks Connect
+collects timestamps as naive local time, which the code converts back, so a Mac in MST reads the
+same instants. The agent calls an input stale when the forecast it read is more than 30 hours old:
+the forecast steps once a day, so a healthy decision day stays under 29.5 hours.
+
+Reruns. Rerunning the command on a finished workspace writes nothing but the catch-up run and
+`setup`'s grants. A transient Open-Meteo or Yahoo throttle fails the catch-up phase (exit 1); rerun.
+The catch-up run can also collide with the scheduled ingest at :05 on a live set
+(`max_concurrent_runs: 1`); rerun after a few minutes. A Genie space created inside the list's lag
+is found again by the id its create returned (kept for 15 minutes in the same state folder), so a
+rerun makes no second space.
+
+On `prod`, `train` runs as `var.owner`, which defaults to whoever deploys: a deploy by a service
+principal puts an application id there and fails, and the job stops working if that user is
+deactivated.
 
 ## Bootstrap
 
@@ -108,6 +141,44 @@ command when `databricks.connect` is missing. `--write-baseline <file> --cutoff
 phase failed or a probe did not answer, 2 an owner step is missing or the scope is refused, 75 a
 lock is held or Apps hit the free daily limit. The design is in
 `agents/targets/weather-signal/products/bootstrap/spec.md`.
+
+## Teardown and reprovision (dev)
+
+`weather_signal.bootstrap.proof` tears `dev` down and builds it again from empty, then writes a
+pass/fail report. It runs from the main checkout under `.venv-connect`, and refuses otherwise:
+
+    UV_PROJECT_ENVIRONMENT=.venv-connect uv run --no-default-groups --group connect --extra agent \
+      python -m weather_signal.bootstrap.proof plan --profile weather-signal \
+      --seed-from ~/Developer/tempstock/data --out agents/evidence/<date>/proof
+
+then the same command with `run --yes` in place of `plan`, and after the next :40 with
+`verify-agent`.
+
+- `plan` only reads: the dev bundle's deployed state (`.bundle/weather-signal/dev/state/resources.json`,
+  exactly what `bundle destroy` deletes), the `dev_` objects present, the files to archive and the
+  bootstrap command. It writes `plan.md` and exits 2 when anything would be refused.
+- `run --yes`: (1) archive: every raw-volume file the data folder lacks, or holds at another size,
+  and every ledger-volume file, downloaded to `$OUT/archive/` with its size checked; a mismatch stops
+  before the destroy. (2) destroy: refused unless every deployed resource is a `dev_` object
+  (schemas, jobs, pipeline and dashboard `dev_`, the App `dev-`, volumes and the model in a `dev_`
+  schema, the scope `weather-signal-dev`, catalog `workspace`); then `bundle destroy -t dev`, the
+  Genie space `dev_weather-signal` trashed, and a wait of up to 15 minutes until no `dev_` schema,
+  job, pipeline, App or space is left. The principals, their secrets and `[weather-signal-agent]`
+  stay. (3) `weather-signal bootstrap --profile weather-signal --target dev --seed-from <data>`,
+  its lines in `$OUT/bootstrap.log`. (4) verify, below.
+- `verify` (run again on its own after a stop): every phase printed `done` or `ran` and the exit was
+  0; every pipeline and `signals` table answers a count, each with rows except the quarantine tables
+  and the live `signal`, `recommendations` and `agent_runs`; every job exists once and the scheduled
+  ones are `UNPAUSED`; the App is RUNNING, ACTIVE and SUCCEEDED and `/healthz` answers 200; the agent
+  profile signs in as `weather-signal-agent`; the LaunchAgent's Python is in this checkout's
+  `.venv-connect` with prefix `dev_` and is loaded; the first scheduled `score` run after bootstrap
+  ended SUCCESS (it waits up to `--wait-min`, 75 by default). Report: `verify.md` and `verify.json`.
+- `verify-agent`, after the next :40: the first `agent_runs` row since bootstrap ended has outcome
+  `ok`; every `signal` row of its `as_of` has a recommendation; each recommendation's
+  `signal_action` is the model's action, and any other action is a `hold` with a `downgrade_reason`.
+  Report: `verify-agent.md`.
+
+Exit codes: 0 pass, 1 a check failed or a probe did not answer, 2 refused before any write.
 
 ## The UI (`ui` branch)
 

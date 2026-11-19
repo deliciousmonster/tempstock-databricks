@@ -37,6 +37,8 @@ def check(ctx: Ctx) -> None:
     s = ctx.scope
     if not (ctx.repo / "databricks.yml").is_file():
         raise Stop(2, f"run bootstrap from the repository root; no databricks.yml in {ctx.repo}")
+    if ctx.goes_live():
+        _main_checkout(ctx)
     overrides = ctx.repo / ".databricks/bundle" / s.target / "variable-overrides.json"
     if overrides.exists():
         raise Stop(2, f"{overrides} outranks the target's variables; remove it")
@@ -72,6 +74,17 @@ def check(ctx: Ctx) -> None:
             ctx.say(f"archive: no price history for {', '.join(gone)}; prices start when it lands")
     else:
         raise Stop(2, NO_SEED)
+
+
+def _main_checkout(ctx: Ctx) -> None:
+    """The LaunchAgent runs this checkout's venv, so a worktree that is later removed breaks it."""
+    main = ctx.linked_main(ctx.repo)
+    if main is not None:
+        raise Stop(
+            2,
+            f"{ctx.repo} is a linked worktree; the agent phase would pin the LaunchAgent to it. "
+            f"Run bootstrap from the main checkout {main}",
+        )
 
 
 def _default_catalog(ctx: Ctx) -> Scope:

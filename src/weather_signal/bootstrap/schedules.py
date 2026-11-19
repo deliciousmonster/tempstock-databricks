@@ -11,6 +11,7 @@ from weather_signal.bootstrap.context import Ctx
 
 PAUSE_VAR = "pause_status: ${var.schedule_pause}"
 JOB_NAME = re.compile(r"^\s+name: \$\{var\.schema_prefix\}([\w-]+)\s*$", re.MULTILINE)
+SECTION = re.compile(r"^  \w+:\s*$")
 Deployed = Literal["live", "paused", "absent"]
 
 
@@ -23,6 +24,20 @@ def scheduled_jobs(repo: Path) -> list[str]:
         for i, m in enumerate(heads):
             end = heads[i + 1].start() if i + 1 < len(heads) else len(text)
             if PAUSE_VAR in text[m.end() : end]:
+                names.append(m.group(1))
+    return names
+
+
+def jobs(repo: Path) -> list[str]:
+    """The unprefixed names of every job under a `resources: jobs:` key in resources/."""
+    names = []
+    for f in sorted((repo / "resources").glob("*.yml")):
+        section = ""
+        for line in f.read_text(encoding="utf-8").splitlines():
+            if SECTION.match(line):
+                section = line.strip().rstrip(":")
+            m = JOB_NAME.match(line)
+            if m and section == "jobs":
                 names.append(m.group(1))
     return names
 
@@ -49,3 +64,23 @@ def deployed(ctx: Ctx) -> Deployed:
     raise Stop(
         2, f"the deployed schedules disagree ({lines}); pause or unpause them all, then rerun"
     )
+
+
+def _held_path(ctx: Ctx) -> Path:
+    return ctx.state_dir / f"bootstrap-{ctx.scope.target}-{ctx.scope.prefix}.live"
+
+
+def hold(ctx: Ctx) -> None:
+    """Record, before a live set deploys paused, that its schedules are meant to be live again."""
+    path = _held_path(ctx)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"{ctx.now().isoformat()} live set deployed paused\n", encoding="utf-8")
+
+
+def held(ctx: Ctx) -> bool:
+    """A paused deploy of a live set that no `live` phase has finished since (r2 item 1)."""
+    return _held_path(ctx).is_file()
+
+
+def release(ctx: Ctx) -> None:
+    _held_path(ctx).unlink(missing_ok=True)

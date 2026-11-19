@@ -3,7 +3,7 @@
     uv run python evals/agent/run_eval.py [--runs 3] [--judge] [--previous verdict.json]
 
 36 Haiku turns on the gateway route through `workspace.default.claude_subscription`; each run writes
-through the real MERGE into `dev_gold.recommendations_eval` under one `eval_run_id`. The judge
+through the real MERGE into `dev_signals.recommendations_eval` under one `eval_run_id`. The judge
 (`system.ai.gpt-oss-120b` through the AI Gateway) is reported beside the bar, never gating.
 """
 
@@ -98,7 +98,7 @@ def run_worker(as_of: datetime, fixture: Path, eval_run: str) -> int:
 
 
 def written(spark: Any, n: Names, eval_run: str, as_of: datetime) -> list[dict[str, Any]]:
-    q = f"SELECT * FROM {n.table('gold', 'recommendations_eval')} WHERE eval_run_id = :e AND as_of = :a"
+    q = f"SELECT * FROM {n.table('signals', 'recommendations_eval')} WHERE eval_run_id = :e AND as_of = :a"
     return [r.asDict() for r in spark.sql(q, args={"e": eval_run, "a": as_of}).collect()]
 
 
@@ -150,9 +150,9 @@ def main(argv: list[str] | None = None) -> int:
 
     spark = connect.session("weather-signal")  # pins the process zone to UTC first
     n = Names("workspace", "dev_")
-    if not spark.catalog.tableExists(n.table("gold", "recommendations_eval")):
+    if not spark.catalog.tableExists(n.table("signals", "recommendations_eval")):
         sys.stderr.write(
-            "refused: dev_gold.recommendations_eval does not exist (foundation change)\n"
+            "refused: dev_signals.recommendations_eval does not exist; run setup\n"
         )
         return 2
     eval_run = uuid.uuid4().hex

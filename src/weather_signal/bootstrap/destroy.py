@@ -54,6 +54,7 @@ def destroy(ctx: Ctx) -> int:
         t = ctx.run(["databricks", "genie", "trash-space", space, "--profile", ctx.scope.profile])
         if t.rc != 0:
             raise Stop(1, f"genie trash-space {space} failed (exit {t.rc}):\n{t.tail()}")
+    genie.forget(ctx)
     left = residue(ctx)
     for x in left:
         ctx.say(f"destroy: still present: {x}")

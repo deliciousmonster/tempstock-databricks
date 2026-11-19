@@ -13,6 +13,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from weather_signal.bootstrap.checkout import linked_main
 from weather_signal.bootstrap.cli import Runner, Stop, Unknown, call_json, not_found
 from weather_signal.bootstrap.scope import Scope
 from weather_signal.bootstrap.seed import Entry, ListVolume
@@ -21,6 +22,14 @@ from weather_signal.ingest.files import Store
 Sql = Callable[[str], list[dict[str, Any]]]
 Setup = Callable[[Scope, str, str, str], None]
 Tags = Callable[[Scope], Mapping[str, str] | None]
+
+
+def _importable(module: str) -> bool:
+    """`find_spec` of a dotted name raises when its parent package is absent (r4 S2)."""
+    try:
+        return importlib.util.find_spec(module) is not None
+    except ModuleNotFoundError:
+        return False
 
 
 @dataclass
@@ -41,7 +50,7 @@ class Ctx:
     skip_app: bool = False
     warehouse_name: str | None = None
     needs_connect: bool = True  # false when no phase ahead opens a Spark session
-    importable: Callable[[str], bool] = lambda m: importlib.util.find_spec(m) is not None
+    importable: Callable[[str], bool] = _importable
     live: bool = False  # --live: prod's schedules and agent go live in the last phases
     discover_catalog: bool = False  # no --catalog: preflight reads the metastore's default
     argv: tuple[str, ...] = ()  # bootstrap's own arguments, for the one command preflight prints
@@ -55,6 +64,9 @@ class Ctx:
     pause: str = "PAUSED"  # every schedule's status in a deploy; the live phase sets UNPAUSED
     was_live: bool | None = None  # prod's deployed schedules, read once before any deploy
     platform: str = sys.platform
+    # Bootstrap's own local records: the lock, a held live intent, a just-created Genie space.
+    linked_main: Callable[[Path], Path | None] = linked_main
+    state_dir: Path = field(default_factory=lambda: Path.home() / ".local/state/weather-signal")
     # Filled by preflight and principals, read by the phases after them.
     warehouse_id: str = ""
     principals: dict[str, str] = field(default_factory=dict)

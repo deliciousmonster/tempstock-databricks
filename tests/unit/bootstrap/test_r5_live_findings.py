@@ -5,6 +5,7 @@ import types
 
 from weather_signal import train  # noqa: F401  (imports the real mlflow before the fake goes in)
 from weather_signal.bootstrap import command, genie, phases, preflight, scope
+from weather_signal.bootstrap.cli import Result
 
 
 def only(*names):
@@ -51,18 +52,21 @@ def test_preflight_alone_notes_the_missing_connect_and_goes_on(ctx):
     assert any(".venv-connect" in x and "note" in x for x in ctx.lines)
 
 
-def test_a_new_space_that_lists_a_few_seconds_late_is_waited_for(ctx, ws):
+def test_a_new_space_that_lists_a_few_seconds_late_is_found_by_its_id(ctx, ws):
     ws.spaces, ws.list_lag = [], 3
     slept = []
     ctx.sleep = slept.append
     assert phases.drive(ctx, only("genie")) == 0
-    assert len(ws.created) == 1 and slept and sum(slept) <= genie.LIST_WAIT_S
+    assert len(ws.created) == 1 and slept == []
 
 
 def test_a_space_that_never_lists_stops_after_a_bounded_wait(ctx, ws):
+    """A create that returned no id has only the list to find it by."""
     ws.spaces, ws.list_lag = [], 10_000
+    real = ws._answer
+    ws._answer = lambda v, a: Result(0, "{}", "") if v == "genie create-space" else real(v, a)
     slept = []
     ctx.sleep = slept.append
     assert phases.drive(ctx, only("genie")) == 1
     assert sum(slept) <= genie.LIST_WAIT_S + genie.LIST_EVERY_S
-    assert "not listed" in ctx.lines[-1] and len(ws.created) == 1
+    assert "not listed" in ctx.lines[-1]

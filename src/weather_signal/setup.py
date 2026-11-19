@@ -20,6 +20,7 @@ from weather_signal.setup_ddl import (
     agent_runs,
     backtest_view,
     reconcile_plan,
+    recommendations_eval,
     signal_backtest,
     specs,
     state_problems,
@@ -141,10 +142,10 @@ def run(cat: Catalog, n: Names) -> dict[str, str]:
     for ddl in OPS_DDL:
         cat.execute(ddl.format(ops=n.schema("ops")))
     ids = {name: reconcile(cat, spec) for name, spec in specs(n).items()}
-    runs = agent_runs(n)
-    cat.execute(runs.create_sql())
-    for step in reconcile_plan(runs, cat.properties(runs.name)):
-        cat.execute(step.sql)
+    for spec in (agent_runs(n), recommendations_eval(n)):
+        cat.execute(spec.create_sql())
+        for step in reconcile_plan(spec, cat.properties(spec.name)):
+            cat.execute(step.sql)
     cat.execute(signal_backtest(n))
     cat.execute(
         f"CREATE OR REPLACE VIEW {n.schema('app')}.{BACKTEST_VIEW} AS {backtest_view(n).strip()}"

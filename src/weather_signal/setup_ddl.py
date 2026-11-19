@@ -124,6 +124,17 @@ def agent_runs(n: Names) -> TableSpec:
     )
 
 
+def recommendations_eval(n: Names) -> TableSpec:
+    """The eval's MERGE target (`--eval-run`): the recommendation columns plus `eval_run_id`."""
+    return TableSpec(
+        n.table("signals", "recommendations_eval"),
+        f"{RECOMMENDATION_COLUMNS}, eval_run_id STRING NOT NULL",
+        ("eval_run_id", "as_of", "target_date"),
+        {"never_flip": "action IN (signal_action, 'hold')"},
+        guarded=False,
+    )
+
+
 def signal_backtest(n: Names) -> str:
     """Rebuilt per run id by the `backtest` task, so neither append-only nor guarded."""
     return (

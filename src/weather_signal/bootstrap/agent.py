@@ -1,7 +1,8 @@
 """Phase agent: an OAuth secret for `weather-signal-agent` in its CLI profile, then the LaunchAgent.
 
 The profile is staged at mode 0600 before the create, the secret goes from the create's captured
-stdout into it, and it is renamed over the config's real file; a failed write deletes the secret.
+stdout into it, and it is renamed over the config's real file; a failed or interrupted (Ctrl-C)
+write deletes the secret.
 The secret is never in argv, a line said, or an error.
 """
 
@@ -12,7 +13,7 @@ import json
 import os
 import plistlib
 from pathlib import Path
-from typing import Any
+from typing import Any, TextIO
 
 from weather_signal.agent import launchd
 from weather_signal.bootstrap import preflight
@@ -121,9 +122,8 @@ def _create_secret(ctx: Ctx, sp: str) -> tuple[str, str]:
     return sid, str(secret)
 
 
-def _orphan(ctx: Ctx, sp: str, sid: str, real: Path, err: OSError) -> str:
-    """Delete the secret a failed write left with no profile; else name it for the owner."""
-    why = f"could not write {real} ({err.strerror or type(err).__name__})"
+def _orphan(ctx: Ctx, sp: str, sid: str, why: str) -> str:
+    """Delete the secret a failed or interrupted write left with no profile; else name it."""
     argv = ["databricks", "service-principal-secrets-proxy", "delete", sp, sid]
     if sid and ctx.run([*argv, "--profile", ctx.scope.profile]).rc == 0:
         return f"{why}; the new secret {sid} was deleted, so a rerun makes exactly one"
@@ -131,6 +131,15 @@ def _orphan(ctx: Ctx, sp: str, sid: str, real: Path, err: OSError) -> str:
         f"{why}; delete secret {sid or '(no id returned)'} of weather-signal-agent under Settings > "
         "Identity and access > Service principals > Secrets, then rerun"
     )
+
+
+def _rebase(f: TextIO, real: Path, staged: str, block: str) -> None:
+    """Restage on the config as it is now, so a profile written during the create survives (r1 S3)."""
+    now = real.read_text(encoding="utf-8") if real.exists() else ""
+    if now != staged:
+        f.seek(0)
+        f.truncate()
+        f.write(now.rstrip("\n") + "\n" + block)
 
 
 def _write_profile(ctx: Ctx, host: str) -> None:
@@ -147,6 +156,7 @@ def _write_profile(ctx: Ctx, host: str) -> None:
             f.write(text.rstrip("\n") + "\n" + block)
             f.flush()
             sid, secret = _create_secret(ctx, sp)
+            _rebase(f, real, text, block)
             f.write(f"client_secret = {secret}\n")
             f.flush()
             os.fsync(f.fileno())
@@ -154,7 +164,12 @@ def _write_profile(ctx: Ctx, host: str) -> None:
     except OSError as err:
         if sid is None:
             raise Stop(1, f"could not stage {real} ({err.strerror}); no secret was made") from None
-        raise Stop(1, _orphan(ctx, sp, sid, real, err)) from None
+        why = f"could not write {real} ({err.strerror or type(err).__name__})"
+        raise Stop(1, _orphan(ctx, sp, sid, why)) from None
+    except KeyboardInterrupt:
+        if sid is not None:
+            ctx.say(f"agent: {_orphan(ctx, sp, sid, 'interrupted before the profile was written')}")
+        raise
     finally:
         tmp.unlink(missing_ok=True)
 

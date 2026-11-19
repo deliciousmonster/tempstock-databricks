@@ -1,21 +1,24 @@
 """The Genie space, made after `setup`: Genie refuses a space over views that do not exist yet.
 
 As a bundle resource it was created at the first deploy, before any view, and failed (measured on
-dev, 2026-11-19: 403 "Table ... v_ui_agent_runs does not exist"). It is found again by its title.
+dev, 2026-11-19: 403 "Table ... v_ui_agent_runs does not exist"). It is found again by its title,
+or, inside the list lag, by the id the create returned, kept in the state folder for 15 minutes.
 """
 
 from __future__ import annotations
 
 import json
 import tempfile
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from weather_signal.bootstrap.cli import Stop
+from weather_signal.bootstrap.cli import Stop, Unknown, not_found
 from weather_signal.bootstrap.context import Ctx
 
 SPACE = "genie/space.json"
 LIST_WAIT_S, LIST_EVERY_S = 60.0, 3.0  # a new space lists some seconds after its create
+RECORD_TRUST_S = 900.0  # a recorded create counts only this long; after it the list decides
 DESCRIPTION = "Ask the weather-signal views in plain words. Personal demo, not investment advice."
 
 
@@ -43,8 +46,49 @@ def spaces(ctx: Ctx) -> list[dict[str, Any]]:
             return out
 
 
+def _record(ctx: Ctx) -> Path:
+    return ctx.state_dir / f"genie-{ctx.scope.target}-{ctx.scope.prefix}.json"
+
+
+def forget(ctx: Ctx) -> None:
+    _record(ctx).unlink(missing_ok=True)
+
+
+def _recorded(ctx: Ctx) -> list[str]:
+    """The space this machine created that may not list yet: a fresh record get-space confirms."""
+    try:
+        doc = json.loads(_record(ctx).read_text(encoding="utf-8"))
+        sid, made = str(doc["space_id"]), datetime.fromisoformat(doc["created_at"])
+    except FileNotFoundError:
+        return []
+    except (OSError, ValueError, KeyError, TypeError):
+        forget(ctx)
+        return []
+    if (ctx.now() - made).total_seconds() > RECORD_TRUST_S:
+        forget(ctx)  # past the lag the list is the truth; a trashed space must not count
+        return []
+    r = ctx.run(
+        ["databricks", "genie", "get-space", sid, "--profile", ctx.scope.profile, "-o", "json"]
+    )
+    if not_found(r):
+        forget(ctx)
+        return []
+    if r.rc != 0:
+        raise Unknown(f"genie get-space {sid}: exit {r.rc}: {r.tail(3)}")
+    try:
+        same = json.loads(r.out).get("title") == title(ctx)
+    except (json.JSONDecodeError, AttributeError) as err:
+        raise Unknown(f"genie get-space {sid}: output is not JSON") from err
+    return [sid] if same else []
+
+
 def found(ctx: Ctx) -> list[str]:
-    return [str(s["space_id"]) for s in spaces(ctx) if s.get("title") == title(ctx)]
+    """Listed spaces with this title; inside the list lag, the one this machine just created."""
+    listed = [str(s["space_id"]) for s in spaces(ctx) if s.get("title") == title(ctx)]
+    if listed:
+        forget(ctx)
+        return listed
+    return _recorded(ctx)
 
 
 def create(ctx: Ctx) -> None:
@@ -58,12 +102,27 @@ def create(ctx: Ctx) -> None:
         json.dump(body, f)
         f.flush()
         argv = ["databricks", "genie", "create-space", "--json", f"@{f.name}"]
-        r = ctx.run([*argv, "--profile", ctx.scope.profile])
+        r = ctx.run([*argv, "--profile", ctx.scope.profile, "-o", "json"])
     if r.rc != 0:
         raise Stop(1, f"genie create-space failed (exit {r.rc}):\n{r.tail()}")
+    _remember(ctx, r.out)
     waited = 0.0
     while not found(ctx):
         if waited >= LIST_WAIT_S:
             raise Stop(1, f"genie: {title(ctx)} created but not listed after {LIST_WAIT_S:.0f} s")
         ctx.sleep(LIST_EVERY_S)
         waited += LIST_EVERY_S
+
+
+def _remember(ctx: Ctx, out: str) -> None:
+    """Record the new space's id before anything can stop the run, so a rerun finds it (r4 S1)."""
+    try:
+        sid = str(json.loads(out or "{}").get("space_id") or "")
+    except (json.JSONDecodeError, AttributeError):
+        sid = ""
+    if not sid:
+        return
+    path = _record(ctx)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    doc = {"space_id": sid, "created_at": ctx.now().isoformat()}
+    path.write_text(json.dumps(doc) + "\n", encoding="utf-8")

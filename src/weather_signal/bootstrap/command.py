@@ -118,6 +118,7 @@ def real_ctx(s: scope.Scope, a: argparse.Namespace) -> Ctx:
         live=a.live,
         discover_catalog=a.b_catalog is None,
         argv=_own_args(sys.argv),
+        state_dir=STATE,
     )
 
 
