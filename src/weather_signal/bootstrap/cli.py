@@ -21,6 +21,9 @@ class Stop(Exception):
         self.code = code
 
 
+ERROR_LINES = ("Error:", "API error_code:", "API message:", "HTTP Status:")
+
+
 @dataclass(frozen=True)
 class Result:
     rc: int
@@ -28,7 +31,14 @@ class Result:
     err: str
 
     def tail(self, lines: int = 8) -> str:
-        return "\n".join((self.err or self.out).strip().splitlines()[-lines:])
+        """The CLI's `Error:` lines wherever they fell, then the last lines of stderr and of stdout."""
+        both = (self.err + "\n" + self.out).splitlines()
+        errors = [x for x in both if x.lstrip().startswith(ERROR_LINES)][:lines]
+        parts = ["\n".join(errors)] if errors else []
+        for name, text in (("stderr", self.err), ("stdout", self.out)):
+            if text.strip():
+                parts.append(f"{name}:\n" + "\n".join(text.strip().splitlines()[-lines:]))
+        return "\n".join(parts)
 
 
 class Runner(Protocol):
