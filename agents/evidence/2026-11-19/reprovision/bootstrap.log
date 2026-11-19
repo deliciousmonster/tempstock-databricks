@@ -134,3 +134,27 @@ app: ran
   func_info = _get_func_info_if_type_hint_supported(predict_attr)
 train: stopped, a probe did not answer: champion of stock_signal: UnsupportedModelRegistryStoreURIException
 exit 1 2026-11-19T01:21:38Z
+--- rerun 4 at 04e10f6 2026-11-19T01:39:36Z
+archive: alphavantage: 1 files
+archive: open-meteo-era5: 48 files, 1961-01-01..1977-12-31, 1991-01-01..2007-12-27, 2013-06-27..2026-11-10
+archive: open-meteo-previous-runs: 41 files, 2021-03-24..2022-10-04
+archive: yahoo: 1 files, 2013-06-27..2026-11-17
+archive: no price history for WMT, XLP; prices start when it lands
+preflight: done
+principals: done
+bundle: done
+secret: done
+seed: uploaded 7 of 91 archive files; 2 price envelopes for tickers outside config skipped: CDW, XLK; the ledger volume starts empty (the archive holds raw files only)
+seed: ran
+catchup: ran
+pipeline: done
+setup: ran
+I1118 18:52:24.373754 55463273 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+genie: done
+app: done
+2026/11/18 18:52:26 INFO mlflow.agent.hint: Load the `mlflow-trace-instrumentation` skill at /Users/jrepp/Developer/tempstock/databricks/.worktrees/reprovision/.venv-connect/lib/python3.12/site-packages/mlflow/assistant/skills/mlflow-trace-instrumentation/SKILL.md before writing any tracing code; it ships with this MLflow install. Set MLFLOW_DISABLE_AGENT_HINT=1 to silence this.
+/Users/jrepp/Developer/tempstock/databricks/.worktrees/reprovision/.venv-connect/lib/python3.12/site-packages/mlflow/pyfunc/model.py:323: UserWarning: [31mType hint used in the model's predict function is not supported for MLflow's schema validation. Type hints must be wrapped in list[...] because MLflow assumes the predict method to take multiple input instances. Specify your type hint as `list[typing.Any]` for a valid signature. Remove the type hint to disable this warning. To enable validation for the input data, specify input example or model signature when logging the model. [0m
+  func_info = _get_func_info_if_type_hint_supported(predict_attr)
+train: ran
+refresh: ran
+exit 0 2026-11-19T02:10:18Z
