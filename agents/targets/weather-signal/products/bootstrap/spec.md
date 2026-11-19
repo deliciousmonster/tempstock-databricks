@@ -139,6 +139,61 @@ unknown stops with zero writes), `test_plan_parse.py` (recorded r4 plan fixtures
 `tests/unit/test_bundle_schema.py` and the ui bundle tests updated for the App in the main bundle.
 The schema rename adds `test_schema_names.py` in its own commit.
 
+## After break review r1
+
+M1 fixed: `cli.not_found` also matches the CLI's "doesn't exist" (the words `workspace export`
+prints for a missing path, Lead-measured), so a dev with no state passes preflight. M2: the seed
+line names the price envelopes left out per ticker. S1: an unseeded run needs `--no-seed`; with
+neither flag preflight refuses with exit 2. S2: the archive holds raw files only, so the `ledger`
+volume starts empty after a seed, and the seed line says so. S3: SQL and volume-listing errors
+are `Unknown` (exit 1), not tracebacks. Left as notes: S4, the Genie space names `v_ui_*` views
+that do not exist at a fresh land's first deploy, unmeasured until a scratch deploy; S5, the
+train job's MLflow experiment is not a bundle resource, so `--destroy` leaves it and the residue
+check does not list it; S6, after the schema rename the "ops without raw" guard fires on the old
+set (`dev_ops` without `dev_raw`), and the old-commit match stays as a second guard.
+
+## Round 2 (owner ruling 2026-11-18 23:47Z, coordinator's amendments)
+
+- Schemas are `<prefix>raw`, `daily`, `signals`, `app` and `ops` (plan-r2 B2). The views and
+  functions the UI reads, `v_ui_backtest` among them, sit in `app`; the `ui` volume stays in
+  `signals`, so the App reads `WS_UI_SCHEMA` and `WS_UI_SNAPSHOT`. The raw volume's bundle key is
+  `raw_files`, because a bundle key is unique across resource types.
+- Train splits on the data: `train.split_as_of` is midnight UTC of the middle session among the
+  primary's sessions with both a close and an index row; the fit sees labels known before it and the
+  rest stays for evaluation. The job logs the split. Phase `train` is done when a champion of this
+  fit exists, at any split; `train` itself refits when the data has moved.
+- Normals: 1961-1990 when every year of it is in the index; otherwise the mean over the index days
+  in the training half (first such session up to the middle one), any year counting, so no day of
+  year that the half covers is null. `signals.normals.period` names the window used.
+- Seeding takes whatever the data folder holds: a manifest file not on disk is left out and noted,
+  a file the manifest does not list is hashed and seeded, a listed file whose bytes differ is still
+  exit 2. Preflight prints per source the file count and the slot spans, and names configured
+  tickers with no price history. A rerun seeds what landed since. The history fetch lives outside
+  Databricks (branch local-fetch).
+- Not done: a seeded rerun does not refresh the pipeline, retrain or rerun the backtest on its own
+  when new files land, because those phases read as done; run `bundle run` on them by hand.
+
+## Round 3 (owner ruling 2026-11-19: seed, then catch up)
+
+- Bootstrap is seed-only: `--seed-from` is required, `--no-seed` and the `backfill`/`history` loops
+  are gone (the repo CLI loses both on local-fetch). The seed reads `manifest.json` and `raw/` only;
+  manifest entries outside `raw/` (the fetcher's `fetch/` and `state/`) are ignored.
+- Phase `catchup` runs after `seed`, before `pipeline`: `bundle run ingest --params catch_up=true`.
+  The ingest job (`ingest/catchup.py`) reads the newest envelope per source, and per ticker for
+  Yahoo, from the raw volume and fetches from the day after its slot end to now: ERA5 to today-8,
+  Previous Runs to today-2, in backfill's chunks, oldest first, inside a 2000-unit weighted budget
+  per run. Chunks past it are deferred, not failed; the job also runs the catch-up at 03:05 UTC, so
+  the next day continues. A ticker whose history ends before the last closed session is refetched
+  whole. A weather source with nothing landed is left to the data folder. Alpha Vantage keeps its
+  own ledger. On `catch_up=true` a failed chunk or ticker is exit 1, which stops bootstrap.
+- Schedules: the dev and scratch presets deploy them paused and bootstrap never unpauses them, so
+  none runs before the catch-up has succeeded. Unpausing is the owner's step after bootstrap exits 0.
+- Expected, not measured: a budget run (about 5 ERA5 year-chunks at the 400/minute pace) fits the
+  task's 900 s timeout; no job run was made in this lane.
+- The agent's tables and functions (`agent_runs`, `recommendations`, `fn_agent_inputs`,
+  `fn_forecast_index`, `fn_prices`, `v_guard_hold`) sit in `signals`; phase `setup` creates them and
+  grants the agent principal through `setup.run` and `setup.grants`.
+
 ## Not done here
 
 No live deploy, destroy or run (read-only workspace access in this lane); no second workspace; no
