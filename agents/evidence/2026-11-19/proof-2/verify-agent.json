@@ -1,0 +1,28 @@
+{
+ "verdict": "FAIL",
+ "notes": [
+  "first agent run started at or after 2026-11-19T21:39:21.685119+00:00"
+ ],
+ "checks": [
+  {
+   "name": "agent run",
+   "ok": false,
+   "detail": "6c3dc61eff8342f68af25f9c7e9a9f07: signal_missing"
+  },
+  {
+   "name": "a recommendation per signal row",
+   "ok": false,
+   "detail": "0 recommendations, 0 signal rows"
+  },
+  {
+   "name": "recommendations carry the model signal",
+   "ok": true,
+   "detail": "all match"
+  },
+  {
+   "name": "downgrades explained",
+   "ok": true,
+   "detail": "0 downgrades"
+  }
+ ]
+}

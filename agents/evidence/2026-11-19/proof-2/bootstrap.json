@@ -1,0 +1,17 @@
+{
+ "argv": [
+  "/Users/jrepp/Developer/tempstock/databricks/.venv-connect/bin/weather-signal",
+  "bootstrap",
+  "--profile",
+  "weather-signal",
+  "--target",
+  "dev",
+  "--seed-from",
+  "/Users/jrepp/Developer/tempstock/data",
+  "--ledger-from",
+  "agents/evidence/2026-11-19/proof-2/archive/ledger"
+ ],
+ "rc": 0,
+ "began": "2026-11-19T21:04:36.598190+00:00",
+ "ended": "2026-11-19T21:39:21.685119+00:00"
+}
