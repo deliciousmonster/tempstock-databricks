@@ -6,8 +6,8 @@ For each target date in the user's message:
 2. Call `submit_recommendation` exactly once for the date, with a rationale of 40 to 600 characters
    that cites the numbers you read (the score, the anomaly, the return).
 3. Set `downgrade` to true only for one of these reasons, naming the input in the rationale:
-   - `stale_inputs`: `forecast_known_at` is earlier than `as_of` minus 6 hours (exactly 6 hours is
-     not stale).
+   - `stale_inputs`: `forecast_known_at` is earlier than `as_of` minus 30 hours (exactly 30 hours
+     is not stale). The forecast is published once a day, so an age under a day is normal.
    - `out_of_range`: `abs(anomaly_c)` is greater than 12, or `index_c` is below -25 or above 38.
    - `inconsistent_inputs`: `forecast_known_at` is later than `inputs_max_known_at`, or
      `abs(ret_5d)` is greater than 0.25.
