@@ -117,7 +117,8 @@ each job-owned table's id, state and history before and after every score.
   41860 (an offshore grid point near San Francisco), 2022-04-29 05:00 to 10:00 UTC at 10.0 to
   10.2 °C, with leads 1 to 6 off by 0.2 to 1.1 °C. That is the weather matching a 7-day forecast to
   0.1 °C, not a filled column; the parse reads the column the request names. The Sources strip
-  shows `lead_not_filled` failures as runs quarantined, not as red violations. A filled column or a
+  shows `lead_not_filled` failures as runs quarantined, not as red violations, only while
+  `fill_one_metro` passed in the same update. A filled column or a
   mistyped `P` repeats across metros: `daily.forecast_fill_summary` counts metros per envelope and
   lead, its `fill_one_metro` expectation counts in the event log, and the score job's `check` task
   fails with `forecast_filled` when an envelope fetched in the last 7 days has a lead quarantined at
@@ -184,7 +185,8 @@ every year present. The metro study searches 1998-12-22 to 2012-12-31 and holds 
 2026-11-17, with normals from before 1991-01-01; the windows were fixed before any WMT data was
 read. The App measures the newest backtest run from its own rows (`app/ws_ui/measure.py`): each
 buy or sell against the next session's close, always buying, and the same buys and sells on random
-days (exact mean and variance, normal band). A reused run id cannot carry an earlier stock's figures.
+days (exact mean and variance, normal band), for the whole run and for forecast and observed inputs
+apart. A reused run id cannot carry an earlier stock's figures.
 
 Not done here: the schema rename to `raw`, `daily`, `signals` and `app` (bootstrap), the agent's
 prompt and tools, and any look at whether WMT has an edge.

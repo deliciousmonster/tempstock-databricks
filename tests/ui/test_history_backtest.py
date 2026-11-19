@@ -55,6 +55,20 @@ MEASURED = {
     "random_mean": 0.505,
     "random_band": [0.4923, 0.5177],
     "share_random_at_or_above": 0.1301,
+    "by_input": {
+        "forecast": {
+            "n_trades": 330,
+            "hit_rate": 0.5182,
+            "always_buy": 0.5281,
+            "random_band": [0.47, 0.57],
+        },
+        "observed": {
+            "n_trades": 5670,
+            "hit_rate": 0.5121,
+            "always_buy": 0.5195,
+            "random_band": [0.4921, 0.5179],
+        },
+    },
 }
 
 
@@ -171,14 +185,40 @@ def test_the_caption_gives_the_measured_result_of_the_run_drawn(tmp_path):
     text = _caption(render(tmp_path, _api()))
     assert "No measured result" not in text
     assert text.startswith(f"Backtest {RUN}, 1991-01-10 to 2026-11-18: 6,000 buy or sell days")
-    assert "51.2% of the time" in text and "Always buying matched 52.0%" in text
-    assert "49.2% to 51.8% (95% band)" in text and "13.0% of random runs" in text
-    assert text.endswith("This shows no edge.")
+    assert "51.2% against 52.0% for always buying (random band 49.2% to 51.8%)" in text
+
+
+def test_inside_the_band_is_not_called_no_edge(tmp_path):
+    """Break r1 S2: a rate inside the band is not evidence of no edge."""
+    text = _caption(render(tmp_path, _api()))
+    assert "no edge" not in text and "51.8%), not distinguishable from random." in text
+
+
+def test_the_forecast_days_are_reported_apart_from_the_observed(tmp_path):
+    """Break r1 S1: 95% of dev's trades used the observed ERA5 anomaly, not a forecast."""
+    text = _caption(render(tmp_path, _api()))
+    assert (
+        "5,670 of them used the latest observed ERA5 anomaly" in text
+        and "330 used a forecast" in text
+    )
+    assert "mostly the observed anomaly, not forecast skill" in text
+    assert text.endswith(
+        "Forecast days alone: 51.8% against 52.8% for always buying (random band 47.0% to 57.0%), "
+        "not distinguishable from random."
+    )
+
+
+def test_a_run_with_no_forecast_trade_says_so(tmp_path):
+    m = MEASURED | {"by_input": {"forecast": None, "observed": MEASURED["by_input"]["observed"]}}
+    assert _caption(render(tmp_path, _api(measured=m))).endswith("No trade used a forecast.")
 
 
 def test_a_hit_rate_past_the_band_is_called_above_it(tmp_path):
     text = _caption(render(tmp_path, _api(measured=MEASURED | {"hit_rate": 0.53})))
-    assert text.endswith("This is above the random band.")
+    assert (
+        "53.0% against 52.0% for always buying (random band 49.2% to 51.8%), above the random band."
+        in text
+    )
 
 
 def test_a_run_with_nothing_measured_gets_no_figures(tmp_path):

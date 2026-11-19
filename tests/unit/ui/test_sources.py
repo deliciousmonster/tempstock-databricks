@@ -6,6 +6,8 @@ import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
+import pytest
+
 from weather_signal.ui import sources
 
 NOW = datetime(2026, 11, 18, 12, 0)
@@ -57,7 +59,8 @@ def test_the_fill_check_counts_quarantined_runs_and_names_the_check_that_flags_a
     ]
     got = {r["name"]: r for r in sources.strip(rows, NOW)}
     assert got["forecast_fill_check"]["counted"] is True
-    assert "forecast_fill_summary flags a fill" in got["forecast_fill_check"]["label"]
+    assert "forecast_fill_summary checked" in got["forecast_fill_check"]["label"]
+    assert "one metro" not in got["forecast_fill_check"]["label"]
     assert not got["forecast_fill_summary"]["counted"] and not got["prices_daily"]["counted"]
 
 
@@ -65,3 +68,27 @@ def test_a_fill_check_in_a_failed_update_is_not_called_weather():
     rows = [{"kind": "expectations", "name": "forecast_fill_check", "state": "FAILED", "n_bad": 3}]
     [r] = sources.strip(rows, NOW)[:1]
     assert not r["counted"] and r["label"] == "pipeline update FAILED"
+
+
+@pytest.mark.parametrize(
+    "summary",
+    [
+        [
+            {
+                "kind": "expectations",
+                "name": "forecast_fill_summary",
+                "state": "COMPLETED",
+                "n_bad": 1,
+            }
+        ],
+        [],
+    ],
+)
+def test_the_fill_check_is_called_weather_only_when_the_fill_check_ran_clean(summary):
+    """Break r1 S3: the label asserted single metros without looking; a fill row keeps it red."""
+    rows = [
+        {"kind": "expectations", "name": "forecast_fill_check", "state": "COMPLETED", "n_bad": 6},
+        *summary,
+    ]
+    r = next(r for r in sources.strip(rows, NOW) if r["name"] == "forecast_fill_check")
+    assert not r["counted"] and r["label"] == "checked"

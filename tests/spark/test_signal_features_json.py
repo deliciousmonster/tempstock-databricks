@@ -9,11 +9,13 @@ from datetime import date
 
 from tests.conftest import utc
 from tests.spark.test_ui_views import _base, _rows, world  # noqa: F401
-from weather_signal import score
+from weather_signal import score, setup
+from weather_signal.config import Names
 from weather_signal.features import Features
 from weather_signal.model import AlwaysHold, Signal
 
 AS_OF = utc(2026, 11, 19, 6, 30)
+N = Names("workspace", "dev_")
 
 
 def _features() -> str:
@@ -39,3 +41,39 @@ def test_the_calls_view_reads_the_anomaly_of_a_stale_prices_hold(world):  # noqa
     )
     [row] = _rows(world, "v_ui_calls")
     assert row["forecast_anomaly_c"] == 2.97
+
+
+def test_agent_inputs_of_a_stale_prices_hold_carry_what_was_known_and_null_what_was_not(spark):
+    """Break r1 S5, decided: the agent sees the visible forecast and last close, and a null return,
+    beside the model's hold; before the strict JSON it saw nulls for all of them."""
+    f = Features(
+        {"forecast_anomaly_c": 2.97, "stock_ret_1d": math.nan, "stock_ret_5d": math.nan}, 2
+    )
+    f.extra |= {"last_close": 127.36, "last_close_date": "2026-11-17"}
+    sig = Signal("hold", 0.0, 0.0, ("stale_prices",))
+    row = score.row(AS_OF, date(2026, 11, 19), 0, sig, AlwaysHold(), f, AS_OF)
+    spark.createDataFrame(
+        [
+            (
+                AS_OF,
+                date(2026, 11, 19),
+                0,
+                "hold",
+                0.0,
+                0.0,
+                ["stale_prices"],
+                "m",
+                "1",
+                row["features"],
+                None,
+            )
+        ],
+        "as_of TIMESTAMP, target_date DATE, horizon_days INT, action STRING, score DOUBLE, "
+        "confidence DOUBLE, reasons ARRAY<STRING>, model_name STRING, model_version STRING, "
+        "features STRING, inputs_max_known_at TIMESTAMP",
+    ).createOrReplaceTempView("signal_rows")
+    [fn] = [s for s in setup.views_and_functions(N) if ".fn_agent_inputs(" in s]
+    body = fn.split(" RETURN ", 1)[1].replace(f"{N.schema('signals')}.signal s", "signal_rows s")
+    got = spark.sql(body.replace("fn_agent_inputs.as_of", "s.as_of")).first().asDict()
+    assert got["action"] == "hold" and got["reasons"] == ["stale_prices"]
+    assert list(got.values())[8:13] == [2.97, None, 127.36, date(2026, 11, 17), None]

@@ -245,16 +245,23 @@
 
   function pct(v) { return (100 * v).toFixed(1) + "%"; }
   // The App measures the run from its own rows (ws_ui/measure.py), so figures always match the dots.
+  // Inside the 95% band is not evidence of no edge, only that random days could have done as well.
+  function verdict(m) {
+    return m.hit_rate > m.random_band[1] ? "above the random band"
+      : m.hit_rate < m.random_band[0] ? "below the random band" : "not distinguishable from random";
+  }
+  function slice(m) {
+    return pct(m.hit_rate) + " against " + pct(m.always_buy) + " for always buying (random band " + pct(m.random_band[0])
+      + " to " + pct(m.random_band[1]) + "), " + verdict(m);
+  }
   function caption(bt, m) {
     var run = bt.length ? bt[0].backtest_run_id : null;
     if (!m || m.backtest_run_id !== run) return "No measured result is recorded for backtest run " + run + ".";
-    var verdict = m.hit_rate > m.random_band[1] ? "This is above the random band."
-      : m.hit_rate < m.random_band[0] ? "This is below the random band." : "This shows no edge.";
-    return "Backtest " + run + ", " + m.first + " to " + m.last + ": " + m.n_trades.toLocaleString("en-US")
-      + " buy or sell days matched the next close's direction " + pct(m.hit_rate) + " of the time. Always buying matched "
-      + pct(m.always_buy) + "; the same number of buys and sells on random days matches " + pct(m.random_band[0]) + " to "
-      + pct(m.random_band[1]) + " (95% band), and " + pct(m.share_random_at_or_above) + " of random runs would do at least as well. "
-      + verdict;
+    var by = m.by_input || {}, fc = by.forecast, ob = by.observed, n = function (s) { return s ? s.n_trades.toLocaleString("en-US") : "0"; };
+    return "Backtest " + run + ", " + m.first + " to " + m.last + ": " + n(m) + " buy or sell days matched the next close's direction "
+      + slice(m) + ". " + n(ob) + " of them used the latest observed ERA5 anomaly in the forecast's place and " + n(fc)
+      + " used a forecast" + (ob && (!fc || ob.n_trades > fc.n_trades) ? ", so the whole run measures mostly the observed anomaly, not forecast skill" : "") + ". "
+      + (fc ? "Forecast days alone: " + slice(fc) + "." : "No trade used a forecast.");
   }
 
   function rangeControl(u, box) {

@@ -212,6 +212,7 @@ def test_quarantined_fill_runs_are_not_a_red_violation_and_a_real_one_still_is(t
     exp = {"kind": "expectations", "layer": "daily", "at": AS_OF, "state": "COMPLETED"}
     rows = [
         exp | {"name": "forecast_fill_check", "n": 14700, "n_bad": 3},
+        exp | {"name": "forecast_fill_summary", "n": 3, "n_bad": 0},
         exp | {"name": "prices_daily", "n": 24566, "n_bad": 1},
     ]
     export.write(document(source_rows=rows), tmp_path)

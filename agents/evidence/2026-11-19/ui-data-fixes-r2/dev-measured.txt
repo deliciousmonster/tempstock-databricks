@@ -1,0 +1,48 @@
+# measure.summary over dev v_ui_backtest, read-only, 2026-11-19T18:33:04Z
+{
+ "backtest_run_id": "h0:threshold_wf:1",
+ "first": "1991-01-10",
+ "last": "2026-11-18",
+ "n_days": 9029,
+ "n_trades": 6976,
+ "buys": 4982,
+ "sells": 1994,
+ "hit_rate": 0.5067,
+ "always_buy": 0.5024,
+ "random_mean": 0.4934,
+ "random_band": [
+  0.4826,
+  0.5041
+ ],
+ "share_random_at_or_above": 0.0078,
+ "by_input": {
+  "forecast": {
+   "n_days": 388,
+   "n_trades": 330,
+   "buys": 284,
+   "sells": 46,
+   "hit_rate": 0.5182,
+   "always_buy": 0.5284,
+   "random_mean": 0.5204,
+   "random_band": [
+    0.4802,
+    0.5607
+   ],
+   "share_random_at_or_above": 0.573
+  },
+  "observed": {
+   "n_days": 8641,
+   "n_trades": 6646,
+   "buys": 4698,
+   "sells": 1948,
+   "hit_rate": 0.5062,
+   "always_buy": 0.5012,
+   "random_mean": 0.4923,
+   "random_band": [
+    0.4812,
+    0.5034
+   ],
+   "share_random_at_or_above": 0.0075
+  }
+ }
+}

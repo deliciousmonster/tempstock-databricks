@@ -23,9 +23,12 @@ seconds per App read. The normal band was measured against a 10,000-draw Monte C
 9,029 moves (`dev-measured.txt`): band 0.4826 to 0.5041 against 0.4827 to 0.5043, share at or above
 0.0078 against 0.0084.
 
-Measured on dev today: 6,976 trades, a hit rate of 0.5067 and 0.5024 for always buying. That hit
-rate sits above the random band, so the caption reads "This is above the random band." This is a
-single run measured once; it says nothing about the forecast slice alone.
+Measured on dev today: 6,976 trades, a hit rate of 0.5067 and 0.5024 for always buying, above the
+random band. Round 2 (break r1 S1): 6,646 of those trades used the observed ERA5 anomaly in the
+forecast's place and 330 used a forecast. The forecast trades hit 0.518 against 0.528 for always
+buying. `summary` now carries `by_input`, and the caption gives both counts and the forecast result
+on its own. It says the whole run measures mostly the observed anomaly, not forecast skill. A rate
+inside the band reads "not distinguishable from random", not "no edge" (S2).
 
 Failure semantics: a run with no buy or sell, or with rows missing `action` or `close`, gives
 `measured: null`, and the page keeps the "No measured result" sentence. A failed live read stays a
@@ -44,8 +47,16 @@ Change: `score.strict_json` writes NaN and infinity as null, the same rule the b
 already applied (its `_strict` is removed, since it calls `score.row`). `app.js` derives the label
 from `reasons`: "no normal" only for `no_normal`, a named cause for horizon, quarantine and stale
 forecast, and "anomaly not recorded" otherwise. The dashboard's `anomaly_basis` follows the same
-rule. Existing dev rows keep their NaN until the reprovision rescores them; until then they read
-"anomaly not recorded", which is true.
+rule. `signals.signal` is append-only, so rows already written with NaN keep it; nothing rescores
+them. Dev holds 12 such rows (06:30Z and 07:30Z, h0 to h5). A later `as_of` shadows each one, so
+the Outlook reads the newer row. A target date whose last row was a NaN row would read "anomaly not
+recorded". A teardown and reprovision starts with an empty table.
+
+`fn_agent_inputs` changes with this too. On a stale-price hold the agent used to get null for every
+JSON field. It now gets the forecast anomaly and `last_close`, both visible at `as_of`, and null for
+the missing return. That is decided right: each value is point-in-time, the model's hold and its
+reason sit in the same row, and a null shows the agent which input was missing.
+`test_agent_inputs_of_a_stale_prices_hold_carry_what_was_known_and_null_what_was_not` pins it.
 
 ## 3. forecast_fill_check: 3 violations of 14,700
 
@@ -56,10 +67,12 @@ and its `fill_one_metro` expectation passes. Since the foundation's design, a si
 weather, quarantined and dropped from `forecast_daily`. A fill is five or more metros, which the
 summary and the `check` task catch. None of the 5 is in the 1971-1990 or 2008-2013 gap years.
 
-Change: `sources.strip` marks `forecast_fill_check` rows of a completed update `counted`. The strip
-then reads "N runs quarantined (one metro each, set aside as weather; forecast_fill_summary flags
-a fill)" and not a red violation. In a failed update the label stays the update state. Other
-expectations are unchanged and still go red.
+Change: `sources.strip` marks `forecast_fill_check` rows of a completed update `counted`, but only
+when `forecast_fill_summary` ran clean in the same update, with 0 failures of `n_metros < 5`. Round
+2 (break r1 S3) removed the unchecked "one metro each". The strip reads "N runs quarantined (each
+under the 5-metro fill bar, forecast_fill_summary checked; set aside)", which states only what the
+summary checked. If the summary row is missing or failed, the fill check stays red. In a failed
+update the label stays the update state. Other expectations are unchanged.
 
 ## 4. Headless Chrome budget
 
@@ -82,11 +95,12 @@ cost on an idle box is small.
 | wmt lane2 r1 S1 ruff exclude | fixed earlier: `extend-exclude = ["agents"]` |
 | wmt lane2 r1 S2 reused run id | fixed here (item 1) |
 | wmt lane2 r1 S3 retired-ticker allow-list per file | not applicable: a repository hygiene test with no UI or data path |
-| wmt lane2 r1 S4 1991-01-09 hold | fixed here: `test_the_session_before_start_holds_for_stale_prices_and_start_does_not` |
+| wmt lane2 r1 S4 1991-01-09 hold | pinned, not fixed: `test_the_session_before_start_holds_for_stale_prices_and_start_does_not` passes on main with no code change; it records existing behaviour |
 | local-fetch r1 S1 to S5 | not applicable: fetcher ledger, history state and quota code in the local-fetch lane; no view or App path |
 | wmt-fetch r1 S1 to S6, r2 S1 and S2 | not applicable: send, history and validate quota paths in the fetch lane. The WMT landing they guard is done (dev `prices_daily` from 1991) |
 
 ## What this does not fix
 
-Dev rows already written with NaN keep it until rescored. The measured result is computed on read
-and is not stored, so Genie and the dashboard don't show it.
+Rows already written with NaN stay in the append-only `signals.signal`; only a fresh table is clean.
+The measured result is computed on read and is not stored, so Genie and the dashboard don't show it.
+The forecast slice is a measurement of 330 trades, not a test of forecast skill.

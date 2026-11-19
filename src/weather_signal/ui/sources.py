@@ -15,8 +15,8 @@ CADENCE: dict[str, timedelta | None] = {
 }
 # A signals freshness row carries the newest data day, not a landing time (review r4).
 DAY_DATASETS = frozenset({"temp_index_daily"})
-# Expectations that count by design: each failed row is one metro's run set aside as weather, and
-# the dataset named here is the check that calls many metros at once a fill (docs/design.md).
+# Expectations that count by design, keyed to the check that calls a run a fill (5 or more metros
+# in one file and lead); counted only when that check ran clean in the same update.
 COUNTED = {"forecast_fill_check": "forecast_fill_summary"}
 
 
@@ -31,8 +31,18 @@ def source_state(name: str, at: datetime | None, now: datetime) -> str:
     return "stale" if now - at > 2 * cadence else "ok"
 
 
+def _clean_checks(rows: list[Mapping[str, Any]]) -> set[Any]:
+    return {
+        r.get("name")
+        for r in rows
+        if r.get("kind") == "expectations" and r.get("state") == "COMPLETED" and r.get("n_bad") == 0
+    }
+
+
 def strip(rows: Iterable[Mapping[str, Any]], now: datetime) -> list[dict[str, Any]]:
     """Rows of `v_ui_sources` with `state` and `label` set; a `CADENCE` key with no row is added."""
+    rows = list(rows)
+    clean_checks = _clean_checks(rows)
     out: list[dict[str, Any]] = []
     seen: set[str] = set()
     for row in rows:
@@ -47,9 +57,9 @@ def strip(rows: Iterable[Mapping[str, Any]], now: datetime) -> list[dict[str, An
         elif kind in ("update", "expectations"):
             clean = r.get("state") == "COMPLETED"
             r["label"] = "checked" if clean else f"pipeline update {r.get('state') or 'unknown'}"
-            if clean and name in COUNTED:
+            if clean and name in COUNTED and COUNTED[name] in clean_checks:
                 r["counted"] = True
-                r["label"] = f"one metro each, set aside as weather; {COUNTED[name]} flags a fill"
+                r["label"] = f"each under the 5-metro fill bar, {COUNTED[name]} checked; set aside"
         out.append(r)
     for name in CADENCE:
         if name not in seen:

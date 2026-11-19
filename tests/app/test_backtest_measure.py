@@ -80,3 +80,24 @@ def test_the_route_serves_the_measured_result_beside_the_rows(client, monkeypatc
     main._backtest.clear()
     data = c.get("/api/backtest").json()["data"]
     assert data["measured"] == measure.summary(rows) and data["measured"]["hit_rate"] == 0.75
+
+
+def test_each_input_kind_is_measured_apart():
+    """Break r1 S1: the forecast days are the thesis; observed days stand in for a forecast."""
+    rows = _rows("bsshbb", [10, 11, 11, 10, 9, 12])
+    for r, kind in zip(
+        rows, ["forecast", "forecast", "observed", "observed", "observed", "x"], strict=True
+    ):
+        r["input_kind"] = kind
+    m = measure.summary(rows)
+    fc, ob = m["by_input"]["forecast"], m["by_input"]["observed"]
+    assert (fc["n_days"], fc["n_trades"], fc["hit_rate"]) == (2, 2, 0.5)
+    assert (ob["n_days"], ob["n_trades"], ob["hit_rate"]) == (3, 2, 1.0)
+    assert m["n_trades"] == 4 and m["hit_rate"] == 0.75
+
+
+def test_a_kind_with_no_trade_is_null_not_zero():
+    rows = _rows("bsshbb", [10, 11, 11, 10, 9, 12])
+    for r in rows:
+        r["input_kind"] = "observed"
+    assert measure.summary(rows)["by_input"]["forecast"] is None
