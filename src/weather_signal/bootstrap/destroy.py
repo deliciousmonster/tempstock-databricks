@@ -49,9 +49,8 @@ def destroy(ctx: Ctx) -> int:
     r = ctx.run([*ctx.bundle("destroy"), "--auto-approve"])
     if r.rc != 0:
         raise Stop(1, f"bundle destroy failed (exit {r.rc}):\n{r.tail()}")
-    for space in genie.found(
-        ctx
-    ):  # made by bootstrap, not the bundle; the title carries the tN_ prefix
+    # The space is bootstrap's, not the bundle's; its title carries the tN_ prefix.
+    for space in genie.found(ctx):
         t = ctx.run(["databricks", "genie", "trash-space", space, "--profile", ctx.scope.profile])
         if t.rc != 0:
             raise Stop(1, f"genie trash-space {space} failed (exit {t.rc}):\n{t.tail()}")
