@@ -13,12 +13,17 @@ ORDER = [
     "seed",
     "backfill",
     "history",
+    "catchup",
     "pipeline",
     "setup",
     "app",
     "train",
     "refresh",
 ]
+
+
+def only(*names):
+    return tuple(p for p in phases.PHASES if p.name in names)
 
 
 def test_the_phases_run_in_the_spec_order():
@@ -32,10 +37,15 @@ def empty_archive(tmp_path):
     return tmp_path / "archive"
 
 
-def test_a_done_workspace_gets_no_write_but_setups_regrant(ctx, ws, empty_archive):
+def _not_catch_up(ws):
+    """Writes other than the catch-up's ingest run, which lands only raw files absent by key."""
+    return [a for a in ws.writes() if a[1:4] != ["bundle", "run", "ingest"]]
+
+
+def test_a_done_workspace_gets_no_write_but_the_catch_up_and_setups_regrant(ctx, ws, empty_archive):
     ctx.seed_from = empty_archive
     assert phases.drive(ctx) == 0
-    assert ws.writes() == []
+    assert len(ws.writes()) == 1 and _not_catch_up(ws) == []
     assert ctx.store.puts == []
     assert len(ctx.setups) == 1 and ctx.setups[0][1:] == ("r-1", "a-1", "app-1")
     assert ctx.lines[-1] == "refresh: done"
@@ -51,7 +61,7 @@ def test_a_probe_that_does_not_answer_stops_with_exit_1_before_any_write(
     ctx.seed_from = empty_archive
     ws.broken.add(verb)
     assert phases.drive(ctx) == 1
-    assert ws.writes() == []
+    assert _not_catch_up(ws) == []
     assert "a probe did not answer" in ctx.lines[-1]
 
 
@@ -78,7 +88,7 @@ def test_a_missing_principal_is_created_with_both_entitlements(ctx, ws):
 
 def test_two_principals_of_one_name_refuse_with_exit_2(ctx, ws):
     ws.principals.append({"displayName": "weather-signal-runner", "applicationId": "r-2"})
-    assert phases.drive(ctx, phases.PHASES[1:2]) == 2
+    assert phases.drive(ctx, only("principals")) == 2
     assert ws.writes() == []
 
 
@@ -95,20 +105,20 @@ def test_a_bundle_change_deploys_without_auto_approve_and_rechecks(ctx, ws):
 
     ws._answer = answer
     ctx.warehouse_id = "wh-1"
-    assert phases.drive(ctx, phases.PHASES[2:3]) == 0
+    assert phases.drive(ctx, only("bundle")) == 0
     assert "--auto-approve" not in deployed[0] and "warehouse_id=wh-1" in deployed[0]
     assert ws.stdin[ws.calls.index(deployed[0])] is None  # the runner closes stdin itself
 
 
 def test_a_bundle_still_changing_after_deploy_is_exit_1(ctx, ws):
     ws.plan = {"plan": {"resources.jobs.train": {"action": "create"}}}
-    assert phases.drive(ctx, phases.PHASES[2:3]) == 1
+    assert phases.drive(ctx, only("bundle")) == 1
     assert "still not done" in ctx.lines[-1]
 
 
 def test_a_denied_plan_entry_deploys_nothing(ctx, ws):
     ws.plan = {"plan": {"resources.volumes.raw": {"action": "recreate"}}}
-    assert phases.drive(ctx, phases.PHASES[2:3]) == 1
+    assert phases.drive(ctx, only("bundle")) == 1
     assert ws.writes() == []
 
 
@@ -130,31 +140,31 @@ def test_a_scratch_scope_names_its_own_secret_scope(ctx):
 def test_the_app_hitting_the_free_daily_limit_is_exit_75(ctx, ws):
     ws.app["active_deployment"]["status"]["state"] = "FAILED"
     ws.rc["bundle run"] = Result(1, "", "Error: apps have reached the free daily limit")
-    assert phases.drive(ctx, phases.PHASES[9:10]) == 75
+    assert phases.drive(ctx, only("app")) == 75
 
 
 def test_skip_app_never_asks_the_app(ctx, ws):
     ctx.skip_app = True
     ws.broken.add("apps get")
-    assert phases.drive(ctx, phases.PHASES[9:10]) == 0
+    assert phases.drive(ctx, only("app")) == 0
 
 
 def test_a_champion_of_another_fit_is_retrained(ctx, ws):
     ctx.champion_tags = lambda s: {"train_as_of": "2020-01-01T00:00:00Z", "fit": "threshold_wf v0"}
-    assert phases.drive(ctx, phases.PHASES[10:11]) == 1  # the fake's run changes nothing
+    assert phases.drive(ctx, only("train")) == 1  # the fake's run changes nothing
     assert ["bundle", "run", "train"] == ws.writes()[0][1:4]
 
 
 def test_an_unknown_snapshot_presence_stops(ctx, ws):
     ctx.store.unknown_heads.add("/Volumes/workspace/dev_signals/ui/snapshot.json")
-    assert phases.drive(ctx, phases.PHASES[11:12]) == 1
+    assert phases.drive(ctx, only("refresh")) == 1
     assert ws.writes() == [] and "a probe did not answer" in ctx.lines[-1]
 
 
 def test_an_unseeded_run_drives_both_loads_and_skips_the_seed(ctx, ws):
     ran = []
     ctx.weather_signal = lambda args: ran.append(list(args)) or 0
-    assert phases.drive(ctx, phases.PHASES[4:7]) == 0
+    assert phases.drive(ctx, only("seed", "backfill", "history")) == 0
     assert ran == [["backfill", "--send"], ["history"]]
     assert ctx.store.puts == []
 
@@ -189,3 +199,11 @@ def test_a_sql_error_is_unknown_not_a_traceback(monkeypatch):
     monkeypatch.setattr(jobs, "spark_session", lambda profile: Broken())
     with pytest.raises(Unknown, match="SQL did not answer"):
         command._connect_sql("p")("SELECT 1")
+
+
+def test_the_catch_up_runs_the_ingest_job_after_the_seed_and_before_the_pipeline(ctx, ws):
+    names = [p.name for p in phases.PHASES]
+    assert names.index("seed") < names.index("catchup") < names.index("pipeline")
+    assert phases.drive(ctx, only("catchup")) == 0
+    run = [a for a in ws.writes() if a[1:4] == ["bundle", "run", "ingest"]]
+    assert run and run[0][-2:] == ["--params", "catch_up=true"]

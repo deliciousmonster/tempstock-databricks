@@ -211,6 +211,11 @@ def refresh_run(ctx: Ctx) -> None:
     ctx.bundle_run("ui_snapshot")
 
 
+def catchup_run(ctx: Ctx) -> None:
+    """The ingest job once, from each source's newest landed slot to now; idempotent by key."""
+    ctx.bundle_run("ingest", "--params", "catch_up=true")
+
+
 PHASES = (
     Phase("preflight", "checked", preflight_done, _never),
     Phase("principals", "checked", principals_done, principals_run),
@@ -219,6 +224,7 @@ PHASES = (
     Phase("seed", "checked", seed_done, seed_run),
     Phase("backfill", "checked", _seeded, backfill_run),
     Phase("history", "checked", _seeded, history_run),
+    Phase("catchup", "reconcile", lambda ctx: State.NOT_DONE, catchup_run),
     Phase("pipeline", "checked", pipeline_done, pipeline_run),
     Phase("setup", "reconcile", lambda ctx: State.NOT_DONE, setup_run),
     Phase("app", "checked", app_done, app_run),

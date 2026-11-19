@@ -51,8 +51,8 @@ class Ctx:
     def bundle(self, verb: str, *args: str) -> list[str]:
         return ["databricks", "bundle", verb, *args, *self.scope.bundle_args(self.warehouse_id)]
 
-    def bundle_run(self, key: str) -> None:
-        r = self.run(self.bundle("run", key))
+    def bundle_run(self, key: str, *extra: str) -> None:
+        r = self.run([*self.bundle("run", key), *extra])
         if r.rc != 0:
             raise Stop(1, f"bundle run {key} failed (exit {r.rc}):\n{r.tail()}")
 

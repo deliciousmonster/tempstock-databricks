@@ -34,6 +34,15 @@ class FakeStore:
             raise Unreadable(path)
         return self.files.get(path)
 
+    def list(self, path: str) -> list[tuple[str, bool]]:
+        """A folder's entries as the Files API lists them: (name, is_directory)."""
+        out: dict[str, bool] = {}
+        for p in self.files:
+            if p.startswith(path + "/"):
+                head, _, rest = p[len(path) + 1 :].partition("/")
+                out[head] = out.get(head, False) or bool(rest)
+        return sorted(out.items())
+
 
 class FakeClock:
     def __init__(self, t: datetime) -> None:
