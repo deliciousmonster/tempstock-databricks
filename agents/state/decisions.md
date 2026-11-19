@@ -140,3 +140,5 @@ ui fast-forwarded to 0e87f7d (agent waits for the score verify up to :55/900 s) 
 - 2026-11-19 (Lead, standing merge rule): deadline-flake merged (test-only; flake was the 6 s deadline racing the fake CLI start and rc -9 from the backup SIGKILL). Break 0 must-fix; killpg-removed control fails.
 
 - 2026-11-19 (Lead, final UI/data round): ui-data-fixes-r4 merged. Break 0 must-fix; known, not blocking: Genie instruction reaches only a new space (the teardown proof recreates it), inputs() throws on a null slice no producer writes, docs/design.md:120 lacks the 7-day window, 3-4 metro fills older than 7 days read as weather (documented).
+
+- 2026-11-19 (Lead, final agent round): agent-hardening-r4 merged. Break 0 must-fix; known, not blocking: quarantine line can be lost if runs-refused.bad write fails after os.replace (write+fsync first); invalid UTF-8 quarantined with replacement chars. Note: deadline-flake commit 46d8cbe carries a Claude-Session trailer against the no-trailer rule; left in place (rewriting would force-push main), flagged to owner.
