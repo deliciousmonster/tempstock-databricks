@@ -7,7 +7,7 @@ import logging
 import os
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -33,7 +33,8 @@ POLL_UNTIL_S = 25 * 60  # :55 for an :30 as_of
 NO_NEW_READ_S = 900.0
 POLL_EVERY_S = 60.0
 CONNECT_S = 120.0
-KEEP_REFUSED = timedelta(hours=24)
+KEEP_REFUSED = timedelta(hours=24)  # a table refusal; `refused.replay` brings it back after a fix
+KEEP_ANY = timedelta(days=7)  # any other error, so a refusal no token names still leaves the log
 REFUSALS = ("CONSTRAINT", "CAST_INVALID_INPUT", "UNRESOLVED_COLUMN")
 
 
@@ -48,6 +49,11 @@ class Hour:
     cache: Path
     log_path: Path
     budget: Budget
+    skew: timedelta = field(default=timedelta(0))  # a `--seams` start time minus the wall clock
+
+    def now(self) -> datetime:
+        """The wall clock, which keeps counting while the Mac sleeps; monotonic time does not."""
+        return datetime.now(UTC) + self.skew
 
     def base_row(self) -> dict[str, Any]:
         return {
@@ -88,11 +94,18 @@ def open_store(h: Hour) -> Store:
     return EvalStore(spark, Path(h.args.fixture)) if h.args.fixture else spark
 
 
+def _read_clock(h: Hour) -> tuple[float, float]:
+    """Seconds left to :55 and seconds since the start, both on `h.now()`."""
+    now = h.now()
+    left = (h.as_of + timedelta(seconds=POLL_UNTIL_S) - now).total_seconds()
+    return left, (now - h.started_at).total_seconds()
+
+
 def _next_wait(h: Hour) -> float | None:
     """Seconds to sleep before the next read, or `None` past :55 or once 900 s of the hour are gone."""
-    left = (h.as_of + timedelta(seconds=POLL_UNTIL_S) - datetime.now(UTC)).total_seconds()
+    left, elapsed = _read_clock(h)
     step = min(left, POLL_EVERY_S)
-    return None if left <= 0 or h.budget.elapsed() + step > NO_NEW_READ_S else step
+    return None if left <= 0 or elapsed + step > NO_NEW_READ_S else step
 
 
 def poll(store: Store, h: Hour) -> dict[str, dict[str, Any]]:
@@ -121,9 +134,8 @@ def await_guard(store: Store, h: Hour) -> str:
 
 def reread(store: Store, h: Hour) -> tuple[dict[str, dict[str, Any]], str | None]:
     """The inputs once more after the verify, under the same 900 s and :55 limits as every read."""
-    elapsed = h.budget.elapsed()  # the worker's own clock, so a `--seams` start time holds too
-    late = h.started_at + timedelta(seconds=elapsed) > h.as_of + timedelta(seconds=POLL_UNTIL_S)
-    if late or elapsed > NO_NEW_READ_S:
+    left, elapsed = _read_clock(h)
+    if left < 0 or elapsed > NO_NEW_READ_S:
         return {}, "verified past the no-new-read limit"
     try:
         return store.inputs(h.as_of), None
@@ -253,9 +265,10 @@ def _reconcile(h: Hour, store: Store) -> None:
         try:
             store.insert_run(r)
         except Exception as err:  # noqa: BLE001 - the line stays for a later hour; this one runs
-            if _refused(err) and _expired(h, r):
+            keep = KEEP_REFUSED if _refused(err) else KEEP_ANY
+            if _older(h, r, keep):
                 runlog.append(h.cache / runlog.REFUSED, {**r, "refused": error_text(err)})
-                log.warning("run row %s refused past %s; moved aside", r["run_id"], KEEP_REFUSED)
+                log.warning("run row %s not taken for %s; moved aside", r["run_id"], keep)
                 continue
             kept.add(r["run_id"])
             log.warning("earlier run row %s not inserted (%s)", r["run_id"], error_text(err))
@@ -272,13 +285,13 @@ def _refused(err: BaseException) -> bool:
     return any(m in str(err).upper() for m in REFUSALS)
 
 
-def _expired(h: Hour, row: dict[str, Any]) -> bool:
-    """A refused row older than `KEEP_REFUSED` is one the table will never take."""
+def _older(h: Hour, row: dict[str, Any], keep: timedelta) -> bool:
+    """The row's run started more than `keep` before this one."""
     try:
         started = datetime.fromisoformat(str(row.get("started_at")))
     except ValueError:
         return False
-    return started.tzinfo is not None and h.started_at - started > KEEP_REFUSED
+    return started.tzinfo is not None and h.started_at - started > keep
 
 
 def _drop_inserted(h: Hour, kept: set[str]) -> None:

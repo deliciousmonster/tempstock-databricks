@@ -12,12 +12,17 @@ def main(argv: list[str] | None = None) -> None:
         from weather_signal.agent.worker import main as run
 
         run(rest)
+    if cmd == "replay-refused":
+        from weather_signal.agent import refused
+
+        sys.exit(refused.main())
     if cmd == "install":
         from weather_signal.agent.launchd import main as install
 
         sys.exit(install(rest))
     sys.stderr.write(
-        "usage: python -m weather_signal.agent run [--as-of HH:30Z] [--dry-run] | install\n"
+        "usage: python -m weather_signal.agent run [--as-of HH:30Z] [--dry-run] | install"
+        " | replay-refused\n"
     )
     sys.exit(2)
 

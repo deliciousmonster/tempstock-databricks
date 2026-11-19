@@ -1,0 +1,12 @@
+# uv run --extra agent pytest -q tests/unit tests/contract tests/spark tests/app tests/ui tests/process (darwin, branch agent-hardening-r3 working tree, before commit)
+# Supersedes the 1073 in agent-hardening-r2/suite.txt, which predates later merges to main (the r2 review measured 1089 there).
+FAILED tests/process/agent/test_deadline.py::test_group_leader_takes_a_sigterm_deaf_child_with_it
+1 failed, 1105 passed, 1 warning in 427.04s (0:07:07)
+
+# The one failure is the known load-sensitive test (3 s window; agent-timing break r1 measured it failing on base under load). Box load average was 17 to 25 during this run. git diff main --stat on deadline.py and that test: (empty means untouched).
+rerun 1, load 15.21 24.43 21.45: 1 passed in 60.48s (0:01:00)
+rerun 2, load 10.50 21.34 20.49: 1 failed in 84.41s (0:01:24)
+rerun 3, load 11.77 19.05 19.69: 1 failed in 21.86s
+main 6083385 run 1, load 14.79 18.82 19.57: 1 failed in 7.55s
+main 6083385 run 2, load 11.59 17.48 19.05: 1 failed in 22.20s
+main 6083385 run 3, load 9.90 16.72 18.74: 1 failed in 8.24s

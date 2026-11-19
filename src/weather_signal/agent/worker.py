@@ -106,7 +106,8 @@ def main(argv: list[str] | None = None) -> NoReturn:
         sys.stderr.write(NOT_LAUNCHD + "\n")
         finish(2, None)
     setup_logging()
-    started = datetime.fromisoformat(seams.now) if seams.now else datetime.now(UTC)
+    wall = datetime.now(UTC)
+    started = datetime.fromisoformat(seams.now) if seams.now else wall
     as_of = as_of_for(started) if hourly else parse_as_of(args.as_of)
     cache = Path(seams.cache_dir) if seams.cache_dir else CACHE
     cache.mkdir(parents=True, exist_ok=True)
@@ -121,6 +122,7 @@ def main(argv: list[str] | None = None) -> NoReturn:
         cache=cache,
         log_path=cache / (runlog.HOURLY if hourly else runlog.EVAL),
         budget=Budget(time.monotonic(), offset_s=seams.clock_offset_s),
+        skew=started - wall,
     )
     runlog.append(h.log_path, {"line": "started", **h.base_row()})
     deadline = Deadline(runlog.deadline_path(cache, h.run_id))
