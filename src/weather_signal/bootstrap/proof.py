@@ -8,11 +8,13 @@ bootstrap's dev lock throughout and hands it to the bootstrap it starts; `verify
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
+import signal
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -22,6 +24,7 @@ from weather_signal.agent import launchd
 from weather_signal.bootstrap import destroy, genie, lock, preflight, proof_verify, schedules, scope
 from weather_signal.bootstrap import proof_archive as pa
 from weather_signal.bootstrap import proof_checks as pc
+from weather_signal.bootstrap import proof_record as record
 from weather_signal.bootstrap.cli import Stop, Unknown, not_found
 from weather_signal.bootstrap.context import Ctx
 from weather_signal.ingest.lock import Busy
@@ -45,6 +48,7 @@ class Proof:
     http: Http
     paused: bool = False  # set once the run starts pausing dev
     destroying: bool = False  # set once the destroy may have begun, or on a resume
+    bootstrapping: bool = False  # set once the bootstrap starts: dev is being made again
 
     def write(self, name: str, text: str) -> Path:
         path = self.out / name
@@ -189,6 +193,8 @@ def run(p: Proof, resume: bool = False) -> int:
     bad = refusals(p)
     if resume and not (p.out / COMPLETE).is_file():
         bad.append(f"{p.out} holds no complete archive ({COMPLETE}); nothing to resume")
+    elif resume:
+        bad += record.resume_refusals(p)
     used = [x for x in EARLIER_RUN if (p.out / x).exists()]
     if used and not resume:
         bad.append(
@@ -199,7 +205,7 @@ def run(p: Proof, resume: bool = False) -> int:
         raise Stop(2, "; ".join(bad))
     s = p.ctx.scope
     try:
-        with lock.held(lock.path(p.ctx.state_dir, s.target, s.prefix)) as fd:
+        with lock.held(lock.path(p.ctx.state_dir, s.target, s.prefix)) as fd, _signals_raise():
             return _locked(p, fd, resume)
     except Busy as err:
         raise Stop(75, f"{err}; nothing paused, archived or destroyed") from err
@@ -211,10 +217,30 @@ def _step(p: Proof, name: str, lines: list[str]) -> None:
         p.say(f"{name}: {x}")
 
 
+class Signalled(BaseException):
+    """SIGTERM or SIGHUP (a closed terminal), raised so the run prints its way back as on Ctrl-C."""
+
+
+@contextlib.contextmanager
+def _signals_raise() -> Iterator[None]:
+    def raise_it(signum: int, _frame: object) -> None:
+        raise Signalled(signal.Signals(signum).name)
+
+    before = {sig: signal.signal(sig, raise_it) for sig in (signal.SIGTERM, signal.SIGHUP)}
+    try:
+        yield
+    finally:
+        for sig, handler in before.items():
+            signal.signal(sig, handler)
+
+
 def way_back(p: Proof) -> str:
     """The one command that finishes what a stopped run left: before the destroy, a bootstrap
-    unpauses dev and loads the agent; from the destroy on, this run resumed with its archive."""
+    unpauses dev and loads the agent; during the destroy, this run resumed with its archive; once
+    the bootstrap has started, the same bootstrap again (it restores the ledger only where absent)."""
     s = p.ctx.scope
+    if p.bootstrapping:
+        return " ".join(bootstrap_argv(p))
     if not p.destroying:
         exe = Path(p.python).parent / "weather-signal"
         return f"{exe} bootstrap --profile {s.profile} --target dev"
@@ -227,9 +253,12 @@ def way_back(p: Proof) -> str:
 def _locked(p: Proof, fd: int, resume: bool) -> int:
     """The run under bootstrap's lock, which the bootstrap it starts inherits."""
     state = _guard_state(p)
-    if resume and state is not None and not (p.out / "destroy-bundle.log").exists():
-        # No destroy began: dev may have run since, so this archive can miss what it landed.
-        raise Stop(2, f"dev is still deployed and {p.out} began no destroy; pass a new --out")
+    if resume and state is not None:
+        # A resume destroys nothing deployed: this dev was made after the archive, or its
+        # destroy never finished, and either way the archive in this folder may not hold it.
+        raise Stop(2, f"dev is deployed (bundle state present), so {p.out} cannot be resumed; "
+                      "if a bootstrap failed, rerun the bootstrap line it printed, otherwise "
+                      "start a fresh run with a new --out")  # fmt: skip
     if not resume and state is None:
         raise Stop(2, "dev has no deployed state, so there is no ledger left to archive; rerun with "
                       "--resume and the --out of the run that destroyed it")  # fmt: skip
@@ -237,10 +266,14 @@ def _locked(p: Proof, fd: int, resume: bool) -> int:
     try:
         if not resume:
             _archive_then_destroy(p)
+        elif record.was_destroyed(p) and not destroy.residue(p.ctx):
+            _step(p, "resume", ["destroy: recorded complete in run.json, no dev residue; skipped"])
         else:
             _step(p, "resume", teardown(p))
+            record.destroyed(p)
+        p.bootstrapping = True
         rc = bootstrap(p, fd)
-    except BaseException as err:  # Ctrl-C and a probe that does not answer included
+    except BaseException as err:  # Ctrl-C, SIGTERM, SIGHUP and a probe that does not answer
         if p.paused or p.destroying:
             p.say(f"stopped ({type(err).__name__}); dev is left part-way. To finish: {way_back(p)}")
         raise
@@ -249,12 +282,15 @@ def _locked(p: Proof, fd: int, resume: bool) -> int:
 
 
 def _archive_then_destroy(p: Proof) -> None:
+    pa.session(p)  # before anything is paused
     p.write("before.txt", "\n".join(destroy.residue(p.ctx)) + "\n")
     p.paused = True
     _step(p, "pause", [*pa.pause(p), *pa.drain(p), *pa.unload_agent(p)])
     got, lines = pa.archive(p, deployed=True)
     _step(p, "archive", [*lines, *pa.unchanged(p, got, deployed=True)])
+    record.write(p, got)
     _step(p, "destroy", teardown(p, lambda: ["recount: " + x for x in pa.unchanged(p, got, True)]))
+    record.destroyed(p)
 
 
 def _stream(argv: list[str], log: Path, fd: int) -> int:

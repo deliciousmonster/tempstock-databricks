@@ -164,8 +164,11 @@ then the same command with `run --yes` in place of `plan`, and after the next :4
   `--resume` is given; a fresh run needs a new folder and a deployed dev. Then (1) pause: every
   `UNPAUSED` dev schedule is paused, the run waits up to 30 minutes for every dev job's active runs
   and any agent run to end, and the agent's LaunchAgent is unloaded with `launchctl bootout` (its
-  plist is kept; bootstrap's agent phase loads it again). (2) archive: every raw-volume file the data
-  folder lacks or holds with other bytes (compared by SHA-256), every ledger-volume file, and the
+  plist is kept; bootstrap's agent phase loads it again); then it waits up to 2 minutes until
+  `pgrep` finds no process running the installed agent's command line, so a run that started
+  after the drain has ended before anything is exported. Run it from a Terminal in the Mac's
+  logged-in session: one that cannot see `gui/<uid>` (ssh) is refused before anything is paused.
+  (2) archive: every raw-volume file the data folder lacks or holds with other bytes (compared by SHA-256), every ledger-volume file, and the
   `signals` tables `signal`, `recommendations`, `agent_runs`, `recommendations_eval` and
   `signal_backtest` as JSON lines, all under `$OUT/archive/`, never overwriting a file. A volume the
   dev state deploys that does not exist stops it. (3) list again: a file that landed or changed, or
@@ -179,14 +182,22 @@ then the same command with `run --yes` in place of `plan`, and after the next :4
   --profile weather-signal --target dev --seed-from <data> --ledger-from $OUT/archive/ledger`: the
   seed phase restores the archived ledger before catch-up, so a slot claimed today is not claimed
   again on the shared Alpha Vantage key; its lines go to `$OUT/bootstrap.log`. (6) verify, below.
-  Any stop after the pause, Ctrl-C and a probe that does not answer included, prints the one
-  command that finishes: before the destroy, `<main>/.venv-connect/bin/weather-signal bootstrap
-  --profile weather-signal --target dev`, whose live phase unpauses every schedule (with `jobs
-  update` when `bundle plan` shows no drift) and whose agent phase loads the agent; from the
-  destroy on, the same `proof run --yes --resume ... --out <the same folder>`, which skips the
-  pause and archive, finishes the destroy and bootstraps with that folder's ledger. A run that
-  finds dev already destroyed refuses and points at `--resume`, so the ledger is never lost to an
-  empty archive. `--ledger-from` is refused on any target but dev.
+  Any stop after the pause, Ctrl-C, SIGTERM, SIGHUP and a probe that does not answer included,
+  prints the one command that finishes: before the destroy, `<main>/.venv-connect/bin/weather-signal
+  bootstrap --profile weather-signal --target dev`, whose live phase unpauses every schedule (with
+  `jobs update` when `bundle plan` shows no drift) and whose agent phase loads the agent; during the
+  destroy, `proof run --yes --resume ... --out <the same folder>`; once the bootstrap has started,
+  that same bootstrap line with `--ledger-from` (restore is put-if-absent, so a rerun claims nothing
+  twice). The archive step writes `$OUT/run.json` (profile, prefix, data folder, every ledger file
+  archived with its size) and records there when the destroy finished. `--resume` refuses a folder
+  without `run.json`, one written for another profile, prefix or data folder, one whose
+  `archive/ledger` lacks a listed file, and one whose `verify.json` passed. It never destroys a dev
+  that is deployed: with bundle state present it stops and says to rerun the bootstrap line or start
+  a fresh run with a new `--out`. With no state it finishes the Genie trash and residue wait, or
+  skips them when `run.json` records the destroy finished and no `dev_` residue is left, then
+  bootstraps with that folder's ledger. A run that finds dev already destroyed refuses and points
+  at `--resume`, so the ledger is never lost to an empty archive. `--ledger-from` is refused on any
+  target but dev.
   The exported tables are a record, not restored: bootstrap rebuilds `signal_backtest`, and the
   score job and the agent write the live tables again from the next hour.
 - `verify` (run again on its own after a stop): every phase printed `done` or `ran` and the exit was

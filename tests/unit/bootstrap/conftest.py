@@ -74,6 +74,8 @@ class Workspace:
         self.rc: dict[str, Result] = {}
         self.launched = True
         self.agent_running = False
+        self.gui = True  # launchctl sees gui/<uid>: false from an ssh session
+        self.straggler = 0  # pgrep calls that still find an agent process after the bootout
         self.jobs: dict[str, str] = {}  # deployed job name -> its schedule's pause_status
 
     def writes(self) -> list[list[str]]:
@@ -97,6 +99,9 @@ class Workspace:
             return ok(hit[0]) if hit else Result(1, "", "Error: Space does not exist.\n")
         if a[0] == "launchctl":
             return self._launchctl(a)
+        if a[0] == "pgrep":
+            self.straggler -= 1
+            return Result(0, "4242\n", "") if self.straggler >= 0 else Result(1, "", "")
         if verb == "current-user me" and a[a.index("--profile") + 1] == "weather-signal-agent":
             return self._answer("agent me", a)
         return self._answer(verb, a)
@@ -110,6 +115,10 @@ class Workspace:
         if a[1] == "bootout":
             self.launched = False
             return Result(0, "", "")
+        if a[2].count("/") == 1:  # the domain itself
+            return Result(0, "", "") if self.gui else Result(112, "", "Could not find domain")
+        if not self.gui:
+            return Result(112, "", "Could not find domain")
         state = "running" if self.agent_running else "not running"
         return Result(0, f"\tstate = {state}\n", "") if self.launched else Result(113, "", "")
 

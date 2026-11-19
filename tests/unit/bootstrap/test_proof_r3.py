@@ -61,7 +61,7 @@ def test_resume_without_a_complete_archive_is_refused(p, ws):
 
 def test_resume_while_dev_is_still_deployed_and_no_destroy_began_is_refused(p, ws):
     p.write("archive.txt", "raw: 1 files\n")
-    with pytest.raises(proof.Stop, match="began no destroy"):
+    with pytest.raises(proof.Stop, match="holds no run.json"):
         proof.run(p, resume=True)
     assert ws.writes() == []
 

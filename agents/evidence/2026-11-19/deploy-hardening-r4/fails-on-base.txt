@@ -1,0 +1,35 @@
+base: ec95836 deploy-hardening r3: suite 1190 passed, gates pass against main 930a308 (r3 head rebased on main 98df535); r4 tests and fakes copied in
+cmd: uv run --offline --extra agent pytest -q --tb=line tests/unit/bootstrap/test_proof_r4.py
+E   Failed: DID NOT RAISE Stop
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh4-base/tests/unit/bootstrap/test_proof_r4.py:41: Failed: DID NOT RAISE Stop
+E   AssertionError: assert '--resume' not in 'proof: boot...rap_nam0/out'
+        run --yes --resume --profile p --seed-from /private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-1394/test_M1_a_failed_bootstrap_nam0/data --out /private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-1394/test_M1_a_failed_bootstrap_nam0/out
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh4-base/tests/unit/bootstrap/test_proof_r4.py:51: AssertionError: assert '--resume' not in 'proof: boot...rap_nam0/out'
+E   AssertionError: assert 0 == 2
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh4-base/tests/unit/bootstrap/test_proof_r4.py:59: AssertionError: assert 0 == 2
+E   Failed: DID NOT RAISE Stop
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh4-base/tests/unit/bootstrap/test_proof_r4.py:67: Failed: DID NOT RAISE Stop
+E   AssertionError: assert 'skipped' in 'residue: none\n'
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh4-base/tests/unit/bootstrap/test_proof_r4.py:79: AssertionError: assert 'skipped' in 'residue: none\n'
+E   Failed: DID NOT RAISE Stop
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh4-base/tests/unit/bootstrap/test_proof_r4.py:92: Failed: DID NOT RAISE Stop
+E   FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-1394/test_S1_a_missing_ledger_file_0/out/run.json'
+/Users/jrepp/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/pathlib.py:1013: FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-1394/test_S1_a_missing_ledger_file_0/out/run.json'
+E   AssertionError: Regex pattern did not match.
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh4-base/tests/unit/bootstrap/test_proof_r4.py:121: AssertionError: Regex pattern did not match.
+E   AttributeError: module 'weather_signal.bootstrap.proof' has no attribute 'Signalled'
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh4-base/tests/unit/bootstrap/test_proof_r4.py:140: AttributeError: module 'weather_signal.bootstrap.proof' has no attribute 'Signalled'
+E   AttributeError: module 'weather_signal.bootstrap.proof' has no attribute 'Signalled'
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh4-base/tests/unit/bootstrap/test_proof_r4.py:140: AttributeError: module 'weather_signal.bootstrap.proof' has no attribute 'Signalled'
+E   ValueError: 'pgrep' is not in list
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh4-base/tests/unit/bootstrap/test_proof_r4.py:166: ValueError: 'pgrep' is not in list
+E   Failed: DID NOT RAISE Stop
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh4-base/tests/unit/bootstrap/test_proof_r4.py:173: Failed: DID NOT RAISE Stop
+E   Failed: DID NOT RAISE Stop
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh4-base/tests/unit/bootstrap/test_proof_r4.py:184: Failed: DID NOT RAISE Stop
+E   IndexError: list index out of range
+/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/dh4-base/tests/unit/bootstrap/test_proof_r4.py:199: IndexError: list index out of range
+FAILED tests/unit/bootstrap/test_proof_r4.py::test_M1_resume_after_a_failed_bootstrap_refuses_the_redeployed_dev
+FAILED tests/unit/bootstrap/test_proof_r4.py::test_M1_a_failed_bootstrap_names_the_same_bootstrap_not_resume
+FAILED tests/unit/bootstrap/test_proof_r4.py::test_M1b_a_run_whose_verify_passed_is_refused
+14 failed in 0.18s

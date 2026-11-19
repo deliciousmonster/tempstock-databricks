@@ -198,3 +198,17 @@ tests fail on the rebased r1 head; the control passes. The lock tests fail on ba
 Tests: `tests/unit/bootstrap/test_proof_r3.py`, 12; all 12 fail on the rebased r2 head
 (`evidence/2026-11-19/deploy-hardening-r3/fails-on-base.txt`). The fake workspace now applies
 `jobs update` and `launchctl bootout`, and a prod deploy sets its jobs' pause status.
+
+## 11. Break review r3 (head 734d256): M1 and S1-S4
+
+| Item | Status | What changed |
+|---|---|---|
+| M1 `--resume` destroys a dev deployed again | fixed | resume refuses whenever bundle state is present (`dev is deployed ... cannot be resumed`) and points at the bootstrap line or a fresh run with a new `--out`; with no state, `teardown` never reaches `bundle destroy`. It skips the Genie trash and residue wait when `run.json` records the destroy finished and `destroy.residue` is empty. Once the bootstrap starts, `way_back` prints that bootstrap's argv (with `--ledger-from`), not `--resume`. Both reviewer repros ported, each now refused with one destroy in total. |
+| S1 resume binds to nothing | fixed | `proof_record.write` puts `run.json` (run id, profile, prefix, seed folder, ledger paths and sizes) beside `archive.txt` before the destroy; `resume_refusals` stops on a missing record, a scope or seed mismatch, a ledger file absent or of another size, and a `verify.json` whose verdict is PASS. |
+| S2 SIGTERM and SIGHUP | fixed | `run` installs handlers for both around the locked run that raise `Signalled` (a `BaseException`), so `_locked` prints the way back and re-raises; the earlier handlers are restored on exit. |
+| S3 drain-to-bootout window | fixed | `unload_agent` boots out first, then polls `pgrep -f -- <pattern>` every 5 s for up to 120 s (launchd's ExitTimeOut is 15 s) and Stops, before any export, if a process remains. The pattern is the installed plist's ProgramArguments, anchored and escaped (main's `.venv-connect` python when no plist), so an agent run by another checkout's tests is not waited for: measured here, an unanchored pattern matched a test agent in `.worktrees/agent-hardening-r4`. Without `--`, macOS pgrep reads a leading `-m` as an option and exits 2 (measured). |
+| S4 non-GUI session | fixed | `pa.session` runs `launchctl print gui/<uid>` first, before the pause, and Stops when the domain is not visible; `_agent` reads exit 113 as "not loaded" and any other failure as `Unknown`. Measured on this Mac: a missing service exits 113, a domain the session lacks (`gui/99999`) exits 112. That an ssh session fails the `gui/<uid>` print is expected from launchd's per-session domains, not measured. |
+
+Tests: `tests/unit/bootstrap/test_proof_r4.py`, 14 (S2 runs once per signal); all 14 fail on the rebased r3 head
+(`evidence/2026-11-19/deploy-hardening-r4/fails-on-base.txt`). The fake workspace now answers the
+domain print, an ssh-like session (`gui=False`) and `pgrep` with a count of straggler hits.

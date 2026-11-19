@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import json
 import os
+import plistlib
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -19,6 +21,8 @@ if TYPE_CHECKING:
     from weather_signal.bootstrap.proof import Proof
 
 DRAIN_WAIT_S, DRAIN_EVERY_S = 1800.0, 30.0
+AGENT_EXIT_WAIT_S, AGENT_EXIT_EVERY_S = 120.0, 5.0  # launchd's ExitTimeOut is 15 s
+LAUNCHCTL_NO_SERVICE = 113
 # The signals tables the score job, the backtest and the agent write; the pipeline's are rebuilt.
 TABLES = ("signal", "recommendations", "agent_runs", "recommendations_eval", "signal_backtest")
 
@@ -34,10 +38,26 @@ def pause(p: Proof) -> list[str]:
     return schedules.set_pause(p.ctx, "PAUSED") or ["no dev schedule was unpaused"]
 
 
+def session(p: Proof) -> str:
+    """The agent's launchd domain, or Stop when this session cannot see it (ssh, a cron job):
+    there `launchctl print` fails for a loaded agent too, and would read as "not loaded"."""
+    domain = f"gui/{os.getuid()}"
+    if p.ctx.run(["launchctl", "print", domain]).rc != 0:
+        raise Stop(2, f"launchctl cannot see {domain} from this session (ssh?); run the proof from "
+                      "a Terminal in the Mac's logged-in session")  # fmt: skip
+    return domain
+
+
 def _agent(p: Proof) -> tuple[bool, bool]:
-    """(loaded, running) for the agent's LaunchAgent, read from `launchctl print`."""
-    r = p.ctx.run(["launchctl", "print", f"gui/{os.getuid()}/{launchd.LABEL}"])
-    return r.rc == 0, r.rc == 0 and "state = running" in r.out
+    """(loaded, running) for the agent's LaunchAgent; `launchctl print` exits 113 for a service
+    the domain does not hold, and any other failure is Unknown, never "not loaded"."""
+    target = f"{session(p)}/{launchd.LABEL}"
+    r = p.ctx.run(["launchctl", "print", target])
+    if r.rc == LAUNCHCTL_NO_SERVICE:
+        return False, False
+    if r.rc != 0:
+        raise Unknown(f"launchctl print {target}: exit {r.rc}")
+    return True, "state = running" in r.out
 
 
 def drain(p: Proof) -> list[str]:
@@ -62,14 +82,44 @@ def drain(p: Proof) -> list[str]:
 
 
 def unload_agent(p: Proof) -> list[str]:
-    """`launchctl bootout` the agent, so no :40 run writes after the export; its plist is kept,
-    and bootstrap's agent phase loads it again."""
-    if not _agent(p)[0]:
-        return ["agent: not loaded"]
-    r = p.ctx.run(["launchctl", "bootout", f"gui/{os.getuid()}/{launchd.LABEL}"])
-    if r.rc != 0:
-        raise Stop(1, f"launchctl bootout {launchd.LABEL} failed (exit {r.rc}); nothing destroyed")
-    return ["agent: unloaded (plist kept); bootstrap's agent phase loads it again"]
+    """`launchctl bootout` the agent, so no :40 run starts again, then wait until no agent process
+    is left: one that started after the drain ends (launchd stops it within its ExitTimeOut)
+    before anything is exported. Its plist is kept; bootstrap's agent phase loads it again."""
+    lines = ["agent: not loaded"]
+    if _agent(p)[0]:
+        r = p.ctx.run(["launchctl", "bootout", f"gui/{os.getuid()}/{launchd.LABEL}"])
+        if r.rc != 0:
+            raise Stop(
+                1, f"launchctl bootout {launchd.LABEL} failed (exit {r.rc}); nothing destroyed"
+            )
+        lines = ["agent: unloaded (plist kept); bootstrap's agent phase loads it again"]
+    waited = 0.0
+    while _agent_process(p):
+        if waited >= AGENT_EXIT_WAIT_S:
+            raise Stop(
+                1, f"an agent process is still running after {waited:.0f} s; nothing destroyed"
+            )
+        p.ctx.sleep(AGENT_EXIT_EVERY_S)
+        waited += AGENT_EXIT_EVERY_S
+    return [*lines, f"agent: no agent process after {waited:.0f} s"]
+
+
+def agent_pattern(p: Proof) -> str:
+    """A `pgrep -f` pattern for the installed agent only: the plist's ProgramArguments, anchored,
+    so an agent run from another checkout (a test) is not waited for."""
+    path = launchd.plist_path(p.ctx.home)
+    args = [str(p.main / ".venv-connect" / "bin" / "python"), "-m", "weather_signal.agent", "run"]
+    if path.is_file():
+        args = [str(x) for x in plistlib.loads(path.read_bytes()).get("ProgramArguments", args)]
+    return "^" + re.sub(r"([][.^$*+?(){}|\\])", r"\\\1", " ".join(args)) + "( |$)"
+
+
+def _agent_process(p: Proof) -> bool:
+    pattern = agent_pattern(p)
+    r = p.ctx.run(["pgrep", "-f", "--", pattern])
+    if r.rc not in (0, 1):
+        raise Unknown(f"pgrep -f {pattern!r}: exit {r.rc}")
+    return r.rc == 0
 
 
 def _exists(p: Proof, volume: str) -> bool:
