@@ -219,7 +219,7 @@ def test_bootstrap_restores_the_ledger_and_keeps_a_claim_already_there(ctx, tmp_
     assert phases.seed_done(ctx) is phases.State.DONE
 
 
-# S7: the agent's profile in the plist; a failed /healthz probe is a FAIL with its reason.
+# S7: the agent's profile in the plist; an unreadable app log is a FAIL with its reason.
 
 
 def test_a_launch_agent_running_as_another_profile_fails_verify(p, ws):
@@ -235,13 +235,10 @@ def test_a_launch_agent_running_as_another_profile_fails_verify(p, ws):
     assert not check.ok and "profile 'weather-signal'" in check.detail
 
 
-def test_a_healthz_probe_that_raises_is_a_failed_check(p, ws):
-    def boom(url):
-        raise OSError("connection reset")
-
-    p.http = boom
+def test_an_app_log_that_cannot_be_read_is_a_failed_check_with_its_reason(p, ws):
+    ws.rc["apps logs"] = Result(1, "", "Error: permission denied\n")
     serving = proof_verify._app(p)[1]
-    assert not serving.ok and "OSError: connection reset" in serving.detail
+    assert not serving.ok and "apps logs exit 1: Error: permission denied" in serving.detail
 
 
 # S8: an interrupt after the rename never deletes the secret the profile now holds.
