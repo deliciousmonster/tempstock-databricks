@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from weather_signal.bootstrap.cli import Stop, Unknown
 from weather_signal.bootstrap.context import Ctx
@@ -43,17 +43,24 @@ def jobs(repo: Path) -> list[str]:
     return names
 
 
-def deployed(ctx: Ctx) -> Deployed:
-    """`live` when every deployed schedule is UNPAUSED; a mix is refused, since one deploy sets all."""
-    found: dict[str, str] = {}
+def _scheduled(ctx: Ctx) -> list[tuple[str, dict[str, Any]]]:
+    """(prefixed name, `jobs list` row) for every deployed job whose schedule takes the variable."""
+    out = []
     for name in scheduled_jobs(ctx.repo):
         full = f"{ctx.scope.prefix}{name}"
         rows = ctx.cli("jobs", "list", "--name", full) or []
         if not isinstance(rows, list):
             raise Unknown(f"jobs list --name {full}: not a list")
-        for r in rows:
-            status = ((r.get("settings") or {}).get("schedule") or {}).get("pause_status")
-            found[f"{full} ({r.get('job_id')})"] = str(status)
+        out += [(full, r) for r in rows]
+    return out
+
+
+def deployed(ctx: Ctx) -> Deployed:
+    """`live` when every deployed schedule is UNPAUSED; a mix is refused, since one deploy sets all."""
+    found: dict[str, str] = {}
+    for full, r in _scheduled(ctx):
+        status = ((r.get("settings") or {}).get("schedule") or {}).get("pause_status")
+        found[f"{full} ({r.get('job_id')})"] = str(status)
     states = set(found.values())
     if not states:
         return "absent"
@@ -71,39 +78,28 @@ def set_pause(ctx: Ctx, status: str) -> list[str]:
     """Set every deployed scheduled job to `status` with `jobs update`, the schedule otherwise kept;
     one line per job changed. A job paused by hand is drift a `bundle plan` may not show."""
     lines = []
-    for name in scheduled_jobs(ctx.repo):
-        full = f"{ctx.scope.prefix}{name}"
-        rows = ctx.cli("jobs", "list", "--name", full) or []
-        if not isinstance(rows, list):
-            raise Unknown(f"jobs list --name {full}: not a list")
-        for r in rows:
-            sched = (r.get("settings") or {}).get("schedule")
-            if not sched or sched.get("pause_status") == status:
-                continue
-            new = {"schedule": {**sched, "pause_status": status}}
-            body = json.dumps({"job_id": r["job_id"], "new_settings": new})
-            res = ctx.run(
-                ["databricks", "jobs", "update", "--json", body, "--profile", ctx.scope.profile]
-            )
-            if res.rc != 0:
-                raise Stop(
-                    1, f"jobs update {full} to {status} failed (exit {res.rc}): {res.tail(3)}"
-                )
-            lines.append(f"{full} ({r['job_id']}) {status}")
+    for full, r in _scheduled(ctx):
+        sched = (r.get("settings") or {}).get("schedule")
+        if not sched or sched.get("pause_status") == status:
+            continue
+        new = {"schedule": {**sched, "pause_status": status}}
+        body = json.dumps({"job_id": r["job_id"], "new_settings": new})
+        res = ctx.run(
+            ["databricks", "jobs", "update", "--json", body, "--profile", ctx.scope.profile]
+        )
+        if res.rc != 0:
+            raise Stop(1, f"jobs update {full} to {status} failed (exit {res.rc}): {res.tail(3)}")
+        lines.append(f"{full} ({r['job_id']}) {status}")
     return lines
 
 
 def all_unpaused(ctx: Ctx) -> bool:
     """Every deployed scheduled job UNPAUSED; a mix or any paused one is False, never a Stop."""
-    for name in scheduled_jobs(ctx.repo):
-        full = f"{ctx.scope.prefix}{name}"
-        rows = ctx.cli("jobs", "list", "--name", full) or []
-        if not isinstance(rows, list):
-            raise Unknown(f"jobs list --name {full}: not a list")
-        for r in rows:
-            if ((r.get("settings") or {}).get("schedule") or {}).get("pause_status") != "UNPAUSED":
-                return False
-    return True
+    rows = (r for _, r in _scheduled(ctx))
+    return all(
+        ((r.get("settings") or {}).get("schedule") or {}).get("pause_status") == "UNPAUSED"
+        for r in rows
+    )
 
 
 def _held_path(ctx: Ctx) -> Path:
