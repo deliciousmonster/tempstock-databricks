@@ -255,10 +255,18 @@ def live_done(ctx: Ctx) -> State:
     if not ctx.goes_live():
         ctx.say("live: prod's schedules were live before this run and stay live")
     ctx.pause = "UNPAUSED"
-    if _todo(ctx):
+    if _todo(ctx) or not schedules.all_unpaused(ctx):
         return State.NOT_DONE
     schedules.release(ctx)
     return State.DONE
+
+
+def live_run(ctx: Ctx) -> None:
+    """Deploy UNPAUSED when the plan has changes; then unpause what it left paused by hand."""
+    if _todo(ctx, say=False):
+        bundle_run(ctx)
+    for line in schedules.set_pause(ctx, "UNPAUSED"):
+        ctx.say(f"live: {line}")
 
 
 PHASES = (
@@ -275,7 +283,7 @@ PHASES = (
     Phase("train", "checked", train_done, train_run),
     Phase("refresh", "checked", refresh_done, refresh_run),
     Phase("agent", "checked", lambda ctx: _is(agent.done(ctx)), agent.run),
-    Phase("live", "checked", live_done, bundle_run),
+    Phase("live", "checked", live_done, live_run),
 )
 
 

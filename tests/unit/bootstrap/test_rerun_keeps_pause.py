@@ -27,6 +27,7 @@ def prod(ctx, ws):
             return ok({"plan": {"resources.jobs.score": {"action": action}}})
         if verb == "bundle deploy":
             d.update(changed=False, pause=_var(a))
+            ws.jobs = dict.fromkeys(ws.jobs, _var(a))  # a deploy sets every schedule it holds
         return real(verb, a)
 
     ws._answer = answer

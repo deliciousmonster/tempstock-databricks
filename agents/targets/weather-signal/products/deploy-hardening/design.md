@@ -184,3 +184,17 @@ not data. The pipeline's own tables are not exported; bootstrap rebuilds them fr
 Fails on base (`fails-on-base.txt` under `evidence/2026-11-19/deploy-hardening-r2/`): 19 of 20 new
 tests fail on the rebased r1 head; the control passes. The lock tests fail on base because
 `proof.lock` does not exist, not on an assertion.
+
+## 10. Break review r2 (head 7f2e74f): M1 and S1-S4
+
+| Item | Status | What changed |
+|---|---|---|
+| M1 a rerun after the destroy restores no ledger | fixed | `run --resume` with the stopped run's `--out`: it needs `archive.txt` (written once the archive and its recheck pass) and either no deployed state or a `destroy-bundle.log` (a destroy began). It skips pause and archive, finishes the destroy (no state: Genie trash and residue wait only), keeps the earlier `bootstrap.*` as `bootstrap-<n>.*`, and bootstraps with that folder's `archive/ledger`. A fresh run with no deployed state refuses and names `--resume`, so an empty archive never reaches `--ledger-from`. Restore is `put_if_absent`, so a resume twice claims nothing twice. |
+| S1 writes after the recount | fixed | the drain also waits for an agent run (`launchctl print`, `state = running`), then `launchctl bootout` unloads the agent; the plist is untouched and the agent phase's `_installed` (which requires it loaded) loads it again. The counts are taken again inside `teardown`, after the guard and warehouse reads, as the last read before `bundle destroy`. What remains: writes inside `bundle destroy` itself, with every schedule paused and the agent unloaded. |
+| S2 stops after the pause name no way back | fixed | `_locked` catches every exception after the pause (`BaseException`, so Ctrl-C too), prints `way_back(p)` and re-raises; a non-zero bootstrap prints it too. |
+| S3 the note lacks `--profile`, unpause unmeasured | fixed | the way back is the full command with `--profile`. The live phase no longer trusts the plan alone: `live_done` also needs `schedules.all_unpaused`, and `live_run` deploys only when the plan has changes, then `jobs update`s any schedule still paused (`schedules.set_pause`, shared with the proof's pause). Driven in the fake with every dev schedule paused and a plan that shows no change; no deploy, all UNPAUSED. Whether the real `bundle plan` shows hand-paused schedules as drift is still not measured; the code no longer depends on it. |
+| S4 `--ledger-from` off dev | fixed | preflight refuses it on any target but dev, before any probe. |
+
+Tests: `tests/unit/bootstrap/test_proof_r3.py`, 12; all 12 fail on the rebased r2 head
+(`evidence/2026-11-19/deploy-hardening-r3/fails-on-base.txt`). The fake workspace now applies
+`jobs update` and `launchctl bootout`, and a prod deploy sets its jobs' pause status.

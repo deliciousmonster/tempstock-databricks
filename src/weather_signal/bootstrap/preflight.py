@@ -76,7 +76,10 @@ def check(ctx: Ctx) -> None:
 
 
 def _main_checkout(ctx: Ctx) -> None:
-    """The LaunchAgent runs this checkout's venv, so a worktree that is later removed breaks it."""
+    """The LaunchAgent runs this checkout's venv, so a worktree that is later removed breaks it.
+    `--ledger-from` restores a dev proof's archive, so it is refused anywhere else."""
+    if ctx.ledger_from is not None and ctx.scope.target != "dev":
+        raise Stop(2, f"--ledger-from restores a dev proof's archive; not on {ctx.scope.target}")
     main = ctx.linked_main(ctx.repo) if ctx.goes_live() else None
     if main is not None:
         raise Stop(

@@ -5,12 +5,14 @@ nothing landed since. Every step before the destroy Stops with nothing destroyed
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from weather_signal.agent import launchd
 from weather_signal.bootstrap import proof_checks as pc
-from weather_signal.bootstrap import proof_verify
+from weather_signal.bootstrap import proof_verify, schedules
 from weather_signal.bootstrap.cli import Stop, Unknown, not_found
 
 if TYPE_CHECKING:
@@ -19,7 +21,6 @@ if TYPE_CHECKING:
 DRAIN_WAIT_S, DRAIN_EVERY_S = 1800.0, 30.0
 # The signals tables the score job, the backtest and the agent write; the pipeline's are rebuilt.
 TABLES = ("signal", "recommendations", "agent_runs", "recommendations_eval", "signal_backtest")
-PAUSED_NOTE = "dev schedules are paused; `bootstrap --target dev` unpauses them"
 
 
 @dataclass
@@ -30,25 +31,17 @@ class Archived:
 
 def pause(p: Proof) -> list[str]:
     """Pause every UNPAUSED dev schedule, so no ingest lands a file while the archive runs."""
-    lines = []
-    for name, rows in proof_verify.jobs_by_name(p).items():
-        for r in rows:
-            sched = (r.get("settings") or {}).get("schedule")
-            if not sched or sched.get("pause_status") == "PAUSED":
-                continue
-            body = {"job_id": r["job_id"], "new_settings": {"schedule": {**sched, "pause_status": "PAUSED"}}}  # fmt: skip
-            argv = ["databricks", "jobs", "update", "--json", json.dumps(body)]
-            res = p.ctx.run([*argv, "--profile", p.ctx.scope.profile])
-            if res.rc != 0:
-                raise Stop(
-                    1, f"pausing {name} failed (exit {res.rc}); nothing destroyed. {PAUSED_NOTE}"
-                )
-            lines.append(f"paused {name} ({r['job_id']})")
-    return lines or ["no dev schedule was unpaused"]
+    return schedules.set_pause(p.ctx, "PAUSED") or ["no dev schedule was unpaused"]
+
+
+def _agent(p: Proof) -> tuple[bool, bool]:
+    """(loaded, running) for the agent's LaunchAgent, read from `launchctl print`."""
+    r = p.ctx.run(["launchctl", "print", f"gui/{os.getuid()}/{launchd.LABEL}"])
+    return r.rc == 0, r.rc == 0 and "state = running" in r.out
 
 
 def drain(p: Proof) -> list[str]:
-    """Wait until no dev job has an active run; past the bound, Stop with nothing destroyed."""
+    """Wait until no dev job run and no agent run is active; past the bound, Stop."""
     waited = 0.0
     while True:
         active = [
@@ -57,12 +50,26 @@ def drain(p: Proof) -> list[str]:
             for job in rows
             for run in p.ctx.cli("jobs", "list-runs", "--job-id", str(job["job_id"]), "--active-only") or []
         ]  # fmt: skip
+        active += ["the agent's run"] if _agent(p)[1] else []
         if not active:
             return [f"no active dev runs after {waited:.0f} s"]
         if waited >= DRAIN_WAIT_S:
-            raise Stop(1, f"still active after {waited:.0f} s: {', '.join(active)}; nothing destroyed. {PAUSED_NOTE}")  # fmt: skip
+            raise Stop(
+                1, f"still active after {waited:.0f} s: {', '.join(active)}; nothing destroyed"
+            )
         p.ctx.sleep(DRAIN_EVERY_S)
         waited += DRAIN_EVERY_S
+
+
+def unload_agent(p: Proof) -> list[str]:
+    """`launchctl bootout` the agent, so no :40 run writes after the export; its plist is kept,
+    and bootstrap's agent phase loads it again."""
+    if not _agent(p)[0]:
+        return ["agent: not loaded"]
+    r = p.ctx.run(["launchctl", "bootout", f"gui/{os.getuid()}/{launchd.LABEL}"])
+    if r.rc != 0:
+        raise Stop(1, f"launchctl bootout {launchd.LABEL} failed (exit {r.rc}); nothing destroyed")
+    return ["agent: unloaded (plist kept); bootstrap's agent phase loads it again"]
 
 
 def _exists(p: Proof, volume: str) -> bool:
@@ -148,9 +155,9 @@ def unchanged(p: Proof, got: Archived, deployed: bool) -> list[str]:
     for name, (volume, files) in lost(p, deployed).items():
         new = sorted(k for k, data in files.items() if got.files.get(name, {}).get(k) != data)
         if new:
-            raise Stop(1, f"{len(new)} files in {volume} landed after the archive (first {new[0]}); nothing destroyed. {PAUSED_NOTE}")  # fmt: skip
+            raise Stop(1, f"{len(new)} files in {volume} landed after the archive (first {new[0]}); nothing destroyed")  # fmt: skip
     for table, n in got.rows.items():
         now = _count(p, table)
         if now != n:
-            raise Stop(1, f"{table} holds {now} rows, {n} archived; nothing destroyed. {PAUSED_NOTE}")  # fmt: skip
+            raise Stop(1, f"{table} holds {now} rows, {n} archived; nothing destroyed")  # fmt: skip
     return ["nothing landed or changed since the archive"]

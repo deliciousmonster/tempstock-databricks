@@ -73,6 +73,7 @@ class Workspace:
         self.stdin: list[str | None] = []
         self.rc: dict[str, Result] = {}
         self.launched = True
+        self.agent_running = False
         self.jobs: dict[str, str] = {}  # deployed job name -> its schedule's pause_status
 
     def writes(self) -> list[list[str]]:
@@ -87,20 +88,40 @@ class Workspace:
             return Result(1, "", "")
         if verb in self.rc:
             return self.rc[verb]
+        if verb == "jobs update":
+            return self._update(a)
         if verb == "jobs list" and "--name" in a:
             return self._jobs(a[a.index("--name") + 1])
         if verb == "genie get-space":
             hit = [s for s in self.spaces + self.pending if s["space_id"] == a[3]]
             return ok(hit[0]) if hit else Result(1, "", "Error: Space does not exist.\n")
         if a[0] == "launchctl":
-            return Result(0 if self.launched else 113, "", "")
+            return self._launchctl(a)
         if verb == "current-user me" and a[a.index("--profile") + 1] == "weather-signal-agent":
             return self._answer("agent me", a)
         return self._answer(verb, a)
 
     def _jobs(self, name: str) -> Result:
         st = self.jobs.get(name)
-        return ok([{"job_id": 1, "settings": {"schedule": {"pause_status": st}}}] if st else [])
+        job = {"job_id": self._id(name), "settings": {"schedule": {"pause_status": st}}}
+        return ok([job] if st else [])
+
+    def _launchctl(self, a: list[str]) -> Result:
+        if a[1] == "bootout":
+            self.launched = False
+            return Result(0, "", "")
+        state = "running" if self.agent_running else "not running"
+        return Result(0, f"\tstate = {state}\n", "") if self.launched else Result(113, "", "")
+
+    def _id(self, name: str) -> int:
+        return sorted(self.jobs).index(name) + 1 if name in self.jobs else 0
+
+    def _update(self, a: list[str]) -> Result:
+        """`jobs update`: the schedule's new pause status lands on the job with that id."""
+        body = json.loads(a[a.index("--json") + 1])
+        (name,) = [n for n in self.jobs if self._id(n) == body["job_id"]]
+        self.jobs[name] = body["new_settings"]["schedule"]["pause_status"]
+        return ok({})
 
     def _answer(self, verb: str, a: list[str]) -> Result:
         if verb == "version":

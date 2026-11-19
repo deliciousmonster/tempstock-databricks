@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 from typing import Literal
@@ -64,6 +65,45 @@ def deployed(ctx: Ctx) -> Deployed:
     raise Stop(
         2, f"the deployed schedules disagree ({lines}); pause or unpause them all, then rerun"
     )
+
+
+def set_pause(ctx: Ctx, status: str) -> list[str]:
+    """Set every deployed scheduled job to `status` with `jobs update`, the schedule otherwise kept;
+    one line per job changed. A job paused by hand is drift a `bundle plan` may not show."""
+    lines = []
+    for name in scheduled_jobs(ctx.repo):
+        full = f"{ctx.scope.prefix}{name}"
+        rows = ctx.cli("jobs", "list", "--name", full) or []
+        if not isinstance(rows, list):
+            raise Unknown(f"jobs list --name {full}: not a list")
+        for r in rows:
+            sched = (r.get("settings") or {}).get("schedule")
+            if not sched or sched.get("pause_status") == status:
+                continue
+            new = {"schedule": {**sched, "pause_status": status}}
+            body = json.dumps({"job_id": r["job_id"], "new_settings": new})
+            res = ctx.run(
+                ["databricks", "jobs", "update", "--json", body, "--profile", ctx.scope.profile]
+            )
+            if res.rc != 0:
+                raise Stop(
+                    1, f"jobs update {full} to {status} failed (exit {res.rc}): {res.tail(3)}"
+                )
+            lines.append(f"{full} ({r['job_id']}) {status}")
+    return lines
+
+
+def all_unpaused(ctx: Ctx) -> bool:
+    """Every deployed scheduled job UNPAUSED; a mix or any paused one is False, never a Stop."""
+    for name in scheduled_jobs(ctx.repo):
+        full = f"{ctx.scope.prefix}{name}"
+        rows = ctx.cli("jobs", "list", "--name", full) or []
+        if not isinstance(rows, list):
+            raise Unknown(f"jobs list --name {full}: not a list")
+        for r in rows:
+            if ((r.get("settings") or {}).get("schedule") or {}).get("pause_status") != "UNPAUSED":
+                return False
+    return True
 
 
 def _held_path(ctx: Ctx) -> Path:

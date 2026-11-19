@@ -138,8 +138,9 @@ def test_residue_that_never_clears_stops_before_bootstrap(p, ws):
 # verify: each failure shows.
 
 
-def _verify(p, ws, lines=None):
+def _verify(p, ws, lines=None, after=dict):
     _stream(ws, ["x"], p.out / "bootstrap.log", lines)
+    after()
     p.write("bootstrap.json", json.dumps({"rc": 0, "ended": ENDED.isoformat()}))
     rc = proof_verify.verify(p, wait_s=0)
     doc = json.loads((p.out / "verify.json").read_text(encoding="utf-8"))
@@ -160,8 +161,9 @@ def test_a_stopped_phase_fails_verify(p, ws):
 
 
 def test_a_paused_schedule_fails_verify(p, ws):
-    ws.jobs["dev_weather-signal-score"] = "PAUSED"
-    rc, checks = _verify(p, ws)
+    rc, checks = _verify(
+        p, ws, after=lambda: ws.jobs.update({"dev_weather-signal-score": "PAUSED"})
+    )
     assert rc == 1 and not checks["job dev_weather-signal-score"]["ok"]
 
 

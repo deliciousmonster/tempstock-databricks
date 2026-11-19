@@ -43,6 +43,8 @@ class Proof:
     read: Callable[[str], bytes | None]
     stream: Stream
     http: Http
+    paused: bool = False  # set once the run starts pausing dev
+    destroying: bool = False  # set once the destroy may have begun, or on a resume
 
     def write(self, name: str, text: str) -> Path:
         path = self.out / name
@@ -106,11 +108,14 @@ def _guard_state(p: Proof) -> dict[str, Any] | None:
     return state
 
 
-def teardown(p: Proof) -> list[str]:
-    """`bundle destroy` of the dev state the guard passed, its Genie space, then no dev_ residue."""
+def teardown(p: Proof, last_check: Callable[[], list[str]] = list) -> list[str]:
+    """`bundle destroy` of the dev state the guard passed, its Genie space, then no dev_ residue.
+    `last_check` runs after every other read and immediately before the destroy."""
     ctx, lines = p.ctx, []
     if _guard_state(p) is not None:
         ctx.warehouse_id = preflight._warehouse(ctx)
+        lines += last_check()
+        p.destroying = True
         r = ctx.run([*ctx.bundle("destroy"), "--auto-approve"])
         p.write("destroy-bundle.log", r.err + r.out)
         if r.rc != 0:
@@ -127,7 +132,20 @@ def teardown(p: Proof) -> list[str]:
     return [*lines, "residue: none"]
 
 
+def _set_aside(p: Proof) -> None:
+    """A resumed run keeps the earlier bootstrap's record as `bootstrap-<n>.*`."""
+    if not (p.out / "bootstrap.json").exists():
+        return
+    n = 1
+    while (p.out / f"bootstrap-{n}.json").exists():
+        n += 1
+    for ext in ("json", "log"):
+        if (p.out / f"bootstrap.{ext}").exists():
+            (p.out / f"bootstrap.{ext}").rename(p.out / f"bootstrap-{n}.{ext}")
+
+
 def bootstrap(p: Proof, fd: int) -> int:
+    _set_aside(p)
     argv = bootstrap_argv(p)
     began = p.ctx.now()
     rc = p.stream(argv, p.out / "bootstrap.log", fd)
@@ -164,19 +182,25 @@ def plan(p: Proof) -> int:
 
 
 EARLIER_RUN = ("archive", "before.txt", "bootstrap.json")
+COMPLETE = "archive.txt"  # written once the archive and its recheck have passed
 
 
-def run(p: Proof) -> int:
+def run(p: Proof, resume: bool = False) -> int:
     bad = refusals(p)
+    if resume and not (p.out / COMPLETE).is_file():
+        bad.append(f"{p.out} holds no complete archive ({COMPLETE}); nothing to resume")
     used = [x for x in EARLIER_RUN if (p.out / x).exists()]
-    if used:
-        bad.append(f"{p.out} holds an earlier run ({', '.join(used)}); pass a new --out")
+    if used and not resume:
+        bad.append(
+            f"{p.out} holds an earlier run ({', '.join(used)}); resume it with --resume, "
+            "or pass a new --out while dev is still deployed"
+        )
     if bad:
         raise Stop(2, "; ".join(bad))
     s = p.ctx.scope
     try:
         with lock.held(lock.path(p.ctx.state_dir, s.target, s.prefix)) as fd:
-            return _locked(p, fd)
+            return _locked(p, fd, resume)
     except Busy as err:
         raise Stop(75, f"{err}; nothing paused, archived or destroyed") from err
 
@@ -187,16 +211,50 @@ def _step(p: Proof, name: str, lines: list[str]) -> None:
         p.say(f"{name}: {x}")
 
 
-def _locked(p: Proof, fd: int) -> int:
+def way_back(p: Proof) -> str:
+    """The one command that finishes what a stopped run left: before the destroy, a bootstrap
+    unpauses dev and loads the agent; from the destroy on, this run resumed with its archive."""
+    s = p.ctx.scope
+    if not p.destroying:
+        exe = Path(p.python).parent / "weather-signal"
+        return f"{exe} bootstrap --profile {s.profile} --target dev"
+    return (
+        f"{p.python} -m weather_signal.bootstrap.proof run --yes --resume --profile {s.profile} "
+        f"--seed-from {p.seed_from} --out {p.out}"
+    )
+
+
+def _locked(p: Proof, fd: int, resume: bool) -> int:
     """The run under bootstrap's lock, which the bootstrap it starts inherits."""
-    deployed = _guard_state(p) is not None
-    p.write("before.txt", "\n".join(destroy.residue(p.ctx)) + "\n")
-    _step(p, "pause", [*pa.pause(p), *pa.drain(p)])
-    got, lines = pa.archive(p, deployed)
-    _step(p, "archive", [*lines, *pa.unchanged(p, got, deployed)])
-    _step(p, "destroy", teardown(p))
-    p.say(f"bootstrap: exit {bootstrap(p, fd)}")
+    state = _guard_state(p)
+    if resume and state is not None and not (p.out / "destroy-bundle.log").exists():
+        # No destroy began: dev may have run since, so this archive can miss what it landed.
+        raise Stop(2, f"dev is still deployed and {p.out} began no destroy; pass a new --out")
+    if not resume and state is None:
+        raise Stop(2, "dev has no deployed state, so there is no ledger left to archive; rerun with "
+                      "--resume and the --out of the run that destroyed it")  # fmt: skip
+    p.destroying = resume
+    try:
+        if not resume:
+            _archive_then_destroy(p)
+        else:
+            _step(p, "resume", teardown(p))
+        rc = bootstrap(p, fd)
+    except BaseException as err:  # Ctrl-C and a probe that does not answer included
+        if p.paused or p.destroying:
+            p.say(f"stopped ({type(err).__name__}); dev is left part-way. To finish: {way_back(p)}")
+        raise
+    p.say(f"bootstrap: exit {rc}" + ("" if rc == 0 else f"; to finish: {way_back(p)}"))
     return proof_verify.verify(p)
+
+
+def _archive_then_destroy(p: Proof) -> None:
+    p.write("before.txt", "\n".join(destroy.residue(p.ctx)) + "\n")
+    p.paused = True
+    _step(p, "pause", [*pa.pause(p), *pa.drain(p), *pa.unload_agent(p)])
+    got, lines = pa.archive(p, deployed=True)
+    _step(p, "archive", [*lines, *pa.unchanged(p, got, deployed=True)])
+    _step(p, "destroy", teardown(p, lambda: ["recount: " + x for x in pa.unchanged(p, got, True)]))
 
 
 def _stream(argv: list[str], log: Path, fd: int) -> int:
@@ -275,6 +333,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--seed-from", type=Path, required=True, help="the data folder")
     p.add_argument("--out", type=Path, required=True, help="the evidence folder for this proof")
     p.add_argument("--yes", action="store_true", help="run: confirm the dev destroy")
+    p.add_argument("--resume", action="store_true", help="run: finish a stopped run in --out")
     p.add_argument("--wait-min", type=float, default=75.0, help="verify: wait for the score run")
     p.add_argument("--since", type=datetime.fromisoformat, help="verify-agent: runs from (UTC)")
     return p
@@ -290,7 +349,7 @@ def main(
     p = make(a)
     steps: dict[str, Callable[[Proof], int]] = {
         "plan": plan,
-        "run": run,
+        "run": lambda q: run(q, a.resume),
         "verify": lambda q: proof_verify.verify(q, wait_s=a.wait_min * 60),
         "verify-agent": lambda q: proof_verify.verify_agent(q, a.since),
     }

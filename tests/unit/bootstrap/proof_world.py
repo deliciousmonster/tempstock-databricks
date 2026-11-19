@@ -124,6 +124,8 @@ def p(ctx, ws, tmp_path):
 def _stream(ws, argv, log, lines=None):
     ws.streamed.append(argv)
     ws.app = ws.built  # what bootstrap makes again
+    ws.jobs = dict.fromkeys(ws.jobs, "UNPAUSED")  # its live phase
+    ws.launched = True  # its agent phase
     log.parent.mkdir(parents=True, exist_ok=True)
     body = lines if lines is not None else [f"{x.name}: ran" for x in phases.PHASES]
     log.write_text("\n".join(body) + "\n", encoding="utf-8")
