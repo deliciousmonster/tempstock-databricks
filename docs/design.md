@@ -233,9 +233,9 @@ workspace's scheduler, retries and audit, and nothing depends on the Mac.
 
 ## Not covered
 
-- The tamper tests run as the owner, not the runner principal; no OAuth secret exists for either
-  principal, so `test_agent_contract.py` skips, and the agent's refusal with `check` unable to read
-  is not exercised.
+- The tamper tests run as the owner, not the runner principal, which has no OAuth secret. The agent
+  principal's secret is created by bootstrap's `agent` phase, so `test_agent_contract.py` runs where
+  that profile exists; the agent's refusal with `check` unable to read is not exercised.
 - `weather-signal lead-boundary` and `weather-signal av-lag` (stage 3 measurements) are not built.
 - The `check` task's metrics cover the calendar's end and price disagreements; the Yahoo, forecast
   timing, `stale_prices`, Alpha Vantage outage and lineage checks exist in `check_report` but are not

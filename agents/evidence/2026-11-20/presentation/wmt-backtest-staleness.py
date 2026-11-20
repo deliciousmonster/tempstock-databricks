@@ -30,3 +30,22 @@ def drop(rs):
 for name,sl in (("whole run",rows),("2007-on",[r for r in rows if r["target_date"]>="2007-01-01"]),("1991-2006",[r for r in rows if r["target_date"]<"2007-01-01"])):
     print(f"== {name}, observed calls older than {CUT} days dropped")
     print(json.dumps(measure.summary(drop(sl)),indent=1))
+
+# S4 (editor r3): always-buy and the random band over the sessions with a non-stale input only.
+# Pair adjacent sessions first (as measure._moves does), then drop the pairs whose session has a stale observed input.
+def moves_fresh(rs):
+    rs=sorted((r for r in rs if r["target_date"] and r["action"]),key=lambda r:r["target_date"])
+    out=[]
+    for r,n in zip(rs,rs[1:]):
+        c0,c1=r["close"],n["close"]
+        if isinstance(c0,float) and isinstance(c1,float) and c0>0:
+            stale=r["input_kind"]=="observed" and r["lag"] is not None and r["lag"]>CUT
+            if not stale: out.append((str(r["action"]),str(r["input_kind"]),c1/c0-1))
+    return out
+for name,sl in (("whole run",rows),("2007-on",[r for r in rows if r["target_date"]>="2007-01-01"]),("1991-2006",[r for r in rows if r["target_date"]<"2007-01-01"])):
+    m=moves_fresh(sl)
+    print(f"== {name}, traded-days baseline (sessions with a stale observed input removed from days and trades)")
+    print(json.dumps(measure._stats(m)))
+    for k in ("forecast","observed"):
+        mk=[x for x in m if x[1]==k]
+        print(k,json.dumps(measure._stats(mk)) if mk else None)

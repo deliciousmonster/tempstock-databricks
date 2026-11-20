@@ -151,3 +151,15 @@ rows 9031
   "observed": 2609
  }
 }
+== whole run, traded-days baseline (sessions with a stale observed input removed from days and trades)
+{"n_days": 7651, "n_trades": 5598, "buys": 3604, "sells": 1994, "hit_rate": 0.5016, "always_buy": 0.4978, "random_mean": 0.4885, "random_band": [0.4759, 0.501], "share_random_at_or_above": 0.0209}
+forecast {"n_days": 389, "n_trades": 331, "buys": 285, "sells": 46, "hit_rate": 0.5166, "always_buy": 0.527, "random_mean": 0.5195, "random_band": [0.4793, 0.5597], "share_random_at_or_above": 0.5847}
+observed {"n_days": 7262, "n_trades": 5267, "buys": 3319, "sells": 1948, "hit_rate": 0.5007, "always_buy": 0.4963, "random_mean": 0.4871, "random_band": [0.4741, 0.5001], "share_random_at_or_above": 0.0213}
+== 2007-on, traded-days baseline (sessions with a stale observed input removed from days and trades)
+{"n_days": 3623, "n_trades": 2988, "buys": 2187, "sells": 801, "hit_rate": 0.5131, "always_buy": 0.5222, "random_mean": 0.5092, "random_band": [0.493, 0.5254], "share_random_at_or_above": 0.3279}
+forecast {"n_days": 389, "n_trades": 331, "buys": 285, "sells": 46, "hit_rate": 0.5166, "always_buy": 0.527, "random_mean": 0.5195, "random_band": [0.4793, 0.5597], "share_random_at_or_above": 0.5847}
+observed {"n_days": 3234, "n_trades": 2657, "buys": 1902, "sells": 755, "hit_rate": 0.5126, "always_buy": 0.5216, "random_mean": 0.508, "random_band": [0.4906, 0.5255], "share_random_at_or_above": 0.3108}
+== 1991-2006, traded-days baseline (sessions with a stale observed input removed from days and trades)
+{"n_days": 4027, "n_trades": 2609, "buys": 1416, "sells": 1193, "hit_rate": 0.4883, "always_buy": 0.4758, "random_mean": 0.4731, "random_band": [0.4543, 0.4919], "share_random_at_or_above": 0.0582}
+forecast None
+observed {"n_days": 4027, "n_trades": 2609, "buys": 1416, "sells": 1193, "hit_rate": 0.4883, "always_buy": 0.4758, "random_mean": 0.4731, "random_band": [0.4543, 0.4919], "share_random_at_or_above": 0.0582}
