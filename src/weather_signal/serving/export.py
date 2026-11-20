@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from weather_signal.serving import appcode, snapshot
+from weather_signal.serving import app_bridge, snapshot
 
 BOUND_S = 60
 # The pages live in the checkout's app/, not in the wheel; the export runs from the checkout.
@@ -147,7 +147,7 @@ def _age(doc: dict[str, Any], now: datetime | None, stale_ok: bool) -> None:
         raise ExportError("snapshot has no readable built_at") from err
     if built.tzinfo is None:
         raise ExportError(f"snapshot built_at {doc['built_at']} has no UTC offset")
-    rule = appcode.module("integrity")
+    rule = app_bridge.module("integrity")
     if now - built > rule.MAX_AGE:
         mins = (now - built).total_seconds() / 60
         raise ExportError(

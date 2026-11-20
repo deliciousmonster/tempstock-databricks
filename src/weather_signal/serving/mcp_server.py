@@ -14,7 +14,7 @@ from datetime import UTC, date, datetime
 from typing import Any
 
 from weather_signal.config import Names
-from weather_signal.serving.appcode import module
+from weather_signal.serving.app_bridge import module
 
 Query = Callable[[str, dict[str, tuple[str, str]]], list[dict[str, Any]]]
 GUARD = ("open_incident", "post_verified_as_of", "guarded_tables", "read_at")

@@ -1,4 +1,10 @@
-"""The App's own modules (`app/ws_ui`), imported from the checkout so each rule has one copy."""
+"""The App's own rule modules (`app/ws_ui`), imported from a repository checkout.
+
+The App runs Python 3.11 and the wheel requires 3.12, so the App cannot install the wheel; the
+integrity rule and the live-row typing stay in `app/ws_ui`, their one copy. `ui-export` and the MCP
+server run on the Mac from a checkout, which is the only place this import works; anywhere else it
+raises `ModuleNotFoundError` naming the file it looked for.
+"""
 
 from __future__ import annotations
 
