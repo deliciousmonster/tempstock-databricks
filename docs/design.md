@@ -4,6 +4,23 @@ The design is `plan.md` round 6 in the crew's record (`targets/weather-signal/pr
 reviewed clean in round 6 and framed sound in round 3. This note records where the build departs
 from it, what it measured, and what it leaves open.
 
+## Module map
+
+`src/weather_signal/` stays flat because the deployed jobs, the bundle, the notebooks and the
+LaunchAgent import these paths; moving a module means a redeploy. By stage:
+
+- Ingest: `ingest/` (envelopes, ledgers, backfill, catch-up, the job), `http`, `secrets`.
+- Transform: `transform` (the pipeline's PySpark), `asof` (what a decision may see), `index`
+  (the weighted temperature index and its normals), `calendar` (XNYS sessions).
+- Model: `features`, `model`, `train`, `backtest_fit`, `signal_backtest`, `analysis/` (every number
+  the notebook shows).
+- Serve: `score`, `jobs` (the score and backtest jobs' entry points), `check_report`, `guard/`
+  (the append-only guard), `ui/` (views, the snapshot job, the export, the MCP server).
+- Agent: `agent/`, the hourly recommender on the Mac.
+- Bootstrap and operation: `bootstrap/` (recreation, teardown and the proof), `setup` and
+  `setup_ddl` (the job-owned tables), `cli`, `connect` (the Mac's Databricks Connect session),
+  `config` (names shared by all of the above).
+
 ## Invariant
 
 A value reaches a decision only once it was knowable at that decision's `as_of`, and a written
@@ -118,8 +135,9 @@ each job-owned table's id, state and history before and after every score.
   10.2 °C, with leads 1 to 6 off by 0.2 to 1.1 °C. That is the weather matching a 7-day forecast to
   0.1 °C, not a filled column; the parse reads the column the request names. The Sources strip
   shows `lead_not_filled` failures as runs quarantined, not as red violations, only while
-  `fill_one_metro` passed in the same update and every file quarantined one metro at one lead
-  (`v_ui_sources`' `fill_shape` row); otherwise they stay red with the worst file's shape. A filled column or a
+  `fill_one_metro` passed in the same update and every file fetched in the last 7 days
+  (`check_report.FILL_ALERT_WINDOW`) quarantined one metro at one lead (`v_ui_sources`'
+  `fill_shape` row); older files rest on `fill_one_metro` alone; otherwise they stay red with the worst file's shape. A filled column or a
   mistyped `P` repeats across metros: `daily.forecast_fill_summary` counts metros per envelope and
   lead, its `fill_one_metro` expectation counts in the event log, and the score job's `check` task
   fails with `forecast_filled` when an envelope fetched in the last 7 days has a lead quarantined at
@@ -196,6 +214,22 @@ prompt and tools, and any look at whether WMT has an edge.
 
 - The ingest job on serverless jobs compute reached Open-Meteo and Alpha Vantage, read the key from
   the secret scope and landed both envelopes. This settles framing r2 change 1 for jobs compute.
+
+## Agent hosting
+
+The agent runs on the owner's Mac under launchd so that it uses the owner's Claude subscription,
+whose login lives in the Claude CLI on that Mac. That trades away availability: the hour runs only
+while the Mac is on and the owner logged in, and launchd folds the hours missed in sleep into one
+run on wake (its documented behaviour, not measured here). There is one host,
+so a lost disk or a moved folder stops the agent until `agent install` runs again. Each model call is
+logged in the workspace by the AI Gateway (`system.ai_gateway.usage`), but the run itself is not:
+its logs, run records and launchd state live on the Mac, outside workspace audit and permissions.
+
+The hosted alternative runs the same worker as a Databricks job on the hourly schedule, or behind a
+model-serving endpoint, as the agent's own service principal with an OAuth secret, and calls Claude
+through the gateway on an API key or a provider service instead of the subscription. That costs per
+token and needs the principal's secret, which does not exist yet; in return the hour runs with the
+workspace's scheduler, retries and audit, and nothing depends on the Mac.
 
 ## Not covered
 

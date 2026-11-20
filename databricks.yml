@@ -54,6 +54,8 @@ targets:
     default: true
     presets:
       jobs_max_concurrent_runs: 1
+      # One attempt per update, no retry loop; prod keeps production retries.
+      pipelines_development: true
     variables:
       schema_prefix: "dev_"
       # The owner's "start it": a later deploy keeps dev's schedules running.
@@ -67,9 +69,6 @@ targets:
       volumes:
         raw_files: {lifecycle: {prevent_destroy: "${var.dev_holds}"}}
         ledger: {lifecycle: {prevent_destroy: "${var.dev_holds}"}}
-      pipelines:
-        # development: one attempt per update, no retry loop; prod keeps production retries
-        weather_signal: {development: true}
       jobs:
         # The backtest writes nothing live, so dev runs it as the runner and exercises its MODIFY.
         backtest: {run_as: {service_principal_name: "${var.runner}"}}
@@ -84,11 +83,9 @@ targets:
       root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/scratch-${var.schema_prefix}
     presets:
       jobs_max_concurrent_runs: 1
+      pipelines_development: true
     variables:
       secret_scope: weather-signal-${var.schema_prefix}
-    resources:
-      pipelines:
-        weather_signal: {development: true}
     permissions:
       - service_principal_name: ${var.runner}
         level: CAN_VIEW

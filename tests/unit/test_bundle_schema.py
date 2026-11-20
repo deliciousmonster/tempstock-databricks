@@ -179,11 +179,15 @@ def test_wheel_artifact_and_environments(bundle):
     )
 
 
-def test_dev_pipeline_is_development_and_prod_is_not(bundle):
-    dev = _effective(bundle, "dev")["resources"]["pipelines"]["weather_signal"]
-    prod = _effective(bundle, "prod")["resources"]["pipelines"]["weather_signal"]
-    assert dev.get("development") is True
-    assert not prod.get("development", False)
+@pytest.mark.parametrize("target", ["dev", "scratch"])
+def test_dev_pipeline_is_development_and_prod_is_not(bundle, target):
+    # The CLI copies presets.pipelines_development onto each pipeline (validated JSON, polish lane).
+    eff = _effective(bundle, target)
+    assert eff["presets"]["pipelines_development"] is True
+    assert "development" not in eff["resources"]["pipelines"]["weather_signal"]
+    prod = _effective(bundle, "prod")
+    assert not prod.get("presets", {}).get("pipelines_development", False)
+    assert not prod["resources"]["pipelines"]["weather_signal"].get("development", False)
 
 
 def test_dev_runs_the_backtest_as_the_runner_so_its_grants_are_exercised(bundle):

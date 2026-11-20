@@ -17,3 +17,6 @@ coverage.xml
 /.worktrees/
 /retired/
 build/
+
+# Proof and teardown archives: data copies, kept on disk, not in git (manifests stay tracked)
+agents/evidence/**/archive/

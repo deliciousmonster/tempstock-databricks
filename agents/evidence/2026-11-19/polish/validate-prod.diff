@@ -1,0 +1,9 @@
+# bundle validate -t prod, sorted JSON diff, HEAD 105dbf9 vs polish (scratch copies; path lines differ by copy dir only)
+7c7
+<                     "source": "bundle-before/dist/*.whl"
+---
+>                     "source": "bundle-after/dist/*.whl"
+10c10
+<             "path": "bundle-before",
+---
+>             "path": "bundle-after",

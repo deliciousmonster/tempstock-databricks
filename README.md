@@ -4,7 +4,13 @@ Buy/sell/hold calls on WMT (Walmart) from US temperature, against SPY and XLP, o
 
 Raw responses land once, validated, as received. Each value carries the moment it became knowable,
 one function decides what a decision may see, and the signal is deterministic, versioned per row and
-append-only. The design, and what it does not cover, is in [docs/design.md](docs/design.md).
+append-only. The design, and what it does not cover, is in [docs/design.md](docs/design.md); the
+known, non-blocking issues and their workarounds are in [docs/known-issues.md](docs/known-issues.md).
+
+CI (`.github/workflows/ci.yml`, on push and pull requests to `main`) runs `ruff check src app tests`,
+`mypy src` and the offline suite (`tests/unit tests/contract tests/spark tests/app tests/process`)
+with no secret and no workspace. It installs without the `agent` extra, since `crewkit` is a private
+git dependency, so the agent's layers skip there; `tests/ui` needs the Mac's Chrome and runs locally.
 
 ## Layout
 
@@ -13,7 +19,7 @@ append-only. The design, and what it does not cover, is in [docs/design.md](docs
   `setup` creates them; `analysis/` holds every number the notebook shows.
 - `pipelines/weather_signal.py`: the declarative pipeline, wiring only.
 - `resources/`, `databricks.yml`: the bundle. `dev` prefixes every schema and job with `dev_` and
-  runs the pipeline with `development: true`, so a failed update stops after one attempt; `prod`
+  runs the pipeline in development (`presets.pipelines_development`), so a failed update stops after one attempt; `prod`
   keeps production mode and its retries. Every schedule takes `var.schedule_pause`: `UNPAUSED` on
   `dev`, so a hand deploy keeps it live, and `PAUSED` on `scratch` and `prod`. Bootstrap passes
   the variable itself (below). Every cron runs in UTC: ingest at :05, `ui_snapshot` at :15 and
@@ -226,6 +232,11 @@ then the same command with `run --yes` in place of `plan`, and after the next :4
   Report: `verify-agent.md`.
 
 Exit codes: 0 pass, 1 a check failed or a probe did not answer, 2 refused before any write.
+
+`$OUT/archive/` is a copy of workspace data and stays on disk, out of git (`.gitignore` holds
+`agents/evidence/**/archive/` since 2026-11-19); each run's `archive.txt`, `run.json` and
+`verify*.md` stay tracked. Keep the folder until the run's bootstrap has exited 0, since
+`--ledger-from` and `--resume` read it.
 
 ## The UI (`ui` branch)
 
