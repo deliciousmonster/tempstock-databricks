@@ -106,6 +106,21 @@ class Workspace:
             return self._answer("agent me", a)
         return self._answer(verb, a)
 
+    def _genie_write(self, verb: str, a: list[str]) -> Result:
+        body = json.loads(Path(a[a.index("--json") + 1].removeprefix("@")).read_text())
+        if verb == "genie update-space":
+            self.updated.append((a[3], body))
+            for space in self.spaces + self.pending:
+                if space["space_id"] == a[3]:
+                    space.update(body)
+            return ok({"space_id": a[3]})
+        self.created.append(body)
+        sid = f"g-{len(self.spaces) + 1}"
+        self.pending.append(
+            {"space_id": sid, **{k: body[k] for k in ("title", "serialized_space")}}
+        )
+        return ok({"space_id": sid})
+
     def _jobs(self, name: str) -> Result:
         st = self.jobs.get(name)
         job = {"job_id": self._id(name), "settings": {"schedule": {"pause_status": st}}}
@@ -159,20 +174,8 @@ class Workspace:
             return ok({"spaces": self.spaces})
         if verb in answers:
             return ok(answers[verb])
-        if verb == "genie create-space":
-            body = json.loads(Path(a[a.index("--json") + 1].removeprefix("@")).read_text())
-            self.created.append(body)
-            keep = ("title", "serialized_space")
-            sid = f"g-{len(self.spaces) + 1}"
-            self.pending.append({"space_id": sid, **{k: body[k] for k in keep}})
-            return ok({"space_id": sid})
-        if verb == "genie update-space":
-            body = json.loads(Path(a[a.index("--json") + 1].removeprefix("@")).read_text())
-            self.updated.append((a[3], body))
-            for space in self.spaces + self.pending:
-                if space["space_id"] == a[3]:
-                    space.update(body)
-            return ok({"space_id": a[3]})
+        if verb in ("genie create-space", "genie update-space"):
+            return self._genie_write(verb, a)
         if verb == "tables list":
             schema = a[4].removeprefix("dev_")
             return ok([{"name": t} for t in self.tables.get(schema, [])])
