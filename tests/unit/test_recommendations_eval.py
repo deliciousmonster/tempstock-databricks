@@ -8,7 +8,7 @@ from weather_signal import setup
 from weather_signal.agent.merge import merge_sql
 
 EVAL = N.table("signals", "recommendations_eval")
-RUN_EVAL = Path(__file__).parents[2] / "evals/agent/run_eval.py"
+RUN_EVAL = Path(__file__).parents[2] / "src/weather_signal/agent/evaluate.py"
 
 
 def test_setup_creates_the_eval_table_with_every_column_the_eval_merge_inserts():

@@ -1,6 +1,6 @@
 """The stage 5 evaluation: twelve fixture hours, three runs each, scored and put through `bar.verdict`.
 
-    uv run python evals/agent/run_eval.py [--runs 3] [--judge] [--previous verdict.json]
+    uv run --extra agent python -m weather_signal.agent.evaluate [--runs 3] [--judge] [--previous verdict.json]
 
 36 Haiku turns on the gateway route through `workspace.default.claude_subscription`; each run writes
 through the real MERGE into `dev_signals.recommendations_eval` under one `eval_run_id`. The judge
@@ -20,8 +20,6 @@ from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from weather_signal.agent import scorers
 from weather_signal.agent.bar import RunScore, Verdict, verdict
@@ -173,7 +171,11 @@ def main(argv: list[str] | None = None) -> int:
         Verdict(**json.loads(Path(a.previous).read_text(encoding="utf-8"))) if a.previous else None
     )
     v = verdict(runs, previous=prev)
-    report = {"eval_run_id": eval_run, "verdict": asdict(v), "runs": [asdict(r) for r in runs]}
+    report: dict[str, Any] = {
+        "eval_run_id": eval_run,
+        "verdict": asdict(v),
+        "runs": [asdict(r) for r in runs],
+    }
     if a.judge:
         report["judge_pass"] = sum(judge(rationales))
     sys.stdout.write(json.dumps(report, indent=2) + "\n")

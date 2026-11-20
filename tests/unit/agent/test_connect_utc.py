@@ -123,14 +123,9 @@ def test_every_connect_session_reads_utc(denver, fake_connect, open_session):
 
 
 def test_the_eval_opens_connect_through_the_utc_pin(denver, fake_connect, monkeypatch):
-    """guard-tz break r1 S1: `run_eval.py` built its own session and skipped `pin_utc`."""
-    import importlib.util
-    from pathlib import Path
+    """guard-tz break r1 S1: the eval built its own session and skipped `pin_utc`."""
+    from weather_signal.agent import evaluate as run_eval
 
-    path = Path(__file__).resolve().parents[3] / "evals" / "agent" / "run_eval.py"
-    spec = importlib.util.spec_from_file_location("run_eval_under_test", path)
-    run_eval = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(run_eval)
     spark = types.SimpleNamespace(catalog=types.SimpleNamespace(tableExists=lambda t: False))
     builder = sys.modules["databricks.connect"].DatabricksSession.builder
     monkeypatch.setattr(builder, "getOrCreate", lambda: spark)

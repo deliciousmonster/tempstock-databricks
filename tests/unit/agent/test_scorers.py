@@ -145,13 +145,8 @@ def test_faults_lists_every_breach_and_tolerates_nulls():
 
 def test_any_breached_reason_scores_as_a_match():
     """agent-hardening break r1 S2: the tool accepts any breached reason, so the eval must too."""
-    import importlib.util
-    from pathlib import Path
+    from weather_signal.agent import evaluate as run_eval
 
-    path = Path(__file__).resolve().parents[3] / "evals" / "agent" / "run_eval.py"
-    spec = importlib.util.spec_from_file_location("run_eval_scorer", path)
-    run_eval = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(run_eval)
     src = row(forecast_known_at=AS_OF - timedelta(hours=30, minutes=30), anomaly_c=13.0)
     assert faults(src, AS_OF) == ("stale_inputs", "out_of_range")
     written = {
