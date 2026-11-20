@@ -45,13 +45,14 @@ def _counts(p: Proof) -> dict[str, int | None]:
     return out
 
 
-def _normals(p: Proof) -> pc.Check:
+def _normals(p: Proof) -> list[pc.Check]:
     lo, hi = NORMALS_YEARS
     rows = p.ctx.sql(
-        "SELECT period, count(DISTINCT day_of_year) AS n "
+        "SELECT period, count(DISTINCT day_of_year) AS days, "
+        "count(DISTINCT CASE WHEN normal_c IS NOT NULL THEN day_of_year END) AS valued "
         f"FROM {p.ctx.scope.names.table('signals', 'normals')} GROUP BY period"
     )
-    return pc.normals_check({str(r["period"]): int(r["n"]) for r in rows}, f"{lo}-{hi}")
+    return [pc.normals_check(rows, f"{lo}-{hi}")]
 
 
 def jobs_by_name(p: Proof) -> dict[str, list[dict[str, Any]]]:
@@ -111,7 +112,7 @@ def _score_run(p: Proof, job: list[dict[str, Any]], after: datetime, wait_s: flo
 def verify(p: Proof, wait_s: float = 75 * 60) -> int:
     rec, log = _bootstrap_record(p)
     checks = [pc.phases_check(log, int(rec["rc"]), [x.name for x in phases.PHASES])]
-    checks += [*pc.table_checks(_counts(p)), _normals(p)]
+    checks += [*pc.table_checks(_counts(p)), *pc.guarded("normals period", lambda: _normals(p))]
     jobs = jobs_by_name(p)
     checks += pc.job_checks(
         jobs, [f"{p.ctx.scope.prefix}{n}" for n in schedules.scheduled_jobs(p.ctx.repo)]
@@ -119,7 +120,7 @@ def verify(p: Proof, wait_s: float = 75 * 60) -> int:
     checks += [*_app(p), _agent_profile(p), _launch_agent(p)]
     ended = datetime.fromisoformat(rec["ended"])
     score = jobs.get(f"{p.ctx.scope.prefix}weather-signal-score", [])
-    checks.append(_score_run(p, score, ended, wait_s))
+    checks += pc.guarded("first scheduled score run", lambda: [_score_run(p, score, ended, wait_s)])
     checks += proof_outlook.checks(p, datetime.fromisoformat(rec["began"]), wait_s)
     notes = [f"bootstrap ended {rec['ended']}", f"verified {p.ctx.now().isoformat()}"]
     return _write(p, "verify", "dev proof: verify", checks, notes)

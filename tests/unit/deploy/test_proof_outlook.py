@@ -1,5 +1,7 @@
 """The proof's end of the objective: normals, forecast, calls, the App over HTTP, the dashboard."""
 
+from datetime import UTC, datetime
+
 import pytest
 
 from tests.unit.deploy.conftest import REPO
@@ -28,7 +30,7 @@ def test_verify_proves_forecast_calls_ui_and_dashboard(p, ws):
     assert "7 of 7 targets" in checks["calls for today's targets"]["detail"]
     assert "no_champion 6" in checks["each call carries its reason"]["detail"]
     assert "14 of 14 datasets ran" in checks["dashboard"]["detail"]
-    assert checks["normals period"]["detail"].startswith("1961-1990 366 days")
+    assert checks["normals period"]["detail"].startswith("1961-1990 366 of 366 days with a normal")
 
 
 def test_the_bundle_p_hours_sets_the_expected_targets():
@@ -136,16 +138,96 @@ def test_a_dataset_that_errors_fails_and_each_runs_on_this_app_schema(p, ws):
     assert not any(" v_ui_" in q or "(v_ui_" in q for q in datasets)
 
 
+def _period(name, days, valued=None):
+    return {"period": name, "days": days, "valued": days if valued is None else valued}
+
+
 @pytest.mark.parametrize(
     "rows",
     [
-        [{"period": "1998-2011 (training half)", "n": 366}],
-        [{"period": "1961-1990", "n": 300}, {"period": "1998-2011 (training half)", "n": 66}],
-        [{"period": "1961-1990", "n": 365}],
+        [_period("1998-2011 (training half)", 366)],
+        [_period("1961-1990", 300), _period("1998-2011 (training half)", 66)],
+        [_period("1961-1990", 365)],
+        [_period("1961-1990", 366, valued=365)],
         [],
     ],
-    ids=["training-half", "mixed", "a-day-short", "empty"],
+    ids=["training-half", "mixed", "a-day-short", "leap-day-null", "empty"],
 )
 def test_normals_that_fall_back_or_fall_short_fail_verify(p, ws, rows):
     ws.rows["workspace.dev_signals.normals"] = rows
-    assert "want 1961-1990 366 days" in _fails(p, ws, "normals period")
+    assert "want 1961-1990, 366 days with a normal" in _fails(p, ws, "normals period")
+
+
+def test_a_late_error_fails_its_own_check_and_the_report_is_still_written(p, ws):
+    ws.rc["lakeview get-published"] = Result(1, "", "Error: 403 PERMISSION_DENIED\n")
+    order, real = [], p.get
+    p.get = lambda url: order.append("get") or real(url)
+    p.ctx.run = _recording(p.ctx.run, order)
+    detail = _fails(p, ws, "dashboard")
+    assert detail.startswith("did not answer: Unknown: lakeview get-published")
+    assert order.index("get-published") < order.index("get")
+    assert (p.out / "verify.md").is_file()
+
+
+def _recording(run, order):
+    def rec(argv, stdin=None):
+        if list(argv[1:3]) == ["lakeview", "get-published"]:
+            order.append("get-published")
+        return run(argv, stdin)
+
+    return rec
+
+
+def test_an_outlook_that_does_not_answer_fails_its_check_and_the_report_is_written(p, ws):
+    real = p.ctx.sql
+
+    def sql(q):
+        if "v_ui_outlook" in q:
+            raise Unknown("SQL did not answer: TimeoutError")
+        return real(q)
+
+    p.ctx.sql = sql
+    assert "TimeoutError" in _fails(p, ws, "calls for today's targets")
+
+
+@pytest.mark.parametrize("status", [302, 401, 403])
+def test_an_app_answer_that_cannot_change_fails_without_waiting(p, ws, status):
+    slept = []
+    p.get, p.ctx.sleep = (lambda url: (status, b"")), slept.append
+    assert not po._ui(p, ws.rows[OUTLOOK], wait_s=4500).ok
+    assert slept == []
+
+
+def test_an_empty_outlook_fails_the_app_check_without_waiting(p, ws):
+    slept = []
+    p.ctx.sleep = slept.append
+    assert not po._ui(p, [], wait_s=4500).ok
+    assert slept == []
+
+
+def test_the_sdk_config_is_built_on_the_first_get_only(monkeypatch):
+    import databricks.sdk.core as core
+
+    built = []
+    monkeypatch.setattr(core, "Config", lambda **kw: built.append(kw) or _NoAuth())
+    get = po.sdk_get("p")
+    assert built == []
+    get("http://127.0.0.1:9/api/outlook")
+    get("http://127.0.0.1:9/api/outlook")
+    assert built == [{"profile": "p"}]
+
+
+class _NoAuth:
+    def authenticate(self):
+        return {}
+
+
+def test_an_as_of_at_half_past_midnight_utc_expects_six_targets():
+    at = int(datetime(2026, 11, 21, 0, 30, tzinfo=UTC).timestamp())
+    want = po.expected_targets(at, 30)
+    assert want == {f"2026-11-{20 + k}": k for k in range(1, 7)}
+    rows = [{"as_of_s": at, "target_date": t, "signal_action": "hold",
+             "reasons": ["no_champion"]} for t in want]  # fmt: skip
+    began = at - 3600
+    (calls, reasons), got = po.calls_checks(rows, began, 30)
+    assert calls.ok and reasons.ok and got == want and "6 of 6 targets" in calls.detail

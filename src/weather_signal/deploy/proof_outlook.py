@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any
 
 from weather_signal import asof
 from weather_signal.deploy.cli import Unknown, not_found
-from weather_signal.deploy.proof_checks import Check
+from weather_signal.deploy.proof_checks import Check, failed, guarded
 from weather_signal.signal.model import HORIZON_CAP
 
 if TYPE_CHECKING:
@@ -25,6 +25,8 @@ ACTIONS = ("buy", "sell", "hold")
 P_HOURS = re.compile(r"^  p_hours:\n(?:    .*\n)*?    default: \"?(\d+)\"?", re.MULTILINE)
 VIEW = re.compile(r"(?<![\w.])(v_ui_\w+)")
 POLL_S = 60.0
+FINAL = (302, 401, 403)  # login redirect, no or refused auth: a later poll answers the same
+FORECAST, UI = "forecast for the current targets", "App serves the outlook"
 
 
 def p_hours(repo: Path) -> int:
@@ -172,12 +174,12 @@ def _ui(p: Proof, rows: Sequence[Mapping[str, Any]], wait_s: float) -> Check:
     """Polls until the App's snapshot holds this as_of: it is rebuilt hourly at :15."""
     url = str((p.ctx.app() or {}).get("url") or "").rstrip("/")
     if not url or p.get is None:
-        return Check("App serves the outlook", False, "no App URL" if not url else "no HTTP client")
+        return Check(UI, False, "no App URL" if not url else "no HTTP client")
     waited = 0.0
     while True:
         status, body = p.get(f"{url}/api/outlook")
         check = ui_check(status, body, rows)
-        if check.ok or waited >= wait_s:
+        if check.ok or waited >= wait_s or status in FINAL or not rows:
             return check
         p.ctx.sleep(POLL_S)
         waited += POLL_S
@@ -211,25 +213,37 @@ def _dashboard(p: Proof) -> Check:
 
 
 def checks(p: Proof, began: datetime, wait_s: float) -> list[Check]:
+    """The dashboard first and the App's poll last; an error fails its own check only."""
     began_s = int(began.timestamp())
-    rows = _outlook(p)
-    calls, want = calls_checks(rows, began_s, p_hours(p.ctx.repo))
-    as_of_s = int(rows[0]["as_of_s"]) if want else 0
-    fc = _forecast(p, began_s, as_of_s, want) if want else forecast_check(None, began_s, set(), {})
-    return [fc, *calls, _ui(p, rows, wait_s), _dashboard(p)]
+    out = guarded("dashboard", lambda: [_dashboard(p)])
+    try:
+        rows = _outlook(p)
+        calls, want = calls_checks(rows, began_s, p_hours(p.ctx.repo))
+    except Exception as err:  # noqa: BLE001 - a failed check, so the report is still written
+        return [*out, failed("calls for today's targets", err)]
+    if want:
+        as_of_s = int(rows[0]["as_of_s"])
+        fc = guarded(FORECAST, lambda: [_forecast(p, began_s, as_of_s, want)])
+    else:
+        fc = [forecast_check(None, began_s, set(), {})]
+    return [*out, *fc, *calls, *guarded(UI, lambda: [_ui(p, rows, wait_s)])]
 
 
 def sdk_get(profile: str) -> Get:
-    """GET with the profile's own workspace auth; a redirect (the login page) is not followed."""
+    """GET with the profile's own workspace auth; a redirect (the login page) is not followed.
+    The SDK config is built on the first GET: building it reads the host over the network."""
     import requests
-    from databricks.sdk.core import Config
 
-    cfg = Config(profile=profile)
+    cfg: list[Any] = []
 
     def get(url: str) -> tuple[int, bytes]:
         try:
+            if not cfg:
+                from databricks.sdk.core import Config
+
+                cfg.append(Config(profile=profile))
             r = requests.get(
-                url, headers=dict(cfg.authenticate()), timeout=(30, 60), allow_redirects=False
+                url, headers=dict(cfg[0].authenticate()), timeout=(30, 60), allow_redirects=False
             )
         except (requests.RequestException, OSError) as err:
             return 0, type(err).__name__.encode()

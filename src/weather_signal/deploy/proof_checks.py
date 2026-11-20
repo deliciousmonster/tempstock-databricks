@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -116,12 +116,27 @@ def table_checks(counts: Mapping[str, int | None]) -> list[Check]:
     return out
 
 
-def normals_check(periods: Mapping[str, int], want: str) -> Check:
-    """`signals.normals` reads one period, the standard one, for all 366 days: a fallback to the
-    training half names its own period, so a hole in 1961-1990 shows here."""
-    seen = ", ".join(f"{k} {n} days" for k, n in sorted(periods.items())) or "no rows"
-    ok = dict(periods) == {want: 366}
-    return Check("normals period", ok, f"{seen}; want {want} 366 days")
+def normals_check(rows: Sequence[Mapping[str, Any]], want: str) -> Check:
+    """`signals.normals` reads one period, the standard one, with a normal for all 366 days. A
+    fallback to the training half names its own period; a short day keeps its row with a null."""
+    seen = ", ".join(
+        f"{r['period']} {r['valued']} of {r['days']} days with a normal"
+        for r in sorted(rows, key=lambda r: str(r["period"]))
+    )
+    ok = len(rows) == 1 and str(rows[0]["period"]) == want and int(rows[0]["valued"]) == 366
+    return Check("normals period", ok, f"{seen or 'no rows'}; want {want}, 366 days with a normal")
+
+
+def failed(name: str, err: Exception) -> Check:
+    return Check(name, False, f"did not answer: {type(err).__name__}: {str(err)[:200]}")
+
+
+def guarded(name: str, make: Callable[[], list[Check]]) -> list[Check]:
+    """The checks `make` returns, or one failed check named `name` when it raises."""
+    try:
+        return make()
+    except Exception as err:  # noqa: BLE001 - a failed check, so the report is still written
+        return [failed(name, err)]
 
 
 def job_checks(found: Mapping[str, list[dict[str, Any]]], scheduled: Iterable[str]) -> list[Check]:

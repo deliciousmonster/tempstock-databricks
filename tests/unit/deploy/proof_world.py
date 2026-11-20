@@ -162,7 +162,7 @@ def _outlook(ws):
     ws.rows["workspace.dev_signals.forecast_index"] = [
         {"target_date": t, "lead_days": k + 2} for t, k in TARGETS[:6]
     ]
-    ws.rows["workspace.dev_signals.normals"] = [{"period": "1961-1990", "n": 366}]
+    ws.rows["workspace.dev_signals.normals"] = [{"period": "1961-1990", "days": 366, "valued": 366}]
     ws.dashboards = [{"dashboard_id": "d-1", "display_name": "dev_weather-signal"}]
     ws.http = {"https://dev-app.example/api/outlook": (200, api_body(rows))}
 
