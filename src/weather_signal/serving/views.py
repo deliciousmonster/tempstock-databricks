@@ -57,6 +57,7 @@ SELECT coalesce(s.as_of, r.as_of) AS as_of,
        CAST(get_json_object(s.features, '$.forecast_known_at') AS TIMESTAMP) AS forecast_known_at,
        CAST(get_json_object(s.features, '$.last_close') AS DOUBLE) AS last_close,
        CAST(get_json_object(s.features, '$.{STOCK_RET_5D}') AS DOUBLE) AS ret_5d,
+       s.est_price, s.est_reason, s.est_basis,
        r.action AS agent_action, r.downgrade_reason, r.rationale, r.trace_id,
        r.llm_model_id, r.agent_version, r.written_at,
        CASE WHEN r.as_of IS NULL THEN 'signal_only' ELSE 'agent' END AS source,
@@ -79,8 +80,14 @@ def _outlook(n: Names) -> str:
 
 
 def _status(n: Names) -> str:
+    # The gate is the newest backtest run's, repeated on each of its rows.
     signals = n.schema("signals")
     return f"""
+WITH gate AS (
+  SELECT backtest_run_id, gate_pass, gate_total, gate_p95, gate_n, gate_trades
+  FROM {signals}.signal_backtest
+  WHERE backtest_run_id = (SELECT max_by(backtest_run_id, created_at) FROM {signals}.signal_backtest)
+  LIMIT 1)
 SELECT (SELECT max(as_of) FROM {signals}.signal) AS latest_signal_as_of,
        (SELECT max(as_of) FROM {signals}.recommendations) AS latest_agent_as_of,
        g.open_incident, g.post_verified_as_of, g.tables AS guarded_tables,
@@ -88,8 +95,10 @@ SELECT (SELECT max(as_of) FROM {signals}.signal) AS latest_signal_as_of,
        (SELECT max_by(outcome, started_at) FROM {signals}.agent_runs) AS last_run_outcome,
        (SELECT max_by(route, started_at) FROM {signals}.agent_runs) AS last_run_route,
        (SELECT max(finished_at) FROM {signals}.agent_runs) AS last_run_finished_at,
-       current_timestamp() AS read_at
-FROM {signals}.v_guard_hold g"""
+       current_timestamp() AS read_at,
+       b.backtest_run_id AS gate_run_id, b.gate_pass, b.gate_total, b.gate_p95, b.gate_n,
+       b.gate_trades
+FROM {signals}.v_guard_hold g LEFT JOIN gate b ON true"""
 
 
 def _index(n: Names) -> str:

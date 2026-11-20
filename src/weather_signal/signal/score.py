@@ -1,4 +1,7 @@
-"""`score`: one `as_of` scored into the append-only `signals.signal` by an insert-only MERGE."""
+"""`score`: one `as_of` scored into the append-only `signals.signal` by an insert-only MERGE.
+
+Each row carries the champion's estimated price for a buy or sell, or the reason it has none.
+"""
 
 from __future__ import annotations
 
@@ -12,6 +15,8 @@ from typing import Any
 from weather_signal import asof
 from weather_signal.config import PRIMARY
 from weather_signal.sessions import Calendar
+from weather_signal.signal.champion import NO_CHAMPION, Deployed
+from weather_signal.signal.estimate import Estimate, estimate
 from weather_signal.signal.features import Features, Tables, build
 from weather_signal.signal.model import HORIZON_CAP, BaseSignalModel, Signal, SignalInput
 
@@ -38,8 +43,27 @@ def frame(
         else:
             f = build(day, target, tables, as_of=as_of, cal=cal)
             sig = model.predict(SignalInput(as_of, target, k, f.values, f.inputs_known_at or as_of))
-        rows.append(row(as_of, target, k, sig, model, f, now))
+        est = _estimate(sig, model, f, target, cal)
+        rows.append(row(as_of, target, k, sig, model, f, now) | est.columns())
     return rows
+
+
+def _estimate(
+    sig: Signal, model: BaseSignalModel, f: Features | None, target: date, cal: Calendar
+) -> Estimate:
+    champ = model if isinstance(model, Deployed) and NO_CHAMPION not in sig.reasons else None
+    extra = f.extra if f else {}
+    close = None
+    if "last_close" in extra:
+        close = (float(str(extra["last_close"])), date.fromisoformat(str(extra["last_close_date"])))
+    return estimate(
+        sig.action,
+        fit_as_of=champ.fit_as_of if champ else None,
+        basis=champ.basis if champ else None,
+        close=close,
+        target=target,
+        cal=cal,
+    )
 
 
 def row(
@@ -51,7 +75,7 @@ def row(
     f: Features | None,
     now: datetime | None,
 ) -> dict[str, Any]:
-    """One `signals.signal` row, in the table's column order."""
+    """A scored row's leading columns, in the table's order; each table appends its own."""
     features = {**f.values, **f.extra} if f else {}
     return {
         "as_of": as_of,

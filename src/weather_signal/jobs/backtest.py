@@ -10,6 +10,7 @@ from typing import Any
 import pandas as pd
 
 from weather_signal import config
+from weather_signal.catalog.ddl import BACKTEST_COLUMNS, add_columns_sql
 from weather_signal.catalog.ddl import signal_backtest as signal_backtest_ddl
 from weather_signal.jobs.task import TaskFailed, task_args
 from weather_signal.sessions import load as load_calendar
@@ -55,6 +56,9 @@ def write_backtest(spark: Any, n: config.Names, rows: list[dict[str, Any]]) -> N
 
     table = n.table("signals", "signal_backtest")
     spark.sql(signal_backtest_ddl(n))
+    add = add_columns_sql(table, BACKTEST_COLUMNS, spark.table(table).columns)
+    if add:
+        spark.sql(add)
     ids = {r["backtest_run_id"] for r in rows}
     if len(ids) != 1:
         raise TaskFailed(f"backtest: {len(ids)} run ids in one write")
@@ -65,11 +69,12 @@ def write_backtest(spark: Any, n: config.Names, rows: list[dict[str, Any]]) -> N
 def backtest_task(spark: Any, n: config.Names, now: datetime) -> int:
     inp = backtest_inputs(spark, n)
     days = backtest.sessions(inp.prices, now)
-    rows = backtest.rows(days, inp, load_calendar(), None, now)
+    w = backtest.walk(days, inp, load_calendar(), now)
+    rows = w.rows
     if not rows:
         raise TaskFailed("no_signal_rows: no session to backtest")
     s = backtest.summary(rows)
-    log.info("backtest summary %s", s)
+    log.info("backtest summary %s; gate %s", s, w.verdict)
     try:
         backtest.check_missing(s)
     except backtest.TooManyMissing as e:

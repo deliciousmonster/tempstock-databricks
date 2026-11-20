@@ -34,7 +34,8 @@ def world(spark):
         "signals__signal": "SELECT CAST(NULL AS TIMESTAMP) as_of, CAST(NULL AS DATE) target_date, "
         "0 horizon_days, 'hold' action, 0D score, 0.5D confidence, array('x') reasons, "
         "'m' model_name, '1' model_version, CAST(NULL AS STRING) features, "
-        "CAST(NULL AS TIMESTAMP) inputs_max_known_at, 'WMT' ticker WHERE false",
+        "CAST(NULL AS TIMESTAMP) inputs_max_known_at, 'WMT' ticker, CAST(NULL AS DOUBLE) est_price, 'hold' est_reason, CAST(NULL AS STRING) est_basis WHERE false",
+        "signals__signal_backtest": "SELECT 'h0:m:1' backtest_run_id, CAST(NULL AS TIMESTAMP) created_at, 0 pos, CAST(NULL AS DOUBLE) ret, CAST(NULL AS DOUBLE) pnl, 0.01D gate_total, 0.02D gate_p95, false gate_pass, 1 gate_n, 0 gate_trades WHERE false",
         "signals__recommendations": "SELECT CAST(NULL AS TIMESTAMP) as_of, CAST(NULL AS DATE) target_date, "
         "0 horizon_days, 'hold' signal_action, 'hold' action, 'r' rationale, "
         "CAST(NULL AS STRING) downgrade_reason, 't' trace_id, 'l' llm_model_id, 'v' agent_version, "
@@ -198,7 +199,7 @@ def _signal(world, rows: str) -> None:
         "SELECT as_of, target_date, h AS horizon_days, action, 0.1D score, 0.6D confidence, "
         "array('r') reasons, 'm' model_name, '1' model_version, "
         '\'{"forecast_anomaly_c": 1.5, "last_close": 200.0}\' features, '
-        "CAST(NULL AS TIMESTAMP) inputs_max_known_at, 'WMT' ticker "
+        "CAST(NULL AS TIMESTAMP) inputs_max_known_at, 'WMT' ticker, CAST(NULL AS DOUBLE) est_price, 'hold' est_reason, CAST(NULL AS STRING) est_basis "
         f"FROM VALUES {rows} AS t(as_of, target_date, h, action)",
     )
 
@@ -255,9 +256,11 @@ def test_backtest_view_carries_the_input_kind_and_the_sessions_close(spark):
         "('h0:m:1', TIMESTAMP'2015-03-10 21:30:00', DATE'2015-03-10', 'sell', -3D, 1D, array(), "
         '\'m\', \'1\', \'{"forecast_anomaly_c": -3.0, "observed_date": "2015-03-02", '
         '"model_coef": -1.0, "model_threshold_c": 0.75}\', '
-        "TIMESTAMP'2015-03-10 00:00:00', 'WMT', 'observed', TIMESTAMP'2026-11-18 00:00:00') "
+        "TIMESTAMP'2015-03-10 00:00:00', 'WMT', 'observed', TIMESTAMP'2026-11-18 00:00:00', "
+        "-1, 0.02D, -0.021D, -0.021D, 0.0D, false, 1, 1) "
         "AS t(backtest_run_id, as_of, target_date, action, score, confidence, reasons, model_name, "
-        "model_version, features, inputs_max_known_at, ticker, input_kind, created_at)",
+        "model_version, features, inputs_max_known_at, ticker, input_kind, created_at, "
+        "pos, ret, pnl, gate_total, gate_p95, gate_pass, gate_n, gate_trades)",
     )
     _base(
         spark,
@@ -270,3 +273,30 @@ def test_backtest_view_carries_the_input_kind_and_the_sessions_close(spark):
         ("observed", -3.0, date(2015, 3, 2), 40.0)
     ]
     assert [(x.model_coef, x.model_threshold_c) for x in r] == [(-1.0, 0.75)]
+    assert [(x.pos, x.pnl, x.gate_pass) for x in r] == [(-1, -0.021, False)]
+
+
+def test_status_reads_the_gate_of_the_newest_backtest_run(world):
+    _base(
+        world,
+        "signals__signal_backtest",
+        "SELECT * FROM VALUES "
+        "('h0:old:1', TIMESTAMP'2026-11-18 00:00:00', 0.5D, 0.1D, true, 9, 3), "
+        "('h0:new:2', TIMESTAMP'2026-11-20 00:00:00', -0.2D, 0.3D, false, 8, 4) "
+        "AS t(backtest_run_id, created_at, gate_total, gate_p95, gate_pass, gate_n, gate_trades)",
+    )
+    (row,) = _rows(world, "v_ui_status")
+    got = [row[k] for k in ("gate_run_id", "gate_pass", "gate_total", "gate_p95", "gate_n")]
+    assert got == ["h0:new:2", False, -0.2, 0.3, 8] and row["gate_trades"] == 4
+
+
+def test_status_without_a_backtest_run_has_a_null_gate(world):
+    (row,) = _rows(world, "v_ui_status")
+    assert (row["gate_run_id"], row["gate_pass"]) == (None, None)
+
+
+def test_calls_and_outlook_carry_the_estimate_columns(world):
+    _signal(world, "(TIMESTAMP'2026-11-17 10:30:00', DATE'2026-11-18', 1, 'buy')")
+    for view in ("v_ui_calls", "v_ui_outlook"):
+        (row,) = _rows(world, view)
+        assert {"est_price", "est_reason", "est_basis"} <= set(row.asDict())

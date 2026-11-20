@@ -20,7 +20,7 @@ ENTITLEMENTS = ("workspace-access", "databricks-sql-access")
 PIPELINE_SOURCE = "src/weather_signal_etl/transformations/pipeline.py"
 FQ = re.compile(r'name=fq\("(\w+)", "(\w+)"\)')
 DAILY_LIMIT = "free daily limit"
-TRAIN_FIT = "threshold_wf v1"
+TRAIN_FIT = "threshold_wf v2"
 
 
 class State(Enum):
@@ -216,9 +216,9 @@ def app_run(ctx: Ctx) -> None:
 
 
 def train_done(ctx: Ctx) -> State:
-    """A champion of this fit; its split follows the data, so a later fill is retrained by `train`."""
+    """A registered refit of this fit, the champion or one recorded as failing its gate."""
     tags = ctx.champion_tags(ctx.scope) or {}
-    return _is(bool(tags.get("train_as_of")) and tags.get("fit") == TRAIN_FIT)
+    return _is(bool(tags.get("fit_as_of")) and tags.get("fit") == TRAIN_FIT)
 
 
 def train_run(ctx: Ctx) -> None:

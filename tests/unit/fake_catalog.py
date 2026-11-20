@@ -14,6 +14,9 @@ from weather_signal.guard.catalog import GuardRow, Incident, NotFound, RestoreFa
 from weather_signal.guard.rules import Act, Commit
 
 Row = dict[str, Any]
+CREATE = re.compile(
+    r"CREATE TABLE IF NOT EXISTS (\S+) \((.*?)\)(?: CLUSTER BY \(.*?\))?(?: TBLPROPERTIES \((.*)\))?$"
+)
 CHECKS = {
     "action_valid": lambda r: r.get("action") in ("buy", "sell", "hold"),
     "confidence_range": lambda r: r.get("confidence") is not None and 0 <= r["confidence"] <= 1,
@@ -36,6 +39,7 @@ class Table:
     id: str
     versions: list[Version] = field(default_factory=list)
     filters: int = 0
+    columns: list[str] = field(default_factory=list)
 
     @property
     def rows(self) -> list[Row]:
@@ -111,6 +115,9 @@ class FakeCatalog:
     def properties(self, table: str) -> dict[str, str]:
         return dict(self._t(table).props)
 
+    def columns(self, table: str) -> list[str]:
+        return list(self._t(table).columns)
+
     def filters_and_masks(self, table: str) -> int:
         return self._t(table).filters
 
@@ -150,9 +157,15 @@ class FakeCatalog:
 
     def execute(self, sql: str) -> None:
         self.log.append(sql)
-        if m := re.match(r"CREATE TABLE IF NOT EXISTS (\S+) .*TBLPROPERTIES \((.*)\)$", sql):
+        if m := CREATE.match(sql):
             if m.group(1) not in self.tables:
-                self.create(m.group(1), dict(re.findall(r"'([^']+)' = '([^']+)'", m.group(2))))
+                self.create(
+                    m.group(1), dict(re.findall(r"'([^']+)' = '([^']+)'", m.group(3) or ""))
+                )
+                self.tables[m.group(1)].columns = [c.split()[0] for c in m.group(2).split(", ")]
+        elif m := re.match(r"ALTER TABLE (\S+) ADD COLUMNS \((.*)\)$", sql):
+            self.tables[m.group(1)].columns += [c.split()[0] for c in m.group(2).split(", ")]
+            self.commit(m.group(1), "ADD COLUMNS", {"columns": m.group(2)})
         elif m := re.match(r"ALTER TABLE (\S+) ADD CONSTRAINT (\w+) CHECK \((.*)\)$", sql):
             name, cname, expr = m.groups()
             props = {**self.tables[name].props, f"delta.constraints.{cname}": expr}

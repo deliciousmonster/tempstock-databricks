@@ -49,13 +49,13 @@ def fake_sql(outside):
 
 
 def test_a_path_outside_the_volume_fails_the_compare_naming_the_table():
-    base = baseline.write(fake_sql(0), S, CUT, {"params": "{}", "train_as_of": "t", "fit": "f"})
+    base = baseline.write(fake_sql(0), S, CUT, {"params": "{}", "fit_as_of": "t", "fit": "f"})
     out = baseline.compare(base, lambda c: baseline.write(fake_sql(2), S, c, None))
     assert len(out) == 1 and "daily.metros.path: 2 rows outside" in out[0]
 
 
 def test_equal_scopes_compare_empty_and_a_changed_champion_is_named():
-    tags = {"params": "{}", "train_as_of": "t", "fit": "f"}
+    tags = {"params": "{}", "fit_as_of": "t", "fit": "f"}
     base = baseline.write(fake_sql(0), S, CUT, tags)
     assert baseline.compare(base, lambda c: baseline.write(fake_sql(0), S, c, tags)) == []
     out = baseline.compare(base, lambda c: baseline.write(fake_sql(0), S, c, {**tags, "fit": "g"}))

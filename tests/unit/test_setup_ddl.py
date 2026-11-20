@@ -206,6 +206,36 @@ def test_rerun_after_drop_and_recreate_keeps_the_old_id():
     assert cat.guard[RECS].table_id == original and cat.guard[RECS].open_incident
 
 
+def _names(columns: str) -> list[str]:
+    return [c.split()[0] for c in columns.split(", ")]
+
+
+def test_an_older_signal_table_gets_the_estimate_columns_as_a_guard_act():
+    cat = world()
+    cat.tables[SIG].columns = _names(ddl.SCORED_COLUMNS)
+    before = cat.latest_version(SIG)
+    setup.run(cat, N)
+    (c,) = cat.history(SIG, after=before)
+    assert c.operation == "ADD COLUMNS"
+    assert cat.columns(SIG)[-3:] == ["est_price", "est_reason", "est_basis"]
+    act = cat.acts(SIG)[-1]
+    assert act.status == "complete" and act.observed == [c.version]
+
+
+def test_an_older_backtest_table_gets_the_pnl_and_gate_columns_at_the_end():
+    cat = world()
+    bt = N.table("signals", "signal_backtest")
+    old = _names(ddl.BACKTEST_COLUMNS)[:16]
+    cat.tables[bt].columns = list(old)
+    setup.run(cat, N)
+    assert cat.columns(bt) == _names(ddl.BACKTEST_COLUMNS)
+    assert cat.columns(bt)[16:19] == ["pos", "ret", "pnl"]
+
+
+def test_a_current_table_gets_no_alter():
+    assert ddl.add_columns_sql("t", ddl.SIGNAL_COLUMNS, _names(ddl.SIGNAL_COLUMNS)) is None
+
+
 def test_setup_creates_the_backtest_view_after_its_table():
     cat = world()
     log = [q.split(" (")[0].split(" AS ")[0] for q in cat.log]

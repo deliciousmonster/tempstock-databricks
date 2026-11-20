@@ -162,7 +162,7 @@ def test_prod_checks_its_app_like_every_target(ctx, ws):
 
 
 def test_a_champion_of_another_fit_is_retrained(ctx, ws):
-    ctx.champion_tags = lambda s: {"train_as_of": "2020-01-01T00:00:00Z", "fit": "threshold_wf v0"}
+    ctx.champion_tags = lambda s: {"fit_as_of": "2020-01-02T21:30:00Z", "fit": "threshold_wf v1"}
     assert phases.drive(ctx, only("train")) == 1  # the fake's run changes nothing
     assert ["bundle", "run", "train"] == ws.writes()[0][1:4]
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from weather_signal.config import Names
@@ -34,15 +35,22 @@ class TableSpec:
         return f"CREATE TABLE IF NOT EXISTS {self.name} ({self.columns}){cluster} TBLPROPERTIES ({props})"
 
 
-SIGNAL_COLUMNS = (
+SCORED_COLUMNS = (
     "as_of TIMESTAMP NOT NULL, target_date DATE NOT NULL, horizon_days INT NOT NULL, "
     "action STRING NOT NULL, score DOUBLE, confidence DOUBLE NOT NULL, reasons ARRAY<STRING>, "
     "model_name STRING, model_version STRING, features STRING, inputs_max_known_at TIMESTAMP, "
     "scored_at TIMESTAMP NOT NULL, ticker STRING NOT NULL"
 )
+# Columns added after a table's first create go last: `setup` adds them, and rows are positional.
+EST_COLUMNS = "est_price DOUBLE, est_reason STRING, est_basis STRING"
+SIGNAL_COLUMNS = f"{SCORED_COLUMNS}, {EST_COLUMNS}"
+PNL_COLUMNS = (
+    "pos INT, ret DOUBLE, pnl DOUBLE, gate_total DOUBLE, gate_p95 DOUBLE, gate_pass BOOLEAN, "
+    "gate_n INT, gate_trades INT"
+)
 BACKTEST_COLUMNS = (
-    f"{SIGNAL_COLUMNS}, backtest_run_id STRING NOT NULL, input_kind STRING NOT NULL, "
-    "created_at TIMESTAMP NOT NULL"
+    f"{SCORED_COLUMNS}, backtest_run_id STRING NOT NULL, input_kind STRING NOT NULL, "
+    f"created_at TIMESTAMP NOT NULL, {PNL_COLUMNS}"
 )
 RECOMMENDATION_COLUMNS = (
     "as_of TIMESTAMP NOT NULL, target_date DATE NOT NULL, horizon_days INT, signal_action STRING, "
@@ -158,7 +166,8 @@ SELECT b.backtest_run_id, b.as_of, b.target_date, b.action, b.score, b.confidenc
        CAST(get_json_object(b.features, '$.observed_date') AS DATE) AS observed_date,
        CAST(get_json_object(b.features, '$.model_coef') AS DOUBLE) AS model_coef,
        CAST(get_json_object(b.features, '$.model_threshold_c') AS DOUBLE) AS model_threshold_c,
-       b.inputs_max_known_at, b.ticker, p.close AS close, b.created_at
+       b.inputs_max_known_at, b.ticker, p.close AS close, b.created_at,
+       b.pos, b.ret, b.pnl, b.gate_total, b.gate_p95, b.gate_pass, b.gate_n, b.gate_trades
 FROM {signals}.signal_backtest b
 LEFT JOIN {daily}.prices_daily p ON p.ticker = b.ticker AND p.trade_date = b.target_date
 WHERE b.backtest_run_id = (SELECT max_by(backtest_run_id, created_at) FROM {signals}.signal_backtest)"""
@@ -183,8 +192,19 @@ class Planned:
     sql: str
 
 
-def reconcile_plan(spec: TableSpec, props: dict[str, str]) -> list[Planned]:
-    """The commits that bring `props` (from SHOW TBLPROPERTIES) to the spec, in order."""
+def add_columns_sql(table: str, columns: str, have: Sequence[str]) -> str | None:
+    """The ALTER that appends the columns `have` lacks, in spec order; None when none are missing."""
+    present = {c.lower() for c in have}
+    missing = [c for c in columns.split(", ") if c.split()[0].lower() not in present]
+    if not missing:
+        return None
+    return f"ALTER TABLE {table} ADD COLUMNS ({', '.join(missing)})"
+
+
+def reconcile_plan(
+    spec: TableSpec, props: dict[str, str], *, columns: Sequence[str] | None = None
+) -> list[Planned]:
+    """The commits that bring `props` (from SHOW TBLPROPERTIES) and `columns` to the spec, in order."""
     plan: list[Planned] = []
     for name, expr in spec.constraints.items():
         have = props.get(f"delta.constraints.{name}")
@@ -215,6 +235,10 @@ def reconcile_plan(spec: TableSpec, props: dict[str, str]) -> list[Planned]:
                 f"ALTER TABLE {spec.name} SET TBLPROPERTIES ({body})",
             )
         )
+    add = None if columns is None else add_columns_sql(spec.name, spec.columns, columns)
+    if add:
+        # Delta records the columns as JSON; the act matches on the operation and user alone.
+        plan.append(Planned("ADD COLUMNS", {}, add))
     return plan
 
 

@@ -9,8 +9,10 @@ import logging
 from datetime import UTC, datetime
 
 from weather_signal.catalog.ddl import (
+    BACKTEST_COLUMNS,
     BACKTEST_VIEW,
     TableSpec,
+    add_columns_sql,
     agent_runs,
     backtest_view,
     recommendations_eval,
@@ -58,7 +60,7 @@ def reconcile(cat: Catalog, spec: TableSpec) -> str:
         raise RepairRefused(f"{out.detail}; run guard repair, or guard adopt-id if deliberate")
     if not present:
         perform(cat, spec.name, _create_plan(spec), read_version=-1)
-    plan = reconcile_plan(spec, cat.properties(spec.name))
+    plan = reconcile_plan(spec, cat.properties(spec.name), columns=cat.columns(spec.name))
     if plan:
         perform(cat, spec.name, plan)
     problems = state_problems(spec, cat.properties(spec.name), cat.filters_and_masks(spec.name))
@@ -147,6 +149,10 @@ def run(cat: Catalog, n: Names) -> dict[str, str]:
         for step in reconcile_plan(spec, cat.properties(spec.name)):
             cat.execute(step.sql)
     cat.execute(signal_backtest(n))
+    backtest = n.table("signals", "signal_backtest")
+    add = add_columns_sql(backtest, BACKTEST_COLUMNS, cat.columns(backtest))
+    if add:
+        cat.execute(add)
     cat.execute(
         f"CREATE OR REPLACE VIEW {n.schema('app')}.{BACKTEST_VIEW} AS {backtest_view(n).strip()}"
     )

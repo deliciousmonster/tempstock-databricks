@@ -43,7 +43,7 @@ def test_the_calls_view_reads_the_anomaly_of_a_stale_prices_hold(world):  # noqa
         "SELECT TIMESTAMP'2026-11-19 06:30:00' as_of, DATE'2026-11-19' target_date, 0 horizon_days, "
         "'hold' action, 0D score, 0D confidence, array('stale_prices') reasons, 'm' model_name, "
         f"'1' model_version, '{feats}' features, CAST(NULL AS TIMESTAMP) inputs_max_known_at, "
-        "'WMT' ticker",
+        "'WMT' ticker, CAST(NULL AS DOUBLE) est_price, 'hold' est_reason, CAST(NULL AS STRING) est_basis",
     )
     [row] = _rows(world, "v_ui_calls")
     assert row["forecast_anomaly_c"] == 2.97

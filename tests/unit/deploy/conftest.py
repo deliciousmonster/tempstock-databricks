@@ -266,7 +266,7 @@ def ctx(ws: Workspace, tmp_path: Path) -> Ctx:
         store=store,
         list_volume=lambda root: {},
         setup=lambda *a: c.setups.append(a),  # type: ignore[attr-defined]
-        champion_tags=lambda s: {"train_as_of": "2008-01-02T00:00:00Z", "fit": phases.TRAIN_FIT},
+        champion_tags=lambda s: {"fit_as_of": "2026-01-02T21:30:00Z", "fit": phases.TRAIN_FIT},
         now=lambda: datetime(2026, 11, 18, 12, 0, tzinfo=UTC),
         sleep=lambda s: None,
         say=lambda line: c.lines.append(line),  # type: ignore[attr-defined]

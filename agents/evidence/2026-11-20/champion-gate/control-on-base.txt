@@ -1,0 +1,28 @@
+# Tests from this branch against base 4ee62e5's src (git archive into the scratchpad, first on PYTHONPATH).
+# 1. The new test files fail at collection on base:
+E   ImportError: cannot import name 'gate' from 'weather_signal.signal' (/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/champion-gate/base/src/weather_signal/signal/__init__.py)
+E   ImportError: cannot import name 'estimate' from 'weather_signal.signal' (/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/champion-gate/base/src/weather_signal/signal/__init__.py)
+E   ModuleNotFoundError: No module named 'weather_signal.signal.champion'
+E   ImportError: cannot import name 'gate' from 'weather_signal.signal' (/private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/champion-gate/base/src/weather_signal/signal/__init__.py)
+ERROR tests/unit/test_gate.py
+ERROR tests/unit/test_estimate.py
+ERROR tests/unit/test_champion.py
+ERROR tests/unit/test_train.py
+1 warning, 4 errors in 1.39s
+
+# 2. The edited test files on base:
+FAILED tests/unit/test_signal_backtest.py::test_sessions_and_labels_read_the_primary_only
+FAILED tests/unit/test_signal_backtest.py::test_the_first_year_holds_and_the_next_trades_on_what_it_learned
+FAILED tests/unit/test_signal_backtest.py::test_rows_carry_position_return_and_net_pnl
+FAILED tests/unit/test_signal_backtest.py::test_every_row_of_a_run_carries_its_gate
+FAILED tests/unit/test_signal_backtest.py::test_a_session_whose_second_next_close_is_missing_has_no_return
+FAILED tests/unit/test_setup_ddl.py::test_an_older_signal_table_gets_the_estimate_columns_as_a_guard_act
+FAILED tests/unit/test_setup_ddl.py::test_an_older_backtest_table_gets_the_pnl_and_gate_columns_at_the_end
+FAILED tests/unit/test_setup_ddl.py::test_a_current_table_gets_no_alter - Att...
+FAILED tests/unit/deploy/test_registry_connect_genie_probes.py::test_the_champion_probe_addresses_unity_catalog_on_the_profile
+FAILED tests/unit/deploy/test_registry_connect_genie_probes.py::test_with_no_alias_a_newest_version_that_failed_its_gate_is_the_state[false-True]
+FAILED tests/unit/deploy/test_registry_connect_genie_probes.py::test_with_no_alias_a_newest_version_that_failed_its_gate_is_the_state[true-False]
+11 failed, 47 passed in 1.66s
+
+# test_the_champion_probe_addresses_unity_catalog_on_the_profile also fails on base when its file runs
+# alone: base's champion_tags imports signal.train under the test's fake mlflow. Not this lane's change.

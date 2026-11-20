@@ -1,24 +1,25 @@
-"""The champion fit on the first half of the history, registered with `@champion`.
+"""The champion: the walk's latest refit, registered with its gate, `@champion` only if it passed.
 
-The split comes from the data: `split_as_of` is the midpoint of the primary's sessions that have both
-a close and an observed index, so the second half stays for evaluation. Copies over the same inputs
-register the same params; a champion whose compared tags already equal the fit's is left alone.
+`train` runs the same yearly walk the backtest job writes and registers its latest refit with the
+refit's identity, the gate's numbers and the estimate basis as tags. A passing gate sets
+`@champion`; a failing one removes it, so the score holds every target with `no_champion` and the
+version's `gate_pass=false` tag records why. A newest version whose tags equal the fit's is reused.
 """
 
 from __future__ import annotations
 
-import json
 import logging
 from collections.abc import Mapping, Sequence
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 
 from mlflow.pyfunc import PythonModel
 
 from weather_signal import config
 from weather_signal.sessions import Calendar
-from weather_signal.signal import backtest, backtest_fit
-from weather_signal.signal.model import FORECAST_FEATURE, SignalInput, ThresholdModel, from_params
+from weather_signal.signal import backtest, backtest_fit, champion, gate
+from weather_signal.signal.estimate import Basis
+from weather_signal.signal.model import FORECAST_FEATURE, SignalInput, ThresholdModel
 
 log = logging.getLogger(__name__)
 # Any instant: the threshold rule's action does not depend on when it is asked.
@@ -26,31 +27,21 @@ PROBE_AT = datetime(2026, 1, 1, tzinfo=UTC)
 LABEL_LAG = timedelta(hours=24)
 MODEL = config.MODEL_NAME
 FIT = f"{backtest_fit.NAME} v{backtest_fit.VERSION}"
-COMPARED = ("params", "train_as_of", "fit")
+# What a dev and a prod champion must agree on (`deploy.baseline`).
+COMPARED = ("params", "fit", "fit_as_of", "period_through", "gate_pass")
+as_of_tag = champion.as_of_tag
 
 
 class TrainRefused(RuntimeError):
-    """The inputs cannot give the fit its training half; nothing is registered."""
+    """The inputs cannot give the walk a refit; nothing is registered."""
 
 
 class Registry(Protocol):
-    def champion_tags(self, name: str) -> Mapping[str, str] | None: ...
+    def latest(self, name: str) -> tuple[str, Mapping[str, str]] | None: ...
     def register(self, name: str, model: ThresholdModel, tags: Mapping[str, str]) -> str: ...
     def predict(self, name: str, version: str, values: Sequence[float]) -> list[str]: ...
     def set_alias(self, name: str, version: str) -> None: ...
-
-
-def as_of_tag(t: datetime) -> str:
-    return t.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def tags(m: ThresholdModel, as_of: datetime) -> dict[str, str]:
-    params = {"kind": "threshold", "coef": m.coef, "threshold": m.threshold}
-    return {
-        "params": json.dumps(params, sort_keys=True, separators=(",", ":")),
-        "train_as_of": as_of_tag(as_of),
-        "fit": FIT,
-    }
+    def drop_alias(self, name: str) -> None: ...
 
 
 def require_complete(prices: Any, cal: Calendar, as_of: datetime) -> None:
@@ -64,29 +55,16 @@ def require_complete(prices: Any, cal: Calendar, as_of: datetime) -> None:
         )
 
 
-def both(inp: backtest.Inputs) -> list[date]:
-    """The primary's sessions with a close and an observed index that day."""
-    px = inp.prices.loc[inp.prices["ticker"] == config.PRIMARY, "trade_date"]
-    wx = inp.observed["date"]  # an index row, normal or not: the split `index.normals` uses
-    return sorted({_day(d) for d in px} & {_day(d) for d in wx})
-
-
-def _day(d: Any) -> date:
-    return d.date() if isinstance(d, datetime) or hasattr(d, "to_pydatetime") else d
-
-
-def split_as_of(inp: backtest.Inputs) -> datetime:
-    """Midnight UTC of the middle session: training sees labels known before it, evaluation after."""
-    days = both(inp)
-    if len(days) < 2:
-        raise TrainRefused(f"{len(days)} sessions have both a close and an index; a split needs 2")
-    return datetime.combine(days[len(days) // 2], time(0), UTC)
-
-
-def fit(inp: backtest.Inputs, cal: Calendar, as_of: datetime) -> ThresholdModel:
-    require_complete(inp.prices, cal, as_of)
-    days = backtest.sessions(inp.prices, as_of)
-    return backtest_fit.fit(backtest.examples(days, inp, cal), as_of)
+def deployed(
+    inp: backtest.Inputs, cal: Calendar, now: datetime
+) -> tuple[ThresholdModel, dict[str, str]]:
+    """The walk's latest refit and the tags it is registered with."""
+    require_complete(inp.prices, cal, now)
+    w = backtest.walk(backtest.sessions(inp.prices, now), inp, cal, now)
+    if w.latest is None:
+        raise TrainRefused("no session to walk; nothing to register")
+    basis = Basis(as_of_tag(w.latest.fit_as_of), gate.sides(w.days))
+    return w.latest.model, champion.tags(w.latest, w.verdict, basis)
 
 
 def actions(m: ThresholdModel, values: Sequence[float]) -> list[str]:
@@ -94,30 +72,29 @@ def actions(m: ThresholdModel, values: Sequence[float]) -> list[str]:
     return [m.decide(SignalInput(t, t.date(), 0, {FORECAST_FEATURE: v}, t)).action for v in values]
 
 
-def train(inp: backtest.Inputs, cal: Calendar, reg: Registry, name: str) -> str:
-    """'unchanged' when the champion's compared tags equal the fit's, else the new version."""
-    as_of = split_as_of(inp)
-    days = both(inp)
+def train(inp: backtest.Inputs, cal: Calendar, reg: Registry, name: str, now: datetime) -> str:
+    """The version holding the latest refit, and whether it is the champion."""
+    m, want = deployed(inp, cal, now)
     log.info(
-        "split: %d sessions %s to %s; training before %s, evaluation from it",
-        len(days), days[0], days[-1], as_of_tag(as_of),
-    )  # fmt: skip
-    m = fit(inp, cal, as_of)
-    want = tags(m, as_of)
-    have = reg.champion_tags(name) or {}
-    if all(have.get(k) == want[k] for k in COMPARED):
-        return "unchanged"
-    version = reg.register(name, m, want)
-    built = from_params(json.loads(want["params"]), name, version)
-    if not isinstance(built, ThresholdModel):
-        raise TrainRefused(f"version {version}'s params build no threshold model; no alias set")
+        "latest refit %s; gate %s",
+        want["fit_as_of"],
+        {k: want[k] for k in want if k.startswith("gate")},
+    )
+    have = reg.latest(name)
+    if have is not None and all(have[1].get(k) == v for k, v in want.items()):
+        version = have[0]
+    else:
+        version = reg.register(name, m, want)
+    if want["gate_pass"] != "true":
+        reg.drop_alias(name)
+        return f"{version}, no champion: the gate failed"
     values = [float(v) for v in inp.observed["anomaly_c"].dropna()] or [-3.0, 0.0, 3.0]
-    if reg.predict(name, version, values) != actions(built, values):
+    if reg.predict(name, version, values) != actions(m, values):
         raise TrainRefused(
             f"version {version}: the logged model and its tags disagree; no alias set"
         )
     reg.set_alias(name, version)
-    return version
+    return f"{version}, champion"
 
 
 class MlflowRegistry:
@@ -130,13 +107,23 @@ class MlflowRegistry:
         mlflow.set_registry_uri("databricks-uc")
         self.mlflow, self.client, self.experiment = mlflow, mlflow.MlflowClient(), experiment
 
-    def champion_tags(self, name: str) -> Mapping[str, str] | None:
+    def latest(self, name: str) -> tuple[str, Mapping[str, str]] | None:
+        return self.newest(self.client, name)
+
+    @staticmethod
+    def newest(client: Any, name: str) -> tuple[str, Mapping[str, str]] | None:
+        """The highest version and its tags; None when the model has none."""
         try:
-            return dict(self.client.get_model_version_by_alias(name, "champion").tags)
+            found = client.search_model_versions(f"name='{name}'")
         except Exception as err:
             if getattr(err, "error_code", None) == "RESOURCE_DOES_NOT_EXIST":
                 return None
             raise
+        if not found:
+            return None
+        v = str(max(int(mv.version) for mv in found))
+        # Unity Catalog's search may leave tags out; the version read carries them.
+        return v, dict(client.get_model_version(name, v).tags)
 
     def register(self, name: str, model: ThresholdModel, tags: Mapping[str, str]) -> str:
         import pandas as pd
@@ -164,6 +151,13 @@ class MlflowRegistry:
 
     def set_alias(self, name: str, version: str) -> None:
         self.client.set_registered_model_alias(name, "champion", version)
+
+    def drop_alias(self, name: str) -> None:
+        try:
+            self.client.delete_registered_model_alias(name, "champion")
+        except Exception as err:
+            if getattr(err, "error_code", None) != "RESOURCE_DOES_NOT_EXIST":
+                raise
 
 
 class Pyfunc(PythonModel):

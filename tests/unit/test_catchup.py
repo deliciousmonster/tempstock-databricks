@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 
 from tests.unit.fakes import FakeStore
-from tests.unit.test_train import cal as train_cal
+from tests.unit.test_train import cal_of as train_cal
 from weather_signal import config
 from weather_signal.ingest import backfill, catchup, yahoo_history
 from weather_signal.ingest.envelope import landing_path

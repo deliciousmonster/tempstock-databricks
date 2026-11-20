@@ -3,6 +3,8 @@
 import sys
 import types
 
+import pytest
+
 from weather_signal.deploy import command, genie, phases, preflight, scope
 from weather_signal.deploy.cli import Result
 
@@ -26,6 +28,9 @@ def test_the_champion_probe_addresses_unity_catalog_on_the_profile(monkeypatch):
             seen["asked"] = (name, alias)
             raise Missing()
 
+        def search_model_versions(self, query):
+            return []
+
     fake = types.SimpleNamespace(
         MlflowClient=Client, set_registry_uri=lambda u: seen.setdefault("global", u)
     )
@@ -35,6 +40,35 @@ def test_the_champion_probe_addresses_unity_catalog_on_the_profile(monkeypatch):
     assert seen["tracking_uri"] == "databricks://p" and seen["registry_uri"] == "databricks-uc://p"
     assert seen["asked"] == ("workspace.dev_signals.stock_signal", "champion")
     assert "global" not in seen  # nothing process-wide is set
+
+
+@pytest.mark.parametrize(("gate_pass", "found"), [("false", True), ("true", False)])
+def test_with_no_alias_a_newest_version_that_failed_its_gate_is_the_state(
+    monkeypatch, gate_pass, found
+):
+    """A failed gate leaves no alias; its version's tags still answer the train phase."""
+
+    class Missing(Exception):
+        error_code = "RESOURCE_DOES_NOT_EXIST"
+
+    tags = {"fit": phases.TRAIN_FIT, "fit_as_of": "2026-01-02T21:30:00Z", "gate_pass": gate_pass}
+
+    class Client:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def get_model_version_by_alias(self, name, alias):
+            raise Missing()
+
+        def search_model_versions(self, query):
+            return [types.SimpleNamespace(version="3"), types.SimpleNamespace(version="12")]
+
+        def get_model_version(self, name, version):
+            return types.SimpleNamespace(tags=tags if version == "12" else {})
+
+    monkeypatch.setitem(sys.modules, "mlflow", types.SimpleNamespace(MlflowClient=Client))
+    got = command.champion_tags(scope.build("p", "dev", None, "workspace"))
+    assert got == (tags if found else None)
 
 
 def test_a_run_without_databricks_connect_stops_at_preflight_naming_the_venv(ctx, ws):

@@ -1,10 +1,11 @@
-"""`weather-signal-train`: fit the champion on the first half of the history and register it."""
+"""`weather-signal-train`: register the walk's latest refit, `@champion` only if its gate passed."""
 
 from __future__ import annotations
 
 import argparse
 import logging
 from collections.abc import Sequence
+from datetime import UTC, datetime
 
 from weather_signal import config
 from weather_signal.jobs.backtest import backtest_inputs
@@ -25,6 +26,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     n = config.Names(a.catalog, a.schema_prefix)
     reg = MlflowRegistry(f"/Shared/weather-signal-{a.schema_prefix}train")
     inp = backtest_inputs(spark_session(a.profile), n)
-    out = train(inp, load_calendar(), reg, n.table("signals", MODEL))
+    out = train(inp, load_calendar(), reg, n.table("signals", MODEL), datetime.now(UTC))
     log.info("train %s: %s", n.table("signals", MODEL), out)
     return 0

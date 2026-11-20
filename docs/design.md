@@ -16,7 +16,8 @@ says what it holds. The bundle names console scripts, never module paths, so a m
 - `pipeline/`: `transforms`, the PySpark the declarative pipeline in `src/weather_signal_etl/` runs,
   with the price guards it declares as SQL (`SPLIT_OK`, `PRICE_KNOWN_AT_OK`).
 - `signal/`: `temperature_index` (the weighted index and its normals), `features`, `model`,
-  `backtest_fit`, `train`, `score`, `backtest` and `checks` (the check task's findings).
+  `backtest_fit`, `gate` (the champion gate's P&L and shuffles), `champion`, `estimate`, `train`,
+  `score`, `backtest` and `checks` (the check task's findings).
 - `catalog/`: `ddl` (the job-owned tables and their constraints) and `setup`, which reconciles them.
 - `guard/`: the append-only guard over those tables.
 - `serving/`: the `v_ui_*` views, the snapshot builder, the export and the MCP server.
@@ -97,8 +98,8 @@ each job-owned table's id, state and history before and after every score.
 - **The price parser keeps every bar.** `price_bars.from_envelope` does not drop bars that were
   incomplete at fetch time, so a forged envelope reaches the `known_at` bound and fails the update
   instead of vanishing. Landing still validates first.
-- **`score` without a champion scores `AlwaysHold`**, and says so in the log; the train job registers
-  `signals.stock_signal@champion`.
+- **`score` without a champion holds every target with `no_champion`**, and says so in the log; the
+  train job sets `signals.stock_signal@champion` only when the walk's gate passes (Champion and gate).
 - **Every task of one score run uses the run's trigger time** for `as_of`, so a slow `refresh`
   cannot move `score` and `check` to another hour.
 - **`setup` order:** on a fresh target the pipeline must run once before `setup`, since the
@@ -168,13 +169,15 @@ each job-owned table's id, state and history before and after every score.
 The unscheduled `backtest` job scores every primary session in `daily.prices_daily` from
 `signal_backtest.START`, 1991-01-10 (the seventh session of 1991, the first with a five-day return),
 at horizon 0 and writes `signals.signal_backtest`: the `signal` columns (`ticker` among them) plus `backtest_run_id`
-(`h0:<model>:<version>`), `input_kind` and `created_at`. A rerun replaces its run id's rows in one
+(`h0:<model>:<version>`), `input_kind`, `created_at`, and the P&L and gate columns (Champion and
+gate). A rerun replaces its run id's rows in one
 commit and leaves other run ids; `signals.signal` is not touched. The live model is
 `stock_signal@champion`, which the train job registers; the backtest scores an explicit model
-instead, `threshold_wf` version 1 (`signal/backtest_fit`): a ThresholdModel refit at the
+instead, `threshold_wf` version 2 (`signal/backtest_fit`): a ThresholdModel refit at the
 first session of each calendar year, choosing the sign (+1 or -1) and threshold (0.5, 1, 1.5, 2 or
-3 °C) whose trades earned the most next-session return over every earlier session whose next close
-was known at that refit, with at least 30 trades; with no such pair it holds (on WMT, 2013 had 179 buys, 49 sells and 24 holds, counted before the
+3 °C) whose trades earned the most gross return from close t+1 to close t+2 over every earlier
+session whose t+2 close was known at that refit, with at least 30 trades (version 1 used close t to
+close t+1, which a 21:30 UTC decision on t cannot trade); with no such pair it holds (on WMT, 2013 had 179 buys, 49 sells and 24 holds, counted before the
 staleness rule below, which holds 2013 to 07-03). Each
 row's `features` records `model_coef` and `model_threshold_c`. The grid, the yearly cadence and the
 objective were set before looking at results; they are not tuned. Each session decides at 21:30 UTC (`asof.backtest_as_of`)
@@ -196,8 +199,7 @@ writing when `no_input` and `no_normal` pass 1% of sessions, so an empty forecas
 cannot pass as a quiet run of holds. `stale_input` is logged but outside that share, so a past gap
 in ERA5 shows as holds in History rather than stopping the run; when the newest session holds on
 `stale_input`, the feed has stopped and the task fails without writing. Training reads the same
-examples (`train.fit` through `signal_backtest.examples`), so stale sessions leave its training set
-too, and the next `train` run will likely register a new model version. `features` is strict JSON (a NaN is
+walk the backtest job runs (`backtest.walk`), so stale sessions leave its training set too. `features` is strict JSON (a NaN is
 null), since Spark's `get_json_object` returns null for a whole document with a bare NaN.
 
 `app.v_ui_backtest`, which `setup` creates over the table, shows only the newest run (by
@@ -216,6 +218,58 @@ are different signals. Archived forecasts start 2021-03-24 on dev and cover only
 backfill has landed so far.
 The normals key on day of year, so after Feb 28 a leap year compares each day with the next
 calendar day's normal, and Dec 31 of a leap year has none; the live forecast index shares this.
+
+## Champion and gate (champion-gate, 2026-11-20)
+
+Parity with Workato's definitions (`agents/evidence/2026-11-20/parity/workato-definitions.md`),
+which the owner ruled Databricks builds. Each backtest row carries `pos` (+1 buy, -1 sell, 0 hold),
+`ret`, WMT's raw simple return from close t+1 to close t+2 over the primary's price rows, and
+`pnl = pos * ret - 0.001 * [pos != 0]` (`signal/gate`). A session whose t+2 close is not in the table
+yet has a null `ret` and takes no part. The gate shuffles the order of the calendar years' blocks of
+positions 200 times from `random.Random(0)`, each shuffle paying the same costs over the same
+returns, and passes only when the real net total is above the 95th percentile of the 200 totals
+(linear interpolation) and above 0; the draws and percentile follow Workato's `pattern_stats`, so
+equal daily inputs give equal numbers. The run's `gate_total`, `gate_p95`, `gate_pass`, `gate_n`
+(sessions with a return) and `gate_trades` repeat on every row of the run, and `app.v_ui_status`
+reads the newest run's, so the App, the dashboard and Genie read the gate from a view they already
+have. The App's hit rate (`app/ws_ui/measure.py`) is unchanged and still scores each call against the
+next session's close.
+
+The train job runs the same walk and registers its latest refit (`train.deployed`): the model of the
+current calendar year, fitted at that year's first session on labels known then. Its tags are
+`params`, `fit`, `fit_as_of`, `coef`, `threshold`, `n_train` (labels known at the refit),
+`period_through` (31 December of the refit year), `gate_pass`, `gate_total`, `gate_p95`, `gate_n`,
+`gate_trades` and `est_basis`. A version is registered whatever the gate says, so the failed state is
+recorded; `@champion` moves to it only when `gate_pass` is true, after the logged pyfunc's actions
+match its params. On a failed gate train removes `@champion`. No alias is the one state the score
+job already read as "no champion" (`RESOURCE_DOES_NOT_EXIST`); a second alias or a sentinel version
+would be a state for the score, deploy and baseline to agree on, with nothing gained. A newest
+version whose tags all equal the fit's is reused rather than registered again. The score trades the
+champion only for targets on or before its `period_through` and holds every other target, and every
+target when there is no alias, with the reason `no_champion` (`signal/champion`). Deploy's train
+phase counts either a champion of `threshold_wf v2` or, with no alias, a newest version tagged
+`gate_pass=false` as done.
+
+Every signal row carries `est_price`, `est_reason` and `est_basis` (`signal/estimate`). For a buy or
+sell, `move = mean_gross - pos * 0.001`, where `mean_gross` is the mean `ret` over the walk's days on
+that side, and `est_price = close * (1 + move) ** sessions`, from the last WMT close the features saw
+(`last_close`, `last_close_date`) over the exchange sessions after that close's date through the
+target day. `est_basis` is JSON with `close`, `close_date`, `side`, `sessions`, `mean_gross`, `cost`,
+`move`, `n_trades` and `fit_as_of`. With no estimate, `est_price` and `est_basis` are null and
+`est_reason` names why, in Workato's words: `no_champion`, `hold`, `no_basis` (the basis tag's
+`fit_as_of` is not the champion's), `few_trades` (under 30 days on the side), `no_edge_after_costs`
+(a buy's move at or below 0, a sell's at or above 0) or `no_close`. `v_ui_calls` and `v_ui_outlook`
+expose the three columns. Targets stay calendar days; session targets are a separate parity gap.
+
+The new columns go last in each table, since rows are written by position. `setup` adds the ones a
+table lacks: on the guarded `signals.signal` as a guard act (`ADD COLUMNS`, planned with the
+operation alone, since Delta records the columns as JSON), and on `signals.signal_backtest` as a plain
+ALTER. The backtest job adds any still missing, but it runs as the runner, which does not own the
+table and is expected to be refused an ALTER, so `setup` runs first.
+
+Not done here: Workato's walk tests only sessions on or after its cut; this one walks from
+`START`, so its gate covers more years. The label counts the primary's price rows as sessions, so a
+missing close would join two sessions' returns.
 
 ## Stock and history (wmt-switch, 2026-11-18)
 

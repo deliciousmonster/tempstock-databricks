@@ -186,14 +186,17 @@ def uc_client(profile: str) -> Any:
 
 
 def champion_tags(s: scope.Scope) -> Mapping[str, str] | None:
+    """`@champion`'s tags; with no alias, the newest version's when it records a failed gate."""
     from weather_signal.signal import train
 
+    name, client = s.names.table("signals", train.MODEL), uc_client(s.profile)
     try:
-        mv = uc_client(s.profile).get_model_version_by_alias(
-            s.names.table("signals", train.MODEL), "champion"
-        )
+        return dict(client.get_model_version_by_alias(name, "champion").tags)
     except Exception as err:
-        if getattr(err, "error_code", None) == "RESOURCE_DOES_NOT_EXIST":
-            return None
-        raise Unknown(f"champion of {train.MODEL}: {type(err).__name__}") from err
-    return dict(mv.tags)
+        if getattr(err, "error_code", None) != "RESOURCE_DOES_NOT_EXIST":
+            raise Unknown(f"champion of {train.MODEL}: {type(err).__name__}") from err
+    try:
+        newest = train.MlflowRegistry.newest(client, name)
+    except Exception as err:
+        raise Unknown(f"versions of {train.MODEL}: {type(err).__name__}") from err
+    return dict(newest[1]) if newest and newest[1].get("gate_pass") == "false" else None

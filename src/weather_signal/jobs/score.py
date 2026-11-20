@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import logging
 from collections.abc import Callable, Sequence
 from datetime import UTC, date, datetime, timedelta
@@ -17,8 +16,9 @@ from weather_signal.guard.spark_catalog import SparkCatalog
 from weather_signal.jobs.task import TaskFailed, task_args
 from weather_signal.sessions import load as load_calendar
 from weather_signal.signal import checks, score
+from weather_signal.signal.champion import NoChampion, from_tags
 from weather_signal.signal.features import Tables
-from weather_signal.signal.model import AlwaysHold, BaseSignalModel, from_params
+from weather_signal.signal.model import BaseSignalModel
 from weather_signal.spark import spark_session
 
 log = logging.getLogger(__name__)
@@ -57,7 +57,7 @@ def guard_phase(
 
 
 def champion(n: config.Names, client: Any = None) -> BaseSignalModel:
-    """`@champion` once per run. Absent is AlwaysHold, logged; any other answer fails the run."""
+    """`@champion` once per run. Absent holds with `no_champion`, logged; any other answer fails."""
     name = f"{n.schema('signals')}.{config.MODEL_NAME}"
     try:
         if client is None:
@@ -69,10 +69,10 @@ def champion(n: config.Names, client: Any = None) -> BaseSignalModel:
         mv = client.get_model_version_by_alias(name, "champion")
     except Exception as err:
         if getattr(err, "error_code", None) == MISSING:
-            log.warning("no champion for %s; scoring AlwaysHold", name)
-            return AlwaysHold()
+            log.warning("no champion for %s; every target holds with no_champion", name)
+            return NoChampion()
         raise TaskFailed(f"no_champion: registry unreadable ({type(err).__name__})") from err
-    return from_params(json.loads(mv.tags.get("params", "{}")), name, str(mv.version))
+    return from_tags(dict(mv.tags), name, str(mv.version))
 
 
 def load_tables(spark: Any, n: config.Names, as_of: datetime) -> Tables:

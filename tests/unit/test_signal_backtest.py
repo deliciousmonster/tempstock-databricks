@@ -197,7 +197,8 @@ def test_sessions_and_labels_read_the_primary_only(cal):
     wmt = prices[prices["ticker"] == "WMT"].sort_values("trade_date")
     ret, _ = backtest_fit.labels(with_other)[date(1991, 1, 10)]
     c = dict(zip(wmt["trade_date"], wmt["close"], strict=True))
-    assert ret == pytest.approx(c[date(1991, 1, 11)] / c[date(1991, 1, 10)] - 1)
+    # Decided after the close of the 10th: entered at the 11th's close, out at the 14th's.
+    assert ret == pytest.approx(c[date(1991, 1, 14)] / c[date(1991, 1, 11)] - 1)
 
 
 def test_rows_carry_the_primary_ticker(cal):
@@ -253,7 +254,7 @@ def test_the_first_year_holds_and_the_next_trades_on_what_it_learned(cal):
     out = backtest.rows(days, inp, cal, None, NOW)
     by_year = {y: {r["action"] for r in out if r["target_date"].year == y} for y in (2014, 2015)}
     assert by_year == {2014: {"hold"}, 2015: {"buy"}}
-    assert {r["backtest_run_id"] for r in out} == {"h0:threshold_wf:1"}
+    assert {r["backtest_run_id"] for r in out} == {"h0:threshold_wf:2"}
     assert '"model_coef": 1.0' in out[-1]["features"]
 
 
@@ -274,3 +275,29 @@ def test_fit_takes_the_sign_and_threshold_that_earned_and_holds_below_min_trades
     assert (m.coef, m.threshold) == (-1.0, 1.0)
     few = backtest_fit.fit(warm_falls[:29], k)
     assert few.coef == 0.0
+
+
+def test_rows_carry_position_return_and_net_pnl(cal):
+    days, inp = _walk_world(cal, 0.01)
+    out = backtest.rows(days, inp, cal, None, NOW)
+    buy = next(r for r in out if r["action"] == "buy")
+    hold = next(r for r in out if r["action"] == "hold")
+    # 2015 falls 1 % a session: the buy pays the fall from t+1 to t+2 and the 0.001 cost.
+    assert (buy["pos"], buy["ret"]) == (1, pytest.approx(-0.01))
+    assert buy["pnl"] == pytest.approx(-0.011)
+    assert (hold["pos"], hold["pnl"]) == (0, 0.0)
+
+
+def test_every_row_of_a_run_carries_its_gate(cal):
+    days, inp = _walk_world(cal, 0.01)
+    w = backtest.walk(days, inp, cal, NOW)
+    gates = {(r["gate_total"], r["gate_p95"], r["gate_pass"], r["gate_n"]) for r in w.rows}
+    assert gates == {(w.verdict.total, w.verdict.p95, False, len(days))}
+    assert w.verdict.total == pytest.approx(sum(r["pnl"] for r in w.rows))
+
+
+def test_a_session_whose_second_next_close_is_missing_has_no_return(cal):
+    prices = prices_at_close(cal, DAY - timedelta(days=40), DAY + timedelta(days=1))
+    inp = backtest.Inputs(_forecast(), prices, _observed())
+    (r,) = backtest.rows([DAY], inp, cal, MODEL, NOW)
+    assert (r["ret"], r["pnl"], r["gate_n"]) == (None, None, 0)

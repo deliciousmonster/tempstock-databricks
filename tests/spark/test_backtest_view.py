@@ -20,7 +20,7 @@ def _rows(run: str, created: str, days: list[int]) -> str:
     return ", ".join(
         f"('{run}', TIMESTAMP'2015-03-{d} 21:30:00', DATE'2015-03-{d}', 'hold', 0D, 0D, "
         f"array('no_normal'), 'm', '1', '{feats}', TIMESTAMP'2015-03-{d} 00:00:00', 'WMT', 'observed', "
-        f"TIMESTAMP'{created}')"
+        f"TIMESTAMP'{created}', 0, 0.01D, 0.0D, 0.0D, 0.0D, false, 2, 0)"
         for d in days
     )
 
@@ -33,7 +33,8 @@ def test_the_view_keeps_only_the_newest_run(spark):
     spark.sql(
         f"CREATE OR REPLACE TEMP VIEW signals__signal_backtest AS SELECT * FROM VALUES {old}, {new} "
         "AS t(backtest_run_id, as_of, target_date, action, score, confidence, reasons, model_name, "
-        "model_version, features, inputs_max_known_at, ticker, input_kind, created_at)"
+        "model_version, features, inputs_max_known_at, ticker, input_kind, created_at, pos, ret, "
+        "pnl, gate_total, gate_p95, gate_pass, gate_n, gate_trades)"
     )
     spark.sql(
         "CREATE OR REPLACE TEMP VIEW daily__prices_daily AS SELECT * FROM VALUES "

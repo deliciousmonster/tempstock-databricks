@@ -1,4 +1,4 @@
-# The champion's fit at train.TRAIN_AS_OF, registered with @champion; bootstrap runs it once.
+# The walk's latest refit, registered with its gate; @champion only if the gate passed. Bootstrap runs it.
 
 resources:
   jobs:

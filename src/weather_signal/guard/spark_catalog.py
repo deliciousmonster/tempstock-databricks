@@ -72,6 +72,9 @@ class SparkCatalog:
     def properties(self, table: str) -> dict[str, str]:
         return {r["key"]: r["value"] for r in self._sql(f"SHOW TBLPROPERTIES {table}")}
 
+    def columns(self, table: str) -> list[str]:
+        return [str(r["col_name"]) for r in self._sql(f"SHOW COLUMNS IN {table}")]
+
     def filters_and_masks(self, table: str) -> int:
         cat, schema, name = table.split(".")
         where = f"table_schema = {_lit(schema)} AND table_name = {_lit(name)}"
