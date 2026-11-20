@@ -24,13 +24,6 @@ reviews of 2026-11-19 (`agents/state/decisions.md`) or the open items in `agents
 - The 1961 to 1990 normals use the fallback until the local history fetch finishes; then rerun
   `bootstrap` to pick them up.
 
-## Agent
-
-- When `replay` moves a malformed line out of `runs-refused.jsonl` and the append to
-  `runs-refused.bad` then fails, the line is lost. It needs a failed write on the Mac's disk; the
-  run row itself is kept.
-- A quarantined line with invalid UTF-8 is stored with replacement characters, not verbatim.
-
 ## UI, data and Genie
 
 - Databricks can stop the App's compute on its own ("stopped due to workspace or account status",

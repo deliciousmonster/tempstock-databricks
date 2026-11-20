@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from weather_signal.agent import refused, runlog
 
 
@@ -116,3 +118,24 @@ def test_an_hour_after_a_torn_line_starts_its_own(tmp_path):
     path.write_text('{"run_id": "torn", "refu', encoding="utf-8")
     refused.append(tmp_path, {"run_id": "next", "refused": "x"})
     assert [r["run_id"] for r in runlog.read(path)] == ["next"]
+
+
+def test_a_failed_quarantine_append_keeps_the_line_in_the_refused_file(tmp_path):
+    """The rewrite once dropped the bad line before its .bad append, so a failed append lost it."""
+    path = tmp_path / runlog.REFUSED
+    runlog.append(path, {"run_id": "ok", "refused": "x"})
+    with path.open("ab") as f:
+        f.write(b"[1, 2]\n")
+    (tmp_path / refused.QUARANTINE).mkdir()  # the append raises IsADirectoryError
+    with pytest.raises(OSError):
+        refused.replay(tmp_path, Table())
+    assert b"[1, 2]\n" in path.read_bytes()
+
+
+def test_a_line_with_invalid_utf8_is_quarantined_verbatim(tmp_path):
+    path = tmp_path / runlog.REFUSED
+    raw = b'{"run_id": "\xff\xfe", "refused": "x"}'
+    path.write_bytes(raw + b"\n")
+    assert refused.replay(tmp_path, Table()) == (0, 0)
+    assert (tmp_path / refused.QUARANTINE).read_bytes() == raw + b"\n"
+    assert path.read_bytes() == b""

@@ -51,22 +51,32 @@ def append(cache: Path, row: dict[str, Any]) -> None:
         runlog.append(path, row)
 
 
-def _parse(data: bytes) -> tuple[list[dict[str, Any]], list[str]]:
+def _parse(data: bytes) -> tuple[list[dict[str, Any]], list[bytes]]:
     """Rows by first occurrence of each run_id, and the lines that are not a row with a run_id."""
     rows: dict[str, dict[str, Any]] = {}
-    bad: list[str] = []
-    for line in data.decode("utf-8", errors="replace").splitlines():
+    bad: list[bytes] = []
+    for line in data.split(b"\n"):
         if not line.strip():
             continue
         try:
             row = json.loads(line)
-        except ValueError:
+        except ValueError:  # UnicodeDecodeError included: the line is kept as its bytes
             row = None
         if isinstance(row, dict) and isinstance(row.get("run_id"), str):
             rows.setdefault(row["run_id"], row)
         else:
             bad.append(line)
     return list(rows.values()), bad
+
+
+def _quarantine(cache: Path, lines: list[bytes]) -> None:
+    """Append verbatim and fsync; the rewrite that drops these lines runs only after this returns."""
+    if not lines:
+        return
+    with (cache / QUARANTINE).open("ab") as f:
+        f.write(b"".join(line + b"\n" for line in lines))
+        f.flush()
+        os.fsync(f.fileno())
 
 
 def _read(path: Path) -> bytes:
@@ -105,10 +115,8 @@ def replay(cache: Path, store: Store) -> tuple[int, int]:
         tmp.touch()
         for r in [*left, *(r for r in later if r["run_id"] not in ids)]:
             runlog.append(tmp, r)
+        _quarantine(cache, [*bad, *bad_later])
         os.replace(tmp, path)
-    for line in [*bad, *bad_later]:
-        with (cache / QUARANTINE).open("a", encoding="utf-8") as f:
-            f.write(line + "\n")
     if bad or bad_later:
         log.warning("%d unreadable lines moved to %s", len(bad) + len(bad_later), QUARANTINE)
     return len(rows) - len(left), len(left)
