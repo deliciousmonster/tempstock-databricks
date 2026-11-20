@@ -13,7 +13,7 @@ import pytest
 from tests.unit.fakes import FakeStore
 from weather_signal import config
 from weather_signal.agent import launchd
-from weather_signal.bootstrap import phases, scope
+from weather_signal.bootstrap import genie, phases, scope
 from weather_signal.bootstrap.cli import Result
 from weather_signal.bootstrap.context import Ctx
 
@@ -26,6 +26,7 @@ WRITES = (
     ("service-principals", "create"),
     ("secrets", "put-secret"),
     ("genie", "create-space"),
+    ("genie", "update-space"),
     ("genie", "trash-space"),
     ("service-principal-secrets-proxy", "create"),
     ("service-principal-secrets-proxy", "delete"),
@@ -62,7 +63,9 @@ class Workspace:
             "service_principal_client_id": "app-1",
             "active_deployment": {"status": {"state": "SUCCEEDED"}},
         }
-        self.spaces: list[dict[str, Any]] = [{"space_id": "g-1", "title": "dev_weather-signal"}]
+        live = genie.serialized(REPO, "workspace.dev_app")  # as get-space returns it (measured)
+        self.spaces = [{"space_id": "g-1", "title": "dev_weather-signal", "serialized_space": live}]
+        self.updated: list[tuple[str, dict[str, Any]]] = []
         self.created: list[dict[str, Any]] = []
         self.pending: list[dict[str, Any]] = []
         self.list_lag = 0
@@ -159,8 +162,17 @@ class Workspace:
         if verb == "genie create-space":
             body = json.loads(Path(a[a.index("--json") + 1].removeprefix("@")).read_text())
             self.created.append(body)
-            self.pending.append({"space_id": f"g-{len(self.spaces) + 1}", "title": body["title"]})
-            return ok({"space_id": self.pending[-1]["space_id"]})
+            keep = ("title", "serialized_space")
+            sid = f"g-{len(self.spaces) + 1}"
+            self.pending.append({"space_id": sid, **{k: body[k] for k in keep}})
+            return ok({"space_id": sid})
+        if verb == "genie update-space":
+            body = json.loads(Path(a[a.index("--json") + 1].removeprefix("@")).read_text())
+            self.updated.append((a[3], body))
+            for space in self.spaces + self.pending:
+                if space["space_id"] == a[3]:
+                    space.update(body)
+            return ok({"space_id": a[3]})
         if verb == "tables list":
             schema = a[4].removeprefix("dev_")
             return ok([{"name": t} for t in self.tables.get(schema, [])])

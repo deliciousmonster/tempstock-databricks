@@ -27,9 +27,6 @@ reviews of 2026-11-19 (`agents/state/decisions.md`) or the open items in `agents
   `databricks apps deploy` from the bundle's `files/app` path if it reports nothing deployed.
 - The newest outlook reads "awaiting guard check" by design until the next hour's guard check; the
   App's snapshot runs at :15, so it shows the previous hour's calls.
-- The Genie instruction reaches only a newly created space; bootstrap does not update an existing
-  one. The proof's teardown recreated dev's space, so dev has it; elsewhere, delete the space and
-  rerun the `genie` phase.
 - `inputs()` in `app/static/app.js` throws on a null count in `trades_by_input`. No producer writes
   a null, so it does not occur today.
 - A fill of 3 or 4 metros in a file fetched more than 7 days ago reads as weather, by design; at 5

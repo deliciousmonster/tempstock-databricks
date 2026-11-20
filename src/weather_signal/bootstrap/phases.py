@@ -278,7 +278,7 @@ PHASES = (
     Phase("catchup", "reconcile", lambda ctx: State.NOT_DONE, catchup_run),
     Phase("pipeline", "checked", pipeline_done, pipeline_run),
     Phase("setup", "reconcile", lambda ctx: State.NOT_DONE, setup_run),
-    Phase("genie", "checked", lambda ctx: _is(bool(genie.found(ctx))), genie.create),
+    Phase("genie", "checked", lambda ctx: _is(genie.done(ctx)), genie.ensure),
     Phase("app", "checked", app_done, app_run),
     Phase("train", "checked", train_done, train_run),
     Phase("refresh", "checked", refresh_done, refresh_run),

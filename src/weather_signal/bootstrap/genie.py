@@ -13,7 +13,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from weather_signal.bootstrap.cli import Stop, Unknown, not_found
+from weather_signal.bootstrap.cli import Result, Stop, Unknown, not_found
 from weather_signal.bootstrap.context import Ctx
 
 SPACE = "genie/space.json"
@@ -94,18 +94,60 @@ def found(ctx: Ctx, tidy: bool = True) -> list[str]:
     return _recorded(ctx, tidy)
 
 
-def create(ctx: Ctx) -> None:
-    body = {
-        "warehouse_id": ctx.warehouse_id,
-        "serialized_space": serialized(ctx.repo, ctx.scope.names.schema("app")),
-        "title": title(ctx),
-        "description": DESCRIPTION,
-    }
+def _ours(ctx: Ctx) -> str:
+    return serialized(ctx.repo, ctx.scope.names.schema("app"))
+
+
+def _post(ctx: Ctx, argv: list[str], body: dict[str, Any]) -> Result:
+    """A genie write with its body in a file, since the serialized space outgrows argv."""
     with tempfile.NamedTemporaryFile("w", suffix=".json", encoding="utf-8") as f:
         json.dump(body, f)
         f.flush()
-        argv = ["databricks", "genie", "create-space", "--json", f"@{f.name}"]
-        r = ctx.run([*argv, "--profile", ctx.scope.profile, "-o", "json"])
+        return ctx.run(
+            [*argv, "--json", f"@{f.name}", "--profile", ctx.scope.profile, "-o", "json"]
+        )
+
+
+def current(ctx: Ctx, sid: str) -> bool:
+    """The space's instructions are the repo's genie/space.json ones."""
+    argv = ["databricks", "genie", "get-space", sid, "--include-serialized-space"]
+    r = ctx.run([*argv, "--profile", ctx.scope.profile, "-o", "json"])
+    if r.rc != 0:
+        raise Unknown(f"genie get-space {sid}: exit {r.rc}: {r.tail(3)}")
+    try:
+        theirs = json.loads(json.loads(r.out)["serialized_space"]).get("instructions")
+    except (json.JSONDecodeError, KeyError, TypeError, AttributeError) as err:
+        raise Unknown(f"genie get-space {sid}: no serialized space in its output") from err
+    return bool(theirs == json.loads(_ours(ctx)).get("instructions"))
+
+
+def done(ctx: Ctx) -> bool:
+    ids = found(ctx)
+    return bool(ids) and all(current(ctx, sid) for sid in ids)
+
+
+def ensure(ctx: Ctx) -> None:
+    """Create the space, or replace an existing one's serialized space when its instructions
+    are not the repo's."""
+    ids = found(ctx)
+    if not ids:
+        create(ctx)
+    for sid in (s for s in ids if not current(ctx, s)):
+        r = _post(
+            ctx, ["databricks", "genie", "update-space", sid], {"serialized_space": _ours(ctx)}
+        )
+        if r.rc != 0:
+            raise Stop(1, f"genie update-space {sid} failed (exit {r.rc}):\n{r.tail()}")
+
+
+def create(ctx: Ctx) -> None:
+    body = {
+        "warehouse_id": ctx.warehouse_id,
+        "serialized_space": _ours(ctx),
+        "title": title(ctx),
+        "description": DESCRIPTION,
+    }
+    r = _post(ctx, ["databricks", "genie", "create-space"], body)
     if r.rc != 0:
         raise Stop(1, f"genie create-space failed (exit {r.rc}):\n{r.tail()}")
     _remember(ctx, r.out)

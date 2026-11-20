@@ -67,3 +67,37 @@ def test_space_json_renders_into_any_scope():
     text = genie.serialized(Path(REPO), "cat.t9_app")
     tables = [t["identifier"] for t in json.loads(text)["data_sources"]["tables"]]
     assert all(t.startswith("cat.t9_app.v_ui_") for t in tables)
+
+
+def _stale(ws):
+    doc = json.loads(ws.spaces[0]["serialized_space"])
+    doc["instructions"]["text_instructions"][0]["content"] = ["an older instruction\n"]
+    ws.spaces[0]["serialized_space"] = json.dumps(doc)
+
+
+def test_an_existing_space_with_an_older_instruction_is_updated_in_place(ctx, ws):
+    _stale(ws)
+    assert phases.drive(ctx, only("genie")) == 0
+    assert ws.created == [] and ctx.lines[-1] == "genie: ran"
+    [(sid, body)] = ws.updated
+    assert sid == "g-1"
+    assert body == {"serialized_space": genie.serialized(Path(REPO), "workspace.dev_app")}
+
+
+def test_a_current_space_is_neither_created_nor_updated(ctx, ws):
+    assert phases.drive(ctx, only("genie")) == 0
+    assert ws.writes() == [] and ctx.lines[-1] == "genie: done"
+
+
+def test_a_get_space_that_does_not_answer_stops_before_any_update(ctx, ws):
+    _stale(ws)
+    ws.broken.add("genie get-space")
+    assert phases.drive(ctx, only("genie")) == 1
+    assert ws.writes() == []
+
+
+def test_a_refused_update_names_the_cli_error(ctx, ws):
+    _stale(ws)
+    ws.rc["genie update-space"] = Result(1, "", "Error: PERMISSION_DENIED\n")
+    assert phases.drive(ctx, only("genie")) == 1
+    assert "update-space g-1 failed" in ctx.lines[-1] and "PERMISSION_DENIED" in ctx.lines[-1]
