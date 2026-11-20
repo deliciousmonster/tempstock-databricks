@@ -136,19 +136,25 @@ def app_check(doc: Mapping[str, Any] | None) -> Check:
 # Expected shapes, not seen on dev: an exit with a nonzero code, or a traceback no request raised.
 _EXIT = re.compile(r"\b(?:exited with|exit) (?:code|status)\b[:= ]*(-?\d+)", re.IGNORECASE)
 _REQUEST_ERROR = "Exception in ASGI application"  # Uvicorn's line before a handled 500's traceback
+_CHAINED = ("During handling of the above exception", "The above exception was the direct cause")
 
 
 def _crashes(lines: list[str]) -> list[str]:
-    out = []
+    out, handled = [], False  # handled: the traceback being read follows a request's error line
     for i, x in enumerate(lines):
         m = _EXIT.search(x)
         if m is not None and int(m.group(1)) != 0:
             out.append(x)
-        elif "Traceback (most recent call last)" in x and not (
-            i and _REQUEST_ERROR in lines[i - 1]
-        ):
-            out.append(x)
+        elif "Traceback (most recent call last)" in x:
+            handled = (i > 0 and _REQUEST_ERROR in lines[i - 1]) or (handled and _chain(lines, i))
+            out += [] if handled else [x]
     return out
+
+
+def _chain(lines: list[str], i: int) -> bool:
+    """The last line with text before line `i` says its traceback continues the one above."""
+    text = (lines[j].split("[APP]", 1)[-1].strip() for j in range(i - 1, -1, -1))
+    return next((t for t in text if t), "").startswith(_CHAINED)
 
 
 def app_log_check(log: str, deployment_id: str) -> Check:

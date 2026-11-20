@@ -56,3 +56,28 @@ def test_exit_and_status_in_ordinary_text_is_not_an_exit():
 def test_a_crash_followed_by_a_restart_that_came_up_passes():
     tail = TRACEBACK + "2026-11-19T22:51:00Z [APP] INFO:     Application startup complete.\n"
     assert pc.app_log_check(APP_LOG + tail, "dep-2").ok
+
+
+CHAINED = """\
+2026-11-19T22:50:00Z [APP]
+2026-11-19T22:50:00Z [APP] During handling of the above exception, another exception occurred:
+2026-11-19T22:50:00Z [APP]
+2026-11-19T22:50:00Z [APP] Traceback (most recent call last):
+2026-11-19T22:50:00Z [APP] ValueError: bad
+"""
+
+
+def test_a_handled_500_with_a_chained_traceback_does_not_fail_a_serving_app():
+    """Break r2 B3: the chained traceback after a blank line read as a crash."""
+    tail = (
+        "2026-11-19T22:50:00Z [APP] ERROR:    Exception in ASGI application\n"
+        + TRACEBACK
+        + CHAINED
+        + '2026-11-19T22:50:01Z [APP] INFO:     192.0.2.1 - "GET /x HTTP/1.1" 500\n'
+    )
+    assert pc.app_log_check(APP_LOG + tail, "dep-2").ok
+
+
+def test_a_chained_traceback_after_an_unhandled_one_still_fails():
+    check = pc.app_log_check(APP_LOG + TRACEBACK + CHAINED, "dep-2")
+    assert not check.ok and "dep-2 crashed" in check.detail
