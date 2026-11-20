@@ -15,8 +15,11 @@ pyspark = pytest.importorskip("pyspark")
 
 
 @pytest.fixture(scope="session")
-def spark():
+def spark(tmp_path_factory):
     from pyspark.sql import SparkSession
+
+    # Keep Spark's default warehouse and metastore out of the checkout.
+    scratch = tmp_path_factory.mktemp("spark")
 
     s = (
         SparkSession.builder.master("local[2]")
@@ -24,6 +27,8 @@ def spark():
         .config("spark.sql.shuffle.partitions", "2")
         .config("spark.ui.enabled", "false")
         .config("spark.sql.session.timeZone", "UTC")
+        .config("spark.sql.warehouse.dir", str(scratch / "warehouse"))
+        .config("spark.driver.extraJavaOptions", f"-Dderby.system.home={scratch}")
         .getOrCreate()
     )
     yield s
