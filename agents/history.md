@@ -2,13 +2,17 @@
 
 The crew built this demo in four days, 2026-11-17 to 2026-11-20. This page says what it did, stage by
 stage, and where the rest of the record went. The owner's own asks and rulings, in his words, are
-`brief.md` and `state/decisions.md`; the current truth is `state/state.md`.
+`brief.md`, `interview.md` and `state/decisions.md`; the current truth is `state/state.md`.
 
 ## What was kept
 
 - The brief, the decisions, the roles and harness (`AGENTS.md`, `knowledge/`, `tools/`), the journal.
 - For each product, one plan, spec or design and its final review, under
-  `targets/weather-signal/products/`. The plan for the whole demo is `targets/weather-signal/PLAN.md`.
+  `targets/weather-signal/products/`. The plan for the whole demo was
+  `archive/pre-sdlc/targets/weather-signal/PLAN.md`; `design/` and `development.md` replace it.
+- The brief as it stood before the SDLC set, with the crew's narrative ("What the crew did with it",
+  "What crewkit carried", "Where the owner's knowledge changed the course"):
+  `archive/pre-sdlc/brief.md`.
 - The proof evidence: `evidence/2026-11-19/proof-2` (a teardown and rebuild of dev, `verify` and
   `verify-agent` PASS), `clean-run` and `clean-run-2` (a build from an empty workspace), `app-check`
   (the three App pages in Chrome), and `evidence/2026-11-20/presentation` (the measurements behind

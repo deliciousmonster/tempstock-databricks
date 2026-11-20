@@ -14,7 +14,7 @@ depends_on:
   - targets/crewkit/products/crewkit-agent-sdk-auth/plan.md (crewkit.agent_sdk.connect)
   - targets/weather-signal/products/foundation/plan.md ("The invariants" I2; "The contract with the local agent")
 inputs:
-  - targets/weather-signal/PLAN.md ("Where the agent runs")
+  - archive/pre-sdlc/targets/weather-signal/PLAN.md ("Where the agent runs")
   - state/decisions.md, 2026-11-17: "Agent runtime: Claude Agent SDK"; "Both, subscription here"; "crewkit should manage the key or subscription choice/config"
   - products/agent/review-design.md, repro-round1.md, framing.md (round 1)
   - products/agent/review-design-r2.md, repro-round2.md (round 2)

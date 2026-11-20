@@ -11,8 +11,9 @@ are worktrees under `.worktrees/`, from and into `main`).
 
 A Databricks demo for the owner's Lovelytics application: an agentic app making hourly buy/sell/hold
 calls on WMT (Walmart) from a population-weighted US temperature index, against SPY and XLP, with the
-crew's record, an API, a UI and a presentation. Product track, target `targets/weather-signal/`; the
-plan is `targets/weather-signal/PLAN.md`.
+crew's record, an API, a UI and a presentation. Product track, target `targets/weather-signal/`. The
+brief is `brief.md`, the requirements `requirements.md`, the design `design/index.md`; the retired
+plan is `archive/pre-sdlc/targets/weather-signal/PLAN.md`.
 
 Agent runtime: Claude Agent SDK on the Mac under launchd at :40, on the Claude subscription
 (`CREW_LLM_BACKEND=plan`), through the workspace AI Gateway, `crewkit` owning the subscription-or-key
@@ -71,14 +72,6 @@ and the 2008 to 2013 span was still landing. After the fetch ends: rerun bootstr
 - Owner's word held on `46d8cbe`: it carries a `Claude-Session` trailer against the no-trailer rule;
   rewriting would force-push `main`, so it stays.
 
-## Status
+## Tasks
 
-| Item | State | Next |
-|---|---|---|
-| Plan | `targets/weather-signal/PLAN.md`; rulings in `state/decisions.md` | none |
-| Foundation, agent, UI, bootstrap, WMT switch | Merged; each ended on a clean break review (`history.md`) | none |
-| Proof (teardown and reprovision of dev) | PASS 2026-11-19 | rerun after the normals fetch |
-| Backtest staleness | Merged `34a7969` | deploy to dev, rerun the backtest |
-| Presentation | Merged `a73743a`; claims in `presentation/claims.md` | visual deck review |
-| Repository layout | Bundle and python lanes merged; docs lane open | merge, then proof rerun |
-| Cost | $0 beyond the Claude plan (Free Edition, free Open-Meteo, free Alpha Vantage) | none |
+Work is tracked by TASK id in `development.md`; this file carries no status table.

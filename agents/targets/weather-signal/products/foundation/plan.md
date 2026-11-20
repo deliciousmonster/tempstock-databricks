@@ -10,7 +10,7 @@ status: design, no code
 repository: ~/Developer/tempstock/databricks/weather-signal (not created yet)
 python: "3.12 (Databricks Connect 17.x, serverless environment)"
 inputs:
-  - targets/weather-signal/PLAN.md
+  - archive/pre-sdlc/targets/weather-signal/PLAN.md
   - targets/weather-signal/INTAKE.md
   - knowledge/workspace-weather-signal.md
   - state/decisions.md (through "Agent identity: Try a second principal, fall back to one", 2026-11-17)
