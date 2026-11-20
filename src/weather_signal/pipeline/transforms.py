@@ -15,6 +15,10 @@ from weather_signal.signal.temperature_index import (
     expected_years,
 )
 
+# The prices_daily expectations, as SQL: the pipeline declares them and tests/spark evaluates them.
+SPLIT_OK = f"ret IS NULL OR abs(ret) < {SPLIT_GUARD}"
+PRICE_KNOWN_AT_OK = "known_at IS NULL OR known_at >= close_utc + INTERVAL 15 MINUTES"
+
 ENVELOPE_SCHEMA = T.StructType(
     [
         T.StructField("source", T.StringType()),
@@ -282,10 +286,6 @@ def era5_bound_ok(date_col: str = "date") -> Column:
     return F.col("known_at") >= utc_midnight(F.col(date_col), 5)
 
 
-def price_bound_ok() -> Column:
-    return F.col("known_at") >= F.col("close_utc") + F.expr("INTERVAL 15 MINUTES")
-
-
 def _per_source(prices_raw: DataFrame, sessions: DataFrame) -> DataFrame:
     """Each source's first-seen close per bar, and the time that source lends it."""
     first = prices_raw.groupBy("source", "ticker", "trade_date").agg(
@@ -331,10 +331,6 @@ def prices_daily(prices_raw: DataFrame, sessions: DataFrame) -> DataFrame:
     )
     rw = Window.partitionBy("ticker").orderBy("trade_date")
     return out.withColumn("ret", F.col("close") / F.lag("close").over(rw) - 1)
-
-
-def split_ok() -> Column:
-    return F.col("ret").isNull() | (F.abs(F.col("ret")) < SPLIT_GUARD)
 
 
 def _weighted(df: DataFrame, metros: DataFrame, by: list[str], value: str) -> DataFrame:

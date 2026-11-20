@@ -34,3 +34,13 @@ def test_the_recorder_reads_streaming_table_expectations(spark):
 def test_the_recorder_sees_the_halting_checks_the_pipeline_does_keep(spark):
     kinds = {n: kind for exps in load().values() for kind, n, _ in exps}
     assert kinds["split_guard"] == "expect_or_fail" and kinds["fifty"] == "expect_all_or_fail"
+
+
+def test_the_price_guards_the_pipeline_declares_are_the_ones_the_tests_evaluate(spark):
+    from weather_signal.ingest.validate import SPLIT_GUARD
+    from weather_signal.pipeline import transforms
+
+    conds = {n: c for kind, n, c in load()["prices_daily"]}
+    assert conds["split_guard"] == transforms.SPLIT_OK
+    assert conds["known_at_bound"] == transforms.PRICE_KNOWN_AT_OK
+    assert f"< {SPLIT_GUARD}" in transforms.SPLIT_OK

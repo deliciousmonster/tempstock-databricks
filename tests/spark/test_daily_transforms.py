@@ -2,6 +2,8 @@
 
 from datetime import date, timedelta
 
+from pyspark.sql import functions as F
+
 from tests.spark.conftest import ts
 from weather_signal.pipeline import transforms
 
@@ -25,5 +27,5 @@ def test_forecast_daily_needs_24_hours(spark):
 
 def test_split_guard(spark):
     df = spark.createDataFrame([(None,), (0.1,), (-0.39,), (0.5,), (-0.45,)], "ret double")
-    assert [r["ret"] for r in df.where(~transforms.split_ok()).collect()] == [0.5, -0.45]
-    assert df.where(transforms.split_ok()).count() == 3
+    assert [r["ret"] for r in df.where(~F.expr(transforms.SPLIT_OK)).collect()] == [0.5, -0.45]
+    assert df.where(F.expr(transforms.SPLIT_OK)).count() == 3

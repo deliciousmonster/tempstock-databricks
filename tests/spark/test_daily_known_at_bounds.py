@@ -20,7 +20,7 @@ def test_price_bound_selects_a_forged_row(spark):
         ],
         "ticker string, trade_date date, close_utc timestamp, known_at timestamp",
     )
-    bad = sorted(r["known_at"] for r in df.where(~transforms.price_bound_ok()).collect())
+    bad = sorted(r["known_at"] for r in df.where(~F.expr(transforms.PRICE_KNOWN_AT_OK)).collect())
     assert bad == [close - timedelta(hours=48), close + timedelta(minutes=5)]
 
 

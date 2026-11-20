@@ -207,10 +207,8 @@ def prices_raw():
 @dlt.table(name=fq("daily", "prices_daily"))
 @dlt.expect("no_revision", "revisions = 0")
 @dlt.expect("sources_agree", "disagreements = 0")
-@dlt.expect_or_fail("split_guard", "ret IS NULL OR abs(ret) < 0.4")
-@dlt.expect_or_fail(
-    "known_at_bound", "known_at IS NULL OR known_at >= close_utc + INTERVAL 15 MINUTES"
-)
+@dlt.expect_or_fail("split_guard", transforms.SPLIT_OK)
+@dlt.expect_or_fail("known_at_bound", transforms.PRICE_KNOWN_AT_OK)
 @dlt.expect_or_fail("in_calendar", "close_utc IS NOT NULL")
 def prices_daily():
     raw = spark.read.table(fq("daily", "prices_raw"))
