@@ -1,6 +1,7 @@
 """The dev proof's fake world: a deployed dev state, its volumes and tables, and a Proof wired to it."""
 
-from datetime import UTC, datetime
+import json
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -81,6 +82,8 @@ def _wire(ctx, ws):
             ws.schemas, ws.app, ws.state = [], None, None
         if verb == "genie trash-space":
             ws.spaces = [s for s in ws.spaces if s["space_id"] != a[3]]
+        if verb == "lakeview list":
+            return ok(ws.dashboards)
         if verb == "jobs list-runs":
             return ok(ws.active if "--active-only" in a else ws.runs)
         return real(verb, a)
@@ -115,6 +118,7 @@ def p(ctx, ws, tmp_path):
     ws.rows = {f"workspace.dev_signals.{x}": [] for x in SIGNALS_TABLES}
     ws.rows["workspace.dev_signals.signal"] = [{"target_date": "2026-11-20", "action": "buy"}]
     ws.rows["workspace.dev_signals.signal_backtest"] = [{"as_of": "2026-11-18", "hit": True}]
+    _outlook(ws)
     ws.jobs = dict.fromkeys(
         [
             "dev_weather-signal-ingest",
@@ -134,9 +138,57 @@ def p(ctx, ws, tmp_path):
         ctx=ctx, out=tmp_path / "out", seed_from=ctx.seed_from, main=main,
         python=str(main / ".venv-connect/bin/python"), read=files.get,
         stream=lambda argv, log, fd=None: _stream(ws, argv, log),
+        get=lambda url: ws.http.get(url, (404, b"")),
     )  # fmt: skip
     _plist(ctx, pr.python)
     return pr
+
+
+AS_OF = ENDED + timedelta(minutes=30)  # the first scheduled score after the bootstrap
+BEGAN = ENDED - timedelta(hours=1)
+# P 30 at 12:30 UTC: decision day 2026-11-18, horizons 0 to 6; 6 holds as horizon_unavailable.
+TARGETS = [(f"2026-11-{18 + k}", k) for k in range(7)]
+
+
+def _outlook(ws):
+    """A held outlook at AS_OF, the forecast behind it, and the App serving it."""
+    rows = [
+        {"as_of_s": int(AS_OF.timestamp()), "target_date": t, "signal_action": "hold",
+         "reasons": ["horizon_unavailable" if k == 6 else "no_champion"]}
+        for t, k in TARGETS
+    ]  # fmt: skip
+    ws.rows["workspace.dev_app.v_ui_outlook"] = rows
+    ws.rows["workspace.dev_raw.raw_envelopes"] = [{"s": int(ENDED.timestamp())}]
+    ws.rows["workspace.dev_signals.forecast_index"] = [
+        {"target_date": t, "lead_days": k + 2} for t, k in TARGETS[:6]
+    ]
+    ws.rows["workspace.dev_signals.normals"] = [{"period": "1961-1990", "n": 366}]
+    ws.dashboards = [{"dashboard_id": "d-1", "display_name": "dev_weather-signal"}]
+    ws.http = {"https://dev-app.example/api/outlook": (200, api_body(rows))}
+
+
+def api_body(rows):
+    data = [
+        {"as_of": AS_OF.strftime("%Y-%m-%dT%H:%M:%SZ"), "target_date": r["target_date"],
+         "signal_action": r["signal_action"], "reasons": r["reasons"]}
+        for r in rows
+    ]  # fmt: skip
+    return json.dumps({"data": data, "source": "snapshot"}).encode()
+
+
+def verified(p, ws, lines=None, after=dict):
+    """Bootstrap as streamed, then `verify`: (rc, checks by name)."""
+    from weather_signal.deploy import proof_verify
+
+    _stream(ws, ["x"], p.out / "bootstrap.log", lines)
+    after()
+    p.write(
+        "bootstrap.json",
+        json.dumps({"rc": 0, "began": BEGAN.isoformat(), "ended": ENDED.isoformat()}),
+    )
+    rc = proof_verify.verify(p, wait_s=0)
+    doc = json.loads((p.out / "verify.json").read_text(encoding="utf-8"))
+    return rc, {c["name"]: c for c in doc["checks"]}
 
 
 def _stream(ws, argv, log, lines=None):

@@ -10,9 +10,10 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from weather_signal.agent import launchd
-from weather_signal.deploy import phases, schedules
+from weather_signal.deploy import phases, proof_outlook, schedules
 from weather_signal.deploy import proof_checks as pc
 from weather_signal.deploy.cli import Unknown
+from weather_signal.signal.temperature_index import NORMALS_YEARS
 
 if TYPE_CHECKING:
     from weather_signal.deploy.proof import Proof
@@ -42,6 +43,15 @@ def _counts(p: Proof) -> dict[str, int | None]:
         except Unknown:
             out[name] = None
     return out
+
+
+def _normals(p: Proof) -> pc.Check:
+    lo, hi = NORMALS_YEARS
+    rows = p.ctx.sql(
+        "SELECT period, count(DISTINCT day_of_year) AS n "
+        f"FROM {p.ctx.scope.names.table('signals', 'normals')} GROUP BY period"
+    )
+    return pc.normals_check({str(r["period"]): int(r["n"]) for r in rows}, f"{lo}-{hi}")
 
 
 def jobs_by_name(p: Proof) -> dict[str, list[dict[str, Any]]]:
@@ -101,7 +111,7 @@ def _score_run(p: Proof, job: list[dict[str, Any]], after: datetime, wait_s: flo
 def verify(p: Proof, wait_s: float = 75 * 60) -> int:
     rec, log = _bootstrap_record(p)
     checks = [pc.phases_check(log, int(rec["rc"]), [x.name for x in phases.PHASES])]
-    checks += pc.table_checks(_counts(p))
+    checks += [*pc.table_checks(_counts(p)), _normals(p)]
     jobs = jobs_by_name(p)
     checks += pc.job_checks(
         jobs, [f"{p.ctx.scope.prefix}{n}" for n in schedules.scheduled_jobs(p.ctx.repo)]
@@ -110,6 +120,7 @@ def verify(p: Proof, wait_s: float = 75 * 60) -> int:
     ended = datetime.fromisoformat(rec["ended"])
     score = jobs.get(f"{p.ctx.scope.prefix}weather-signal-score", [])
     checks.append(_score_run(p, score, ended, wait_s))
+    checks += proof_outlook.checks(p, datetime.fromisoformat(rec["began"]), wait_s)
     notes = [f"bootstrap ended {rec['ended']}", f"verified {p.ctx.now().isoformat()}"]
     return _write(p, "verify", "dev proof: verify", checks, notes)
 

@@ -116,6 +116,14 @@ def table_checks(counts: Mapping[str, int | None]) -> list[Check]:
     return out
 
 
+def normals_check(periods: Mapping[str, int], want: str) -> Check:
+    """`signals.normals` reads one period, the standard one, for all 366 days: a fallback to the
+    training half names its own period, so a hole in 1961-1990 shows here."""
+    seen = ", ".join(f"{k} {n} days" for k, n in sorted(periods.items())) or "no rows"
+    ok = dict(periods) == {want: 366}
+    return Check("normals period", ok, f"{seen}; want {want} 366 days")
+
+
 def job_checks(found: Mapping[str, list[dict[str, Any]]], scheduled: Iterable[str]) -> list[Check]:
     """One job per name; each scheduled one UNPAUSED."""
     sched, out = set(scheduled), []

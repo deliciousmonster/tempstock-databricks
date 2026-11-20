@@ -49,6 +49,7 @@ class Proof:
     paused: bool = False  # set once the run starts pausing dev
     destroying: bool = False  # set once the destroy may have begun, or on a resume
     bootstrapping: bool = False  # set once the bootstrap starts: dev is being made again
+    get: Callable[[str], tuple[int, bytes]] | None = None  # the App over HTTP, workspace auth
 
     def write(self, name: str, text: str) -> Path:
         path = self.out / name
@@ -363,7 +364,7 @@ def _stream(argv: list[str], log: Path, fd: int) -> int:
 
 
 def real_proof(a: argparse.Namespace) -> Proof:
-    from weather_signal.deploy import command
+    from weather_signal.deploy import command, proof_outlook
     from weather_signal.ingest.files import Files
 
     s = scope.build(a.profile, "dev", None, "workspace")
@@ -382,6 +383,7 @@ def real_proof(a: argparse.Namespace) -> Proof:
         python=sys.executable,
         read=Files.from_sdk(a.profile).read,
         stream=_stream,
+        get=proof_outlook.sdk_get(a.profile),
     )
 
 

@@ -13,7 +13,9 @@ from tests.unit.deploy.proof_world import (
     _plist,
     _run,
     _state,
-    _stream,
+)
+from tests.unit.deploy.proof_world import (
+    verified as _verify,
 )
 from weather_signal.deploy import phases, proof, proof_verify, scope
 from weather_signal.deploy import proof_checks as pc
@@ -145,15 +147,6 @@ def test_residue_that_never_clears_stops_before_bootstrap(p, ws):
 
 
 # verify: each failure shows.
-
-
-def _verify(p, ws, lines=None, after=dict):
-    _stream(ws, ["x"], p.out / "bootstrap.log", lines)
-    after()
-    p.write("bootstrap.json", json.dumps({"rc": 0, "ended": ENDED.isoformat()}))
-    rc = proof_verify.verify(p, wait_s=0)
-    doc = json.loads((p.out / "verify.json").read_text(encoding="utf-8"))
-    return rc, {c["name"]: c for c in doc["checks"]}
 
 
 def test_verify_passes_a_finished_dev(p, ws):
