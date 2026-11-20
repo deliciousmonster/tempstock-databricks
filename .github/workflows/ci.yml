@@ -30,7 +30,8 @@ jobs:
       # dependency, so the agent's layers skip here (importorskip) and run on the Mac.
       - run: uv sync --locked
       - run: uv run --no-sync ruff check src app tests
-      - run: uv run --no-sync mypy src
+      # The package and the App, as [tool.mypy] files lists them.
+      - run: uv run --no-sync mypy
       # tests/ui drives the Mac's Chrome and tests/integration needs the dev workspace.
       - run: >-
           uv run --no-sync pytest -q -m "not integration and not live"

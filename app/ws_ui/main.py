@@ -229,7 +229,10 @@ def backtest() -> dict[str, Any]:
     doc = snap()
     if not _backtest or time.monotonic() - _backtest["at"] > BACKTEST_TTL_S:
         try:
-            rows = {"backtest": source.live("backtest", {}), "index": source.live("index_full", {})}
+            rows: dict[str, Any] = {
+                "backtest": source.live("backtest", {}),
+                "index": source.live("index_full", {}),
+            }
         except Unavailable as err:
             raise HTTPException(503, str(err)) from err
         rows["measured"] = measure.summary(rows["backtest"])

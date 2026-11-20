@@ -106,6 +106,6 @@ ignore = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"
-files = ["src/weather_signal"]
+files = ["src/weather_signal", "app/ws_ui"]
 ignore_missing_imports = true
 warn_unused_ignores = true

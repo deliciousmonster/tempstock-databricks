@@ -8,7 +8,7 @@ without replacement from its days, read through a normal approximation.
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from statistics import NormalDist
 from typing import Any
 
@@ -72,7 +72,7 @@ def _stats(moves: list[Move]) -> dict[str, Any] | None:
     }
 
 
-def summary(rows: list[Mapping[str, Any]]) -> dict[str, Any] | None:
+def summary(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any] | None:
     """The run's result, and each input kind's apart; None when the run has no measurable trade."""
     moves = _moves(rows)
     whole = _stats(moves)
