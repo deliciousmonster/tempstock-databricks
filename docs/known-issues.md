@@ -10,6 +10,10 @@ reviews of 2026-11-19 (`agents/state/decisions.md`) or the open items in `agents
 - If a partial destroy leaves the bundle's `resources.json` stale, the proof can close its run with
   the pointer cleared although something was deleted. The archive in `$OUT` and the printed
   `bootstrap --ledger-from` command restore it; rerun with a new `--out`.
+- Two faults together: a partial destroy and a missing pointer file. A fresh run then prints a bare
+  `bootstrap` without `--ledger-from`; add `--ledger-from <first out>/archive/ledger` by hand.
+- Two faults together: a `tables get` error read as not-found, then a destroy. That table's export
+  is skipped and the recount never checks it. Expected from the code, not seen live.
 - `BUNDLE_VAR_dev_holds=false` in the environment lifts dev's `prevent_destroy` holds for any bundle
   command, not only the proof's destroy. Never export it in a shell.
 - `verify` passes the App's log check unless it sees a shutdown line, so a crash after startup
@@ -41,7 +45,5 @@ reviews of 2026-11-19 (`agents/state/decisions.md`) or the open items in `agents
 
 ## Repository
 
-- Commit `46d8cbe` on main carries a session trailer against the no-trailer rule. It stays, since
-  rewriting it would force-push main; the owner decides.
 - CI installs without the `agent` extra, because `crewkit` is a private git dependency and the job
   holds no secret. The agent's layers skip there and run locally; see the README's CI line.
