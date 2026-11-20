@@ -21,6 +21,7 @@ GUARD = ("open_incident", "post_verified_as_of", "guarded_tables", "read_at")
 DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 IDENT = re.compile(r"[a-z_][a-z0-9_]*")
 TOOLS = ("outlook", "calls", "runs", "sources", "status")
+NEEDS_EXTRA = "needs the mcp extra: pip install 'weather-signal[mcp]'"
 
 
 def now_iso() -> str:
@@ -102,7 +103,10 @@ def warehouse_query(profile: str, warehouse_id: str) -> Query:
 
 
 def server(tools: Tools) -> Any:
-    from mcp.server.mcpserver import MCPServer
+    try:
+        from mcp.server.mcpserver import MCPServer
+    except ModuleNotFoundError as err:
+        raise SystemExit(f"weather-signal-mcp: {NEEDS_EXTRA}") from err
 
     s = MCPServer(
         "weather-signal",
@@ -139,7 +143,10 @@ def server(tools: Tools) -> Any:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="weather-signal-mcp")
+    ap = argparse.ArgumentParser(
+        prog="weather-signal-mcp",
+        description=f"The local MCP server over the App's read functions; {NEEDS_EXTRA}.",
+    )
     ap.add_argument(
         "--profile",
         required=True,

@@ -1465,7 +1465,7 @@ wheels = [
 name = "weather-signal"
 version = "0.1.0"
 source = { editable = "." }
-default-groups = ["app", "dev", "mcp", "spark"]
+default-groups = ["app", "dev", "spark"]
 dependencies = [
     { name = "databricks-sdk" },
     { name = "mlflow-skinny" },
@@ -1482,7 +1482,10 @@ agent = [
     { name = "anyio" },
     { name = "claude-agent-sdk" },
     { name = "crewkit", extra = ["agent-sdk", "databricks"] },
-    { name = "mlflow-skinny" },
+]
+mcp = [
+    { name = "mcp" },
+    { name = "sqlglot" },
 ]
 
 [package.dev-dependencies]
@@ -1504,10 +1507,7 @@ dev = [
     { name = "ruff" },
     { name = "types-pyyaml" },
     { name = "types-requests" },
-]
-mcp = [
-    { name = "mcp" },
-    { name = "sqlglot" },
+    { name = "weather-signal", extra = ["mcp"] },
 ]
 spark = [
     { name = "pyspark" },
@@ -1520,14 +1520,15 @@ requires-dist = [
     { name = "claude-agent-sdk", marker = "extra == 'agent'", specifier = "==0.2.183" },
     { name = "crewkit", extras = ["agent-sdk", "databricks"], marker = "extra == 'agent'", git = "https://github.com/deliciousmonster/crewkit.git?tag=v0.16.0" },
     { name = "databricks-sdk", specifier = ">=0.60" },
-    { name = "mlflow-skinny", specifier = ">=2.16" },
-    { name = "mlflow-skinny", marker = "extra == 'agent'", specifier = ">=3.14.0" },
+    { name = "mcp", marker = "extra == 'mcp'", specifier = ">=1.2" },
+    { name = "mlflow-skinny", specifier = ">=3.14" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "pandas", specifier = ">=2.1" },
     { name = "requests", specifier = ">=2.31" },
     { name = "scipy", specifier = ">=1.11" },
+    { name = "sqlglot", marker = "extra == 'mcp'", specifier = ">=30" },
 ]
-provides-extras = ["agent"]
+provides-extras = ["agent", "mcp"]
 
 [package.metadata.requires-dev]
 app = [
@@ -1546,10 +1547,7 @@ dev = [
     { name = "ruff", specifier = ">=0.8" },
     { name = "types-pyyaml" },
     { name = "types-requests" },
-]
-mcp = [
-    { name = "mcp", specifier = ">=1.2" },
-    { name = "sqlglot", specifier = ">=30" },
+    { name = "weather-signal", extras = ["mcp"] },
 ]
 spark = [{ name = "pyspark", specifier = "==4.0.*" }]
 

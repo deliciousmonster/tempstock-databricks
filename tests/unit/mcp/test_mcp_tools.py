@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import sys
 
 import pytest
 
@@ -138,3 +139,10 @@ def test_the_profile_selects_the_credentials_and_none_is_assumed(monkeypatch):
         mcp_server.main([])
     with pytest.raises(SystemExit):
         mcp_server.main(wh)
+
+
+def test_without_the_mcp_extra_the_server_names_it(monkeypatch, tools):
+    monkeypatch.setitem(sys.modules, "mcp.server.mcpserver", None)
+    t, _ = tools
+    with pytest.raises(SystemExit, match=r"weather-signal\[mcp\]"):
+        mcp_server.server(t)
