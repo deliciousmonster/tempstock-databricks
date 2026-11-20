@@ -21,6 +21,16 @@ LaunchAgent import these paths; moving a module means a redeploy. By stage:
   `setup_ddl` (the job-owned tables), `cli`, `connect` (the Mac's Databricks Connect session),
   `config` (names shared by all of the above).
 
+## Schemas and medallion tiers
+
+The schema names say what each layer holds; the tier is the Databricks convention, so a reviewer finds bronze, silver and gold at once.
+
+| Tier | Schema | Holds |
+|---|---|---|
+| Bronze | `raw` | raw API responses as received, plus the ledger volume |
+| Silver | `daily` | observed weather, forecasts, prices, sessions and metros |
+| Gold | `signals`, `app` | normals, index, signal, backtest, recommendations and agent runs, plus the `v_ui_*` views and `fn_ui_*` functions the App, dashboard and Genie read |
+
 ## Invariant
 
 A value reaches a decision only once it was knowable at that decision's `as_of`, and a written

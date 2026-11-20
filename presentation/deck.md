@@ -27,13 +27,13 @@ Speaker notes: The framing comes from PLAN.md. For a client conversation, a cons
 
 **Headline: Everything the signal reads lives in Unity Catalog; one piece runs on a Mac, by design**
 
-- Sources land once, as received, in `raw`; a Lakeflow pipeline builds `daily`; a score job writes `signals`
+- Sources land once, as received, in `raw` (bronze); a Lakeflow pipeline builds `daily` (silver); a score job writes `signals`, and with `app` they are gold
 - The agent runs hourly on my Mac through Databricks Connect and the AI Gateway
 - The dashboard and the Genie space read the same six `v_ui_*` views; the App reads those and the backtest view
 - One Asset Bundle plus a bootstrap deploys all of it
 - Weather data by Open-Meteo.com (CC BY 4.0)
 
-Speaker notes: Show the diagram from architecture.md. The Mac is a trade: it uses my Claude subscription, and the hour runs only while the Mac is on. The hosted alternative is a workspace job on the agent's own principal, which costs per token and gains scheduler, retries and audit.
+Speaker notes: Show the diagram from architecture.md. Name the tiers: `raw` is bronze (responses as received, plus the ledger volume), `daily` is silver (observed weather, forecasts, prices, sessions, metros), and `signals` plus `app` are gold (normals, index, signal, backtest, recommendations, agent runs, and the views and functions the App, dashboard and Genie read). The names say what each layer holds; the tier is the Databricks convention. The Mac is a trade: it uses my Claude subscription, and the hour runs only while the Mac is on. The hosted alternative is a workspace job on the agent's own principal, which costs per token and gains scheduler, retries and audit.
 
 ## 4. Data and governance
 

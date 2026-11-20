@@ -25,6 +25,14 @@ proof passed on 2026-11-19.
     Open-Meteo, Yahoo, Alpha Vantage -> raw -> daily -> signals -> app
                                         (volume)  (pipeline)  (jobs)   (views, App, Genie, dashboard)
 
+The schema names say what each layer holds; the tier is the Databricks convention, so a reviewer finds bronze, silver and gold at once.
+
+| Tier | Schema | Holds |
+|---|---|---|
+| Bronze | `raw` | raw API responses as received, plus the ledger volume |
+| Silver | `daily` | observed weather, forecasts, prices, sessions and metros |
+| Gold | `signals`, `app` | normals, index, signal, backtest, recommendations and agent runs, plus the `v_ui_*` views and `fn_ui_*` functions the App, dashboard and Genie read |
+
 - `raw` holds each API response once, validated, as received. A declarative pipeline builds `daily`.
 - `signals` is deterministic, versioned per row and append-only; a guard checks each table's id, state
   and history before and after every score.
