@@ -6,7 +6,7 @@ from datetime import date
 from tests.conftest import fixture_json
 from tests.spark.conftest import ts
 from tests.spark.helpers import envelopes
-from weather_signal import transform
+from weather_signal.pipeline import transforms
 
 
 def _fifty(doc):
@@ -28,7 +28,7 @@ def test_era5_needs_all_three_variables(spark, metros):
     )
     seen = {
         r["date"]: r["known_at"]
-        for r in transform.era5_first_seen(transform.era5_days(env, metros)).collect()
+        for r in transforms.era5_first_seen(transforms.era5_days(env, metros)).collect()
     }
     assert seen[date(2026, 11, 10)] == ts(2026, 11, 17, 3, 5)
     assert seen[date(2026, 11, 11)] == ts(2026, 11, 18, 3, 5)
@@ -44,4 +44,4 @@ def test_price_bar_first_envelope_wins(spark):
         ],
         "source string, ticker string, trade_date date, fetched_at timestamp",
     )
-    assert transform.price_first_seen(df).first()["first_seen"] == ts(2026, 11, 16, 22, 5)
+    assert transforms.price_first_seen(df).first()["first_seen"] == ts(2026, 11, 16, 22, 5)

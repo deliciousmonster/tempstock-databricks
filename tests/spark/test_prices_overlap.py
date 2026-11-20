@@ -3,7 +3,7 @@
 from datetime import date
 
 from tests.spark.conftest import ts
-from weather_signal import transform
+from weather_signal.pipeline import transforms
 
 D = date(2026, 11, 16)
 SCHEMA = "source string, ticker string, trade_date date, close double, fetched_at timestamp"
@@ -19,7 +19,7 @@ def _sessions(spark):
 def _daily(spark, rows):
     return {
         r["trade_date"]: r
-        for r in transform.prices_daily(
+        for r in transforms.prices_daily(
             spark.createDataFrame(rows, SCHEMA), _sessions(spark)
         ).collect()
     }

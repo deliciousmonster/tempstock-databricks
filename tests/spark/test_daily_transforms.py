@@ -3,7 +3,7 @@
 from datetime import date, timedelta
 
 from tests.spark.conftest import ts
-from weather_signal import transform
+from weather_signal.pipeline import transforms
 
 
 def test_forecast_daily_needs_24_hours(spark):
@@ -18,12 +18,12 @@ def test_forecast_daily_needs_24_hours(spark):
         rows,
         "cbsa_code string, valid_time timestamp, lead_days int, temp_c double, known_at timestamp",
     )
-    out = transform.forecast_daily(df).collect()
+    out = transforms.forecast_daily(df).collect()
     assert len(out) == 1 and out[0]["target_date"] == date(2026, 11, 20)
     assert out[0]["temp_c"] == sum(range(24)) / 24
 
 
 def test_split_guard(spark):
     df = spark.createDataFrame([(None,), (0.1,), (-0.39,), (0.5,), (-0.45,)], "ret double")
-    assert [r["ret"] for r in df.where(~transform.split_ok()).collect()] == [0.5, -0.45]
-    assert df.where(transform.split_ok()).count() == 3
+    assert [r["ret"] for r in df.where(~transforms.split_ok()).collect()] == [0.5, -0.45]
+    assert df.where(transforms.split_ok()).count() == 3

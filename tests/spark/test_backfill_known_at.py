@@ -6,7 +6,7 @@ from pyspark.sql import functions as F
 
 from tests.spark.conftest import ts
 from tests.spark.helpers import envelopes
-from weather_signal import transform
+from weather_signal.pipeline import transforms
 
 FETCHED = ts(2026, 11, 17, 22)
 
@@ -19,8 +19,8 @@ def _era5(start: date, days: int) -> list[dict]:
 
 
 def _seen(spark, metros, items, slot):
-    days = transform.era5_days(envelopes(spark, items, slot), metros)
-    return {r["date"]: r["known_at"] for r in transform.era5_first_seen(days).collect()}
+    days = transforms.era5_days(envelopes(spark, items, slot), metros)
+    return {r["date"]: r["known_at"] for r in transforms.era5_first_seen(days).collect()}
 
 
 def test_era5_backfill_day_is_known_eight_days_after_it(spark, metros):
@@ -41,8 +41,8 @@ def test_era5_takes_the_earlier_of_backfill_and_steady(spark, metros):
     steady = envelopes(
         spark, [("s", ts(2026, 11, 8, 3, 5), _era5(date(2026, 11, 1), 2))], "2026-11-08"
     )
-    days = transform.era5_days(back.unionByName(steady), metros)
-    seen = {r["date"]: r["known_at"] for r in transform.era5_first_seen(days).collect()}
+    days = transforms.era5_days(back.unionByName(steady), metros)
+    seen = {r["date"]: r["known_at"] for r in transforms.era5_first_seen(days).collect()}
     assert seen[date(2026, 11, 1)] == ts(2026, 11, 8, 3, 5)
     assert seen[date(2026, 11, 2)] == ts(2026, 11, 8, 3, 5)
 
@@ -52,7 +52,7 @@ def test_previous_runs_backfill_is_known_from_valid_time_and_lead(spark, metros)
     hourly = {"time": hours, "temperature_2m": [5.0] * 24}
     hourly |= {f"temperature_2m_previous_day{n}": [5.0 + n] * 24 for n in range(1, 8)}
     env = envelopes(spark, [("p", FETCHED, [{"hourly": hourly}] * 50)], "2021-03-24..2021-04-06")
-    pts = transform.landed_forecast(transform.forecast_points(env, metros), 30)
+    pts = transforms.landed_forecast(transforms.forecast_points(env, metros), 30)
     r = pts.where("lead_days = 2 AND valid_time = '2021-03-30 12:00:00'").first()
     assert r["known_at"] == ts(2021, 3, 28, 12) + timedelta(hours=30)
 
@@ -65,7 +65,7 @@ def test_yahoo_history_bar_is_known_a_day_after_its_close(spark):
     sessions = spark.createDataFrame(
         [(date(2013, 7, 1), ts(2013, 7, 1, 20))], "session_date date, close_utc timestamp"
     )
-    assert transform.prices_daily(raw, sessions).first()["known_at"] == ts(2013, 7, 2, 20)
+    assert transforms.prices_daily(raw, sessions).first()["known_at"] == ts(2013, 7, 2, 20)
 
 
 def test_era5_backfill_known_at_does_not_follow_the_session_zone(spark, metros):
@@ -74,8 +74,8 @@ def test_era5_backfill_known_at_does_not_follow_the_session_zone(spark, metros):
         env = envelopes(
             spark, [("b", FETCHED, _era5(date(1991, 1, 1), 1))], "1991-01-01..1991-12-31"
         )
-        days = transform.era5_days(env, metros)
-        (row,) = transform.era5_first_seen(days).select(F.unix_timestamp("known_at")).collect()
+        days = transforms.era5_days(env, metros)
+        (row,) = transforms.era5_first_seen(days).select(F.unix_timestamp("known_at")).collect()
     finally:
         spark.conf.set("spark.sql.session.timeZone", "UTC")
     assert row[0] == int(datetime(1991, 1, 9, tzinfo=UTC).timestamp())
@@ -100,7 +100,7 @@ def test_previous_runs_valid_time_is_utc_whatever_the_session_zone(spark, metros
     row = _in_tokyo(  # the zone binds when the plan is analysed, so build it inside
         spark,
         lambda: (
-            transform.forecast_points(env, metros).select(F.unix_timestamp("valid_time")).first()
+            transforms.forecast_points(env, metros).select(F.unix_timestamp("valid_time")).first()
         ),
     )
     assert row[0] == _epoch(2021, 3, 30, 12)
@@ -109,7 +109,7 @@ def test_previous_runs_valid_time_is_utc_whatever_the_session_zone(spark, metros
 def test_era5_bound_is_utc_whatever_the_session_zone(spark):
     df = spark.createDataFrame([(date(1991, 1, 1), _epoch(1991, 1, 5, 20))], ["date", "s"])
     df = df.select("date", F.timestamp_seconds("s").alias("known_at"))
-    ok = _in_tokyo(spark, lambda: df.select(transform.era5_bound_ok()).first())
+    ok = _in_tokyo(spark, lambda: df.select(transforms.era5_bound_ok()).first())
     assert ok[0] is False
 
 
@@ -119,7 +119,7 @@ def test_a_session_close_is_read_as_utc_whatever_the_session_zone(spark):
         ["session_date", "open_utc", "close_utc", "end_date"],
     )
     row = _in_tokyo(
-        spark, lambda: transform.sessions(seed).select(F.unix_timestamp("close_utc")).first()
+        spark, lambda: transforms.sessions(seed).select(F.unix_timestamp("close_utc")).first()
     )
     assert row[0] == _epoch(2013, 1, 2, 21)
 
@@ -131,8 +131,8 @@ def test_forecast_days_are_cut_in_utc_whatever_the_session_zone(spark, metros):
     env = envelopes(spark, [("p", FETCHED, [{"hourly": hourly}] * 50)], "2026-11-17T23:20:00Z")
 
     def days():
-        pts = transform.forecast_points(env, metros).withColumn("known_at", F.col("fetched_at"))
-        daily = transform.forecast_daily(pts.where("lead_days = 2"))
+        pts = transforms.forecast_points(env, metros).withColumn("known_at", F.col("fetched_at"))
+        daily = transforms.forecast_daily(pts.where("lead_days = 2"))
         return sorted({r["target_date"] for r in daily.collect()})
 
     assert _in_tokyo(spark, days) == [date(2026, 11, 20), date(2026, 11, 21)]

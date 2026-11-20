@@ -4,9 +4,9 @@ from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
 from tests.conftest import fixture_bytes, utc
-from weather_signal import transform
 from weather_signal.http import RawResponse
 from weather_signal.ingest import envelope
+from weather_signal.pipeline import transforms
 
 
 def _land(tmp_path, body_bytes, tamper=False):
@@ -22,16 +22,16 @@ def _land(tmp_path, body_bytes, tamper=False):
 def test_envelope_hash_check_and_variant(spark, tmp_path):
     good = _land(tmp_path, fixture_bytes("prevruns-1807.json"))
     _land(tmp_path, fixture_bytes("prevruns-1807.json"), tamper=True)
-    df = spark.read.schema(transform.ENVELOPE_SCHEMA).json(str(tmp_path / "*.json.gz"))
-    out = transform.raw(df, F.col("_metadata.file_path")).orderBy("path").collect()
+    df = spark.read.schema(transforms.ENVELOPE_SCHEMA).json(str(tmp_path / "*.json.gz"))
+    out = transforms.raw(df, F.col("_metadata.file_path")).orderBy("path").collect()
     assert [r["sha_ok"] for r in out] == [True, False]
     k = out[0]
     assert k["body_text"] == good["body_text"]
-    schema = transform.raw(df, F.col("_metadata.file_path")).schema
+    schema = transforms.raw(df, F.col("_metadata.file_path")).schema
     assert isinstance(schema["body"].dataType, T.VariantType)
     assert isinstance(schema["body_text"].dataType, T.StringType)
     lat = (
-        transform.raw(df, F.col("_metadata.file_path"))
+        transforms.raw(df, F.col("_metadata.file_path"))
         .where("sha_ok")
         .select(F.expr("variant_get(body, '$.latitude', 'double')").alias("lat"))
         .first()["lat"]

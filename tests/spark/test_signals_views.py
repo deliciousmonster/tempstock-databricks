@@ -5,7 +5,7 @@ from datetime import date, timedelta
 import pandas as pd
 import pytest
 
-from weather_signal import transform
+from weather_signal.pipeline import transforms
 from weather_signal.signal import temperature_index
 
 
@@ -15,7 +15,7 @@ def test_index_drops_partial_days(spark, metros):
         (c, date(2026, 11, 2), 10.0) for c in codes[:49]
     ]
     obs = spark.createDataFrame(rows, "cbsa_code string, date date, t_mean double")
-    out = transform.temp_index_daily(obs, metros).collect()
+    out = transforms.temp_index_daily(obs, metros).collect()
     assert [r["date"] for r in out] == [date(2026, 11, 1)] and abs(out[0]["index_c"] - 10.0) < 1e-9
 
 
@@ -30,7 +30,7 @@ def test_forecast_index_drops_days_under_the_metro_minimum_and_subtracts_normals
     none = spark.createDataFrame(
         [], "cbsa_code string, target_date date, lead_days int, known_at timestamp"
     )
-    out = transform.forecast_index(daily, metros, norms, none).collect()
+    out = transforms.forecast_index(daily, metros, norms, none).collect()
     assert len(out) == 1 and abs(out[0]["anomaly_c"] - 2.0) < 1e-9
 
 
@@ -44,7 +44,7 @@ def test_normals_need_every_window_year_and_agree_with_pandas(spark):
     rows += [(_doy(y, 101), 1.0) for y in range(1961, 1991) if y != 1975]
     rows += [(_doy(y, 366), float(y % 5)) for y in leap]
     df = spark.createDataFrame(rows, "date date, index_c double")
-    got = {r["day_of_year"]: r["normal_c"] for r in transform.normals(df).collect()}
+    got = {r["day_of_year"]: r["normal_c"] for r in transforms.normals(df).collect()}
     want = temperature_index.normals(pd.DataFrame(rows, columns=["date", "index_c"])).set_index(
         "day_of_year"
     )
@@ -63,7 +63,7 @@ def test_normals_keep_1961_1990_when_every_year_is_there(spark):
     rows = [(_doy(y, 100), float(y % 7)) for y in range(1961, 2001)]
     df = spark.createDataFrame(rows, "date date, index_c double")
     closes = [_doy(y, 100) for y in range(1991, 2001)]
-    got = transform.normals(df, _closes(spark, closes)).collect()
+    got = transforms.normals(df, _closes(spark, closes)).collect()
     assert {r["period"] for r in got} == {"1961-1990"}
 
 
@@ -72,7 +72,7 @@ def test_normals_without_the_window_come_from_the_training_half_and_agree_with_p
     rows = [(_doy(y, d), float(y % 7 + d)) for y in range(2000, 2010) for d in (100, 200)]
     closes = [_doy(y, 100) for y in range(2000, 2010)]
     df = spark.createDataFrame(rows, "date date, index_c double")
-    got = {r["day_of_year"]: r for r in transform.normals(df, _closes(spark, closes)).collect()}
+    got = {r["day_of_year"]: r for r in transforms.normals(df, _closes(spark, closes)).collect()}
     pdf = pd.DataFrame(rows, columns=["date", "index_c"])
     want = temperature_index.normals(pdf, pd.Series(pd.to_datetime(closes))).set_index(
         "day_of_year"

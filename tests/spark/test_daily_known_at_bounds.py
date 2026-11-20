@@ -7,7 +7,7 @@ from pyspark.sql import functions as F
 from tests.conftest import fixture_json
 from tests.spark.conftest import ts
 from tests.spark.helpers import envelopes
-from weather_signal import transform
+from weather_signal.pipeline import transforms
 
 
 def test_price_bound_selects_a_forged_row(spark):
@@ -20,7 +20,7 @@ def test_price_bound_selects_a_forged_row(spark):
         ],
         "ticker string, trade_date date, close_utc timestamp, known_at timestamp",
     )
-    bad = sorted(r["known_at"] for r in df.where(~transform.price_bound_ok()).collect())
+    bad = sorted(r["known_at"] for r in df.where(~transforms.price_bound_ok()).collect())
     assert bad == [close - timedelta(hours=48), close + timedelta(minutes=5)]
 
 
@@ -30,14 +30,14 @@ def test_era5_bound_selects_a_forged_row(spark):
         [(d, ts(2026, 11, 9)), (d, ts(2026, 11, 9) - timedelta(hours=48 * 3))],
         "date date, known_at timestamp",
     )
-    bad = df.where(~transform.era5_bound_ok()).collect()
+    bad = df.where(~transforms.era5_bound_ok()).collect()
     assert len(bad) == 1
 
 
 def _runs(spark, metros, p, items):
     env = envelopes(spark, items)
-    landed = transform.landed_forecast(transform.forecast_points(env, metros), p)
-    return transform.fill_runs(landed)
+    landed = transforms.landed_forecast(transforms.forecast_points(env, metros), p)
+    return transforms.fill_runs(landed)
 
 
 def _max_run(spark, metros, p):
@@ -100,20 +100,20 @@ def _coincidence(run_hours, filled=(0,), short=()):
 def _landed(spark, metros, run_hours, filled=(0,), short=()):
     body = _coincidence(run_hours, filled, short)
     env = envelopes(spark, [("b", ts(2026, 11, 18, 1), body)], "2022-04-20..2022-05-03")
-    return transform.landed_forecast(transform.forecast_points(env, metros), 30)
+    return transforms.landed_forecast(transforms.forecast_points(env, metros), 30)
 
 
 def test_a_six_hour_match_is_quarantined_hour_by_hour_with_a_reason(spark, metros):
-    q = transform.fill_quarantine(_landed(spark, metros, 6)).collect()
+    q = transforms.fill_quarantine(_landed(spark, metros, 6)).collect()
     assert len(q) == 6 and {r["lead_days"] for r in q} == {7}
     assert {r["reason"] for r in q} == {"lead_equals_lead0_6h"} and {r["run"] for r in q} == {6}
-    assert transform.fill_quarantine(_landed(spark, metros, 5)).count() == 0
+    assert transforms.fill_quarantine(_landed(spark, metros, 5)).count() == 0
 
 
 def test_quarantined_hours_leave_only_their_day_out_of_the_daily_forecast(spark, metros):
     landed = _landed(spark, metros, 6)
-    kept = transform.drop_quarantined(landed, transform.fill_quarantine(landed))
-    daily = transform.forecast_daily(kept)
+    kept = transforms.drop_quarantined(landed, transforms.fill_quarantine(landed))
+    daily = transforms.forecast_daily(kept)
     rank1 = metros.where("rank = 1").first()["cbsa_code"]
     left = daily.where(f"cbsa_code = '{rank1}' AND lead_days = 7").collect()
     assert [r["target_date"] for r in left] == [date(2022, 4, 30)]
@@ -123,11 +123,11 @@ def test_quarantined_hours_leave_only_their_day_out_of_the_daily_forecast(spark,
 def _cell(spark, metros, filled, short=(), lead=7):
     """The 2022-04-29 index cell at `lead`, or None when the index has no row for it."""
     landed = _landed(spark, metros, 6, filled, short)
-    q = transform.fill_quarantine(landed)
-    kept = transform.drop_quarantined(landed, q)
+    q = transforms.fill_quarantine(landed)
+    kept = transforms.drop_quarantined(landed, q)
     norms = spark.createDataFrame([(119, 9.0), (120, 9.0)], "day_of_year int, normal_c double")
-    cells = transform.quarantined_days(landed, q)
-    out = transform.forecast_index(transform.forecast_daily(kept), metros, norms, cells)
+    cells = transforms.quarantined_days(landed, q)
+    out = transforms.forecast_index(transforms.forecast_daily(kept), metros, norms, cells)
     rows = out.where(f"target_date = DATE'2022-04-29' AND lead_days = {lead}").collect()
     return rows[0] if rows else None
 
@@ -171,9 +171,9 @@ def test_a_cell_short_for_other_reasons_is_not_labelled_quarantined(spark, metro
 
 
 def test_the_fill_summary_counts_metros_per_envelope_and_lead(spark, metros):
-    one = transform.fill_summary(transform.fill_quarantine(_landed(spark, metros, 6)))
+    one = transforms.fill_summary(transforms.fill_quarantine(_landed(spark, metros, 6)))
     every = tuple(range(50))
-    many = transform.fill_summary(transform.fill_quarantine(_landed(spark, metros, 6, every)))
+    many = transforms.fill_summary(transforms.fill_quarantine(_landed(spark, metros, 6, every)))
     assert [(r["lead_days"], r["n_metros"], r["hours"]) for r in one.collect()] == [(7, 1, 6)]
     assert [(r["n_metros"], r["hours"]) for r in many.collect()] == [(50, 300)]
     assert many.first()["fetched_at"] == ts(2026, 11, 18, 1)
@@ -187,12 +187,12 @@ def _filled_1835():
 
 def _daily_lead3(spark, metros, items):
     """The pipeline's path: first sightings, quarantine on every envelope, daily without it."""
-    landed = transform.landed_forecast(
-        transform.forecast_points(envelopes(spark, items), metros), 30
+    landed = transforms.landed_forecast(
+        transforms.forecast_points(envelopes(spark, items), metros), 30
     )
-    q = transform.fill_quarantine(landed)
-    hourly = transform.first_sightings(landed)
-    daily = transform.forecast_daily(transform.drop_quarantined(hourly, q))
+    q = transforms.fill_quarantine(landed)
+    hourly = transforms.first_sightings(landed)
+    daily = transforms.forecast_daily(transforms.drop_quarantined(hourly, q))
     return sorted(r["target_date"] for r in daily.where("lead_days = 3").collect()), q.count()
 
 
