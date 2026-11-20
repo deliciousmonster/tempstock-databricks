@@ -152,7 +152,7 @@ each job-owned table's id, state and history before and after every score.
   0.1 °C, not a filled column; the parse reads the column the request names. The Sources strip
   shows `lead_not_filled` failures as runs quarantined, not as red violations, only while
   `fill_one_metro` passed in the same update and every file fetched in the last 7 days
-  (`check_report.FILL_ALERT_WINDOW`) quarantined one metro at one lead (`v_ui_sources`'
+  (`signal.checks.FILL_ALERT_WINDOW`) quarantined one metro at one lead (`v_ui_sources`'
   `fill_shape` row); older files rest on `fill_one_metro` alone; otherwise they stay red with the worst file's shape. A filled column or a
   mistyped `P` repeats across metros: `daily.forecast_fill_summary` counts metros per envelope and
   lead, its `fill_one_metro` expectation counts in the event log, and the score job's `check` task
@@ -161,7 +161,7 @@ each job-owned table's id, state and history before and after every score.
   envelope: the task records each envelope it reports in `ops.fill_alerts` (created by `setup`, or
   by the task itself, which holds CREATE TABLE on `ops`) and skips those on later runs. It reads
   `fetched_at` as epoch seconds, since `collect()` returns naive timestamps (a Connect client's in
-  local time), and `check_report.as_utc` reads any naive value as UTC.
+  local time), and `signal.checks.as_utc` reads any naive value as UTC.
 
 ## Backtest (owner, 2026-11-18)
 

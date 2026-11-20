@@ -1,6 +1,6 @@
 """The hourly snapshot: the App's and the export's payloads, built from view rows.
 
-`build` is pure: rows in, one dict out. `snapshot_job` reads the views and writes the file.
+`build` is pure: rows in, one dict out. `jobs.snapshot` reads the views and writes the file.
 """
 
 from __future__ import annotations
