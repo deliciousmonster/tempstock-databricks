@@ -76,9 +76,6 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/weather_signal"]
 
-[tool.hatch.build.targets.wheel.force-include]
-"seed" = "weather_signal/seed"
-
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [

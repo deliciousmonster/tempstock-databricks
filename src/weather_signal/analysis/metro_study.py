@@ -42,7 +42,7 @@ HOLDOUT = (date(2013, 1, 1), date(2026, 11, 17))
 NORMALS_CUTOFF = HISTORY_START
 LASSO_TARGET = "xs_spy_1d"
 OWNER = {"35620": "New York", "33100": "Miami", "32820": "Memphis (TN-MS-AR)"}
-SEED_METROS = Path(__file__).resolve().parents[3] / "seed" / "metros.csv"
+SEED_METROS = Path(__file__).resolve().parents[1] / "seed" / "metros.csv"
 
 
 def extract(out: Path, profile: str = "weather-signal", prefix: str = "dev_") -> None:

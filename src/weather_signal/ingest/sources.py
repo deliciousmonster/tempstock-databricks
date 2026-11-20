@@ -30,8 +30,6 @@ class Metro:
 def metros(path: Path | None = None) -> list[Metro]:
     if path is None:
         ref = resources.files("weather_signal").joinpath("seed/metros.csv")
-        if not ref.is_file():
-            ref = resources.files("weather_signal").joinpath("../../seed/metros.csv")
         text = ref.read_text(encoding="utf-8")
     else:
         text = path.read_text(encoding="utf-8")

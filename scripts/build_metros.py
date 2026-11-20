@@ -1,4 +1,4 @@
-"""Scratch: top-50 MSAs by Census V2025 estimate, principal-city point from the 2024 Places Gazetteer."""
+"""Top-50 MSAs by Census V2025 estimate, principal-city point from the 2024 Places Gazetteer."""
 
 import csv
 import sys

@@ -1,6 +1,6 @@
-"""Generate seed/sessions.csv from exchange_calendars' XNYS rules, past the library's default end.
+"""Generate the packaged seed/sessions.csv from exchange_calendars' XNYS rules, past its end.
 
-Run yearly: `uv run python seed/build_sessions.py`. Holidays past the exchange's published years
+Run yearly: `uv run python scripts/build_sessions.py`. Holidays past the exchange's published years
 come from the library's rules and can be wrong.
 """
 
@@ -13,6 +13,7 @@ from pathlib import Path
 import exchange_calendars as xcals
 
 START, END = "1990-01-01", "2035-12-31"
+SESSIONS = Path(__file__).resolve().parents[1] / "src/weather_signal/seed/sessions.csv"
 
 
 def build(out: Path, start: str = START, end: str = END) -> int:
@@ -34,5 +35,5 @@ def build(out: Path, start: str = START, end: str = END) -> int:
 
 
 if __name__ == "__main__":
-    target = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).with_name("sessions.csv")
+    target = Path(sys.argv[1]) if len(sys.argv) > 1 else SESSIONS
     sys.stdout.write(f"{build(target)} sessions to {target}\n")

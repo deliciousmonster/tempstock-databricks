@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 FIXTURES = Path(__file__).parent / "fixtures"
-SEED = Path(__file__).parent.parent / "seed"
+SEED = Path(__file__).parent.parent / "src" / "weather_signal" / "seed"
 
 
 def utc(*a: int) -> datetime:
