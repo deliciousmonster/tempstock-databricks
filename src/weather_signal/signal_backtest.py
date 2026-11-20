@@ -37,8 +37,9 @@ PRICE_WINDOW = timedelta(days=21)
 FORECAST, OBSERVED, NO_INPUT = "forecast", "observed", "none"
 # Why a session with no usable anomaly holds; a forecast keeps the model's own reason.
 MISSING = {NO_INPUT: "no_input", OBSERVED: "no_normal"}
-# An observed day past `asof.MAX_OBSERVED_AGE` holds, logged but outside the missing-input share.
+# An observed day past `asof.MAX_OBSERVED_AGE` holds; only the newest session's fails the run.
 STALE_INPUT = "stale_input"
+NEWEST_STALE = "newest_stale"
 MAX_MISSING_SHARE = 0.01
 
 
@@ -145,7 +146,8 @@ def _missing(x: float | None) -> bool:
 
 
 def summary(rows: list[dict[str, Any]]) -> dict[str, int]:
-    """Rows by `input_kind`, and the sessions held for each missing or stale input."""
+    """Rows by `input_kind`, the sessions held for each missing or stale input, and whether the
+    newest session (the last scored) held on a stale observation."""
     kinds = Counter(r["input_kind"] for r in rows)
     reasons = {*MISSING.values(), STALE_INPUT}
     held = Counter(r["reasons"][0] for r in rows if r["reasons"] and r["reasons"][0] in reasons)
@@ -153,10 +155,14 @@ def summary(rows: list[dict[str, Any]]) -> dict[str, int]:
         {"rows": len(rows)}
         | {k: kinds[k] for k in (FORECAST, OBSERVED, NO_INPUT)}
         | {m: held[m] for m in sorted(reasons)}
+        | {NEWEST_STALE: int(bool(rows) and rows[-1]["reasons"][:1] == [STALE_INPUT])}
     )
 
 
 def check_missing(s: dict[str, int]) -> None:
+    """A past gap in ERA5 only holds; a feed that stopped holds the newest session and fails."""
+    if s[NEWEST_STALE]:
+        raise TooManyMissing(f"the newest session held on a stale observed input: {s}")
     held = sum(s[m] for m in set(MISSING.values()))
     if held > MAX_MISSING_SHARE * s["rows"]:
         raise TooManyMissing(f"{held} of {s['rows']} sessions held for a missing input: {s}")

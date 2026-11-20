@@ -100,6 +100,7 @@ def test_the_summary_counts_each_kind_and_each_missing_input(cal):
         "no_input": 1,
         "no_normal": 1,
         "stale_input": 0,
+        "newest_stale": 0,
     }
     with pytest.raises(signal_backtest.TooManyMissing, match="2 of 3"):
         signal_backtest.check_missing(got)
@@ -131,12 +132,24 @@ def test_a_stale_observation_teaches_the_fit_nothing(cal):
     assert [e.value for e in signal_backtest.examples([DAY], fresh, cal)] == [-3.0]
 
 
-def test_stale_holds_are_counted_but_do_not_fail_the_run(cal):
+def test_a_past_stale_gap_is_counted_but_does_not_fail_the_run(cal):
     stale = _observed((DAY - timedelta(days=15), 3.0))
     rows = [_row(cal, _forecast(), stale), _row(cal, _forecast(), _observed())]
     got = signal_backtest.summary(rows)
     assert (got["observed"], got["stale_input"], got["no_input"]) == (1, 1, 1)
+    assert got["newest_stale"] == 0
     signal_backtest.check_missing(got | {"rows": 100})
+
+
+@pytest.mark.parametrize("age", [15, 400])
+def test_a_dead_observed_feed_fails_the_run(cal, age):
+    """Break r1 S1: ERA5 cut to one old row once passed as a run of holds; an empty table failed."""
+    fresh = _row(cal, _forecast(), _observed((DAY - timedelta(days=8), 3.0)))
+    dead = _row(cal, _forecast(), _observed((DAY - timedelta(days=age), 3.0)))
+    got = signal_backtest.summary([fresh] * 999 + [dead])
+    assert (got["stale_input"], got["newest_stale"]) == (1, 1)
+    with pytest.raises(signal_backtest.TooManyMissing, match="newest session"):
+        signal_backtest.check_missing(got)
 
 
 def test_a_visible_forecast_wins_over_the_observed(cal):

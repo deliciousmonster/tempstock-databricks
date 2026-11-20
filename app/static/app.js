@@ -82,7 +82,8 @@
     forecast_quarantined: "forecast quarantined by the guard",
     no_normal: "no climate normal for this date",
     stale_forecast: "forecast not available in time",
-    stale_prices: "prices not available in time"
+    stale_prices: "prices not available in time",
+    stale_input: "observed weather over 14 days old"
   };
   // A null anomaly names its cause from the hold reasons; "no normal" only when the model said so.
   var NO_ANOMALY = { no_normal: "no normal", horizon_unavailable: "no forecast this far ahead",

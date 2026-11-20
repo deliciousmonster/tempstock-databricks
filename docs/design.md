@@ -158,7 +158,8 @@ so the live model on dev is AlwaysHold, which would hold every session; the back
 scores an explicit model, `threshold_wf` version 1 (`backtest_fit`): a ThresholdModel refit at the
 first session of each calendar year, choosing the sign (+1 or -1) and threshold (0.5, 1, 1.5, 2 or
 3 °C) whose trades earned the most next-session return over every earlier session whose next close
-was known at that refit, with at least 30 trades; with no such pair it holds. Each
+was known at that refit, with at least 30 trades; with no such pair it holds (on WMT, 2013 had 179 buys, 49 sells and 24 holds, counted before the
+staleness rule below, which holds 2013 to 07-03). Each
 row's `features` records `model_coef` and `model_threshold_c`. The grid, the yearly cadence and the
 objective were set before looking at results; they are not tuned. Each session decides at 21:30 UTC (`asof.backtest_as_of`)
 and sees only rows whose `known_at` is at or before it, as the live frame does. The forecast feature
@@ -176,8 +177,11 @@ call normally lags 8 days and up to 14 over holidays, so the limit holds none of
 frame reads only the fitted-lead forecast for its own target, never an observed day, so it has no
 such input to age. The task logs the rows by kind and by those three reasons, and fails without
 writing when `no_input` and `no_normal` pass 1% of sessions, so an empty forecast or normals table
-cannot pass as a quiet run of holds; `stale_input` is logged but outside that share, so a gap in
-ERA5 shows as holds in History rather than stopping the run. `features` is strict JSON (a NaN is
+cannot pass as a quiet run of holds. `stale_input` is logged but outside that share, so a past gap
+in ERA5 shows as holds in History rather than stopping the run; when the newest session holds on
+`stale_input`, the feed has stopped and the task fails without writing. Training reads the same
+examples (`train.fit` through `signal_backtest.examples`), so stale sessions leave its training set
+too, and the next `train` run will likely register a new model version. `features` is strict JSON (a NaN is
 null), since Spark's `get_json_object` returns null for a whole document with a bare NaN.
 
 `app.v_ui_backtest`, which `setup` creates over the table, shows only the newest run (by

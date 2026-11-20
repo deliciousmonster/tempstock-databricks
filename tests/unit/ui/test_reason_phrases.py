@@ -6,6 +6,8 @@ import ast
 import re
 from pathlib import Path
 
+from weather_signal import signal_backtest
+
 ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -31,6 +33,11 @@ def page_phrases() -> dict[str, str]:
     js = (ROOT / "app/static/app.js").read_text(encoding="utf-8")
     block = js[js.index("var REASONS = {") : js.index("};", js.index("var REASONS = {"))]
     return dict(re.findall(r'(\w+): "([^"]+)"', block))
+
+
+def test_the_backtest_stale_reason_has_a_phrase():
+    """Break r1 S3: a `stale_input` hold read as the raw code."""
+    assert page_phrases()[signal_backtest.STALE_INPUT] == "observed weather over 14 days old"
 
 
 def test_every_model_reason_has_a_phrase():

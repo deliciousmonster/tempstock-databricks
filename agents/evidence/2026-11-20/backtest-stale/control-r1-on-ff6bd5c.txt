@@ -1,0 +1,8 @@
+        """Break r1 S1: ERA5 cut to one old row once passed as a run of holds; an empty table failed."""
+        """Break r1 S1: ERA5 cut to one old row once passed as a run of holds; an empty table failed."""
+FAILED tests/unit/test_signal_backtest.py::test_the_summary_counts_each_kind_and_each_missing_input
+FAILED tests/unit/test_signal_backtest.py::test_a_past_stale_gap_is_counted_but_does_not_fail_the_run
+FAILED tests/unit/test_signal_backtest.py::test_a_dead_observed_feed_fails_the_run[15]
+FAILED tests/unit/test_signal_backtest.py::test_a_dead_observed_feed_fails_the_run[400]
+FAILED tests/unit/ui/test_reason_phrases.py::test_the_backtest_stale_reason_has_a_phrase
+5 failed, 26 passed in 1.35s
