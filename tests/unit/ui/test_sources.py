@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from weather_signal.serving import sources
 from weather_signal.signal import checks
-from weather_signal.ui import sources
 
 NOW = datetime(2026, 11, 18, 12, 0)
 INGEST = Path(__file__).resolve().parents[3] / "src" / "weather_signal" / "ingest"

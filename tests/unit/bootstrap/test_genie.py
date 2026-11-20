@@ -8,7 +8,7 @@ import pytest
 from tests.unit.bootstrap.conftest import REPO
 from weather_signal.bootstrap import destroy, genie, phases, scope
 from weather_signal.bootstrap.cli import Result, Stop
-from weather_signal.ui import views
+from weather_signal.serving import views
 
 
 def only(*names):

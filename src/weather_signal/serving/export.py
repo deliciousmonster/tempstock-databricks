@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from weather_signal.ui import appcode, snapshot
+from weather_signal.serving import appcode, snapshot
 
 BOUND_S = 60
 # The pages live in the checkout's app/, not in the wheel; the export runs from the checkout.

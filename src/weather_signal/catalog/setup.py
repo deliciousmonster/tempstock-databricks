@@ -24,8 +24,8 @@ from weather_signal.guard import check
 from weather_signal.guard.acts import latest_or_none, perform
 from weather_signal.guard.catalog import Catalog, GuardRow
 from weather_signal.guard.repair import RepairRefused, _create_plan
+from weather_signal.serving import views as ui_views
 from weather_signal.signal.model import STOCK_RET_5D
-from weather_signal.ui import views as ui_views
 
 OPS_DDL = (
     "CREATE TABLE IF NOT EXISTS {ops}.guard_state (table_name STRING, table_id STRING, "

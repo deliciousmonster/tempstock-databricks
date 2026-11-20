@@ -160,8 +160,8 @@ def connect_setup(s: scope.Scope, runner: str, agent: str, app_sp: str) -> None:
     from weather_signal.catalog import setup
     from weather_signal.catalog.ddl import BACKTEST_VIEW
     from weather_signal.guard.spark_catalog import SparkCatalog
+    from weather_signal.serving.views import VIEWS
     from weather_signal.spark import spark_session
-    from weather_signal.ui.views import VIEWS
 
     n = s.names
     cat = SparkCatalog(spark_session(s.profile), n)

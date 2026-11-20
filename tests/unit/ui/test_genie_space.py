@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from weather_signal.serving import views
 from weather_signal.signal import checks
-from weather_signal.ui import views
 
 ROOT = Path(__file__).resolve().parents[3]
 

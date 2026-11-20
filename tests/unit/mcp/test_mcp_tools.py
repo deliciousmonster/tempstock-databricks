@@ -9,7 +9,7 @@ import sys
 import pytest
 
 from weather_signal.config import Names
-from weather_signal.ui import mcp_server
+from weather_signal.serving import mcp_server
 
 STATUS = {
     "open_incident": False,

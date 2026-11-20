@@ -8,7 +8,7 @@ import pytest
 
 from tests.ui.export_fixture import document
 from weather_signal import cli
-from weather_signal.ui import export
+from weather_signal.serving import export
 
 
 def test_writes_the_pages_and_the_snapshot(tmp_path):
@@ -182,7 +182,7 @@ def test_a_hung_download_ends_the_process_within_its_bound(tmp_path):
         "        self.files = types.SimpleNamespace(download=lambda p: time.sleep(60))\n"
         "sdk = types.ModuleType('databricks.sdk'); sdk.WorkspaceClient = W\n"
         "sys.modules['databricks.sdk'] = sdk\n"
-        "from weather_signal.ui import export\n"
+        "from weather_signal.serving import export\n"
         "try:\n"
         "    export.download('/Volumes/x/snapshot.json', None, bound_s=1)\n"
         "except export.ExportError as err:\n"

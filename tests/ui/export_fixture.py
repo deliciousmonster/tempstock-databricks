@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 
 from tests.contract.snapshot_contract import CALL
-from weather_signal.ui import snapshot
+from weather_signal.serving import snapshot
 
 NOW = datetime(2026, 11, 18, 12, 15)
 AS_OF = datetime(2026, 11, 18, 10, 30)

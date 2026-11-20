@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
-from weather_signal.ui import snapshot
+from weather_signal.serving import snapshot
 
 
 def grid(hours: int, start: datetime) -> list[dict]:

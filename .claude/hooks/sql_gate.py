@@ -12,7 +12,7 @@ import os
 import sys
 from typing import Any
 
-# Equal to weather_signal.ui.views.VIEWS and the MCP server's functions (test_sql_gate checks).
+# Equal to weather_signal.serving.views.VIEWS and the MCP server's functions (test_sql_gate checks).
 VIEWS = frozenset(
     {"v_ui_calls", "v_ui_outlook", "v_ui_status", "v_ui_index", "v_ui_agent_runs", "v_ui_sources"}
 )

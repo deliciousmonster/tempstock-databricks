@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
-from weather_signal.ui import snapshot
+from weather_signal.serving import snapshot
 
 NOW = datetime(2026, 11, 18, 12, 15)
 

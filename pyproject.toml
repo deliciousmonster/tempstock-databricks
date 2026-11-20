@@ -39,7 +39,7 @@ weather-signal-score = "weather_signal.jobs.score:score_main"
 weather-signal-check = "weather_signal.jobs.score:check_main"
 weather-signal-ui-snapshot = "weather_signal.jobs.snapshot:main"
 # Needs the `mcp` extra: pip install 'weather-signal[mcp]'.
-weather-signal-mcp = "weather_signal.ui.mcp_server:main"
+weather-signal-mcp = "weather_signal.serving.mcp_server:main"
 weather-signal-backtest = "weather_signal.jobs.backtest:main"
 weather-signal-train = "weather_signal.jobs.train:main"
 

@@ -8,7 +8,7 @@ from datetime import date, datetime
 import pytest
 
 from weather_signal.config import Names
-from weather_signal.ui import views
+from weather_signal.serving import views
 
 N = Names("workspace", "dev_")
 QUALIFIED = re.compile(r"workspace\.dev_(\w+)\.(\w+)")

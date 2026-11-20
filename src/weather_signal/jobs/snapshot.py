@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from weather_signal.config import Names
-from weather_signal.ui import snapshot, views
+from weather_signal.serving import snapshot, views
 
 log = logging.getLogger(__name__)
 TRACE_BOUND_S = 60

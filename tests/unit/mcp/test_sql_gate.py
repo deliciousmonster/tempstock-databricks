@@ -127,8 +127,8 @@ def test_the_configured_place_is_exact(monkeypatch):
 def test_the_allowed_names_are_the_views_and_the_mcp_functions():
     import re
 
-    from weather_signal.ui import views
+    from weather_signal.serving import views
 
-    mcp = (ROOT / "src/weather_signal/ui/mcp_server.py").read_text(encoding="utf-8")
+    mcp = (ROOT / "src/weather_signal/serving/mcp_server.py").read_text(encoding="utf-8")
     assert sql_gate.VIEWS == set(views.VIEWS)
     assert sql_gate.FUNCTIONS == set(re.findall(r"\.(fn_ui_\w+)\(", mcp))

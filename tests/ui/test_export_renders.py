@@ -12,7 +12,7 @@ import pytest
 
 from tests.ui.export_fixture import AS_OF, document
 from tests.unit.ui.test_integrity import integrity
-from weather_signal.ui import export
+from weather_signal.serving import export
 
 # Virtual time, not wall time; 3000 flaked under a loaded box (2026-11-19), so the page gets 10 s.
 BUDGET_MS = 10000

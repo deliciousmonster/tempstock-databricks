@@ -13,7 +13,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from weather_signal.config import PRIMARY
-from weather_signal.ui import sources
+from weather_signal.serving import sources
 
 log = logging.getLogger(__name__)
 SCHEMA = 3

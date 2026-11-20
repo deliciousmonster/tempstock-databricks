@@ -4,7 +4,7 @@ import asyncio
 import json
 
 from tests.integration.conftest import PROFILE, warehouse_id
-from weather_signal.ui import mcp_server
+from weather_signal.serving import mcp_server
 
 
 def test_five_tools_and_calls_carry_integrity(n):

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from weather_signal.ui import sources, views
+from weather_signal.serving import sources, views
 
 
 @pytest.mark.parametrize("view", views.VIEWS)

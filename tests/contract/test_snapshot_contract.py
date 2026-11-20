@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta
 
 from tests.contract.snapshot_contract import CALL, problems
 from tests.unit.ui.test_integrity import ROOT
-from weather_signal.ui import snapshot
+from weather_signal.serving import snapshot
 
 NOW = datetime(2026, 11, 18, 12, 15)
 

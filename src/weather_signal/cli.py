@@ -50,7 +50,7 @@ def cmd_setup(a: argparse.Namespace) -> int:
 
 
 def cmd_ui_export(a: argparse.Namespace) -> int:
-    from weather_signal.ui import export
+    from weather_signal.serving import export
 
     try:
         if a.from_file:
