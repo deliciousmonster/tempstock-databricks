@@ -114,7 +114,7 @@ def _daily_settling(monkeypatch, cal, days):
     monkeypatch.setattr(
         history, "attempt_for", lambda *a: lambda t: ("settling", "newest session not settled")
     )
-    monkeypatch.setattr(catchup.backfill, "_fetch_checked", lambda c, t, r: None)
+    monkeypatch.setattr(catchup.backfill, "fetch_checked", lambda c, t, r: None)
     s = seeded()
     s.files = {k: v for k, v in s.files.items() if "/open-meteo-" not in k}
     start = datetime(2026, 11, 24, 1, 5, tzinfo=UTC)
