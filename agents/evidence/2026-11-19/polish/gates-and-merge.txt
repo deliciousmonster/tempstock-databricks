@@ -1,0 +1,8 @@
+# developer gates all --profile python --dir . --base main, at d37be2e
+gates comments, lengths, duplication with python on 350 files, what the branch brings against main: pass
+
+# worktree: ruff check src app tests: All checks passed; mypy src: no issues in 95 files (uv run --extra agent)
+
+# ff-merge of polish into a scratch clone at 105dbf9 deletes the archive files from the working tree (measured); restore:
+git restore --source=105dbf9 --worktree -- agents/evidence/2026-11-19/proof/archive agents/evidence/2026-11-19/proof-2/archive agents/evidence/2026-11-19/clean-run/archive
+-> 151 files back, git status clean (ignored)
