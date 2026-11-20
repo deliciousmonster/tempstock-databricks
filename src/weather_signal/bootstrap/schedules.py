@@ -1,4 +1,4 @@
-"""The deployed pause state of the bundle's scheduled jobs, so a rerun keeps it (break r1 S6)."""
+"""The deployed pause state of the bundle's scheduled jobs, so a rerun keeps it."""
 
 from __future__ import annotations
 
@@ -114,7 +114,7 @@ def hold(ctx: Ctx) -> None:
 
 
 def held(ctx: Ctx) -> bool:
-    """A paused deploy of a live set that no `live` phase has finished since (r2 item 1)."""
+    """A paused deploy of a live set that no `live` phase has finished since."""
     return _held_path(ctx).is_file()
 
 

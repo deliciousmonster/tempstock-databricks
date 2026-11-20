@@ -134,7 +134,7 @@ def _orphan(ctx: Ctx, sp: str, sid: str, why: str) -> str:
 
 
 def _rebase(f: TextIO, real: Path, staged: str, block: str) -> None:
-    """Restage on the config as it is now, so a profile written during the create survives (r1 S3)."""
+    """Restage on the config as it is now, so a profile written during the create survives."""
     now = real.read_text(encoding="utf-8") if real.exists() else ""
     if now != staged:
         f.seek(0)

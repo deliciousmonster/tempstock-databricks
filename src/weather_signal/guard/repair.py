@@ -1,4 +1,4 @@
-"""`weather-signal guard repair` and `guard ack`: the operator's acts on an open incident (F12b, F12d)."""
+"""`weather-signal guard repair` and `guard ack`: the operator's acts on an open incident."""
 
 from __future__ import annotations
 

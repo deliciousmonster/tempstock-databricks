@@ -29,7 +29,7 @@ def iso(v: str) -> str:
 
 
 def typed(columns: list[tuple[str, str]], data: list[list[str | None]]) -> list[dict[str, Any]]:
-    """Rows as the snapshot types them; the statement API returns every value as a string (r1 S1)."""
+    """Rows as the snapshot types them; the statement API returns every value as a string."""
     out = []
     for row in data:
         rec: dict[str, Any] = {}

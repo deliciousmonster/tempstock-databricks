@@ -25,7 +25,7 @@ Tags = Callable[[Scope], Mapping[str, str] | None]
 
 
 def _importable(module: str) -> bool:
-    """`find_spec` of a dotted name raises when its parent package is absent (r4 S2)."""
+    """`find_spec` of a dotted name raises when its parent package is absent."""
     try:
         return importlib.util.find_spec(module) is not None
     except ModuleNotFoundError:

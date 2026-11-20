@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 # While P >= P_MIN_H a healthy fitted-lead row stays under 29.5 h old; below it this bound
-# flags healthy hours (forecast-stale break r1 sweep), so a test pins config.P_PROVISIONAL_H.
+# flags healthy hours, so a test pins config.P_PROVISIONAL_H.
 STALE = timedelta(hours=30)
 P_MIN_H = 19
 ANOMALY_MAX = 12.0

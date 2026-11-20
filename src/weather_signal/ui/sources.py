@@ -15,7 +15,7 @@ CADENCE: dict[str, timedelta | None] = {
     "open-meteo-era5": timedelta(hours=24),
     "yahoo": None,
 }
-# A signals freshness row carries the newest data day, not a landing time (review r4).
+# A signals freshness row carries the newest data day, not a landing time.
 DAY_DATASETS = frozenset({"temp_index_daily"})
 # Expectations that count by design, keyed to the check that calls a run a fill
 # (FILL_ALERT_METROS metros in one file and lead); see `_counted_label`.
@@ -45,7 +45,7 @@ def _clean_checks(rows: list[Mapping[str, Any]]) -> set[Any]:
 
 def _counted_label(name: str, rows: list[Mapping[str, Any]]) -> tuple[bool, str] | None:
     """Weather only when the fill check ran clean and each recent file set aside one metro at one
-    lead; files older than the alert window rest on the summary alone (design r4)."""
+    lead; files older than the alert window rest on the summary alone."""
     shape = next((r for r in rows if r.get("kind") == SHAPE), None)
     if COUNTED[name] not in _clean_checks(rows) or shape is None or shape.get("n") is None:
         return None

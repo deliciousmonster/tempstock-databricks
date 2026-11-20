@@ -3,7 +3,7 @@
 Every column called `path` names the raw file a row came from, under the scope's own raw volume.
 The path rule strips that volume prefix before any digest and fails a value outside it (owner,
 "Normalize, one confirm"). The file name is the request key, so the stripped path proves the
-request and slot; the value columns prove the content (review r5, R5-2).
+request and slot; the value columns prove the content.
 """
 
 from __future__ import annotations

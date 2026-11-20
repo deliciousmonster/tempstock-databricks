@@ -1,4 +1,4 @@
-"""The guard: identity, current state and history of each job-owned table, before and after `score` (F12)."""
+"""The guard: identity, current state and history of each job-owned table, before and after `score`."""
 
 from __future__ import annotations
 

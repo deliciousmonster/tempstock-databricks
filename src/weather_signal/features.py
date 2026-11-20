@@ -1,4 +1,4 @@
-"""Features as a function of the decision day and the target, visible at `as_of` (I1, parity)."""
+"""Features as a function of the decision day and the target, visible at `as_of`."""
 
 from __future__ import annotations
 

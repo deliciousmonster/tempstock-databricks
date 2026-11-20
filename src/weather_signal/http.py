@@ -1,4 +1,4 @@
-"""One HTTP fetch with a bounded retry policy (F4)."""
+"""One HTTP fetch with a bounded retry policy."""
 
 from __future__ import annotations
 

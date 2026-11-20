@@ -1,4 +1,4 @@
-"""When a value became knowable, and what a decision at `as_of` may see (invariant I1)."""
+"""When a value became knowable, and what a decision at `as_of` may see."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""`bundle plan -o json` read as the bundle phase's done, with the default-deny guard (r4 S1)."""
+"""`bundle plan -o json` read as the bundle phase's done, with the default-deny guard."""
 
 from __future__ import annotations
 

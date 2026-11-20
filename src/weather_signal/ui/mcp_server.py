@@ -1,4 +1,4 @@
-"""`weather-signal-mcp`: the beat's local MCP server, five read tools over `fn_ui_*` (plan, "The Claude beat").
+"""`weather-signal-mcp`: the beat's local MCP server, five read tools over `fn_ui_*`.
 
 Every call row carries `integrity`, computed by the App's rule when the tool runs, so Claude is
 handed the state and never derives it from guard inputs.
@@ -53,7 +53,7 @@ class Tools:
     def calls(self, target_date: str) -> dict[str, Any]:
         if not (isinstance(target_date, str) and DAY.fullmatch(target_date)):
             raise ValueError("target_date is YYYY-MM-DD in ASCII digits")
-        date.fromisoformat(target_date)  # a real calendar date, or ValueError (review build r2 S5)
+        date.fromisoformat(target_date)  # a real calendar date, or ValueError
         sql = f"SELECT * FROM {self.app}.fn_ui_calls(:target_date)"
         return self._with_integrity(self.query(sql, {"target_date": (target_date, "DATE")}))
 

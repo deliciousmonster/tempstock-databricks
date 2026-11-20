@@ -1,4 +1,4 @@
-"""A guard act: the planned commits written ahead to `ops.guard_acts`, then run, then matched (F12c)."""
+"""A guard act: the planned commits written ahead to `ops.guard_acts`, then run, then matched."""
 
 from __future__ import annotations
 

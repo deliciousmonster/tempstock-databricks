@@ -1,4 +1,4 @@
-"""The App: a GET-only JSON API over the snapshot and the same pages (plan, "The API contract")."""
+"""The App: a GET-only JSON API over the snapshot and the same pages."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Validate a response before it lands (F3). Pure: bytes in, a verdict out."""
+"""Validate a response before it lands. Pure: bytes in, a verdict out."""
 
 from __future__ import annotations
 

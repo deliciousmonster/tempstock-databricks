@@ -1,4 +1,4 @@
-"""Files API create-if-absent: the upload is the compare-and-set (F1, F2, F5).
+"""Files API create-if-absent: the upload is the compare-and-set.
 
 Classified on status alone; a 409's body is plain text as often as JSON, so it is never parsed.
 """

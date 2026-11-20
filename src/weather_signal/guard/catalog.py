@@ -17,7 +17,7 @@ class NotFound(Exception):
 
 
 class Unreadable(Exception):
-    """Any other read failure: the guard's unknown (F12)."""
+    """Any other read failure: the guard's unknown."""
 
 
 class RestoreFailed(Exception):

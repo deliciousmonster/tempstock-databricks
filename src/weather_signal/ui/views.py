@@ -1,4 +1,4 @@
-"""The `app.v_ui_*` views and `app.fn_ui_*` functions every UI surface reads (plan, "The views").
+"""The `app.v_ui_*` views and `app.fn_ui_*` functions every UI surface reads.
 
 `selects(n)` returns each view's body so the spark tests can build it over fixtures; `statements(n)`
 is what `setup` runs. JSON fields are read with `get_json_object`, which local Spark also parses.
@@ -93,7 +93,7 @@ FROM {signals}.v_guard_hold g"""
 
 
 def _index(n: Names) -> str:
-    # Review r4 M1: the spine is every index day and every primary close; neither drops the other.
+    # The spine is every index day and every primary close; neither drops the other.
     signals, daily = n.schema("signals"), n.schema("daily")
     return f"""
 WITH t AS (SELECT date, index_c, n_metros FROM {signals}.temp_index_daily),

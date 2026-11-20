@@ -1,4 +1,4 @@
-"""Alpha Vantage: one claimed slot an hour, at most 24 calls a UTC day, spaced from `sent_at` (F5, F5a, F6).
+"""Alpha Vantage: one claimed slot an hour, at most 24 calls a UTC day, spaced from `sent_at`.
 
 Slot `22` is the first benchmark and `23` the second, after the US close; every other slot is the
 primary, unless a benchmark is owed, in which case that slot carries it. A claim is a create-if-absent file; a result file

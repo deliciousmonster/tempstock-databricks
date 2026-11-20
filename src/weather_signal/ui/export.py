@@ -43,7 +43,7 @@ def download(path: str, profile: str | None, bound_s: float = BOUND_S) -> dict[s
         except BaseException as err:  # noqa: BLE001 - handed to the caller below
             box["err"] = err
 
-    # A daemon thread, so a read still hung at the bound never holds the process open (r2 S2).
+    # A daemon thread, so a read still hung at the bound never holds the process open.
     t = threading.Thread(target=run, name="ui-export-download", daemon=True)
     t.start()
     t.join(bound_s)
@@ -110,7 +110,7 @@ def _no_links(out: Path, wrote: set[str]) -> None:
 
 
 def _overlaps(out: Path, src: Path) -> bool:
-    """`out` equals, contains or sits inside `src`, by inode, so case and links don't matter (r4 S3)."""
+    """`out` equals, contains or sits inside `src`, by inode, so case and links don't matter."""
 
     def same(a: Path, b: Path) -> bool:
         return a.exists() and b.exists() and os.path.samefile(a, b)
@@ -120,7 +120,7 @@ def _overlaps(out: Path, src: Path) -> bool:
 
 
 def _guard(out: Path, static: Path, force: bool, wrote: set[str]) -> None:
-    """Refuses a folder the export did not make, one overlapping the pages, and links (r2, r3, r4)."""
+    """Refuses a folder the export did not make, one overlapping the pages, and links."""
     src = static.resolve().parent
     if _overlaps(out, src):
         raise ExportError(f"{out} overlaps the page source {src}")
@@ -138,7 +138,7 @@ def _guard(out: Path, static: Path, force: bool, wrote: set[str]) -> None:
 
 
 def _age(doc: dict[str, Any], now: datetime | None, stale_ok: bool) -> None:
-    """Refuses a snapshot older than the App's MAX_AGE, or ahead by more than its SKEW (r3 S7)."""
+    """Refuses a snapshot older than the App's MAX_AGE, or ahead by more than its SKEW."""
     if now is None or stale_ok:
         return
     try:
@@ -158,7 +158,7 @@ def _age(doc: dict[str, Any], now: datetime | None, stale_ok: bool) -> None:
 
 
 def _dir(top: int, rel: str) -> int:
-    """A handle on `rel`'s folder under `top`, made if missing, never through a symlink (r4 S1)."""
+    """A handle on `rel`'s folder under `top`, made if missing, never through a symlink."""
     fd = os.dup(top)
     for part in rel.split("/")[:-1]:
         try:
@@ -174,7 +174,7 @@ def _dir(top: int, rel: str) -> int:
 
 
 def _put(top: int, rel: str, data: bytes) -> None:
-    """Writes a temp file in the checked folder and renames it over the name (r4 S1)."""
+    """Writes a temp file in the checked folder and renames it over the name."""
     name = rel.split("/")[-1]
     fd = _dir(top, rel)
     tmp = f".{name}.{secrets.token_hex(6)}.tmp"

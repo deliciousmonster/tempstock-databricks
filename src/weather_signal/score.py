@@ -1,4 +1,4 @@
-"""`score`: one `as_of` scored into the append-only `signals.signal` by an insert-only MERGE (F10, F11)."""
+"""`score`: one `as_of` scored into the append-only `signals.signal` by an insert-only MERGE."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""The hourly snapshot: the App's and the export's payloads, built from view rows (plan, "The snapshot").
+"""The hourly snapshot: the App's and the export's payloads, built from view rows.
 
 `build` is pure: rows in, one dict out. `snapshot_job` reads the views and writes the file.
 """
