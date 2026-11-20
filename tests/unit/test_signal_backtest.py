@@ -99,10 +99,44 @@ def test_the_summary_counts_each_kind_and_each_missing_input(cal):
         "none": 1,
         "no_input": 1,
         "no_normal": 1,
+        "stale_input": 0,
     }
     with pytest.raises(signal_backtest.TooManyMissing, match="2 of 3"):
         signal_backtest.check_missing(got)
     signal_backtest.check_missing(got | {"rows": 1000})
+
+
+@pytest.mark.parametrize(
+    ("age", "action", "reasons"), [(14, "sell", []), (15, "hold", ["stale_input"])]
+)
+def test_an_observed_day_trades_up_to_the_age_limit_and_holds_past_it(cal, age, action, reasons):
+    """2026-11-20 dev: 1,369 WMT buys from 2008 to 2013 all read the 2007-12-27 observation."""
+    assert asof.MAX_OBSERVED_AGE == timedelta(days=14)
+    seen = DAY - timedelta(days=age)
+    r = _row(cal, _forecast(), _observed((seen, -3.0)))
+    assert (r["action"], r["input_kind"], r["reasons"]) == (action, "observed", reasons)
+    f = json.loads(r["features"])
+    assert (f["forecast_anomaly_c"], f["observed_date"]) == (-3.0, seen.isoformat())
+
+
+@pytest.mark.parametrize(("age", "stale"), [(8, False), (14, False), (15, True), (2015, True)])
+def test_the_rule_compares_whole_days_to_the_limit(age, stale):
+    assert asof.observed_stale(DAY, DAY - timedelta(days=age)) is stale
+
+
+def test_a_stale_observation_teaches_the_fit_nothing(cal):
+    inp = _inputs(cal, _forecast(), _observed((DAY - timedelta(days=15), -3.0)))
+    assert signal_backtest.examples([DAY], inp, cal) == []
+    fresh = _inputs(cal, _forecast(), _observed((DAY - timedelta(days=14), -3.0)))
+    assert [e.value for e in signal_backtest.examples([DAY], fresh, cal)] == [-3.0]
+
+
+def test_stale_holds_are_counted_but_do_not_fail_the_run(cal):
+    stale = _observed((DAY - timedelta(days=15), 3.0))
+    rows = [_row(cal, _forecast(), stale), _row(cal, _forecast(), _observed())]
+    got = signal_backtest.summary(rows)
+    assert (got["observed"], got["stale_input"], got["no_input"]) == (1, 1, 1)
+    signal_backtest.check_missing(got | {"rows": 100})
 
 
 def test_a_visible_forecast_wins_over_the_observed(cal):

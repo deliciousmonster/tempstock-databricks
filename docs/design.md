@@ -158,7 +158,7 @@ so the live model on dev is AlwaysHold, which would hold every session; the back
 scores an explicit model, `threshold_wf` version 1 (`backtest_fit`): a ThresholdModel refit at the
 first session of each calendar year, choosing the sign (+1 or -1) and threshold (0.5, 1, 1.5, 2 or
 3 °C) whose trades earned the most next-session return over every earlier session whose next close
-was known at that refit, with at least 30 trades; with no such pair it holds (on the CDW run that was all of 2013; on WMT, 2013 has 179 buys, 49 sells and 24 holds). Each
+was known at that refit, with at least 30 trades; with no such pair it holds. Each
 row's `features` records `model_coef` and `model_threshold_c`. The grid, the yearly cadence and the
 objective were set before looking at results; they are not tuned. Each session decides at 21:30 UTC (`asof.backtest_as_of`)
 and sees only rows whose `known_at` is at or before it, as the live frame does. The forecast feature
@@ -167,9 +167,17 @@ the latest observed ERA5 anomaly known by then (`'observed'`), which is the day 
 the session, since a backfilled ERA5 day is known at its date plus 8 days. An observed row is a
 persistence input, not a forecast: it says what the weather was a week earlier. `'none'` means
 neither was known, and the row holds as `no_input`; an observed day with no normal (Dec 31 of a
-leap year is day 366, which the normals leave null) holds as `no_normal`. The task logs the rows by
-kind and by those two reasons, and fails without writing when they pass 1% of sessions, so an empty
-forecast or normals table cannot pass as a quiet run of holds. `features` is strict JSON (a NaN is
+leap year is day 366, which the normals leave null) holds as `no_normal`. An observed day more than
+14 days before the session (`asof.MAX_OBSERVED_AGE`, `asof.observed_stale`) holds as `stale_input`,
+keeping its anomaly and `observed_date` in `features`, and takes no part in the yearly fit
+(backtest-stale, 2026-11-20): before it, ERA5 not yet loaded for 2008 to 2013 left every session
+from 2008-01-28 to 2013-07-03 buying on the 2007-12-27 anomaly, up to 2,015 days old. An observed
+call normally lags 8 days and up to 14 over holidays, so the limit holds none of those. The live
+frame reads only the fitted-lead forecast for its own target, never an observed day, so it has no
+such input to age. The task logs the rows by kind and by those three reasons, and fails without
+writing when `no_input` and `no_normal` pass 1% of sessions, so an empty forecast or normals table
+cannot pass as a quiet run of holds; `stale_input` is logged but outside that share, so a gap in
+ERA5 shows as holds in History rather than stopping the run. `features` is strict JSON (a NaN is
 null), since Spark's `get_json_object` returns null for a whole document with a bare NaN.
 
 `app.v_ui_backtest`, which `setup` creates over the table, shows only the newest run (by

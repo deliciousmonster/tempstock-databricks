@@ -6,8 +6,15 @@ from __future__ import annotations
 import random
 from datetime import date, timedelta
 
+import pandas as pd
 import pytest
 from ws_ui import measure
+
+from tests.conftest import utc
+from tests.unit.tables import observed_until, prices_at_close
+from weather_signal import signal_backtest
+from weather_signal.config import PRIMARY
+from weather_signal.model import ThresholdModel
 
 RUN = "h0:threshold_wf:1"
 ACTION = {"b": "buy", "s": "sell", "h": "hold"}
@@ -111,3 +118,22 @@ def test_each_kind_keeps_its_trade_count_when_its_slice_is_too_small():
     m = measure.summary(rows)
     assert m["by_input"]["forecast"] is None
     assert m["trades_by_input"] == {"forecast": 1, "observed": 3}
+
+
+def test_sessions_held_on_a_frozen_observation_are_days_not_trades(cal):
+    """2026-11-20 dev: ERA5 stopped at 2007-12-27 and every session to 2013 bought on it."""
+    days = cal.between(date(2008, 1, 2), date(2008, 1, 31))
+    prices = prices_at_close(cal, days[0] - timedelta(days=40), days[-1])
+    obs = observed_until(date(2007, 12, 1), date(2007, 12, 27), 3.0)
+    inp = signal_backtest.Inputs(pd.DataFrame(columns=["target_date", "lead_days"]), prices, obs)
+    model = ThresholdModel(1.0, 0.5, model_name="m", model_version="1")
+    rows = signal_backtest.rows(days, inp, cal, model, utc(2026, 11, 20, 12))
+    px = prices[prices["ticker"] == PRIMARY].set_index("trade_date")["close"]
+    for r in rows:
+        r["close"] = float(px[r["target_date"]])
+    held = [r["target_date"] for r in rows if r["reasons"] == ["stale_input"]]
+    assert held[0] == date(2008, 1, 11) and len(held) == len(days) - 7
+    m = measure.summary(rows)
+    assert (m["n_days"], m["n_trades"], m["buys"]) == (len(days) - 1, 7, 7)
+    assert m["trades_by_input"] == {"forecast": 0, "observed": 7}
+    assert m["by_input"]["observed"]["n_days"] == len(days) - 1

@@ -1,7 +1,8 @@
 """`signals.signal_backtest`: each primary session from `START` scored at horizon 0 with what was known.
 
 A session's decision sits at `asof.backtest_as_of`. The forecast feature is the archived lead the
-live frame would read; where none is visible, the latest observed ERA5 anomaly known by then.
+live frame would read; where none is visible, the latest observed ERA5 anomaly known by then,
+and a hold (`stale_input`) when that day is older than `asof.MAX_OBSERVED_AGE`.
 """
 
 from __future__ import annotations
@@ -36,6 +37,8 @@ PRICE_WINDOW = timedelta(days=21)
 FORECAST, OBSERVED, NO_INPUT = "forecast", "observed", "none"
 # Why a session with no usable anomaly holds; a forecast keeps the model's own reason.
 MISSING = {NO_INPUT: "no_input", OBSERVED: "no_normal"}
+# An observed day past `asof.MAX_OBSERVED_AGE` holds, logged but outside the missing-input share.
+STALE_INPUT = "stale_input"
 MAX_MISSING_SHARE = 0.01
 
 
@@ -109,9 +112,10 @@ def _row(
 ) -> dict[str, Any]:
     as_of = asof.backtest_as_of(day)
     sig = model.predict(SignalInput(as_of, day, HORIZON, f.values, f.inputs_known_at or as_of))
-    if kind in MISSING and _missing(f.values.get(FORECAST_FEATURE)):
-        prices = tuple(r for r in sig.reasons if r == "stale_prices")
-        sig = Signal("hold", 0.0, 0.0, (MISSING[kind], *prices))
+    if _stale(day, f, kind):
+        sig = _hold(sig, STALE_INPUT)
+    elif kind in MISSING and _missing(f.values.get(FORECAST_FEATURE)):
+        sig = _hold(sig, MISSING[kind])
     row = score.row(as_of, day, HORIZON, sig, model, f, now)
     return row | {
         "backtest_run_id": run_id(model),
@@ -120,20 +124,35 @@ def _row(
     }
 
 
+def _hold(sig: Signal, reason: str) -> Signal:
+    prices = tuple(r for r in sig.reasons if r == "stale_prices")
+    return Signal("hold", 0.0, 0.0, (reason, *prices))
+
+
+def _stale(day: date, f: Features, kind: str) -> bool:
+    if kind != OBSERVED:
+        return False
+    return asof.observed_stale(day, date.fromisoformat(str(f.extra["observed_date"])))
+
+
+def _feature(day: date, f: Features, kind: str) -> float:
+    """The forecast feature a fit may learn from; a stale observation is none."""
+    return math.nan if _stale(day, f, kind) else f.values.get(FORECAST_FEATURE, math.nan)
+
+
 def _missing(x: float | None) -> bool:
     return x is None or not math.isfinite(x)
 
 
 def summary(rows: list[dict[str, Any]]) -> dict[str, int]:
-    """Rows by `input_kind`, and the sessions held for each missing input."""
+    """Rows by `input_kind`, and the sessions held for each missing or stale input."""
     kinds = Counter(r["input_kind"] for r in rows)
-    held = Counter(
-        r["reasons"][0] for r in rows if r["reasons"] and r["reasons"][0] in MISSING.values()
-    )
+    reasons = {*MISSING.values(), STALE_INPUT}
+    held = Counter(r["reasons"][0] for r in rows if r["reasons"] and r["reasons"][0] in reasons)
     return (
         {"rows": len(rows)}
         | {k: kinds[k] for k in (FORECAST, OBSERVED, NO_INPUT)}
-        | {m: held[m] for m in sorted(set(MISSING.values()))}
+        | {m: held[m] for m in sorted(reasons)}
     )
 
 
@@ -162,7 +181,7 @@ def rows(
         if isinstance(m, ThresholdModel):
             f.extra |= {"model_coef": m.coef, "model_threshold_c": m.threshold}
         out.append(_row(day, f, kind, m, now))
-        x = f.values.get(FORECAST_FEATURE, math.nan)
+        x = _feature(day, f, kind)
         if not math.isnan(x) and day in labels:
             seen.append(backtest_fit.Example(x, *labels[day]))
     return out
@@ -173,7 +192,7 @@ def examples(days: Iterable[date], inp: Inputs, cal: Calendar) -> list[backtest_
     idx, labels = _Index(inp), backtest_fit.labels(inp.prices)
     out = []
     for day in days:
-        x = _features(day, idx, cal)[0].values.get(FORECAST_FEATURE, math.nan)
+        x = _feature(day, *_features(day, idx, cal))
         if not math.isnan(x) and day in labels:
             out.append(backtest_fit.Example(x, *labels[day]))
     return out

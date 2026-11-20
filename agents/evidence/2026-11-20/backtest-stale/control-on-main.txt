@@ -1,0 +1,12 @@
+FAILED tests/unit/test_signal_backtest.py::test_the_summary_counts_each_kind_and_each_missing_input
+FAILED tests/unit/test_signal_backtest.py::test_an_observed_day_trades_up_to_the_age_limit_and_holds_past_it[14-sell-reasons0]
+FAILED tests/unit/test_signal_backtest.py::test_an_observed_day_trades_up_to_the_age_limit_and_holds_past_it[15-hold-reasons1]
+FAILED tests/unit/test_signal_backtest.py::test_the_rule_compares_whole_days_to_the_limit[8-False]
+FAILED tests/unit/test_signal_backtest.py::test_the_rule_compares_whole_days_to_the_limit[14-False]
+FAILED tests/unit/test_signal_backtest.py::test_the_rule_compares_whole_days_to_the_limit[15-True]
+FAILED tests/unit/test_signal_backtest.py::test_the_rule_compares_whole_days_to_the_limit[2015-True]
+FAILED tests/unit/test_signal_backtest.py::test_a_stale_observation_teaches_the_fit_nothing
+FAILED tests/unit/test_signal_backtest.py::test_stale_holds_are_counted_but_do_not_fail_the_run
+FAILED tests/app/test_backtest_measure.py::test_sessions_held_on_a_frozen_observation_are_days_not_trades
+FAILED tests/spark/test_backtest_stale.py::test_a_frozen_observation_holds_past_the_limit_in_the_view
+11 failed, 28 passed, 8 warnings in 11.00s

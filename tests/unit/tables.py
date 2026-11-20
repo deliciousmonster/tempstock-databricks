@@ -66,3 +66,10 @@ def prices_from_ledger(cal: Calendar, start: datetime, hours: int, lag_h: float)
             for (t, d), k in seen.items()
         ]
     )
+
+
+def observed_until(first: date, last: date, anomaly_c: float) -> pd.DataFrame:
+    """ERA5 days `first`..`last`, each known 8 days after its day; nothing after `last` lands."""
+    days = [first + timedelta(days=i) for i in range((last - first).days + 1)]
+    rows = [(d, anomaly_c, asof.known_at_era5_backfill(d)) for d in days]
+    return pd.DataFrame(rows, columns=["date", "anomaly_c", "known_at"])

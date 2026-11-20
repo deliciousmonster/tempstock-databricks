@@ -10,6 +10,8 @@ from typing import Any
 import pandas as pd
 
 ERA5_BACKFILL_DELAY = timedelta(days=8)
+# An observed day this much older than the session is a frozen input, not persistence (2008-2013 gap).
+MAX_OBSERVED_AGE = timedelta(days=14)
 PRICE_HISTORY_DELAY = timedelta(hours=24)
 BOUNDARY_MARGIN_H = 2.0
 LEADS = range(1, 8)
@@ -66,6 +68,11 @@ def visible(
     if kept.empty:
         return kept
     return kept.sort_values(order).groupby(list(keys), as_index=False).tail(1)
+
+
+def observed_stale(target: date, observed: date) -> bool:
+    """An observed day older than `MAX_OBSERVED_AGE` at the target must not stand in for a forecast."""
+    return target - observed > MAX_OBSERVED_AGE
 
 
 def assert_no_lookahead(rows: Iterable[Mapping[str, Any]], as_of: datetime) -> None:
