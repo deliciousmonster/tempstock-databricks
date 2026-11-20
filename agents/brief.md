@@ -49,6 +49,44 @@ differ from this section, this section holds.
 - **Presentation.** The demo leads with its result, measured: on real forecasts, and from 2007 once
   stale inputs are dropped, the calls did no better than always buying. The point is the method.
 
+## Mission now (updated 2026-11-20)
+
+The owner's rulings of 2026-11-20 (the last six lines of `state/decisions.md`) extend the section
+above and hold over it and over everything below. Each is shared with the Workato session, whose
+brief carries the same rulings (its commit `b0a4057`). Items marked building are not built.
+
+- **Shared rows format.** Building. This session owns the build and Workato reads it; the owner
+  wants one subagent on it, and either platform may own it. Schema version 1 is plain JSON with no
+  enrichment, under `~/Developer/tempstock/data/rows/`: `rows/open-meteo-era5/<YYYY>.json`,
+  `rows/yahoo/<TICKER>.json` and `rows/alphavantage/<TICKER>/<YYYY-MM-DD>.json`. A header carries
+  `schema_version`, `source`, `symbol` or `metros`, `fetched_at`, `span`, `units` and `rows`. A
+  price row is `date`, `open`, `high`, `low`, `close`, `adj_close`, `volume`; a weather row is
+  `date`, `metro`, `temperature` (°C). Every change to the fetch (format or source) is coordinated
+  with Workato. All calculation and modeling stays per platform, so each derives its own index,
+  normals and signal.
+- **Champion fix plus gate.** Building. Today `train.py` registers the first-half fit while the
+  backtest judges yearly refits, so the traded model is not the one judged. The fix deploys the
+  walk's latest refit with its fit window and trades it only for targets inside that window. It
+  adds a gate: the held-out backtest, net of costs, must beat the 95th percentile of 200
+  year-block shuffles, with WMT residualised on SPY and XLP. Otherwise every call holds with
+  `no_champion`. Workato has built the same fix and gate.
+- **`est_price` on buy and sell calls.** Building, on Workato's definition. The price a call
+  implies, with its basis: the last visible WMT close times (1 + the champion backtest's average
+  next-session return for that side), compounded once per session out to the target day. None on a
+  hold, under `no_champion`, or when a side has fewer than 30 backtest trades. It is a stated
+  derivation, not a forecast.
+- **Intraday WMT 60-minute bars from Yahoo.** Building, and display-only: they stay out of the
+  backtest, gate and score. The owner allowed this hourly Yahoo call, an exception to the one-time
+  Yahoo backfill.
+- **Public release.** Building. Code only, plus a redacted deck: `src`, `app`, `aibi`,
+  `resources`, `tests`, `docs`, `scripts`, the README and a redacted `presentation/`. `agents/`
+  stays private, the Yahoo and Alpha Vantage fixtures become synthetic, and the staged tree is
+  rescanned. It publishes as one clean commit of `main` under the noreply author; this repository
+  keeps its history. crewkit goes public too, after a scan of its tree and history.
+- **Parity gaps still open.** Normals keyed by day of year here against calendar day on Workato,
+  and calendar-day targets here against the next 7 exchange sessions on Workato. Neither is built
+  or ruled on; the owner's ruling to build all four items does not list them.
+
 ## The request
 
 The owner started the crew with a bare `/developer` in an empty folder, answered four setup
