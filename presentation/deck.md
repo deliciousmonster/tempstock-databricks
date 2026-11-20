@@ -27,7 +27,7 @@ Speaker notes: The framing comes from PLAN.md. For a client conversation, a cons
 
 **Headline: Everything the signal reads lives in Unity Catalog; one piece runs on a Mac, by design**
 
-- Sources land once, as received, in `raw` (bronze); a Lakeflow pipeline builds `daily` (silver); a score job writes `signals`, and with `app` they are gold
+- Sources land once, as received, in `raw` (bronze); a Lakeflow pipeline builds `daily` (silver); a score job writes `signal`, and with `app` they are gold
 - The agent runs hourly on my Mac through Databricks Connect and the AI Gateway
 - The dashboard and the Genie space read the same six `v_ui_*` views; the App reads those and the backtest view
 - One Asset Bundle plus a bootstrap deploys all of it
@@ -68,7 +68,7 @@ Speaker notes: Say the normals peek plainly. The design calls for 1961 to 1990 n
 - launchd runs the hour at :40 on my Mac, isolated from my Claude Code setup
 - Evaluation of the rationale isn't built; MLflow traces are kept per call
 
-Speaker notes: In the proof run the agent wrote 7 recommendations for 7 signal rows, 0 downgrades. A downgrade hasn't been exercised in the evidence shown here; say so if asked. The model is `stock_signal@champion`, registered in Unity Catalog by the train job. `run_eval.py` refuses without the evaluation table, which doesn't exist yet. Databricks documents the subscription provider service for a developer running `ug claude`; this unattended use works as measured and isn't documented.
+Speaker notes: In the proof run the agent wrote 7 recommendations for 7 signal rows, 0 downgrades. A downgrade hasn't been exercised in the evidence shown here; say so if asked. The model is `stock_signal@champion`, registered in Unity Catalog by the train job. `python -m weather_signal.agent.evaluate` refuses without the evaluation table, which doesn't exist yet. Databricks documents the subscription provider service for a developer running `ug claude`; this unattended use works as measured and isn't documented.
 
 ## 7. The guard and the failure modes
 

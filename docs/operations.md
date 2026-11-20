@@ -26,9 +26,10 @@ at :30 each hour.
 
 ## Commands
 
-    uv sync                                      # what CI runs; add --extra agent (needs the private crewkit) for the agent's layers
+    uv sync --locked                             # CI's install; add --extra agent (needs the private crewkit) for the agent's layers
     uv run ruff check . && uv run ruff format --check . && uv run mypy
-    uv run pytest -q tests/unit tests/contract tests/spark tests/app tests/ui tests/process    # --extra agent adds the agent's tests
+    uv run pytest -q -m "not integration and not live" tests/unit tests/contract tests/spark tests/app tests/process
+    uv run pytest -q tests/ui                    # needs the Mac's Chrome; CI skips it
     databricks bundle validate -t dev --profile weather-signal --var warehouse_id=<id>
     uv run weather-signal bootstrap --profile weather-signal --target dev --only preflight
     UV_PROJECT_ENVIRONMENT=.venv-connect uv sync --no-default-groups --group dev --group connect

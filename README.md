@@ -21,12 +21,14 @@ workspace, hit rate only; there are no returns and no costs. Each figure and the
 The demo is the machinery around a model that says so. Every value carries the moment it became
 knowable, and one function decides what a decision may see. An agent can downgrade a call to hold but
 can't flip it. A proof run on 2026-11-19 destroyed the dev set and rebuilt it with one bootstrap
-command, from this repository plus a local data folder; the proof has its own command.
+command, from this repository plus a local data folder, reusing the principals; the proof has its own
+command.
 
 ## Architecture
 
     Open-Meteo, Alpha Vantage, Yahoo -> raw -> daily -> signals -> app
-                                       (volume)  (pipeline: bronze through the index; jobs: signal and later)
+
+The pipeline builds bronze through the index; jobs write `signal` and what follows it.
 
 | Tier | Schema | Holds |
 |---|---|---|
@@ -35,10 +37,8 @@ command, from this repository plus a local data folder; the proof has its own co
 | Gold | `signals`, `app` | normals, index, signal, backtest, recommendations and agent runs, plus the `v_ui_*` views and `fn_ui_*` functions the App, dashboard and Genie read |
 | Platform | `ops` | the pipeline's event log and the fill alerts; not a tier |
 
-The schema names say what each layer holds, and the tier is the Databricks convention.
-
-- Sources: Open-Meteo for weather. Alpha Vantage, the official keyed API, drives the live hourly
-  price. Yahoo is a one-time full-history backfill per ticker at catch-up, archived as received in
+- Sources: Open-Meteo for weather. Alpha Vantage, the official keyed API, is polled hourly for
+  the live daily bars. Yahoo is a one-time full-history backfill per ticker at catch-up, archived as received in
   bronze.
 - A Lakeflow Declarative Pipeline builds `raw_envelopes`, silver and the normals and index in gold,
   with expectations on sha, HTTP status, bounds and price order. Jobs write `signal`; a guard checks
@@ -50,23 +50,22 @@ The schema names say what each layer holds, and the tier is the Databricks conve
   on a Claude subscription rather than per-token billing.
 - Governance is Unity Catalog: a runner and an agent service principal, the agent holding `SELECT`,
   `EXECUTE` and `USE SCHEMA` and `MODIFY` only on `recommendations` and `agent_runs`.
-- It runs on a Databricks Free Edition workspace: serverless jobs and pipeline, no cost beyond the
-  Claude plan. Deployment is a Databricks Asset Bundle; the front end is an AI/BI dashboard, a Genie
+- It runs on a Databricks Free Edition workspace: serverless jobs and pipeline. Deployment is a Databricks Asset Bundle; the front end is an AI/BI dashboard, a Genie
   space and a Databricks App.
 - Schedules: ingest at :05, App snapshot at :15 and score at :30 (UTC cron); the agent at :40 on the
   Mac's clock.
 
-Planned, pending the owner's yes, not done: open the repository in the workspace as a Git folder and
+Planned, not built: open the repository in the workspace as a Git folder and
 pull it to `main` after each push. Deploys stay with bootstrap.
 
-The design and what it does not cover: [docs/design.md](docs/design.md). The agent:
+The design and what it doesn't cover: [docs/design.md](docs/design.md). The agent:
 [docs/agent.md](docs/agent.md). One page on the parts: [presentation/architecture.md](presentation/architecture.md).
 
 ## Layout
 
 | Path | Holds |
 |---|---|
-| `src/weather_signal/` | the wheel: ingest, the as-of rule, features, model, score, guard, setup, bootstrap and its proof, the agent (and its `evaluate`), the UI's server code, and the seed CSVs as package data |
+| `src/weather_signal/` | the wheel: ingest, the as-of rule, features, model, score, guard, setup, bootstrap and its proof, the agent (and its `evaluate`), the UI's snapshot job, export and MCP server, and the seed CSVs as package data |
 | `src/weather_signal_etl/` | the declarative pipeline, `transformations/pipeline.py`, wiring only |
 | `databricks.yml`, `resources/` | the bundle: variables and targets, then one file per job, pipeline, dashboard and App, and `catalog.yml` for the schemas, volumes and model |
 | `aibi/` | the AI/BI dashboard and the Genie space definitions |
@@ -76,7 +75,7 @@ The design and what it does not cover: [docs/design.md](docs/design.md). The age
 | `docs/` | design, agent, operations, known issues |
 | `presentation/` | the deck outline, demo script and the sourced claims |
 | `agents/` | the developer crew's record of how this was built; start at [agents/history.md](agents/history.md) |
-| `.github/`, `LICENSE` | the CI workflow; MIT |
+| `.github/`, `.claude/`, `LICENSE` | the CI workflow; the `PreToolUse` SQL gate for `execute_sql` ([docs/operations.md](docs/operations.md)); MIT |
 
 ## Quickstart
 
@@ -85,7 +84,7 @@ Offline, with no workspace and no secret. It needs `uv` and Java 17 (the local S
     uv sync
     uv run pytest -q -m "not integration and not live" tests/unit tests/contract tests/spark tests/app tests/process
 
-This is what CI runs. The agent's layer needs `crewkit`, a private package for now, so its tests skip.
+CI runs this after ruff and mypy. The agent's layer needs `crewkit`, a private package for now, so its tests skip.
 
 ## Provisioning from a fresh clone
 
@@ -99,9 +98,8 @@ Prerequisites:
   `--warehouse-name`) and the AI Gateway: `databricks auth login` below writes it.
 - The Claude CLI signed in on the Mac; the agent runs on that login.
 - An Alpha Vantage key (free, at alphavantage.co) on the clipboard.
-- A data folder, `~/Developer/tempstock/data`, holding `manifest.json` and `raw/`. A fetcher outside
-  this repository fills it, from the public tempstock-data repository; that is weather only, and
-  price history is fetched on the first run by catch-up. Bootstrap refuses without `--seed-from`.
+- A data folder, `~/Developer/tempstock/data`, holding `manifest.json` and `raw/`. It is an archive of raw API
+  envelopes that a fetcher kept outside this repository fills. Bootstrap refuses without `--seed-from`.
 
 Then:
 

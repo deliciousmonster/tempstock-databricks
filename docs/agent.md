@@ -89,7 +89,7 @@ access-key act the owner names. When he does:
   and 32 hex, which `mlflow.get_trace` resolves), never a span id.
 - The `MERGE` writes `s.confidence`; the agent binds no confidence (foundation change 11).
 - The evaluation needs `dev_signals.recommendations_eval`, which the foundation doesn't create yet;
-  `run_eval.py` refuses without it.
+  `python -m weather_signal.agent.evaluate` refuses without it.
 - `guard_hold` is an outcome the plan's list lacks: the foundation contract requires the guard read.
 - The LaunchAgent stays at minute 40 and the hour waits for the guard instead of reading it once.
   The score job's `check` task, which writes `post_verified_as_of`, ended 12.3 and 16.1 min after a

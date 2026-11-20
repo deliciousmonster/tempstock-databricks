@@ -23,7 +23,7 @@ LaunchAgent import these paths; moving a module means a redeploy. By stage:
 
 ## Schemas and medallion tiers
 
-The schema names say what each layer holds; the tier is the Databricks convention, so a reviewer finds bronze, silver and gold at once.
+The schema names say what each layer holds, and the tier is the Databricks convention.
 
 | Tier | Schema | Holds |
 |---|---|---|
@@ -86,8 +86,8 @@ each job-owned table's id, state and history before and after every score.
 - **The price parser keeps every bar.** `price_bars.from_envelope` does not drop bars that were
   incomplete at fetch time, so a forged envelope reaches the `known_at` bound and fails the update
   instead of vanishing. Landing still validates first.
-- **`score` without a champion scores `AlwaysHold`**, and says so in the log; nothing is registered
-  under `signals.stock_signal@champion` yet.
+- **`score` without a champion scores `AlwaysHold`**, and says so in the log; the train job registers
+  `signals.stock_signal@champion`.
 - **Every task of one score run uses the run's trigger time** for `as_of`, so a slow `refresh`
   cannot move `score` and `check` to another hour.
 - **`setup` order:** on a fresh target the pipeline must run once before `setup`, since the
@@ -226,7 +226,8 @@ buy or sell against the next session's close, always buying, and the same buys a
 days (exact mean and variance, normal band), for the whole run and for forecast and observed inputs
 apart. A reused run id cannot carry an earlier stock's figures.
 
-Not done here: the agent's prompt and tools, and any look at whether WMT has an edge.
+Not done here: the agent's prompt and tools. Whether WMT has an edge is measured in the backtest
+(`presentation/claims.md`, rows 6a to 6h).
 
 ## Measured on the `dev` target
 

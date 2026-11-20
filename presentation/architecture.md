@@ -7,7 +7,7 @@ flowchart LR
   subgraph SRC[Sources]
     OM[Open-Meteo<br/>ERA5, forecasts]
     AV[Alpha Vantage<br/>daily bars]
-    YH[Yahoo history<br/>seed files]
+    YH[Yahoo history<br/>one-time backfill]
   end
 
   subgraph UC[Unity Catalog, catalog workspace]
