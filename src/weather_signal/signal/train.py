@@ -16,7 +16,7 @@ from typing import Any, Protocol
 from mlflow.pyfunc import PythonModel
 
 from weather_signal import config
-from weather_signal.calendar import Calendar
+from weather_signal.sessions import Calendar
 from weather_signal.signal import backtest, backtest_fit
 from weather_signal.signal.model import FORECAST_FEATURE, SignalInput, ThresholdModel, from_params
 

@@ -10,7 +10,7 @@ from itertools import pairwise
 from typing import Any
 
 from weather_signal import asof
-from weather_signal.calendar import Calendar
+from weather_signal.sessions import Calendar
 
 N_LOCATIONS = 50
 ERA5_DAYS = 14

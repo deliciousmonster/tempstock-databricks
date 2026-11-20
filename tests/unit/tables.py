@@ -8,8 +8,8 @@ import pandas as pd
 
 from tests.unit.av_sim import served, simulate
 from weather_signal import asof
-from weather_signal.calendar import Calendar
 from weather_signal.config import TICKERS
+from weather_signal.sessions import Calendar
 
 
 def forecast(start: date, days: int, p_hours: int) -> pd.DataFrame:

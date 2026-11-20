@@ -24,6 +24,6 @@ def fixture_bytes(name: str) -> bytes:
 
 @pytest.fixture(scope="session")
 def cal():
-    from weather_signal import calendar
+    from weather_signal import sessions
 
-    return calendar.load(SEED / "sessions.csv")
+    return sessions.load(SEED / "sessions.csv")

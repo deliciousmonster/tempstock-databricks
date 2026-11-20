@@ -7,9 +7,9 @@ from datetime import UTC, datetime, timedelta
 
 import pandas as pd
 
-from weather_signal.calendar import load as load_calendar
 from weather_signal.catalog.ddl import TableSpec, specs
 from weather_signal.config import Names
+from weather_signal.sessions import load as load_calendar
 from weather_signal.signal import score
 from weather_signal.signal.features import Tables
 from weather_signal.signal.model import AlwaysHold

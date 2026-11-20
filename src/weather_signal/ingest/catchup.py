@@ -18,11 +18,11 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any, Protocol
 
 from weather_signal import config
-from weather_signal.calendar import Calendar
 from weather_signal.ingest import backfill, hourly, yahoo_history
 from weather_signal.ingest.fetch import Transport
 from weather_signal.ingest.files import Outcome, Presence, Unreadable
 from weather_signal.ingest.om_budget import Ledger
+from weather_signal.sessions import Calendar
 
 log = logging.getLogger(__name__)
 # Weighted Open-Meteo units per catch-up run; one ERA5 year is ~391, the free day is 7000.

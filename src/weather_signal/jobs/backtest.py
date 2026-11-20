@@ -10,9 +10,9 @@ from typing import Any
 import pandas as pd
 
 from weather_signal import config
-from weather_signal.calendar import load as load_calendar
 from weather_signal.catalog.ddl import signal_backtest as signal_backtest_ddl
 from weather_signal.jobs.task import TaskFailed, task_args
+from weather_signal.sessions import load as load_calendar
 from weather_signal.signal import backtest
 from weather_signal.spark import spark_session
 

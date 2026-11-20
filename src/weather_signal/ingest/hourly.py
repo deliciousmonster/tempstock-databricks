@@ -8,11 +8,11 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from weather_signal import config
-from weather_signal.calendar import Calendar
 from weather_signal.ingest import av_ledger as av
 from weather_signal.ingest import envelope, sources, validate
 from weather_signal.ingest.fetch import FetchFailed, RawResponse, Transport
 from weather_signal.ingest.files import Files, Outcome, Store
+from weather_signal.sessions import Calendar
 
 log = logging.getLogger(__name__)
 ERA5_HOUR = 3

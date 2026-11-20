@@ -10,8 +10,8 @@ from datetime import UTC, date, datetime
 from typing import Any
 
 from weather_signal import asof
-from weather_signal.calendar import Calendar
 from weather_signal.config import PRIMARY
+from weather_signal.sessions import Calendar
 from weather_signal.signal.features import Features, Tables, build
 from weather_signal.signal.model import HORIZON_CAP, BaseSignalModel, Signal, SignalInput
 

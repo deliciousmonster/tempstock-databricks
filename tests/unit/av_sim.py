@@ -6,8 +6,8 @@ from collections.abc import Callable
 from datetime import date, datetime, timedelta
 
 from tests.unit.fakes import FakeClock, FakeStore
-from weather_signal.calendar import Calendar
 from weather_signal.ingest import av_ledger as av
+from weather_signal.sessions import Calendar
 
 ROOT = "/Volumes/c/raw/ledger"
 

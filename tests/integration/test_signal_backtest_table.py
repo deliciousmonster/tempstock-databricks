@@ -8,14 +8,14 @@ import pandas as pd
 
 from tests.conftest import SEED, utc
 from tests.unit.tables import prices_at_close
-from weather_signal import calendar, config
+from weather_signal import config, sessions
 from weather_signal.jobs.backtest import write_backtest
 from weather_signal.signal import backtest
 from weather_signal.signal.model import AlwaysHold, ThresholdModel
 
 
 def _rows(model, now):
-    cal = calendar.load(SEED / "sessions.csv")
+    cal = sessions.load(SEED / "sessions.csv")
     days = cal.between(date(2015, 3, 2), date(2015, 3, 6))
     prices = prices_at_close(cal, days[0] - timedelta(days=40), days[-1])
     fc = pd.DataFrame(columns=["target_date", "lead_days", "anomaly_c", "known_at"])

@@ -9,11 +9,11 @@ from datetime import UTC, datetime
 from typing import Any
 
 from weather_signal import config
-from weather_signal.calendar import load as load_calendar
 from weather_signal.ingest import av_ledger as av
 from weather_signal.ingest import catchup, hourly
 from weather_signal.ingest.fetch import RequestsTransport
 from weather_signal.ingest.files import Files
+from weather_signal.sessions import load as load_calendar
 
 log = logging.getLogger(__name__)
 

@@ -9,7 +9,7 @@ from tests.conftest import utc
 from weather_signal.ingest import envelope
 from weather_signal.ingest.fetch import FetchFailed, RawResponse
 from weather_signal.ingest.sources import AlphaVantageDaily
-from weather_signal.secrets import redact
+from weather_signal.redaction import redact
 
 KEY = "SEKRIT0123456789"
 

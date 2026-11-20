@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Any
 
-from weather_signal.calendar import COMPLETE_AFTER, Calendar
+from weather_signal.sessions import COMPLETE_AFTER, Calendar
 
 
 @dataclass(frozen=True)

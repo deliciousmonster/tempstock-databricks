@@ -7,11 +7,11 @@ from datetime import UTC, date, datetime, time
 from typing import Literal
 
 from weather_signal import config
-from weather_signal.calendar import Calendar
 from weather_signal.config import BENCHMARK_FIRST, HISTORY_START
 from weather_signal.ingest import envelope, hourly, sources, validate
 from weather_signal.ingest.fetch import FetchFailed, Transport
 from weather_signal.ingest.files import Store
+from weather_signal.sessions import Calendar
 
 # `settling` is retried on the next run: the newest close is not in the source yet.
 Fetched = Literal["valid", "invalid", "throttled", "settling"]

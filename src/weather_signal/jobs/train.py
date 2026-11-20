@@ -7,8 +7,8 @@ import logging
 from collections.abc import Sequence
 
 from weather_signal import config
-from weather_signal.calendar import load as load_calendar
 from weather_signal.jobs.backtest import backtest_inputs
+from weather_signal.sessions import load as load_calendar
 from weather_signal.signal.train import MODEL, MlflowRegistry, train
 from weather_signal.spark import spark_session
 

@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from weather_signal.ingest.fetch import RawResponse
-from weather_signal.secrets import strip_credentials
+from weather_signal.redaction import strip_credentials
 
 
 def landing_key(source: str, endpoint: str, params: Mapping[str, str], slot: str) -> str:

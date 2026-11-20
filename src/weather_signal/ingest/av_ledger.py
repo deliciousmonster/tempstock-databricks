@@ -13,9 +13,9 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal, Protocol
 
-from weather_signal.calendar import Calendar
 from weather_signal.config import BENCHMARKS, PRIMARY
 from weather_signal.ingest.files import Outcome, Unreadable
+from weather_signal.sessions import Calendar
 
 OWN_SLOT = dict(zip(BENCHMARKS, (22, 23), strict=True))
 SLOT_TICKER = {slot: t for t, slot in OWN_SLOT.items()}

@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 
 from weather_signal import config
-from weather_signal.calendar import Calendar, Session
+from weather_signal.sessions import Calendar, Session
 from weather_signal.signal import backtest, train
 from weather_signal.signal.model import ThresholdModel
 

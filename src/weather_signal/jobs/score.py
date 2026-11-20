@@ -10,12 +10,12 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from weather_signal import asof, config
-from weather_signal.calendar import load as load_calendar
 from weather_signal.catalog.ddl import specs
 from weather_signal.guard import check
 from weather_signal.guard.catalog import Catalog
 from weather_signal.guard.spark_catalog import SparkCatalog
 from weather_signal.jobs.task import TaskFailed, task_args
+from weather_signal.sessions import load as load_calendar
 from weather_signal.signal import checks, score
 from weather_signal.signal.features import Tables
 from weather_signal.signal.model import AlwaysHold, BaseSignalModel, from_params
