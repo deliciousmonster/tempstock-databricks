@@ -3,8 +3,9 @@
 The gate fails. Rebuilt locally from the archive bootstrap seeds plus Yahoo's full WMT, SPY and XLP
 histories, the walk's net total is -6.1105 against a shuffle p95 of -2.9342 (n 9030, trades 5388),
 so `train` registers its refit with `gate_pass=false`, sets no `@champion`, and every target holds
-with `est_reason = no_champion`. Measured on darwin at 13:38 MST; runtime 127 s, the walk 37 s.
-`output.txt` has the full output.
+with `est_reason = no_champion`. Measured on darwin at 13:38 MST and again at 13:42 after the
+script was split to pass the crew's gates, with identical figures; runtime 120 s, the walk 38 s.
+`output.txt` has the second run's output.
 
 ## What ran
 

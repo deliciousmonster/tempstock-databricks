@@ -30,7 +30,10 @@ from weather_signal.ingest.sources import YAHOO, YahooChartDaily  # noqa: E402
 from weather_signal.ingest.yahoo_history import start_for  # noqa: E402
 from weather_signal.sessions import load as load_calendar  # noqa: E402
 from weather_signal.signal import backtest, gate, score, train  # noqa: E402
-from weather_signal.signal.champion import from_tags  # noqa: E402
+from weather_signal.asof import live_as_of  # noqa: E402
+from weather_signal.signal.champion import NoChampion, from_tags  # noqa: E402
+from weather_signal.signal.features import Tables  # noqa: E402
+from weather_signal.signal.model import BaseSignalModel  # noqa: E402
 
 ROOT = Path.home() / "Developer/tempstock/data"
 P_HOURS = 30  # databricks.yml var.p_hours default
@@ -77,26 +80,33 @@ def yahoo_envelopes(src_dir: Path, out: Path) -> list[Path]:
     return paths
 
 
-def pipeline(spark, paths: list[str]):  # noqa: ANN001, ANN201
-    """The declarative pipeline's tables in batch, streaming CDC replaced by its SCD1 keep."""
+def envelopes(spark, paths: list[str]):  # noqa: ANN001, ANN201
     from pyspark.sql import functions as F
 
     from weather_signal.pipeline import transforms as tr
 
-    seed_dir = Path(config.__file__).parent / "seed"
-    m = pd.read_csv(seed_dir / "metros.csv", dtype={"cbsa_code": str})
-    metros = spark.createDataFrame(m).select("rank", "cbsa_code", "weight")
-    sess = tr.sessions(spark.createDataFrame(pd.read_csv(seed_dir / "sessions.csv")))
     df = spark.read.schema(tr.ENVELOPE_SCHEMA).json(paths)
     env = tr.raw(df, F.input_file_name()).where("sha_ok AND http_status = 200").cache()
     print("envelopes kept:", {r["source"]: r["count"] for r in env.groupBy("source").count().collect()})
+    return env
 
-    era5 = env.where("source = 'open-meteo-era5'")
-    days = tr.era5_days(era5, metros)
-    first_seen = tr.era5_first_seen(days)
+
+def observed_days(env, metros):  # noqa: ANN001, ANN201
+    """ERA5 days, their first sighting, and `weather_observed_daily` as its SCD1 keeps it."""
+    from pyspark.sql import functions as F
+
+    from weather_signal.pipeline import transforms as tr
+
+    days = tr.era5_days(env.where("source = 'open-meteo-era5'"), metros)
     observed = tr.keep_by_sequence(
         days.where("t_mean IS NOT NULL").drop("slot"), ["cbsa_code", "date"], F.col("fetched_at")
     ).where("t_mean BETWEEN -60 AND 60 AND (t_min IS NULL OR t_max IS NULL OR t_min <= t_max)")
+    return tr.era5_first_seen(days), observed
+
+
+def prices_table(spark, env, sess):  # noqa: ANN001, ANN201
+    """`prices_raw` through the package's bar parser, then `prices_daily` and its expectations."""
+    from weather_signal.pipeline import transforms as tr
 
     bars = []
     for r in env.where("source IN ('alphavantage', 'yahoo')").select(
@@ -115,23 +125,43 @@ def pipeline(spark, paths: list[str]):  # noqa: ANN001, ANN201
           [(r["ticker"], str(r["trade_date"])) for r in bad.limit(10).collect()], "of", bad.count())
     print("prices_daily no_revision/sources_agree warnings:",
           prices.where("revisions > 0 OR disagreements > 0").count())
+    return prices
 
-    idx = tr.temp_index_daily(observed, metros).cache()
-    closes = prices.where(F.col("ticker") == config.PRIMARY)
-    norms = tr.normals(idx, closes).cache()
-    print("normals period:", [r["period"] for r in norms.select("period").distinct().collect()],
-          "null normals:", norms.where("normal_c IS NULL").count())
 
-    prev = env.where("source = 'open-meteo-previous-runs'")
-    pts = tr.forecast_points(prev, metros)
+def forecast_table(env, metros, norms):  # noqa: ANN001, ANN201
+    """`forecast_hourly` as its SCD1 keeps it, the fill quarantine, and `forecast_index`."""
+    from pyspark.sql import functions as F
+
+    from weather_signal.pipeline import transforms as tr
+
+    pts = tr.forecast_points(env.where("source = 'open-meteo-previous-runs'"), metros)
     landed = tr.landed_forecast(pts, P_HOURS)
     hourly = tr.keep_by_sequence(
         landed.withColumn("seq", tr.first_sighting_sequence()), tr.FORECAST_KEY, F.col("seq")
     ).drop("seq").where("temp_c BETWEEN -60 AND 60")
     q = tr.fill_quarantine(landed)
     fdaily = tr.forecast_daily(tr.drop_quarantined(hourly, q))
-    fidx = tr.forecast_index(fdaily, metros, norms, tr.quarantined_days(hourly, q)).cache()
-    return idx, norms, first_seen, prices, fidx
+    return tr.forecast_index(fdaily, metros, norms, tr.quarantined_days(hourly, q)).cache()
+
+
+def pipeline(spark, paths: list[str]):  # noqa: ANN001, ANN201
+    """The declarative pipeline's tables in batch, streaming CDC replaced by its SCD1 keep."""
+    from pyspark.sql import functions as F
+
+    from weather_signal.pipeline import transforms as tr
+
+    seed_dir = Path(config.__file__).parent / "seed"
+    m = pd.read_csv(seed_dir / "metros.csv", dtype={"cbsa_code": str})
+    metros = spark.createDataFrame(m).select("rank", "cbsa_code", "weight")
+    sess = tr.sessions(spark.createDataFrame(pd.read_csv(seed_dir / "sessions.csv")))
+    env = envelopes(spark, paths)
+    first_seen, observed = observed_days(env, metros)
+    prices = prices_table(spark, env, sess)
+    idx = tr.temp_index_daily(observed, metros).cache()
+    norms = tr.normals(idx, prices.where(F.col("ticker") == config.PRIMARY)).cache()
+    print("normals period:", [r["period"] for r in norms.select("period").distinct().collect()],
+          "null normals:", norms.where("normal_c IS NULL").count())
+    return idx, norms, first_seen, prices, forecast_table(env, metros, norms)
 
 
 def inputs(idx, norms, first_seen, prices, fidx) -> backtest.Inputs:  # noqa: ANN001
@@ -157,47 +187,24 @@ def inputs(idx, norms, first_seen, prices, fidx) -> backtest.Inputs:  # noqa: AN
     return backtest.Inputs(fc, px, obs)
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--yahoo", type=Path, help="folder of the three saved Yahoo responses")
-    ap.add_argument("--work", type=Path, help="scratch folder for built envelopes")
-    a = ap.parse_args()
-    t0 = time.monotonic()
-    now = datetime.now(UTC)
-    print(f"now {now.isoformat()}  archive {ROOT}")
-    files, notes = seed.load(ROOT)
-    print("seed.load notes:", notes or "none")
-    keep, skipped = seed.kept(ROOT, files)
-    print("seed.kept:", seed.skipped_line(skipped))
-    print("absent tickers after seed:", seed.absent_tickers(ROOT, keep, config.TICKERS))
-    for line in seed.coverage(ROOT, keep):
-        print("  coverage", line)
-    archive_only(keep, now)
-    if a.yahoo is None:
-        print(f"runtime {time.monotonic() - t0:.1f} s")
-        return 0
-
-    a.work.mkdir(parents=True, exist_ok=True)
-    paths = [str(ROOT / "raw" / e.path) for e in keep] + [
-        str(p) for p in yahoo_envelopes(a.yahoo, a.work)]
+def session(work: Path):  # noqa: ANN201
     from pyspark.sql import SparkSession
 
     spark = (SparkSession.builder.master("local[4]").appName("gate-dryrun")
              .config("spark.sql.shuffle.partitions", "8").config("spark.ui.enabled", "false")
-             .config("spark.sql.session.timeZone", "UTC").config("spark.driver.memory", "6g").config("spark.sql.autoBroadcastJoinThreshold", "-1")
-             .config("spark.sql.warehouse.dir", str(a.work / "warehouse"))
-             .config("spark.driver.extraJavaOptions", f"-Dderby.system.home={a.work}")
+             .config("spark.sql.session.timeZone", "UTC").config("spark.driver.memory", "6g")
+             .config("spark.sql.autoBroadcastJoinThreshold", "-1")
+             .config("spark.sql.warehouse.dir", str(work / "warehouse"))
+             .config("spark.driver.extraJavaOptions", f"-Dderby.system.home={work}")
              .getOrCreate())
     spark.sparkContext.setLogLevel("ERROR")
-    tables = pipeline(spark, paths)
-    inp = inputs(*tables)
-    print(f"inputs: forecast {len(inp.forecast)} prices {len(inp.prices)} observed {len(inp.observed)}"
-          f" (observed {inp.observed.date.min()}..{inp.observed.date.max()})")
-    t1 = time.monotonic()
+    return spark
 
-    cal = load_calendar()
-    days = backtest.sessions(inp.prices, now)
-    w = backtest.walk(days, inp, cal, now)
+
+def walk_and_train(inp: backtest.Inputs, now: datetime) -> BaseSignalModel:
+    """The backtest job's walk and gate, then train's refit and the champion it would set."""
+    t1, cal = time.monotonic(), load_calendar()
+    w = backtest.walk(backtest.sessions(inp.prices, now), inp, cal, now)
     s = backtest.summary(w.rows)
     print("backtest summary:", s)
     try:
@@ -209,44 +216,70 @@ def main() -> int:
     print(f"GATE total={g.total:.6f} p95={g.p95} n={g.n} trades={g.trades} passed={g.passed}")
     print("sides:", gate.sides(w.days))
     print(f"walk {time.monotonic() - t1:.1f} s")
-
     try:
         model, tags = train.deployed(inp, cal, now)
     except train.TrainRefused as err:
         print(f"train refuses: {err}")
-        model, tags = None, None
-    if tags:
-        print("train tags:", json.dumps(tags, sort_keys=True))
-        print(f"latest refit: coef={model.coef} threshold={model.threshold}")
-    passed = bool(tags) and tags.get("gate_pass") == "true"
-    champ = from_tags(tags, "dev_signals.stock_signal", "local") if passed else None
-    if champ is None:
-        from weather_signal.signal.champion import NoChampion
-
-        champ = NoChampion()
+        return NoChampion()
+    print("train tags:", json.dumps(tags, sort_keys=True))
+    print(f"latest refit: coef={model.coef} threshold={model.threshold}")
+    champ = (from_tags(tags, "dev_signals.stock_signal", "local")
+             if tags.get("gate_pass") == "true" else NoChampion())
     print("champion:", type(champ).__name__)
+    return champ
 
+
+def today_calls(prices, fidx, champ: BaseSignalModel, now: datetime) -> None:  # noqa: ANN001
+    """The score job's `load_tables` and `score.frame` at this hour's live as_of."""
     from pyspark.sql import functions as F
 
-    as_of = __import__("weather_signal.asof", fromlist=["live_as_of"]).live_as_of(now)
-    _, _, _, prices, fidx = tables
+    as_of = live_as_of(now)
     since = (as_of - pd.Timedelta(days=40)).date().isoformat()
     fc = fidx.where(F.col("target_date") >= F.lit(as_of.date())).select(
         "target_date", "lead_days", "anomaly_c", "known_at", "quarantined").toPandas()
     px = prices.where(f"trade_date >= DATE'{since}'").select(
         "ticker", "trade_date", "close", "known_at").toPandas()
-    for c in ("known_at",):
-        fc[c] = pd.to_datetime(fc[c], utc=True)
-        px[c] = pd.to_datetime(px[c], utc=True)
+    fc["known_at"] = pd.to_datetime(fc["known_at"], utc=True)
+    px["known_at"] = pd.to_datetime(px["known_at"], utc=True)
     print(f"score as_of {as_of.isoformat()}; forecast rows from as_of's date: {len(fc)}")
-    rows = score.frame(as_of, P_HOURS, score.Tables(fc, px) if hasattr(score, "Tables")
-                       else __import__("weather_signal.signal.features", fromlist=["Tables"])
-                       .Tables(fc, px), cal, champ, now)
-    for r in rows:
+    for r in score.frame(as_of, P_HOURS, Tables(fc, px), load_calendar(), champ, now):
         print(f"  target {r['target_date']} k={r['horizon_days']} action={r['action']} "
               f"reasons={r.get('reasons')} est_price={r.get('est_price')} "
               f"est_reason={r.get('est_reason')} est_basis={r.get('est_basis')}")
-    spark.stop()
+
+
+def seeded(now: datetime) -> list[seed.Entry]:
+    files, notes = seed.load(ROOT)
+    print("seed.load notes:", notes or "none")
+    keep, skipped = seed.kept(ROOT, files)
+    print("seed.kept:", seed.skipped_line(skipped))
+    print("absent tickers after seed:", seed.absent_tickers(ROOT, keep, config.TICKERS))
+    for line in seed.coverage(ROOT, keep):
+        print("  coverage", line)
+    archive_only(keep, now)
+    return keep
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--yahoo", type=Path, help="folder of the three saved Yahoo responses")
+    ap.add_argument("--work", type=Path, help="scratch folder for built envelopes")
+    a = ap.parse_args()
+    t0, now = time.monotonic(), datetime.now(UTC)
+    print(f"now {now.isoformat()}  archive {ROOT}")
+    keep = seeded(now)
+    if a.yahoo is not None:
+        a.work.mkdir(parents=True, exist_ok=True)
+        paths = [str(ROOT / "raw" / e.path) for e in keep] + [
+            str(p) for p in yahoo_envelopes(a.yahoo, a.work)]
+        spark = session(a.work)
+        tables = pipeline(spark, paths)
+        inp = inputs(*tables)
+        print(f"inputs: forecast {len(inp.forecast)} prices {len(inp.prices)} "
+              f"observed {len(inp.observed)} "
+              f"(observed {inp.observed.date.min()}..{inp.observed.date.max()})")
+        today_calls(tables[3], tables[4], walk_and_train(inp, now), now)
+        spark.stop()
     print(f"runtime {time.monotonic() - t0:.1f} s")
     return 0
 

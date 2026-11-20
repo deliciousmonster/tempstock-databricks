@@ -1,4 +1,4 @@
-# run 2026-11-20 13:38 MST (2026-11-20T20:38:43Z) on main 8dcc1e4 src, local Spark 4.0.5, Python 3.12
+# run 2026-11-20 13:42 MST (2026-11-20T20:42:48Z) on main 8dcc1e4 src, local Spark 4.0.5, Python 3.12
 # dryrun.py --yahoo <scratchpad>/yahoo-history-20261120 --work <scratchpad>/gate-dryrun-work
 seed.load notes: none
 seed.kept: 2 price envelopes for tickers outside config skipped: CDW, XLK
@@ -8,7 +8,7 @@ absent tickers after seed: ['WMT', 'XLP']
   coverage open-meteo-previous-runs: 41 files, 2021-03-24..2022-10-04
   coverage yahoo: 1 files, 2013-06-27..2026-11-17
 [archive only] WMT rows: 0; sessions 0
-[archive only] train refuses: WMT closes end at None; the fit at 2026-11-20T20:38:43Z needs 2026-11-18
+[archive only] train refuses: WMT closes end at None; the fit at 2026-11-20T20:42:48Z needs 2026-11-18
 yahoo WMT: requested 2026-11-20T20:35:44.833063+00:00 status 200 bytes 970518 validate.history ok=True 
 yahoo SPY: requested 2026-11-20T20:35:45.687457+00:00 status 200 bytes 854414 validate.history ok=True 
 yahoo XLP: requested 2026-11-20T20:35:46.018037+00:00 status 200 bytes 741494 validate.history ok=True 
@@ -21,7 +21,7 @@ backtest summary: {'rows': 9031, 'forecast': 388, 'observed': 8643, 'none': 0, '
 backtest.check_missing: ok
 GATE total=-6.110504 p95=-2.9342028768663253 n=9030 trades=5388 passed=False
 sides: {'buy': Side(mean_gross=0.00028583, n=3296), 'sell': Side(mean_gross=0.00079569, n=2092)}
-walk 37.2 s
+walk 37.8 s
 train tags: {"coef": "1.0", "est_basis": "{\"buy\":{\"mean_gross\":0.00028583,\"n\":3296},\"cost\":0.001,\"fit_as_of\":\"2026-01-02T21:30:00Z\",\"sell\":{\"mean_gross\":0.00079569,\"n\":2092}}", "fit": "threshold_wf v2", "fit_as_of": "2026-01-02T21:30:00Z", "gate_n": "9030", "gate_p95": "-2.9342028768663253", "gate_pass": "false", "gate_total": "-6.110504348721163", "gate_trades": "5388", "n_train": "8434", "params": "{\"coef\":1.0,\"kind\":\"threshold\",\"threshold\":1.0}", "period_through": "2026-12-31", "threshold": "1.0"}
 latest refit: coef=1.0 threshold=1.0
 champion: NoChampion
@@ -33,4 +33,4 @@ score as_of 2026-11-20T20:30:00+00:00; forecast rows from as_of's date: 6
   target 2026-11-24 k=4 action=hold reasons=['stale_forecast', 'stale_prices'] est_price=None est_reason=no_champion est_basis=None
   target 2026-11-25 k=5 action=hold reasons=['stale_forecast', 'stale_prices'] est_price=None est_reason=no_champion est_basis=None
   target 2026-11-26 k=6 action=hold reasons=['horizon_unavailable'] est_price=None est_reason=no_champion est_basis=None
-runtime 127.0 s
+runtime 119.5 s
