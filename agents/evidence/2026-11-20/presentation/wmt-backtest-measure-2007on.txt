@@ -1,0 +1,53 @@
+run ids: {'h0:threshold_wf:1'}
+rows from 2007-01-01: 5003
+{
+ "backtest_run_id": "h0:threshold_wf:1",
+ "first": "2007-01-03",
+ "last": "2026-11-19",
+ "n_days": 5002,
+ "n_trades": 4367,
+ "buys": 3566,
+ "sells": 801,
+ "hit_rate": 0.5175,
+ "always_buy": 0.5236,
+ "random_mean": 0.5141,
+ "random_band": [
+  0.5022,
+  0.5261
+ ],
+ "share_random_at_or_above": 0.2952,
+ "by_input": {
+  "forecast": {
+   "n_days": 389,
+   "n_trades": 331,
+   "buys": 285,
+   "sells": 46,
+   "hit_rate": 0.5166,
+   "always_buy": 0.527,
+   "random_mean": 0.5195,
+   "random_band": [
+    0.4793,
+    0.5597
+   ],
+   "share_random_at_or_above": 0.5847
+  },
+  "observed": {
+   "n_days": 4613,
+   "n_trades": 4036,
+   "buys": 3281,
+   "sells": 755,
+   "hit_rate": 0.5176,
+   "always_buy": 0.5233,
+   "random_mean": 0.5137,
+   "random_band": [
+    0.5012,
+    0.5262
+   ],
+   "share_random_at_or_above": 0.2764
+  }
+ },
+ "trades_by_input": {
+  "forecast": 331,
+  "observed": 4036
+ }
+}

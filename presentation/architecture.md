@@ -17,7 +17,7 @@ flowchart LR
     APP[app<br/>v_ui_* views<br/>fn_ui_* functions]
   end
 
-  SCORE[score job :30<br/>threshold model v1<br/>append-only guard]
+  SCORE[score job :30<br/>@champion threshold model<br/>append-only guard]
   AGENT[Agent on the Mac<br/>launchd :40<br/>Databricks Connect]
   GW[AI Gateway<br/>Claude]
 
@@ -47,19 +47,19 @@ flowchart LR
 
 ## Walk through
 
-**Sources.** Open-Meteo supplies ERA5 observed temperature and archived forecasts for 50 US metros. Alpha Vantage supplies daily bars for WMT, SPY and XLP, and Yahoo histories from 1991 seed the volume. Ingest lands each response once in `raw`, validated and as received. What the brief calls bronze, silver and gold are `raw`, `daily` and `signals` here.
+**Sources.** Open-Meteo supplies ERA5 observed temperature and archived forecasts for 50 US metros. Alpha Vantage supplies daily bars for WMT, SPY and XLP, and Yahoo histories from 1991 seed the volume. Ingest lands each response once in `raw`, validated and as received. In medallion terms, `raw`, `daily` and `signals` are bronze, silver and gold.
 
 **Time.** Each value carries `known_at`, the moment it became knowable. `asof.visible` is the one function that decides what a decision at a given `as_of` may see, so a backtest and a live call read the same way.
 
 **Pipeline.** A Lakeflow pipeline builds `daily` with expectations. When a forecast column repeats its lead-0 values, that metro's rows go to a quarantine table and the signal holds; the pipeline doesn't halt.
 
-**Score.** The `score` job runs at :30 and writes one signal row for today and each of the next six days. The model is deterministic and versioned per row, and the table is `appendOnly`. A guard reads each job-owned table's id, state and history before and after every score.
+**Score.** The `score` job runs at :30 and writes one signal row for today and each of the next six days. The model is deterministic and versioned per row, and the table is `appendOnly`. The live model is the registered `@champion`, one fit on 1991 to 2006; the History backtest measures `threshold_wf`, the same threshold model refit each January. A guard reads each job-owned table's id, state and history before and after every score.
 
 **Agent.** At :40 a launchd job on the owner's Mac opens a Databricks Connect session and waits until the guard has verified the hour. It then asks Claude through the AI Gateway, which logs each call in the workspace. Claude reads three UC functions and returns a rationale and, at most, a downgrade to hold. A `MERGE` sourced from the signal table writes the action, so the agent's code never names one. The Mac lets the agent use the owner's Claude subscription; the hour runs only while the Mac is on, and `docs/design.md` describes the hosted alternative.
 
-**Surfaces.** The `app` schema holds `v_ui_*` views and `fn_ui_*` functions, which is all the App snapshot, the dashboard and the Genie space read. A job writes the App's snapshot at :15, and the App refuses one older than 75 minutes.
+**Surfaces.** The `app` schema holds `v_ui_*` views and `fn_ui_*` functions, which are all the App snapshot, the dashboard and the Genie space read (the App also reads a backtest view that Genie can't see). A job writes the App's snapshot at :15, and the App refuses one older than 75 minutes.
 
-**Operating it.** One Databricks Asset Bundle declares jobs, pipeline, schemas, volumes, App, dashboard and grants. `bootstrap` creates what a bundle can't: principals, the secret, the seed, catch-up, the trained model, the Genie space and the LaunchAgent. It was proved by tearing `dev` down and rebuilding it from an empty workspace. CI runs lint, types and the offline tests with no secret and no workspace, and skips the agent's layers because its dependency is private.
+**Operating it.** One Databricks Asset Bundle declares jobs, pipeline, schemas, volumes, App, dashboard and grants. `bootstrap` creates what a bundle can't: principals, the secret, the seed, catch-up, the trained model, the Genie space and the LaunchAgent. A proof run destroyed every `dev_` schema, job, App and Genie space and rebuilt them with one bootstrap from the repository and the local data folder. CI runs lint, types and the offline tests with no secret and no workspace, and skips the agent's layers because its dependency is private.
 
 ## Not shown
 
