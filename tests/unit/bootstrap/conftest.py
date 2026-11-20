@@ -32,6 +32,13 @@ WRITES = (
     ("service-principal-secrets-proxy", "delete"),
     ("-m", "weather_signal.agent"),
 )
+# dev's space as get-space returns it: the repo's serialized space, key for key (measured).
+SPACE = {
+    "space_id": "g-1",
+    "title": "dev_weather-signal",
+    "description": genie.DESCRIPTION,
+    "serialized_space": genie.serialized(REPO, "workspace.dev_app"),
+}
 HOST = "https://example.cloud.databricks.com"
 FAKE_SECRET = "fake-secret-value-0001"
 
@@ -63,15 +70,7 @@ class Workspace:
             "service_principal_client_id": "app-1",
             "active_deployment": {"status": {"state": "SUCCEEDED"}},
         }
-        live = genie.serialized(REPO, "workspace.dev_app")  # as get-space returns it (measured)
-        self.spaces = [
-            {
-                "space_id": "g-1",
-                "title": "dev_weather-signal",
-                "description": genie.DESCRIPTION,
-                "serialized_space": live,
-            }
-        ]
+        self.spaces = [dict(SPACE)]
         self.updated: list[tuple[str, dict[str, Any]]] = []
         self.created: list[dict[str, Any]] = []
         self.pending: list[dict[str, Any]] = []
