@@ -137,10 +137,7 @@ def _parse(v: Any) -> datetime | None:
 
 
 def intraday(bars: Sequence[Mapping[str, Any]], calls: list[Row]) -> dict[str, list[Row]]:
-    """Hourly bars (display only) and the horizon-0 calls made in their sessions.
-
-    `est_price` and `est_reason` are read when the calls view has them and are None otherwise.
-    """
+    """Hourly bars (display only) and the horizon-0 calls made in their sessions."""
     rows = sorted(clean(bars), key=lambda b: b["bar_start"])
     span: dict[str, tuple[str, str]] = {}
     for b in rows:
@@ -154,7 +151,7 @@ def intraday(bars: Sequence[Mapping[str, Any]], calls: list[Row]) -> dict[str, l
         if c.get("horizon_days") != 0 or bounds is None:
             continue
         if bounds[0] <= c["as_of"] <= bounds[1]:
-            out.append({k: c.get(k) for k in INTRADAY_CALL_COLUMNS})
+            out.append({k: c[k] for k in INTRADAY_CALL_COLUMNS})
     return {"bars": rows, "calls": sorted(out, key=lambda c: c["as_of"])}
 
 

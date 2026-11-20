@@ -346,7 +346,7 @@
   var MARK = { buy: COLOR.buy, sell: COLOR.sell, hold: "#8a6d1c" };
   function callAction(k) { return k.shown_action || k.signal_action || null; }
   function estText(k) {
-    if (k.est_price !== null && k.est_price !== undefined) return cents(Number(k.est_price));
+    if (k.est_price !== null) return cents(Number(k.est_price));
     return k.est_reason ? "- " + k.est_reason : "-";
   }
   // Pure: x is every bar start and call time (unix s); a call sits on the last close before it.
@@ -363,7 +363,7 @@
       if (at[t] !== null) last = at[t];
       var k = byX[t], a = k ? callAction(k) : null, y = seen !== null ? seen : last;
       out.close.push(at[t]);
-      out.est.push(k && k.est_price !== null && k.est_price !== undefined ? Number(k.est_price) : null);
+      out.est.push(k && k.est_price !== null ? Number(k.est_price) : null);
       ["buy", "sell", "hold"].forEach(function (m) { out.marks[m].push(a === m ? y : null); });
     });
     out.calls = byX;

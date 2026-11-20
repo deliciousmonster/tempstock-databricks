@@ -79,7 +79,7 @@ def rows() -> dict:
     for h in range(2):
         a = datetime(2026, 11, 18, 10 + h, 30)
         for k in range(7):
-            c = {key: None for key in CALL}
+            c = {key: None for key in CALL} | {"est_price": None, "est_reason": "hold"}
             c.update(
                 as_of=a,
                 target_date=a.date() + timedelta(days=k),

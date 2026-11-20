@@ -38,7 +38,7 @@ STATUS = {
 
 
 def _past(d: int, shown: str | None, signal: str) -> dict:
-    c = {key: None for key in CALL}
+    c = {key: None for key in CALL} | {"est_price": None, "est_reason": "hold"}
     day = date(2026, 10, 1) + timedelta(days=d)
     c.update(
         as_of=datetime(day.year, day.month, day.day, 9, 30),
@@ -70,7 +70,7 @@ def document(
 ) -> dict:
     calls = []
     for k in range(7):
-        c = {key: None for key in CALL}
+        c = {key: None for key in CALL} | {"est_price": None, "est_reason": "hold"}
         c.update(
             as_of=AS_OF,
             target_date=AS_OF.date() + timedelta(days=k),

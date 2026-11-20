@@ -24,6 +24,8 @@ def call(as_of: datetime, target: date, h: int, **kw) -> dict:
         "written_at": as_of + timedelta(minutes=11),
         "trace_id": kw.pop("trace_id", None),
         "rationale": kw.pop("rationale", "why"),
+        "est_price": kw.pop("est_price", None),
+        "est_reason": kw.pop("est_reason", "hold"),
         **kw,
     }
 
@@ -152,12 +154,8 @@ def test_intraday_keeps_session_calls_at_horizon_0_and_reads_est_when_present():
     assert set(kept[0]) == set(snapshot.INTRADAY_CALL_COLUMNS)
 
 
-def test_intraday_without_est_columns_or_bars_is_empty_not_an_error():
-    d = date(2026, 11, 18)
-    plain = [call(datetime(2026, 11, 18, 15, 30), d, 0)]
-    got = snapshot.build({**rows(plain), "v_ui_intraday": _bars(d)}, {}, None, NOW)["payload"]
-    (c,) = got["intraday"]["calls"]
-    assert c["est_price"] is None and c["est_reason"] is None
+def test_intraday_without_bars_is_empty_not_an_error():
+    plain = [call(datetime(2026, 11, 18, 15, 30), date(2026, 11, 18), 0)]
     none = snapshot.build(rows(plain), {}, None, NOW)["payload"]["intraday"]
     assert none == {"bars": [], "calls": []}
 

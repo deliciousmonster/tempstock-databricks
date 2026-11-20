@@ -46,7 +46,7 @@ SECTIONS = {
     "sources": {"kind", "name", "state", "label", "at", "layer", "n", "n_bad", "counted"},
 }
 # The intraday page (app.js `intraday`): display-only bars, and the session calls with est_price,
-# which is null with est_reason (or no reason, before the calls view carries them) when none.
+# which is null with est_reason naming why when there is none.
 INTRADAY = {
     "bars": {"ticker", "bar_start", "close"},
     "calls": {

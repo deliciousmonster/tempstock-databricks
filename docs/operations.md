@@ -259,9 +259,7 @@ The Intraday page (`#/intraday`, `/api/intraday`) and the dashboard's Intraday p
 XNYS sessions (`docs/design.md`, Intraday). The bars are display only and never feed the model. The
 table may be empty outside session hours, so the proof counts it without requiring rows; teardown
 removes it with the `daily` schema and its envelopes with the `raw` volume. The snapshot job reads
-the view apart from the rest, so a missing view leaves an empty chart, not a failed snapshot. The
-dashboard's Intraday page reads `est_price` and `est_reason` from `v_ui_calls`, so it needs the
-calls view that carries them before it deploys.
+the view apart from the rest, so a missing view leaves an empty chart, not a failed snapshot.
 
 `weather-signal --schema-prefix dev_ ui-export --out <dir>` downloads that snapshot within 60 s,
 refuses it unless its sha256 checks, and writes `index.html`, `static/` and `snapshot.js`; the

@@ -32,12 +32,11 @@ Intraday and Dashboard. Nothing pushed, merged or deployed; no Databricks writes
   `MAY_BE_EMPTY` lets it be empty outside session hours. Teardown removes it with the `daily` schema,
   the envelopes with the raw volume and the task with the ingest job.
 
-## Depends on the est lane
+## The est columns
 
-The App and snapshot read `est_price` and `est_reason` with a fallback, so they work before the
-parallel lane adds them to `v_ui_calls`. The dashboard's two datasets select them from `v_ui_calls`
-directly, so the dashboard deploy fails or shows errors until that lane merges. Merge the est lane
-first, or deploy this one without the dashboard.
+Rebased onto `main` at `0837b83`, after champion-gate added `est_price` (DOUBLE), `est_reason` and
+`est_basis` to `v_ui_calls`. The snapshot now reads both columns directly, and the fallback for a
+calls view without them is gone, with the test that pinned it. The dashboard deploys with the rest.
 
 ## Expected, not measured
 
@@ -64,5 +63,5 @@ From `intraday-review-r1.md` (no must-fix), three should-fixes, each with a test
   early close stops at 19:00Z instead of 21:30Z. A bar row without `session_close` (a snapshot
   built from the old view) keeps the 7 h span.
 
-Not fixed here: a `Decimal` est_price in `snapshot.iso` (should-fix 4, the est lane's type) and the
-dashboard's dependency on the est columns (should-fix 5, in the section above).
+Should-fix 4 (a `Decimal` est_price in `snapshot.iso`) does not arise: `est_price` is DOUBLE
+(`catalog/ddl.py` `EST_COLUMNS`). Should-fix 5 closed with the rebase above.

@@ -309,7 +309,7 @@ the session's hour grid (bar starts at the open plus whole hours), drops the tra
 at the fetch, marks a bar `final` once it has ended (at the next hour or the close), lets each
 envelope replace the rows from its oldest bar on, and keeps the last five sessions. `app.v_ui_intraday`
 reads it, and the App's and the dashboard's Intraday pages draw the hourly closes with the horizon-0
-calls made in each session and each call's `est_price` when the calls view carries it.
+calls made in each session and each call's `est_price` from `v_ui_calls`.
 
 Nothing that makes a call reads these bars: `prices_raw` keeps only the `alphavantage` and `yahoo`
 sources, and `tests/unit/test_intraday_display_only.py` pins that no signal, guard, agent,
