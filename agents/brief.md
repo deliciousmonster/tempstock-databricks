@@ -97,8 +97,9 @@ explains it and can only make it more cautious, and an API and UI over the resul
 - Every call carries a coded reason. Claude explains it and may only downgrade it to hold.
 - An API and a UI over past calls and the forecast outlook.
 - The analysis comes before any thesis, and the demo says so plainly when the model has no edge.
-- A buy or sell call shows the price it implies (`est_price`), and the UI shows WMT's hourly bars
-  beside the calls, for display only.
+- A buy or sell call shows an estimated price (`est_price`) derived from the champion backtest's
+  mean move, not forecast by the model, and the UI shows WMT's hourly bars beside the calls, for
+  display only.
 - Each project can be torn down and recreated from its repository and the local archive with no
   agent reasoning, every step checked and safe to rerun.
 - One local archive feeds both builds; each platform fetches only what the archive lacks.
@@ -158,8 +159,9 @@ explains it and can only make it more cautious, and an API and UI over the resul
 - Assets: code under `app/` (data table schemas, recipe JSON, the genie and the API definitions),
   deployed by `wk`. Ingestion and scoring, plus the agent, run as recipes and data tables:
   `ws_era5_daily`, `ws_forecast_hourly`, `ws_score_hourly`, `ws_prices_av`, `ws_backfill` (every 10
-  minutes, held until the archive push ends), `ws_pattern`, `ws_normals_rebuild` and `ws_health`
-  (hourly at :50, emailing the owner).
+  minutes, held until the archive push ends), `ws_pattern`, `ws_normals_rebuild`,
+  `ws_prices_intraday` (at :05 in a session, display only) and `ws_health` (hourly at :50, emailing
+  the owner).
 - Agent: one genie, `ws_agent`, on claude-sonnet-4-6, with three skills and an hourly recipe at :40.
 - API and UI: an API Platform collection `ws_api` (GET routes, client `ws_dashboard`), a second
   collection `ws_push` (`POST /raw`, client `ws_pusher`) that push-history sends through, and a
@@ -175,8 +177,10 @@ explains it and can only make it more cautious, and an API and UI over the resul
   provision with the raw history, push-history (hash-checked, resumable, a partial manifest is
   fine), backfill and fit, verify, one forced score, a health check (`ws_health`), then an optional
   teardown and a leftover sweep.
-- Live folder: proven in place, not only in scratch folders. A guard refuses `backend` and the
-  project folder without `--owner-approved`.
+- Live folder: proven in place on 2026-11-19, before the gate, the estimate and intraday; the
+  newest deploy fails verify on the missing `/api/intraday` endpoint. `wk teardown` refuses
+  `backend` and the project folder outright; `wk proof --owner-approved <folder>` is the one way
+  through.
 
 **Known limits.**
 
@@ -193,7 +197,8 @@ explains it and can only make it more cautious, and an API and UI over the resul
   forecast. Free tier, credited, CC BY 4.0.
 - Alpha Vantage: the live daily bars on a free key, one key per platform, 25 calls a day.
 - Yahoo Finance: one full-history call each for WMT, SPY and XLP, and, by the owner's exception,
-  WMT's hourly 60-minute bars for display.
+  WMT's hourly 60-minute bars for display. Workato also fetches from Yahoo the daily history its
+  archive push lacks and the tail to the last closed session.
 - A static seed of the 50 largest US metros and their populations.
 - The local archive `~/Developer/tempstock/data`: `raw/` (one gzipped envelope per API response),
   `rows/` (schema version 1, once it lands), `manifest.json` and `README.md`. Its fetcher,
@@ -212,8 +217,7 @@ explains it and can only make it more cautious, and an API and UI over the resul
     `presentation/` (architecture, demo script, deck outline, sourced claims); a visual deck of 11
     slides with speaker notes is a private Slides artifact. Next, the owner reviews it, retakes the
     App screenshots and rehearses two Genie questions before the recorded walkthrough. Delivery is
-    the private repository `tempstock-databricks` and the public release in `requirements.md`, with
-    the application to Lovelytics.
+    the private repository `tempstock-databricks` and the public release in `requirements.md`.
   - Workato: the dashboard and API, plus the genie, are the demo; delivery is the private
     repository `tempstock-workato` and the live `backend` app. No release or deck ruling is
     recorded.
@@ -241,9 +245,9 @@ The developer crew works in both repositories, from `agents/` in each. Each repo
 session is the Lead; it hands work to subagents (Engineer, Reviewer, Maintainer, Editor, DevOps,
 Tester) and stays free for the owner.
 
-- **Lanes.** One unit of work is one branch in one worktree under `.worktrees/`, from and into
-  `main`, the only branch. A brief comes from `developer render task <task>`, so no brief pastes the
-  crew's rules.
+- **Lanes.** One unit of work is one branch in one worktree under `.worktrees/` (Workato's newest
+  lanes under `.claude/worktrees/`), from and into `main`, the only branch. A brief comes from
+  `developer render task <task>`, so no brief pastes the crew's rules.
 - **Break reviews.** Each lane ends on a break review by a Reviewer who tries to break it on a
   scratch copy. No must-fix binds until a second Reviewer reproduces it; a fifth round without
   convergence goes to the owner. The Lead reruns the gates and reads the diff, and merges on a clean

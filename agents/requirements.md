@@ -18,7 +18,8 @@ Every requirement was adopted after the work began, from the owner's rulings in 
 Status against each Acceptance is in each repository's `agents/development.md`, not here.
 
 The operating rulings (acting account, commit and push, merge on a clean review, crewkit releases,
-the other workspaces) stay in `decisions.md` and are not requirements.
+the other workspaces, times in MST) stay in `decisions.md` and are not requirements. An acceptance
+that names `wk verify` or `proof verify` claims only the checks that tool prints.
 
 ## Requirements
 
@@ -42,17 +43,27 @@ the other workspaces) stay in `decisions.md` and are not requirements.
 - Success: price tables hold WMT, SPY and XLP from those dates and no CDW or XLK rows.
 - Acceptance: Databricks: `tests/unit/test_retired_tickers.py` passes, and a read of
   `dev_daily.prices_daily` shows the three tickers from their first dates
-  (agents/targets/weather-signal/products/bootstrap/review-break-r4.md). Workato: `wk verify` passes.
+  (agents/targets/weather-signal/products/bootstrap/review-break-r4.md). Workato: the 2026-11-19
+  backend proof's counts, WMT 9,030 bars from 1991-01-02, SPY 8,510, XLP 7,014
+  (`agents/evidence/2026-11-19/backend-proof/`); `wk verify` checks neither tickers nor first dates.
 - Applies: both
 
 ### REQ-003 A seven-day outlook
-- Statement: Each hourly run calls today and the next days out to seven. Databricks targets today and
-  the next six calendar days; Workato targets the next 7 exchange sessions, NYSE closures skipped.
+- Statement: Each hourly run calls seven targets from decision day D, the UTC date of as_of − 5 h
+  (P = 30), and drops any target before as_of's UTC date. Databricks counts seven calendar days
+  from D; Workato counts seven XNYS sessions on or after D. A target six or more calendar days past
+  D holds with `horizon_unavailable`, since the forecast does not reach it.
 - Source: owner, 2026-11-17 ("7 days (Recommended)")
 - Priority: must
-- Success: each hourly run writes seven targets per its build's rule.
-- Acceptance: Databricks: `proof verify` passes its outlook check
-  (agents/evidence/2026-11-19/proof-2/verify.md). Workato: `wk verify` passes.
+- Success: each hourly run writes seven targets per its build's rule, and six for a run from 00:00Z
+  to 05:00Z (5 pm to 10 pm MST), when D is the previous day. Measured on Workato: the 6:30 pm MST
+  run of 2026-11-19 wrote six (Workato `agents/evidence/2026-11-20/backend-deploy-2/live-1.txt`).
+- Acceptance: Databricks: `tests/unit/test_decision_day.py` (`test_horizons`) passes;
+  `proof verify` counts 7 rows in `signals.signal` after the first scheduled score
+  (agents/evidence/2026-11-19/proof-2/verify.md) and has no outlook check by name. Workato:
+  `app/tests/test_score.py` (`test_decision_day_and_horizons`,
+  `test_targets_are_the_next_seven_sessions_never_a_closed_day`) passes; `wk verify` does not check
+  targets.
 - Applies: both
 
 ### REQ-004 Coded reasons, and Claude may only downgrade
@@ -62,8 +73,10 @@ the other workspaces) stay in `decisions.md` and are not requirements.
 - Priority: must
 - Success: no agent row changes a buy to a sell or the reverse; every rationale names its row's code.
 - Acceptance: Databricks: the agent suite passes and `proof verify-agent` passes
-  (agents/evidence/2026-11-19/proof-2/verify-agent.md); `docs/agent.md` states the rule. Workato: its
-  rationale check passes in `wk verify`.
+  (agents/evidence/2026-11-19/proof-2/verify-agent.md); `docs/agent.md` states the rule. Workato: the
+  submit skill refuses a rationale that names none of its row's codes (`app/steps/agent.py`,
+  `app/tests/test_agent.py`); `wk verify` checks that no agent run flipped a call (measured: 0 flips
+  over 23 runs, `agents/evidence/2026-11-20/backend-deploy-2/verify-2.txt`).
 - Applies: both
 
 ### REQ-005 An API and a UI over past and forecast calls
@@ -86,7 +99,11 @@ the other workspaces) stay in `decisions.md` and are not requirements.
 - Priority: should
 - Success: both charts render with the series, dots and axes named.
 - Acceptance: Databricks: `tests/ui` passes on the Mac and the App screenshots show both charts
-  (agents/evidence/2026-11-19/app-check/). Workato: the dashboard matches the chart spec.
+  (agents/evidence/2026-11-19/app-check/). Workato: partly met. The History screenshot shows both
+  series, call dots and both y-axes titled with units
+  (`agents/evidence/2026-11-20/dashboard-fixes/screens/history-1440-dark.png`); the x-axis carries
+  dates but no title, and the forecast chart is on the separate Outlook page. No check against the
+  spec is recorded.
 - Applies: both
 
 ### REQ-007 The analysis before any thesis, reported whatever it shows
@@ -99,7 +116,10 @@ the other workspaces) stay in `decisions.md` and are not requirements.
   `as_of`, and the presentation states the measured result.
 - Acceptance: Databricks: the backtest run's figures in `presentation/claims.md` are measured
   (agents/evidence/2026-11-20/presentation/wmt-backtest-measure.txt). Workato: `wk verify` reads the
-  net backtest against its shuffle p95.
+  net backtest against its shuffle p95 (measured,
+  `agents/evidence/2026-11-20/backend-deploy-2/verify-2.txt`); the History page states "no model
+  passed its significance test"
+  (`agents/evidence/2026-11-20/dashboard-fixes/screens/history-1440-dark.png`).
 - Applies: both
 
 ### REQ-008 Normals from 1961 to 1990
@@ -110,7 +130,11 @@ the other workspaces) stay in `decisions.md` and are not requirements.
 - Success: the normals table records 1961-1990 as its period, and no scored year feeds a normal.
 - Acceptance: Databricks: after the ERA5 fetch lands 1986, a bootstrap rerun and a read of
   `dev_signals.normals` show period 1961-1990 (today dev reads 1991-2006,
-  agents/evidence/2026-11-20/presentation/wmt-backtest-staleness.txt). Workato: `nmc-1961-1990` live.
+  agents/evidence/2026-11-20/presentation/wmt-backtest-staleness.txt). Workato: `nmc-1961-1990` live
+  with 365 rows (measured, `agents/evidence/2026-11-20/backend-deploy/05-normals-count.txt`), built
+  from whatever years of 1961-1990 are stored, ten at least (`app/DESIGN.md`). The archive lacks 1986
+  (`agents/evidence/2026-11-20/project-lifecycle/run.log`), and the live year count is not recorded:
+  that all stored years feed it is expected, not measured.
 - Applies: both
 
 ### REQ-009 A stale input holds
@@ -118,11 +142,14 @@ the other workspaces) stay in `decisions.md` and are not requirements.
   stale code instead of trading on it.
 - Source: owner, 2026-11-20 ("address the known/open issues")
 - Priority: should
-- Success: no call trades on an observed input older than 14 days (Databricks, `stale_input`);
-  Workato holds with `stale_prices` and its freshness codes.
+- Success: Databricks: no call trades on an observed input older than 14 days (`stale_input`).
+  Workato: a call holds with `stale_prices` when a WMT, SPY or XLP close its features need from the
+  sessions before D is not visible, and with `stale_forecast`, `no_normal`, `forecast_quarantined`,
+  `stale_unknown` or `horizon_unavailable` (`app/steps/score.py`, `freshness`).
 - Acceptance: Databricks: the backtest-stale tests pass and fail on base
-  (agents/evidence/2026-11-20/backtest-stale/control-on-main.txt). Workato: its freshness checks
-  pass in `wk verify`.
+  (agents/evidence/2026-11-20/backtest-stale/control-on-main.txt). Workato: `app/tests/test_score.py`
+  (`test_forecast_not_yet_known_is_stale`, `test_missing_prices_are_stale_prices`) passes. `wk
+  verify`'s freshness lines check pipeline events within 2 h, not that a call holds.
 - Applies: both
 
 ### REQ-010 The traded model is the model judged
@@ -138,47 +165,70 @@ the other workspaces) stay in `decisions.md` and are not requirements.
 - Applies: both
 
 ### REQ-011 The champion gate
-- Statement: The held-out backtest, net of 0.001 per position day, must beat the 95th percentile of
-  200 year-block shuffles (seed 0) and be above zero, or every call holds with `no_champion`. The
+- Statement: The held-out backtest's net total P&L (the sum of daily net simple returns, unit
+  notional, uncompounded, net of 0.001 per position day) must be greater than the 95th percentile of
+  200 shuffles of its positions in calendar-year blocks, charged the same cost (seed 0), and greater
+  than zero, or every call holds with `no_champion`. The
   gate's P&L is on raw WMT returns, close t+1 to close t+2; SPY and XLP residuals feed only the
   cross-correlation and Granger evidence.
-- Source: owner, 2026-11-20 (survey: "Champion gate"); definitions in
+- Source: owner, 2026-11-20 (survey: "Champion gate"; Databricks scope: build the champion fix, the
+  gate, est_price and intraday bars for parity with Workato); definitions in
   agents/evidence/2026-11-20/parity/workato-definitions.md
 - Priority: must
-- Success: equal daily inputs give equal gate numbers on both builds; a failed gate leaves no traded
-  champion.
+- Success: both builds apply the same gate rule by the same method; a failed gate leaves no traded
+  champion. The numbers need not be equal: the walks start on different days and the shuffle draws
+  differ, so the bands match in method, not draw for draw (Workato `app/DESIGN.md`, Pattern stage;
+  FB-017).
 - Acceptance: Databricks: `tests/unit/test_gate.py` passes and fails on base
   (agents/evidence/2026-11-20/champion-gate/control-on-base.txt); after deploy, `app.v_ui_status`
-  shows the newest run's gate. Workato: verdict `no_champion` live on `backend`.
+  shows the newest run's gate. Workato: `app/tests/test_model_gate.py` passes, and `wk verify`'s
+  model-gate line on `backend` reads it (measured: no champion; newest fit not_above_shuffles, net
+  total_pnl -1.6208 against shuffle p95 -1.1361, percentile 80.5 of 200,
+  `agents/evidence/2026-11-20/backend-deploy-2/verify-2.txt`).
 - Applies: both
 
 ### REQ-012 The estimated price on a buy or sell
-- Statement: A buy or sell call carries `est_price`: the last visible WMT close times (1 + the
-  champion backtest's average next-session return for that side, net of the 0.001 cost, kept as a
-  price move), compounded once per session to the target day, with its basis stored. There is no
-  estimate on a hold, under `no_champion`, with fewer than 30 backtest trades on that side, or when
-  the net move has the wrong sign for the call (`no_edge_after_costs`). A sell's estimate sits below
-  the close. It is a stated derivation, not a forecast.
+- Statement: A buy or sell call carries `est_price` = close × (1 + mean_gross − pos × 0.001)^sessions,
+  where close is the last WMT close visible at the call, mean_gross the mean raw WMT return (close
+  t+1 to close t+2) over the champion backtest's days on that side, pos +1 for a buy and −1 for a
+  sell, and sessions the exchange sessions after the close's date up to the target; so a buy's
+  expected rise and a sell's expected fall each shrink by the cost. Its basis is stored. There is no
+  estimate on a hold (`hold`), under `no_champion`, with fewer than 30 backtest trades on that side
+  (`few_trades`), with a basis from a fit other than the deployed one (`no_basis`), when the net move
+  has the wrong sign for the call (`no_edge_after_costs`: a buy's move ≤ 0, a sell's ≥ 0), or with no
+  visible close (`no_close`); the reason is stored in its place. The agent is never given the
+  estimate. It is a stated derivation, not a forecast.
 - Source: owner, 2026-11-20 (survey: "Estimated price"; "Compound per session (Recommended)", "Net,
   raw price change (Recommended)", relayed by Workato)
 - Priority: must
 - Success: every buy and sell row has `est_price` and its basis, or a reason code in its place.
 - Acceptance: Databricks: `tests/unit/test_estimate.py` passes and fails on base
-  (agents/evidence/2026-11-20/champion-gate/control-on-base.txt). Workato: its estimate tests pass.
+  (agents/evidence/2026-11-20/champion-gate/control-on-base.txt); `signal/estimate.py` names the six
+  reason codes, and the agent's `fn_agent_inputs` carries no `est_` column. Workato:
+  `app/tests/test_estimate.py` passes; on `backend` the score writes `est_basis` on every row
+  (measured: the 12:30 pm MST run holds with `{"reason": "no_champion"}`,
+  `agents/evidence/2026-11-20/backend-deploy-2/live-1.txt`). Neither build has produced a priced
+  estimate live, since no champion has passed the gate.
 - Applies: both
 
 ### REQ-013 Intraday bars, display only
-- Statement: WMT's 60-minute bars from Yahoo, fetched hourly inside a session, kept for the last 5
-  sessions and shown beside the calls with their `est_price`. The bars never feed the backtest, the
-  gate or the score.
+- Statement: WMT's 60-minute bars from Yahoo's chart endpoint, fetched at :05 each hour while an
+  XNYS session is open plus one run up to an hour after the close for the final bar, kept for the last
+  5 sessions and shown beside the calls with their `est_price`; a failed fetch is skipped, not
+  retried. They cost no Alpha Vantage call: Alpha Vantage refused intraday as premium on Workato's
+  key, and its schedule is unchanged. The bars never feed the backtest, the gate or the score.
 - Source: owner, 2026-11-20 ("use some of our 22 calls/day to gather hourly prices during the
   trading hours, display them alongside our calls, and also display our estimated price (which
-  triggered the call)"; survey: "Intraday bars")
+  triggered the call)"; survey: "Intraday bars"); Workato survey: "Yahoo hourly bars (Recommended)",
+  after Alpha Vantage refused TIME_SERIES_INTRADAY at 9:54 am MST
 - Priority: must
 - Success: the UI shows the bars and the calls on one chart; no model input reads the bars table.
 - Acceptance: Databricks: `tests/unit/test_intraday.py` and `tests/unit/test_intraday_display_only.py`
   pass (agents/evidence/2026-11-20/intraday/suite.txt); after deploy, App `#/intraday` shows bars.
-  Workato: the test pinning `ws_prices_intraday` out of the score passes.
+  Workato: `app/tests/test_intraday_isolation.py` passes; the bars land on `backend` (measured: 33
+  rows after the 12:05 pm MST run, `agents/evidence/2026-11-20/backend-deploy-2/intraday-1.txt`).
+  Not met: the UI cannot show them yet, since `GET /api/intraday` answers 401
+  (`backend-deploy-2/verify-2.txt`).
 - Applies: both
 
 ### REQ-014 The metro study
@@ -204,8 +254,11 @@ the other workspaces) stay in `decisions.md` and are not requirements.
   verifies pass; a rerun of either writes nothing new.
 - Acceptance: Databricks: `python -m weather_signal.deploy.proof run --yes --out <dir>` then
   `proof verify` and `proof verify-agent` PASS (agents/evidence/2026-11-19/proof-2/, passed
-  2026-11-19 from `main`; a rerun after the ERA5 fetch is open). Workato: `./wk proof` passes in a
-  scratch folder and in place on `backend`.
+  2026-11-19 from `main`; a rerun after the ERA5 fetch is open). Workato: `./wk proof` passed in
+  place on `backend` from `main` eaa5d1d on 2026-11-19 (`agents/evidence/2026-11-19/backend-proof/`)
+  and in a scratch folder on 2026-11-20 (`agents/evidence/2026-11-20/proof-coldstart/run.log`, exit
+  0). The in-place proof predates the gate, the estimate and intraday; `backend` today fails verify
+  91/93.
 - Applies: both
 
 ### REQ-016 Provisioning needs no data
@@ -256,7 +309,8 @@ the other workspaces) stay in `decisions.md` and are not requirements.
   the project itself..."); owner, 2026-11-20 ("do not move the fetcher... it's plumbing that we'd not
   have to use with a real customer- their data would already be accessible.")
 - Priority: should
-- Success: no history-fetch command in either repository.
+- Success: no local history-fetch command in either repository. Workato's app fetches from Yahoo
+  the price history its archive push lacks, inside `ws_backfill` and `ws_prices_history`.
 - Acceptance: Databricks: `docs/operations.md` names the fetcher's home, and the local-fetch lane
   removed the repository's history fetch commands.
 - Applies: both
@@ -273,8 +327,9 @@ the other workspaces) stay in `decisions.md` and are not requirements.
 - Applies: both
 
 ### REQ-021 The rows format, schema version 1, one builder
-- Statement: A shared rows format, plain JSON with no enrichment, as `design/contracts.md` defines.
-  Databricks builds the converter; Workato reads it. Only one subagent owns the build.
+- Statement: A shared rows format, plain JSON with no enrichment, as `design/contracts.md` defines;
+  each platform derives its own values from the plain rows. Databricks builds the converter; Workato
+  reads it. Only one subagent owns the build.
 - Source: owner, 2026-11-20 ("...the shared row format needs to work for both, so make sure you align
   on the shape, and only one of you should build it; I don't care which, but only one subagent should
   own it."); Workato survey: "Accept as settled (Recommended)"
@@ -295,10 +350,10 @@ the other workspaces) stay in `decisions.md` and are not requirements.
 - Applies: both
 
 ### REQ-023 Fetch changes are coordinated
-- Statement: Every change to the shared fetch, in format or source, is announced to the other session
-  before it lands.
+- Statement: Every change to a fetch, in format or source, is announced to the other session before
+  it lands, including each build's own fetches such as Workato's Yahoo calls.
 - Source: owner, 2026-11-20 ("coordinate any changes to the data fetch process (formatting,
-  source)...")
+  source)..."); Workato's `decisions.md`, 2026-11-20, "Shared rows format"
 - Priority: must
 - Success: each fetch change has a message to the other Lead dated before its merge.
 - Acceptance: the change's record in each repository's `decisions.md` or journal names the message.
@@ -306,13 +361,18 @@ the other workspaces) stay in `decisions.md` and are not requirements.
 
 ### REQ-024 The Alpha Vantage budget
 - Statement: Each build has its own free Alpha Vantage key and calls it every hour, never past 25 a
-  day; a ledger refuses the 26th.
+  day. Databricks: a slot ledger refuses any call past 24 a day (`ingest/av_ledger.py`). Workato:
+  one call per UTC hour, at most 24 a day (22 SPY, 23 XLP, other hours WMT unless SPY or XLP missed
+  its bar), and a proof holds its scratch `ws_prices_av` stopped (`--hold`); it has no ledger.
 - Source: owner, 2026-11-17 ("alphavantage should call every hour- that's why they allow 25
   calls/day"; "Alpha Vantage, 22 CDW + 2 (Recommended)"); 2026-11-18 (Workato gets its own key)
 - Priority: must
 - Success: no day spends more than 25 calls on one key.
 - Acceptance: Databricks: the ledger tests pass and the ledger shows at most 24 calls a day. Workato:
-  "Second free key (Recommended)" in force.
+  the connection `ws_alphavantage` reads its own key file (`verify-2.txt`: connection success), and
+  `app/tests/test_price_slot.py` and `test_http_budget.py` pass. Not shown: no record counts a day's
+  calls, and on 2026-11-19 a scratch run spent 6 calls on the same key, never reconciled (Workato
+  `state/state.md`, pattern lane).
 - Applies: both
 
 ### REQ-025 One repository per platform, `main` only
@@ -325,7 +385,9 @@ the other workspaces) stay in `decisions.md` and are not requirements.
 - Priority: must
 - Success: each repository has one long-lived branch, and its proof names a `main` commit.
 - Acceptance: `git branch -r` lists only `main`, and the proof's record says it ran from `main`
-  (Databricks: agents/history.md, stage 7, and `state/decisions.md`, 2026-11-19).
+  (Databricks: agents/history.md, stage 7, and `state/decisions.md`, 2026-11-19. Workato: the remote
+  holds only `origin/main`; the 2026-11-19 proof ran from `main` eaa5d1d, decisions.md 2026-11-19
+  "The proof runs from main").
 - Applies: both
 
 ### REQ-026 Personal, non-commercial and credited
@@ -348,7 +410,11 @@ the other workspaces) stay in `decisions.md` and are not requirements.
 - Success: a secret scan of each tree finds nothing.
 - Acceptance: Databricks: the deploy-ready break review found the secret in no argv, line or file
   (agents/targets/weather-signal/products/deploy-ready/review-break-r1.md); the public release scans
-  its staged tree.
+  its staged tree. Workato: `app/wkcli/redact.py` masks keys in logs and errors; the 2026-11-20
+  intraday probe stored its request with `apikey=REDACTED`
+  (`agents/evidence/2026-11-20/intraday/av_intraday_wmt_60min.meta.json`); a read-only pattern scan
+  of Workato's 2026-11-19 and 2026-11-20 evidence for bearer tokens and keys found none (Workato
+  review, 2026-11-20).
 - Applies: both
 
 ### REQ-028 Every claim names its run
@@ -357,7 +423,8 @@ the other workspaces) stay in `decisions.md` and are not requirements.
 - Priority: should
 - Success: every number in the deck has a row in a claims file with a source and status.
 - Acceptance: Databricks: `presentation/claims.md` lists each claim with its source; the Editor's
-  last round had no must-fix (agents/evidence/2026-11-20/presentation/editor-r5.md).
+  last round had no must-fix (agents/evidence/2026-11-20/presentation/editor-r5.md). Workato: none
+  until a release or deck ruling.
 - Applies: both
 
 ### REQ-029 Free Edition and no cost
@@ -452,7 +519,8 @@ the other workspaces) stay in `decisions.md` and are not requirements.
   a fresh single-commit history)
 - Priority: should
 - Success: crewkit is public, and each build pins a public tag.
-- Acceptance: crewkit is public at v0.16.2 or later and `pyproject.toml` pins it.
+- Acceptance: crewkit is public at v0.16.2 or later. Databricks' `pyproject.toml` pins tag v0.16.2.
+  Workato: open; no crewkit pin is in `app/pyproject.toml` or elsewhere in its tree.
 - Applies: both
 
 ### REQ-038 The visual deck and the walkthrough
@@ -466,7 +534,8 @@ the other workspaces) stay in `decisions.md` and are not requirements.
 
 ### REQ-039 Workato's setup choices
 - Statement: Workato has its own Alpha Vantage key; the earlier WMT/Bentonville recipes are stopped
-  and archived, nothing deleted; the dashboard is a local page on the Mac with the API key off the
+  and archived (the owner later chose to empty the Trash, which held the first build's recipes); the
+  dashboard is a local page on the Mac with the API key off the
   page, wired to the live API; the crew makes tables, recipes and endpoints through the Developer API,
   with each recipe's JSON versioned.
 - Source: owner, 2026-11-18, in Workato's `decisions.md` ("Second free key (Recommended)", "Stop and
@@ -474,7 +543,11 @@ the other workspaces) stay in `decisions.md` and are not requirements.
   "wire the dashboard to the live API")
 - Priority: must
 - Success: each choice holds on `backend`.
-- Acceptance: `wk verify` passes.
+- Acceptance: connection `ws_alphavantage` on Workato's own key file, the dashboard reading `ws_api`
+  live (`agents/evidence/2026-11-20/dashboard-live/`), and recipes and endpoints made by `wk` from
+  versioned JSON (`verify-2.txt`: recipes match recipes/*.json). Nothing checks the archived
+  recipes; the Trash, with all 430 TempStock Demo recipes including the first build's, was emptied on
+  2026-11-20 by the owner's choice (`agents/evidence/2026-11-20/ui-tasks/README.md`).
 - Applies: workato
 
 ### REQ-040 Tearing down `backend` needs the owner's word
@@ -483,13 +556,17 @@ the other workspaces) stay in `decisions.md` and are not requirements.
 - Source: owner, 2026-11-19, in Workato's `decisions.md` ("Tear down backend in place")
 - Priority: must
 - Success: no teardown of `backend` runs without `--owner-approved`.
-- Acceptance: the guard refuses `backend` and the project folder without `--owner-approved`.
+- Acceptance: `wk teardown` refuses `backend` and the project folder outright, and `wk proof
+  --owner-approved <folder>` naming the folder is the one way through (`app/wkcli/teardown.py`,
+  `guard`; `app/wkcli/proof.py`, `guard`).
 - Applies: workato
 
 ### REQ-041 Workato's quality bar
 - Statement: "Continue until all issues are fixed and code is enterprise-grade, structurally sound,
   and free of major defects. The project should reflect best practices for workato projects."
-- Source: owner, 2026-11-19, in Workato's `decisions.md`
+  Read as standing authority to fix, merge and deploy fixes to `backend` by `wk apply` or `wk proof`
+  from `main`; a teardown of `backend` still needs the owner's word (REQ-040).
+- Source: owner, 2026-11-19, in Workato's `decisions.md` (2026-11-20, "Continue to enterprise grade")
 - Priority: must
 - Success: an independent review of `main` finds no must-fix.
 - Acceptance: Workato's last independent review and the Lead's reproduction.
@@ -501,7 +578,9 @@ the other workspaces) stay in `decisions.md` and are not requirements.
 - Source: owner, 2026-11-20, in Workato's `decisions.md` ("yes, add it to the cold-start lane")
 - Priority: must
 - Success: the leftover sweep after a teardown reports nothing live.
-- Acceptance: `wk proof`'s leftover sweep passes.
+- Acceptance: `wk proof`'s leftover sweep passes (measured:
+  `agents/evidence/2026-11-20/proof-coldstart/run.log`, leftovers ok, 8 skills in Trash). A skill whose
+  recipe is gone but whose folder still exists stays a leftover and fails the sweep.
 - Applies: workato
 
 ### REQ-043 Alerts to the owner by email
@@ -510,28 +589,50 @@ the other workspaces) stay in `decisions.md` and are not requirements.
 - Source: owner, 2026-11-20, in Workato's `decisions.md` ("Email to my address")
 - Priority: should
 - Success: a failed health check sends one email.
-- Acceptance: `ws_health` runs hourly at :50 and its alert reaches the owner.
+- Acceptance: `ws_health` runs hourly at :50 (measured: ok events 9:50 am to 12:50 pm MST,
+  `agents/evidence/2026-11-20/backend-deploy-2/live-2.txt`) and `wk verify` reports the recipient
+  configured. Not shown: no alert email has been sent or received; one email per distinct failure
+  set is expected, not measured (`agents/evidence/2026-11-20/ops-integrity/design.md`).
 - Applies: workato
 
 ### REQ-044 API access policies
-- Statement: `ws_dashboard_read` (120 requests a minute, 100,000 per 30 days) for the dashboard's
-  client and `ws_pusher_write` (60 a minute, 10,000 per 30 days) for the provisioner's; `wk` assigns
-  them and `verify` checks them.
+- Statement: `ws_dashboard_read` (id 880; 120 requests a minute, 100,000 per 30 days) for the
+  dashboard's client and `ws_pusher_write` (id 881; 60 a minute, 10,000 per 30 days) for the
+  provisioner's, made in the UI because the Developer API has no policy create; `wk` assigns them by
+  `policy_id` in `api.json` and `push.json`, `verify` checks them, and teardown never deletes one.
 - Source: owner, 2026-11-20, in Workato's `decisions.md` (made in the UI)
 - Priority: should
 - Success: both clients carry their policy.
-- Acceptance: `wk verify` checks both assignments.
+- Acceptance: `wk verify` checks both assignments (measured: clients hold [880] and [881],
+  `verify-2.txt`).
 - Applies: workato
 
 ### REQ-045 The project lifecycle
-- Statement: `wk` finds or creates the project TempStock Demo by name, the guard protects it by name,
-  `wk teardown --project` sits behind owner approval, and a proof runs from an empty workspace.
-- Source: owner, 2026-11-20, in Workato's `state/state.md` (queued on the owner's word; not yet in its
-  `decisions.md`)
+- Statement: `wk` finds or creates the project named in `provision.json` (TempStock Demo for the live
+  app; a proof names its own throwaway project), the guard protects it by name, `wk teardown
+  --project` sits behind owner approval, and a proof runs from an empty workspace.
+- Source: owner, 2026-11-20, in Workato's `decisions.md` ("yes, queue it after the cold-start lane")
 - Priority: should
 - Success: a proof from an empty workspace creates the project and passes.
-- Acceptance: the project-lifecycle lane's proof.
+- Acceptance: a passing `wk proof` of the project-lifecycle lane from an empty workspace, merged to
+  `main`. In progress, not met: the lane is unmerged (branch `project-lifecycle`), and its one proof,
+  about 11:57 am MST on 2026-11-20, failed at push-history (HTTP 401 "access to this API has been
+  disallowed" on the new push key), though it created and deleted its project
+  (`agents/evidence/2026-11-20/project-lifecycle/run.log`). On `main` the guard still protects the
+  project by id (`app/provision.json`, `project_folder_id`).
 - Applies: workato
+
+### REQ-046 Both builds are platform comparisons
+- Statement: Each build is a comparison of one mission on its own platform. Neither is framed as a
+  job application; verbatim quotes of the original request stay as recorded.
+- Source: owner, 2026-11-20 (survey in the Workato session: "cut the line from both- they're both
+  platform comparisons"); both repositories' `decisions.md`
+- Priority: must
+- Success: no line of the brief, the requirements or a presentation frames either build as an
+  application, outside the quoted request.
+- Acceptance: a read of `brief.md` and `requirements.md` finds the framing only inside the quoted
+  request.
+- Applies: both
 
 ## Out of scope
 
@@ -549,8 +650,11 @@ No requirement is `assumed`; each cites a ruling or the brief.
 - REQ-028 and REQ-038 rest on the brief, not on an owner quote; the owner's adoption confirms them.
 - REQ-012's survey answers and REQ-013's source ("Yahoo hourly bars (Recommended)") were asked in the
   Workato session and relayed; Databricks' `decisions.md` holds the ruling, not the survey.
-- REQ-039 to REQ-045 cite Workato's record; their evidence paths are Workato's to add.
-- REQ-045 is in Workato's `state.md` only, not yet in its `decisions.md`.
+- REQ-039 to REQ-045 cite Workato's record; paths in their Acceptance are relative to Workato's
+  root.
+- REQ-017 and REQ-019: Workato's app fetches the price history its archive push lacks from Yahoo,
+  which departs from the 2026-11-19 ruling that "the app does not fetch deep history itself". The
+  owner has not ruled on that departure.
 - REQ-015: the owner chose on 2026-11-18 a final acceptance on a second Free Edition workspace from
   `docs/install.md` alone ("Prefixes now, 2nd later (Recommended)"). The 2026-11-19 proof ran on dev
   from `main` instead. Whether the second-workspace run is still wanted is open.

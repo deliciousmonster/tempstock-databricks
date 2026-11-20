@@ -162,3 +162,38 @@ paths (`agents/history.md`). No must-fix bound until a second Reviewer reproduce
 - Review: [notes.md](../evidence/2026-11-20/champion-gate/notes.md)
 - Disposition: deferred; the owner hasn't ruled on the calendar-day targets or normals keying.
 - Resolved in: none yet
+
+### FB-018 Requirements review round 1 (Workato)
+- From: Workato Editor, for the Workato Lead (read only, 2026-11-20, 1:15 pm MST)
+- Concerns: `requirements.md`; `brief.md`; `design/contracts.md` (no correction)
+- Summary: 42 corrections and 6 missing REQs, each checked against its source; 34 applied, 14
+  changed, none rejected. The changed items, one line each:
+  - 3 (REQ-045 Acceptance): marked in progress, not met; dropped "uncommitted", which can't be
+    checked from this repository and goes stale.
+  - 9 (REQ-013): the intraday job ran at 11:05 −08:00, so 12:05 pm MST, not 11:05 MST.
+  - 10 (REQ-003 Statement): Databricks uses the same D and the same drop at P = 30
+    (`asof.decision_day`, `asof.horizons`), so the rule is stated for both.
+  - 11 (REQ-003 Success): Databricks also writes six targets from 00:00Z to 05:00Z
+    (`tests/unit/test_decision_day.py`, `test_horizons`), so the six-target window is for both.
+  - 12 (REQ-003 Acceptance): `proof verify` has no outlook check by name, so the Databricks half now
+    cites `test_horizons` and the 7-row count `proof verify` prints.
+  - 14 (REQ-011 Success): equal net totals don't hold either; the walks start on different days
+    (FB-017), so the REQ promises the same rule and method, not equal numbers.
+  - 22 (REQ-009 Success): `freshness` also returns `forecast_quarantined`, and `stale_prices` covers
+    any close the features need, not only the session before D.
+  - 24 (REQ-024): Databricks' slot ledger refuses any call past 24 a day (`ingest/av_ledger.py`), not
+    "the 26th".
+  - 28 (REQ-039): the Statement's "nothing deleted" changed too; the ui-tasks README says the emptied
+    Trash held the first build's recipes, not the WMT/Bentonville set by name.
+  - 35 (REQ-028): the brief's Outputs bind "Both" to sourced claims, so Applies stays `both` with a
+    Workato acceptance of none until a release or deck ruling.
+  - Missing 2 (MST): an operating ruling, now in Workato's `decisions.md` too; added to the Summary's
+    operating rulings, not a REQ.
+  - Missing 4 (Databricks scope): folded into REQ-011's Source; no ruling names Workato's versions
+    "the reference", so that claim was left out.
+  - Missing 5 (provisioning departure): the owner hasn't ruled, so it's an open item, not a REQ.
+  - Missing 6 (standing deploy authority): folded into REQ-041's Statement beside REQ-040, not a new
+    REQ.
+- Review: Workato `agents/evidence/2026-11-20/shared-brief/requirements-review-1.md` (main a1a9bb7)
+- Disposition: accepted with changes
+- Resolved in: this commit; REQ-046 added (both builds are platform comparisons)
