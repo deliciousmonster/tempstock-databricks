@@ -11,6 +11,8 @@ import subprocess
 from datetime import date, timedelta
 from pathlib import Path
 
+import pytest
+
 from tests.ui.test_export_renders import BUDGET_MS, CHROME, PROBE, probe
 
 STATIC = Path(__file__).resolve().parents[2] / "app" / "static"
@@ -284,6 +286,17 @@ def test_without_the_backtest_the_last_400_days_are_drawn_and_said(tmp_path):
 def test_an_empty_input_split_is_not_measured_not_an_error(tmp_path):
     """Break r3 S2: `trades_by_input: {}` threw in inputs() and left no caption."""
     m = MEASURED | {"trades_by_input": {}}
+    assert _caption(render(tmp_path, _api(measured=m))).endswith(
+        "Input kinds were not measured for this run."
+    )
+
+
+@pytest.mark.parametrize(
+    "split", [{"forecast": None, "observed": 6000}, {"forecast": 330, "observed": None}]
+)
+def test_a_null_count_in_the_input_split_is_not_measured_not_an_error(tmp_path, split):
+    """A null count passed the `in` check and threw in toLocaleString, leaving no caption."""
+    m = MEASURED | {"trades_by_input": split}
     assert _caption(render(tmp_path, _api(measured=m))).endswith(
         "Input kinds were not measured for this run."
     )

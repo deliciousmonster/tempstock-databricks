@@ -27,8 +27,6 @@ reviews of 2026-11-19 (`agents/state/decisions.md`) or the open items in `agents
   `databricks apps deploy` from the bundle's `files/app` path if it reports nothing deployed.
 - The newest outlook reads "awaiting guard check" by design until the next hour's guard check; the
   App's snapshot runs at :15, so it shows the previous hour's calls.
-- `inputs()` in `app/static/app.js` throws on a null count in `trades_by_input`. No producer writes
-  a null, so it does not occur today.
 - A fill of 3 or 4 metros in a file fetched more than 7 days ago reads as weather, by design; at 5
   or more metros per lead it stays red. Check `daily.forecast_fill_summary` for older files.
 
