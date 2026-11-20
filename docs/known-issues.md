@@ -5,8 +5,6 @@ reviews of 2026-11-19 (`agents/state/decisions.md`) or the open items in `agents
 
 ## Deploy, teardown and the proof
 
-- A hand-run `bootstrap` that stops leaves `~/.local/state/weather-signal/proof-dev-dev_.json`, and
-  later fresh proof runs refuse while it exists. Nothing is lost; delete the file by hand.
 - If a partial destroy leaves the bundle's `resources.json` stale, the proof can close its run with
   the pointer cleared although something was deleted. The archive in `$OUT` and the printed
   `bootstrap --ledger-from` command restore it; rerun with a new `--out`.

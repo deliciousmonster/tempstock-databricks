@@ -159,3 +159,52 @@ def test_M1_resume_refuses_a_dev_deployed_again_after_its_destroy_finished(p, ws
     with pytest.raises(proof.Stop, match="destroy finished"):
         proof.run(p, resume=True)
     assert len(_destroys(ws)) == 1
+
+
+def _hand_bootstrap(monkeypatch, p, ledger_from, rc=0):
+    """`weather-signal bootstrap` run by hand, as the proof prints it; its phases end with `rc`."""
+    from argparse import Namespace
+
+    from weather_signal.bootstrap import command
+
+    monkeypatch.setattr(command.phases, "drive", lambda ctx, chosen: rc)
+    a = Namespace(destroy=False, write_baseline=None, compare=None, only=None)
+    return command._run(Namespace(**vars(a), ledger_from=ledger_from), p.ctx)
+
+
+def _bootstrap_fails(p, ws):
+    def failed(argv, log, fd=None):
+        _stream(ws, argv, log)
+        ws.state = _state()
+        return 1
+
+    p.stream = failed
+
+
+def test_a_hand_run_bootstrap_with_the_runs_ledger_frees_the_next_fresh_run(
+    p, ws, tmp_path, monkeypatch
+):
+    """deploy-hardening r5 S1: the proof's bootstrap failed, the printed one exited 0 by hand, and
+    the pointer it left refused every later fresh run."""
+    real = p.stream
+    _bootstrap_fails(p, ws)
+    out1 = p.out
+    proof.main([*RUN, str(out1)], make=lambda a: p)
+    assert proof.record.pointer(p).exists()
+    assert _hand_bootstrap(monkeypatch, p, out1 / "archive/ledger") == 0
+    assert not proof.record.pointer(p).exists()
+    p.stream = real
+    p.out = tmp_path / "out2"
+    assert proof.main([*RUN, str(p.out)], make=lambda a: p) in (0, 1)
+    assert len(_destroys(ws)) == 2
+
+
+@pytest.mark.parametrize(("ledger", "rc"), [("other/ledger", 0), (None, 0), ("run", 1)])
+def test_a_hand_run_bootstrap_keeps_the_pointer_unless_it_restored_that_ledger(
+    p, ws, tmp_path, monkeypatch, ledger, rc
+):
+    _bootstrap_fails(p, ws)
+    proof.main([*RUN, str(p.out)], make=lambda a: p)
+    path = {"run": p.out / "archive/ledger", None: None}.get(ledger, tmp_path / str(ledger))
+    _hand_bootstrap(monkeypatch, p, path, rc)
+    assert proof.record.pending(p) == p.out

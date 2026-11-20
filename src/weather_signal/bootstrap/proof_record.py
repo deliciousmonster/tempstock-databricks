@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from weather_signal.bootstrap.proof import Proof
     from weather_signal.bootstrap.proof_archive import Archived
+    from weather_signal.bootstrap.scope import Scope
 
 MANIFEST = "run.json"
 
@@ -93,8 +94,25 @@ def _update(p: Proof, **fields: Any) -> None:
 def pointer(p: Proof) -> Path:
     """Beside bootstrap's lock: the --out of a run whose destroy began and whose bootstrap has not
     yet exited 0, so a fresh run with another --out cannot become the recovery."""
-    s = p.ctx.scope
-    return p.ctx.state_dir / f"proof-{s.target}-{s.prefix}.json"
+    return _pointer_at(p.ctx.state_dir, p.ctx.scope)
+
+
+def _pointer_at(state_dir: Path, s: Scope) -> Path:
+    return state_dir / f"proof-{s.target}-{s.prefix}.json"
+
+
+def release(state_dir: Path, s: Scope, ledger_from: Path) -> bool:
+    """A bootstrap that exited 0 with the pointed run's ledger did what that run's own would:
+    free the next fresh run. Any other ledger, or none, leaves the pointer."""
+    path = _pointer_at(state_dir, s)
+    try:
+        out = Path(json.loads(path.read_text(encoding="utf-8"))["out"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    if ledger_from.resolve() != (out / "archive" / "ledger").resolve():
+        return False
+    path.unlink(missing_ok=True)
+    return True
 
 
 def destroy_began(p: Proof, keys: list[str]) -> None:

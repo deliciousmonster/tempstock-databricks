@@ -11,7 +11,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
-from weather_signal.bootstrap import baseline, destroy, lock, phases, preflight, scope
+from weather_signal.bootstrap import baseline, destroy, lock, phases, preflight, proof_record, scope
 from weather_signal.bootstrap.cli import Stop, Unknown, subprocess_runner
 from weather_signal.bootstrap.context import Ctx
 from weather_signal.bootstrap.seed import list_volume_sdk
@@ -69,7 +69,17 @@ def _run(a: argparse.Namespace, ctx: Ctx) -> int:
             ctx.say(f"bootstrap: {err}")
             return err.code if isinstance(err, Stop) else 1
     chosen = phases.PHASES[:1] if a.only == "preflight" else phases.PHASES
-    return phases.drive(ctx, chosen)
+    rc = phases.drive(ctx, chosen)
+    if (
+        rc == 0
+        and a.only is None
+        and a.ledger_from
+        and proof_record.release(ctx.state_dir, ctx.scope, a.ledger_from)
+    ):
+        ctx.say(
+            f"bootstrap: ledger from {a.ledger_from} restored; the proof run it names is closed"
+        )
+    return rc
 
 
 def _baseline(a: argparse.Namespace, ctx: Ctx) -> int:

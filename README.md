@@ -204,7 +204,8 @@ then the same command with `run --yes` in place of `plan`, and after the next :4
   is under way it is `proof run --yes --resume ... --out <the same folder>`. The archive step writes
   `$OUT/run.json` (profile, prefix, data folder, every ledger file archived with its size); before
   `bundle destroy` it records the resource keys the destroy is for, and points at the folder from
-  `~/.local/state/weather-signal/proof-dev-dev_.json` until a bootstrap exits 0. While that pointer
+  `~/.local/state/weather-signal/proof-dev-dev_.json` until a bootstrap with that folder's
+  `--ledger-from` exits 0, the proof's own or one run by hand. While that pointer
   names another folder, a fresh run is refused and given that run's command. `--resume` refuses a
   folder without `run.json`, one for another profile, prefix or data folder, one whose
   `archive/ledger` lacks a listed file, and one whose `verify.json` passed. With bundle state
