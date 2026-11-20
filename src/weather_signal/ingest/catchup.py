@@ -29,8 +29,8 @@ log = logging.getLogger(__name__)
 BUDGET = 2000.0
 ERA5_LAG = timedelta(days=8)
 PREVIOUS_RUNS_LAG = timedelta(days=2)
-# A close a source has not settled this long after the session is broken, not late.
-SETTLE_DAYS = timedelta(days=5)
+# More sessions than this with the newest close unsettled since the last landing: broken.
+SETTLE_SESSIONS = 3
 
 
 class Volume(Protocol):
@@ -160,14 +160,19 @@ def _prices(
         got, why = attempt(t)
         if got == "valid":
             rep.landed += 1
-        elif got == "settling" and not settled_too_long(cal, due, now):
+        elif got == "settling" and unsettled_sessions(vol, n, t, end, due) <= SETTLE_SESSIONS:
             rep.settling.append(f"yahoo {t}: {why}")
         else:
             rep.failed += 1
             rep.left.append(f"yahoo {t}: {why}" + (f"; landed through {end}" if end else ""))
 
 
-def settled_too_long(cal: Calendar, due: date, now: datetime) -> bool:
-    """The unsettled close is `due`'s, so it ages from that session's close, not from the newest
-    landing: a seed days old is the archive's age, not the source's (deploy-ready-r2 item 2)."""
-    return now - cal.close(due) > SETTLE_DAYS
+def unsettled_sessions(
+    vol: Volume, n: config.Names, ticker: str, end: date | None, due: date
+) -> int:
+    """Mark `due` as seen unsettled, then count the marked sessions after the last landing `end`.
+    A stale seed counts one; a feed that never settles counts one more each session."""
+    root = f"{n.ledger}/settling/yahoo/{ticker}"
+    vol.put_if_absent(f"{root}/{due}", f"{due}\n".encode())
+    seen = [date.fromisoformat(name) for name, is_dir in vol.list(root) if not is_dir]
+    return sum(end is None or d > end for d in seen)

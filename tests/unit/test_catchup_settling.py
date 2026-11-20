@@ -5,7 +5,7 @@ close, the run logged `failed 1` and ended SUCCESS, since a wheel task ignores `
 """
 
 import json
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
 
@@ -108,17 +108,45 @@ def test_a_stale_seed_with_an_unsettled_newest_close_is_settling_not_a_failure(m
     assert any("SPY" in x for x in rep.settling)
 
 
-@pytest.mark.parametrize(
-    ("due", "now", "stale"),
-    [
-        (date(2026, 11, 18), datetime(2026, 11, 19, 1, 5, tzinfo=UTC), False),
-        (date(2026, 11, 23), datetime(2026, 11, 24, 1, 5, tzinfo=UTC), False),
-        (date(2026, 11, 17), datetime(2026, 11, 18, 21, 30, tzinfo=UTC), False),
-        (date(2026, 11, 18), datetime(2026, 11, 24, 1, 5, tzinfo=UTC), True),
-    ],
-)
-def test_settling_ages_from_the_due_close_by_five_days(cal, due, now, stale):
-    assert catchup.settled_too_long(cal, due, now) is stale
+def _daily_settling(monkeypatch, cal, days):
+    """One catch-up a day at 01:05 UTC from 2026-11-24 against a feed whose newest close never
+    settles; the reports in order, on one volume."""
+    monkeypatch.setattr(
+        history, "attempt_for", lambda *a: lambda t: ("settling", "newest session not settled")
+    )
+    monkeypatch.setattr(catchup.backfill, "_fetch_checked", lambda c, t, r: None)
+    s = seeded()
+    s.files = {k: v for k, v in s.files.items() if "/open-meteo-" not in k}
+    start = datetime(2026, 11, 24, 1, 5, tzinfo=UTC)
+    out = []
+    for d in range(days):
+        now = start + timedelta(days=d)
+        out.append(catchup.run(s, N, None, cal, now, lambda t=now: t, lambda w: None))
+    return out
+
+
+def test_a_feed_that_never_settles_fails_after_three_sessions(monkeypatch, cal):
+    """Break r1 M2: the age limit could never fire, so a null newest close passed forever."""
+    reps = _daily_settling(monkeypatch, cal, 330)
+    spy = [any("SPY" in x for x in r.left) for r in reps]
+    first = spy.index(True)
+    assert first <= 5, "SPY failed only after more than three sessions"
+    assert all(spy[first:]), "a later run passed the same unsettled feed again"
+    assert not any(spy[:first]) and all(any("SPY" in x for x in r.settling) for r in reps[:first])
+
+
+def test_one_session_seen_twice_counts_once(cal):
+    s = seeded()
+    for _ in range(5):
+        n = catchup.unsettled_sessions(s, N, "SPY", date(2026, 11, 17), date(2026, 11, 23))
+    assert n == 1
+
+
+def test_a_landing_resets_the_count(cal):
+    s = seeded()
+    for due in (date(2026, 11, 18), date(2026, 11, 19), date(2026, 11, 20)):
+        catchup.unsettled_sessions(s, N, "SPY", date(2026, 11, 17), due)
+    assert catchup.unsettled_sessions(s, N, "SPY", date(2026, 11, 20), date(2026, 11, 23)) == 1
 
 
 class _AtEra5Hour(datetime):
