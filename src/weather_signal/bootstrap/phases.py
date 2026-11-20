@@ -17,7 +17,7 @@ from weather_signal.bootstrap.context import Ctx
 
 PRINCIPALS = {"runner": "weather-signal-runner", "agent": "weather-signal-agent"}
 ENTITLEMENTS = ("workspace-access", "databricks-sql-access")
-PIPELINE_SOURCE = "pipelines/weather_signal.py"
+PIPELINE_SOURCE = "src/weather_signal_etl/transformations/pipeline.py"
 FQ = re.compile(r'name=fq\("(\w+)", "(\w+)"\)')
 DAILY_LIMIT = "free daily limit"
 TRAIN_FIT = "threshold_wf v1"

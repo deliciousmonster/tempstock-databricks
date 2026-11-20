@@ -98,10 +98,13 @@ ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S", "T20"]
-"pipelines/**" = ["F821"]
+# The pipeline runtime binds `spark`.
+"src/weather_signal_etl/**" = ["F821"]
 
 [tool.mypy]
 python_version = "3.12"
 files = ["src/weather_signal", "app/ws_ui"]
+# Pipeline source, run by the pipeline runtime that binds `spark`; tests/spark covers it.
+exclude = ["^src/weather_signal_etl/"]
 ignore_missing_imports = true
 warn_unused_ignores = true

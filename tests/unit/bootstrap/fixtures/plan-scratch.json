@@ -723,7 +723,7 @@
           "libraries": [
             {
               "file": {
-                "path": "/Workspace/Users/owner@example.com/.bundle/weather-signal/scratch-t9_/files/pipelines/weather_signal.py"
+                "path": "/Workspace/Users/owner@example.com/.bundle/weather-signal/scratch-t9_/files/src/weather_signal_etl/transformations/pipeline.py"
               }
             }
           ],

@@ -1,4 +1,4 @@
-"""Load `pipelines/weather_signal.py` against a recording `dlt` (needs an active Spark session)."""
+"""Load `src/weather_signal_etl/transformations/pipeline.py` against a recording `dlt` (needs an active Spark session)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import types
 from pathlib import Path
 from typing import Any
 
-PIPELINE = Path(__file__).parents[2] / "pipelines" / "weather_signal.py"
+PIPELINE = Path(__file__).parents[2] / "src/weather_signal_etl/transformations/pipeline.py"
 CONF = {"weather_signal.catalog": "c", "weather_signal.p_hours": "30", "weather_signal.raw": "/r"}
 
 

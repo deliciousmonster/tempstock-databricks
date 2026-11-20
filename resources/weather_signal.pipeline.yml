@@ -7,10 +7,10 @@ resources:
       catalog: ${var.catalog}
       schema: ${resources.schemas.daily.name}
       serverless: true
-      root_path: ../pipelines
+      root_path: ../src/weather_signal_etl
       libraries:
         - file:
-            path: ../pipelines/weather_signal.py
+            path: ../src/weather_signal_etl/transformations/pipeline.py
       environment:
         dependencies:
           - ../dist/*.whl

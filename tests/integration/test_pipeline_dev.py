@@ -85,7 +85,11 @@ def _pipeline(ws, spark, run_id: str, raw: str, prefix: str) -> str:
         continuous=False,
         development=True,
         libraries=[
-            sp.PipelineLibrary(file=sp.FileLibrary(f"{root}/files/pipelines/weather_signal.py"))
+            sp.PipelineLibrary(
+                file=sp.FileLibrary(
+                    f"{root}/files/src/weather_signal_etl/transformations/pipeline.py"
+                )
+            )
         ],
         environment=sp.PipelinesEnvironment(
             [f"{root}/artifacts/.internal/weather_signal-0.1.0-py3-none-any.whl"]

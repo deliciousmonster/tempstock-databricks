@@ -1,4 +1,4 @@
-"""Plain PySpark for the declarative pipeline; `pipelines/weather_signal.py` only wires these together."""
+"""Plain PySpark; the declarative pipeline in src/weather_signal_etl only wires these together."""
 
 from __future__ import annotations
 
