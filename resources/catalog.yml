@@ -4,26 +4,35 @@ resources:
     raw:
       catalog_name: ${var.catalog}
       name: ${var.schema_prefix}raw
+      comment: "Bronze: raw API responses as received, one envelope per fetch, hash-checked."
+      properties: {medallion_tier: bronze}
       grants:
         - principal: ${var.runner}
           privileges: [USE_SCHEMA, CREATE_TABLE, CREATE_MATERIALIZED_VIEW]
     daily:
       catalog_name: ${var.catalog}
       name: ${var.schema_prefix}daily
+      comment: "Silver: validated daily weather, forecasts, prices and the session calendar, each row with its known_at."
+      properties: {medallion_tier: silver}
       grants:
         - principal: ${var.runner}
           privileges: [USE_SCHEMA, CREATE_TABLE, CREATE_MATERIALIZED_VIEW, SELECT]
     signals:
       catalog_name: ${var.catalog}
       name: ${var.schema_prefix}signals
+      comment: "Gold: the temperature index, normals, the signal and its registered model, and the agent's recommendations."
+      properties: {medallion_tier: gold}
       grants: ${var.signals_grants}  # the runner's, plus the App's on a target that has one
     app:
       catalog_name: ${var.catalog}
       name: ${var.schema_prefix}app
+      comment: "Gold: the v_ui_* views and fn_ui_* functions the App, the dashboard and Genie read."
+      properties: {medallion_tier: gold}
       grants: ${var.app_grants}  # like signals
     ops:
       catalog_name: ${var.catalog}
       name: ${var.schema_prefix}ops
+      comment: "Operations: the pipeline event log, the table guard's state and incidents, and fill alerts; no tier."
       grants:
         - principal: ${var.runner}
           privileges: [USE_SCHEMA, CREATE_TABLE, SELECT, MODIFY]
