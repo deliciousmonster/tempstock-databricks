@@ -133,8 +133,8 @@ def _av(t, slot):
     return (
         "alphavantage",
         "https://www.alphavantage.co/query",
-        {"function": "TIME_SERIES_DAILY", "symbol": "CDW", "outputsize": "compact"},
-        fixture_bytes("av-cdw-compact.json"),
+        {"function": "TIME_SERIES_DAILY", "symbol": "SPY", "outputsize": "compact"},
+        fixture_bytes("av-spy-compact.json"),
         t,
         slot,
     )

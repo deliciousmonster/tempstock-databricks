@@ -10,15 +10,7 @@ SCANNED = (
     "src", "app", "resources", "dashboards", "genie", "notebooks", "pipelines", "seed", "docs",
     "schemas", "README.md", "pyproject.toml", "databricks.yml", "tests",
 )  # fmt: skip
-# Recorded payloads and the tests that parse them keep the ticker they were fetched for.
-ALLOWED = {
-    "tests/contract/test_price_payloads.py",
-    "tests/unit/test_price_bars.py",
-    "tests/unit/test_av_landing.py",
-    "tests/unit/test_validate_before_land.py",
-    "tests/integration/test_pipeline_dev.py",
-    "tests/unit/test_retired_tickers.py",
-}
+ALLOWED = {"tests/unit/test_retired_tickers.py"}
 
 
 def _tracked() -> list[str]:
