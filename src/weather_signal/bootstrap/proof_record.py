@@ -103,8 +103,8 @@ def _pointer_at(state_dir: Path, s: Scope) -> Path:
 
 def release(state_dir: Path, s: Scope, ledger_from: Path, seed_from: Path | None) -> bool:
     """A bootstrap that exited 0 restored the pointed run's ledger, as that run's own would: free
-    the next fresh run. Kept unless `--ledger-from` holds every file the run archived (at least
-    one, at its size) and `--seed-from` is the run's data folder."""
+    the next fresh run. Kept unless `--ledger-from` holds every file the run archived, at its size
+    (a run.json recording none has none to restore), and `--seed-from` is the run's data folder."""
     path = _pointer_at(state_dir, s)
     try:
         out = Path(json.loads(path.read_text(encoding="utf-8"))["out"])
@@ -112,7 +112,7 @@ def release(state_dir: Path, s: Scope, ledger_from: Path, seed_from: Path | None
         files, seed = dict(doc["ledger"]), Path(doc["seed_from"])
     except (OSError, ValueError, KeyError, TypeError):
         return False
-    if ledger_from.expanduser().resolve() != (out / "archive" / "ledger").resolve() or not files:
+    if ledger_from.expanduser().resolve() != (out / "archive" / "ledger").resolve():
         return False
     if seed_from is None or seed_from.expanduser().resolve() != seed.resolve():
         return False

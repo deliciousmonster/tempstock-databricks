@@ -1,6 +1,8 @@
 """Break r4: a destroy that fails part-way is finished by --resume, every stop after the archive
 names its ledger, and a fresh run never becomes the recovery once a destroy began."""
 
+import json
+
 import pytest
 
 from tests.unit.bootstrap.proof_world import _destroys, _state, _stream
@@ -236,4 +238,36 @@ def test_a_hand_bootstrap_from_another_data_folder_keeps_the_pointer(p, ws, tmp_
     _bootstrap_fails(p, ws)
     proof.main([*RUN, str(p.out)], make=lambda a: p)
     _hand_bootstrap(monkeypatch, p, p.out / "archive/ledger", seed_from=tmp_path / "other")
+    assert proof.record.pending(p) == p.out
+
+
+def _ledger_record(p, ledger):
+    """Rewrite run.json's ledger record (None drops the key) and empty the archived folder."""
+    import shutil
+
+    doc = json.loads((p.out / "run.json").read_text())
+    doc.pop("ledger")
+    doc.update({} if ledger is None else {"ledger": ledger})
+    (p.out / "run.json").write_text(json.dumps(doc))
+    shutil.rmtree(p.out / "archive/ledger")
+    (p.out / "archive/ledger").mkdir()
+
+
+def test_a_hand_bootstrap_of_a_run_that_archived_no_ledger_frees_the_next_fresh_run(
+    p, ws, monkeypatch
+):
+    """Break r2 B5: run.json recording no ledger files kept the pointer for good, so every fresh
+    run was refused and told to rerun the same bootstrap."""
+    _bootstrap_fails(p, ws)
+    proof.main([*RUN, str(p.out)], make=lambda a: p)
+    _ledger_record(p, {})
+    _hand_bootstrap(monkeypatch, p, p.out / "archive/ledger")
+    assert proof.record.pending(p) is None
+
+
+def test_a_hand_bootstrap_of_a_run_json_with_no_ledger_record_keeps_the_pointer(p, ws, monkeypatch):
+    _bootstrap_fails(p, ws)
+    proof.main([*RUN, str(p.out)], make=lambda a: p)
+    _ledger_record(p, None)
+    _hand_bootstrap(monkeypatch, p, p.out / "archive/ledger")
     assert proof.record.pending(p) == p.out
