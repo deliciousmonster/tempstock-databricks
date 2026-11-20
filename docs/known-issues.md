@@ -21,8 +21,6 @@ reviews of 2026-11-19 (`agents/state/decisions.md`) or the open items in `agents
 - `verify-agent` matches recommendations by hour and `written_at`, not by run id (the table has
   none), so a later run for the same hour can satisfy an earlier run's check. Its `has_signal` SQL
   is exercised only live, not by a test.
-- A catch-up run seeded from a folder more than three sessions old fails once on a close Yahoo has
-  not settled yet (deploy-ready-r2 break item 2, not routed to a lane). Rerun the ingest job.
 - The 1961 to 1990 normals use the fallback until the local history fetch finishes; then rerun
   `bootstrap` to pick them up.
 

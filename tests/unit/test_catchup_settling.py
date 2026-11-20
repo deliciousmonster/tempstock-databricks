@@ -100,26 +100,25 @@ def _settling_run(monkeypatch, cal, now):
     return catchup.run(s, N, None, cal, now, lambda: now, lambda w: None)
 
 
-def test_a_ticker_left_unsettled_for_days_fails_the_catch_up(monkeypatch, cal):
-    """SPY landed through 2026-11-17; on 2026-11-24 four sessions are missing, all settling."""
+def test_a_stale_seed_with_an_unsettled_newest_close_is_settling_not_a_failure(monkeypatch, cal):
+    """deploy-ready-r2 item 2: SPY landed through 2026-11-17, caught up on 2026-11-24 four hours
+    after the 11-23 close; only that close is unsettled, so the run leaves it for the next ingest."""
     rep = _settling_run(monkeypatch, cal, datetime(2026, 11, 24, 1, 5, tzinfo=UTC))
-    assert rep.failed == 1
-    assert rep.left == ["yahoo SPY: newest session not settled; landed through 2026-11-17"]
-    assert not any("SPY" in x for x in rep.settling)
+    assert rep.failed == 0 and rep.left == []
+    assert any("SPY" in x for x in rep.settling)
 
 
 @pytest.mark.parametrize(
-    ("end", "due", "now", "stale"),
+    ("due", "now", "stale"),
     [
-        (date(2026, 11, 17), date(2026, 11, 18), datetime(2026, 11, 19, 1, 5, tzinfo=UTC), False),
-        (date(2026, 11, 17), date(2026, 11, 20), datetime(2026, 11, 21, 1, 5, tzinfo=UTC), False),
-        (date(2026, 11, 17), date(2026, 11, 23), datetime(2026, 11, 24, 1, 5, tzinfo=UTC), True),
-        (date(2026, 11, 17), date(2026, 11, 18), datetime(2026, 11, 24, 1, 5, tzinfo=UTC), True),
-        (None, date(2026, 11, 23), datetime(2026, 11, 24, 1, 5, tzinfo=UTC), False),
+        (date(2026, 11, 18), datetime(2026, 11, 19, 1, 5, tzinfo=UTC), False),
+        (date(2026, 11, 23), datetime(2026, 11, 24, 1, 5, tzinfo=UTC), False),
+        (date(2026, 11, 17), datetime(2026, 11, 18, 21, 30, tzinfo=UTC), False),
+        (date(2026, 11, 18), datetime(2026, 11, 24, 1, 5, tzinfo=UTC), True),
     ],
 )
-def test_settling_is_bounded_by_three_sessions_or_five_days(cal, end, due, now, stale):
-    assert catchup.settled_too_long(cal, end, due, now) is stale
+def test_settling_ages_from_the_due_close_by_five_days(cal, due, now, stale):
+    assert catchup.settled_too_long(cal, due, now) is stale
 
 
 class _AtEra5Hour(datetime):

@@ -29,8 +29,7 @@ log = logging.getLogger(__name__)
 BUDGET = 2000.0
 ERA5_LAG = timedelta(days=8)
 PREVIOUS_RUNS_LAG = timedelta(days=2)
-# A source a day late settles by the next run; one still unsettled this far back is broken.
-SETTLE_SESSIONS = 3
+# A close a source has not settled this long after the session is broken, not late.
 SETTLE_DAYS = timedelta(days=5)
 
 
@@ -161,18 +160,14 @@ def _prices(
         got, why = attempt(t)
         if got == "valid":
             rep.landed += 1
-        elif got == "settling" and not settled_too_long(cal, end, due, now):
+        elif got == "settling" and not settled_too_long(cal, due, now):
             rep.settling.append(f"yahoo {t}: {why}")
         else:
             rep.failed += 1
             rep.left.append(f"yahoo {t}: {why}" + (f"; landed through {end}" if end else ""))
 
 
-def settled_too_long(cal: Calendar, end: date | None, due: date, now: datetime) -> bool:
-    """A gap the source has kept unsettled past SETTLE_SESSIONS sessions or SETTLE_DAYS is a failure."""
-    if end is None:
-        return False  # no history landed yet: nothing to age against
-    gap = cal.between(end + timedelta(days=1), due)
-    if not gap:
-        return False
-    return len(gap) > SETTLE_SESSIONS or now - cal.close(gap[0]) > SETTLE_DAYS
+def settled_too_long(cal: Calendar, due: date, now: datetime) -> bool:
+    """The unsettled close is `due`'s, so it ages from that session's close, not from the newest
+    landing: a seed days old is the archive's age, not the source's (deploy-ready-r2 item 2)."""
+    return now - cal.close(due) > SETTLE_DAYS
