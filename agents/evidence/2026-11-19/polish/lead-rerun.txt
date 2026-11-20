@@ -1,0 +1,5 @@
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1253 passed, 1 warning in 325.42s (0:05:25)
+gates comments, lengths, duplication with python on 350 files, what the branch brings against main: pass
+ruff-clean
+Success: no issues found in 95 source files
