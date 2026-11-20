@@ -20,8 +20,8 @@ git dependency, so the agent's layers skip there; `tests/ui` needs the Mac's Chr
 - `pipelines/weather_signal.py`: the declarative pipeline, wiring only.
 - `resources/`, `databricks.yml`: the bundle. `dev` prefixes every schema and job with `dev_` and
   runs the pipeline in development (`presets.pipelines_development`), so a failed update stops
-  after one attempt; `prod` keeps production mode and its retries. Every schedule takes `var.schedule_pause`: `UNPAUSED` on
-  `dev`, so a hand deploy keeps it live, and `PAUSED` on `scratch` and `prod`. Bootstrap passes
+  after one attempt; `prod` keeps production mode and its retries. Every schedule takes
+  `var.schedule_pause`: `UNPAUSED` on `dev`, so a hand deploy keeps it live, and `PAUSED` on `scratch` and `prod`. Bootstrap passes
   the variable itself (below). Every cron runs in UTC: ingest at :05, `ui_snapshot` at :15 and
   `score` at :30 each hour.
 - `tests/`: `unit`, `contract` (recorded payloads), `spark` (local Spark 4) and `integration`
