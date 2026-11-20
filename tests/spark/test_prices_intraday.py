@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import date
 
 from pyspark.sql import functions as F
 
@@ -94,24 +94,26 @@ def test_the_udf_rows_round_trip_through_spark_as_utc(spark, cal):
     assert [r["final"] for r in out[-2:]] == [True, False]
 
 
-def test_the_view_reads_recent_closes_by_session(spark):
-    n = Names("workspace", "dev_")
-    spark.createDataFrame(
-        [("WMT", ts(2026, 11, 20, 20, 30), 100.0, 5, True, ts(2026, 11, 20, 21, 5))],
-        "ticker string, bar_start timestamp, close double, volume bigint, final boolean, "
-        "fetched_at timestamp",
-    ).createOrReplaceTempView("daily__prices_intraday")
-    sql = views.intraday(n).replace("workspace.dev_daily.prices_intraday", "daily__prices_intraday")
-    (row,) = spark.sql(sql).collect()
-    assert row["session_date"] == date(2026, 11, 20) and row["close"] == 100.0
-    assert isinstance(row["bar_start"], datetime) and row["bar_start"] - row[
-        "fetched_at"
-    ] < timedelta(0)
-
-
 def test_the_pipeline_declares_the_table_and_its_check_only_drops(spark):
     from tests.spark.pipeline_graph import load
 
     assert load()["prices_intraday"] == [
         ("expect_all_or_drop", "intraday_close_positive", "close > 0")
     ]
+
+
+def test_the_view_carries_each_bars_session_close_from_the_calendar(spark):
+    n = Names("workspace", "dev_")
+    spark.createDataFrame(
+        [("WMT", ts(2026, 11, 27, 17, 30), 100.0, 5, True, ts(2026, 11, 27, 18, 5))],
+        "ticker string, bar_start timestamp, close double, volume bigint, final boolean, "
+        "fetched_at timestamp",
+    ).createOrReplaceTempView("daily__prices_intraday")
+    spark.createDataFrame(
+        [(date(2026, 11, 27), ts(2026, 11, 27, 14, 30), ts(2026, 11, 27, 18), date(2026, 11, 27))],
+        "session_date date, open_utc timestamp, close_utc timestamp, end_date date",
+    ).createOrReplaceTempView("daily__sessions")
+    sql = views.intraday(n).replace("workspace.dev_daily.", "daily__")
+    (row,) = spark.sql(sql).collect()
+    assert row["session_close"] == ts(2026, 11, 27, 18) and row["close"] == 100.0
+    assert row["session_date"] == date(2026, 11, 27) and row["fetched_at"] > row["bar_start"]

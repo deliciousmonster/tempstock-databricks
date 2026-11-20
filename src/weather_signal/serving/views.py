@@ -30,8 +30,10 @@ INTRADAY_VIEW = "v_ui_intraday"
 def intraday(n: Names) -> str:
     """Recent hourly closes, the last 5 sessions `daily.prices_intraday` keeps."""
     return (
-        "SELECT ticker, bar_start, to_date(bar_start) AS session_date, close, volume, final, "
-        f"fetched_at FROM {n.table('daily', 'prices_intraday')}"
+        "SELECT i.ticker, i.bar_start, to_date(i.bar_start) AS session_date, "
+        "s.close_utc AS session_close, i.close, i.volume, i.final, i.fetched_at "
+        f"FROM {n.table('daily', 'prices_intraday')} i LEFT JOIN {n.table('daily', 'sessions')} s "
+        "ON s.session_date = to_date(i.bar_start)"
     )
 
 

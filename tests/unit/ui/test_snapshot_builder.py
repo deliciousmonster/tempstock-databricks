@@ -160,3 +160,11 @@ def test_intraday_without_est_columns_or_bars_is_empty_not_an_error():
     assert c["est_price"] is None and c["est_reason"] is None
     none = snapshot.build(rows(plain), {}, None, NOW)["payload"]["intraday"]
     assert none == {"bars": [], "calls": []}
+
+
+def test_an_early_close_shows_calls_to_an_hour_past_its_actual_close():
+    d, close = date(2026, 11, 27), datetime(2026, 11, 27, 18, 0)
+    bars = [{**b, "session_close": close} for b in _bars(d)[:4]]  # 14:30 to 17:30
+    calls = [call(datetime(2026, 11, 27, h, 30), d, 0) for h in (15, 18, 19, 21)]
+    got = snapshot.build({**rows(calls), "v_ui_intraday": bars}, {}, None, NOW)["payload"]
+    assert [c["as_of"][11:16] for c in got["intraday"]["calls"]] == ["15:30", "18:30"]

@@ -49,3 +49,20 @@ first, or deploy this one without the dashboard.
   synthetic bodies (`tests/unit/yahoo_60m.py`).
 - Run-time behaviour on serverless (egress to Yahoo from jobs compute was already measured for the
   backfill; the UDF loading the seed calendar inside the pipeline was not).
+
+## Review round 1 fixes
+
+From `intraday-review-r1.md` (no must-fix), three should-fixes, each with a test that fails on
+`963c30f`:
+
+- `udf_rows` returns no rows and logs for an unreadable envelope (empty, HTML, null result, a
+  timestamp or volume out of range), so one bad file cannot halt the pipeline update.
+- `fetch_and_land` catches `UNREADABLE`, which adds `ArithmeticError` (so `OverflowError`); an
+  overflowing body is "invalid" and the job exits 0.
+- `v_ui_intraday` carries `session_close` from `daily.sessions`; the snapshot and both dashboard
+  datasets show calls from the session's first bar to an hour past that close, so the 2026-11-27
+  early close stops at 19:00Z instead of 21:30Z. A bar row without `session_close` (a snapshot
+  built from the old view) keeps the 7 h span.
+
+Not fixed here: a `Decimal` est_price in `snapshot.iso` (should-fix 4, the est lane's type) and the
+dashboard's dependency on the est columns (should-fix 5, in the section above).

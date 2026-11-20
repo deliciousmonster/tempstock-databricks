@@ -47,7 +47,8 @@ INTRADAY_CALL_COLUMNS = (
     "est_reason",
 )
 # A horizon-0 call belongs to a session's chart when made within this span of its first bar.
-SESSION_SPAN = timedelta(hours=7)
+SESSION_SPAN = timedelta(hours=7)  # used only when a bar row lacks its session's close
+AFTER_CLOSE = timedelta(hours=1)
 
 Row = dict[str, Any]
 
@@ -141,15 +142,18 @@ def intraday(bars: Sequence[Mapping[str, Any]], calls: list[Row]) -> dict[str, l
     `est_price` and `est_reason` are read when the calls view has them and are None otherwise.
     """
     rows = sorted(clean(bars), key=lambda b: b["bar_start"])
-    opened: dict[str, datetime] = {}
+    span: dict[str, tuple[str, str]] = {}
     for b in rows:
-        opened.setdefault(b["bar_start"][:10], datetime.fromisoformat(b["bar_start"][:19]))
+        start = datetime.fromisoformat(b["bar_start"][:19])
+        close = b.get("session_close")
+        end = datetime.fromisoformat(close[:19]) + AFTER_CLOSE if close else start + SESSION_SPAN
+        span.setdefault(b["bar_start"][:10], (iso(start), iso(end)))
     out = []
     for c in calls:
-        start = opened.get((c.get("as_of") or "")[:10])
-        if c.get("horizon_days") != 0 or start is None:
+        bounds = span.get((c.get("as_of") or "")[:10])
+        if c.get("horizon_days") != 0 or bounds is None:
             continue
-        if iso(start) <= c["as_of"] <= iso(start + SESSION_SPAN):
+        if bounds[0] <= c["as_of"] <= bounds[1]:
             out.append({k: c.get(k) for k in INTRADAY_CALL_COLUMNS})
     return {"bars": rows, "calls": sorted(out, key=lambda c: c["as_of"])}
 

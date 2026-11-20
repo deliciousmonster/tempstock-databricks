@@ -173,3 +173,36 @@ class _Frozen(datetime):
     @classmethod
     def now(cls, tz=None):
         return NOW
+
+
+HUGE_TS = (
+    '{"chart":{"result":[{"timestamp":[100000000000000000000],"indicators":{"quote":'
+    '[{"close":[1],"open":[1],"high":[1],"low":[1],"volume":[1]}]}}]}}'
+)
+
+
+def _infinite_volume(cal) -> str:
+    doc = json.loads(body(session_points(cal, [date(2026, 11, 20)], NOW)))
+    doc["chart"]["result"][0]["indicators"]["quote"][0]["volume"][0] = float("inf")
+    return json.dumps(doc)
+
+
+@pytest.mark.parametrize("text", ["", "<html>", '{"chart": {"result": null}}', HUGE_TS, "inf"])
+def test_an_unreadable_envelope_gives_the_pipeline_no_rows_and_a_log(cal, caplog, text):
+    text = _infinite_volume(cal) if text == "inf" else text
+    assert intraday.udf_rows(text, int(NOW.timestamp()), cal) == []
+    assert "intraday envelope unreadable" in caplog.text
+
+
+@pytest.mark.parametrize("text", [HUGE_TS, "inf"])
+def test_an_overflowing_body_is_invalid_and_the_job_still_exits_0(cal, monkeypatch, text):
+    from weather_signal.jobs import intraday as job
+
+    raw = (_infinite_volume(cal) if text == "inf" else text).encode()
+    resp = RawResponse(200, {}, raw, NOW)
+    assert intraday.fetch_and_land(FakeStore(), N, cal, Transport(resp), NOW) == "invalid"
+    store = FakeStore()
+    monkeypatch.setattr(job.Files, "from_sdk", classmethod(lambda cls: store))
+    monkeypatch.setattr(job, "RequestsTransport", lambda: Transport(resp))
+    monkeypatch.setattr(job, "datetime", _Frozen)
+    assert job.main(["--schema-prefix", "dev_"]) == 0 and store.puts == []

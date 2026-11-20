@@ -99,6 +99,14 @@ def test_the_intraday_page_draws_closes_calls_and_est_price_from_the_intraday_vi
     assert {"intraday-chart", "intraday-calls", "intraday-guard"} <= names
 
 
+@pytest.mark.parametrize("name", ["intraday_chart", "intraday_calls"])
+def test_the_intraday_span_ends_an_hour_past_the_sessions_own_close(name):
+    """An early close (18:00Z) must not keep a fixed 7 h span from the open."""
+    sql = DATASETS[name]
+    assert "session_close" in sql and "s.closed + INTERVAL 1 HOUR" in sql
+    assert "INTERVAL 7 HOURS" not in sql
+
+
 def test_a_cte_name_is_not_taken_for_a_table_but_a_real_table_still_is():
     sql = "WITH bars AS (SELECT 1 FROM v_ui_intraday), s AS (SELECT 1 FROM bars) SELECT * FROM daily.x"
     assert _tables(sql) == ["v_ui_intraday", "daily.x"]

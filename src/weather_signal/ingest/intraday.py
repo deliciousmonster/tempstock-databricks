@@ -20,6 +20,8 @@ from weather_signal.ingest.files import Store
 from weather_signal.sessions import Calendar
 
 log = logging.getLogger(__name__)
+# What a malformed body raises while parsed: bad JSON or shape, or a number out of range.
+UNREADABLE = (KeyError, IndexError, TypeError, ValueError, ArithmeticError)
 SOURCE = "yahoo-intraday"
 TABLE_SOURCE = "yahoo_chart_60m"
 TICKER = config.PRIMARY
@@ -101,10 +103,15 @@ def udf_rows(body_text: str, fetched_s: int, cal: Calendar) -> list[tuple[Any, .
     """The pipeline UDF's rows, times as epoch seconds: a UDF sees TIMESTAMPs as naive local time."""
     at = datetime.fromtimestamp(fetched_s, UTC)
     keep = int(keep_from(at, cal).timestamp())
+    try:
+        got = retained(body_text, at, cal)
+    except UNREADABLE as err:  # one bad file must not halt the pipeline update
+        log.warning("intraday envelope unreadable (%s); no rows", type(err).__name__)
+        return []
     return [
         (b.ticker, int(b.bar_start.timestamp()), b.open, b.high, b.low, b.close, b.volume, b.final)
         + (keep,)
-        for b in retained(body_text, at, cal)
+        for b in got
     ]
 
 
@@ -122,7 +129,7 @@ def fetch_and_land(
         return "fetch_failed"
     try:
         got = retained(resp.body.decode("utf-8"), resp.fetched_at, cal)
-    except (KeyError, IndexError, TypeError, ValueError) as err:
+    except UNREADABLE as err:
         log.warning("intraday %s not landed: unreadable body (%s)", TICKER, type(err).__name__)
         return "invalid"
     if not got:

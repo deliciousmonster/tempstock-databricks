@@ -1,0 +1,12 @@
+FAILED tests/unit/test_intraday.py::test_an_unreadable_envelope_gives_the_pipeline_no_rows_and_a_log[]
+FAILED tests/unit/test_intraday.py::test_an_unreadable_envelope_gives_the_pipeline_no_rows_and_a_log[<html>]
+FAILED tests/unit/test_intraday.py::test_an_unreadable_envelope_gives_the_pipeline_no_rows_and_a_log[{"chart": {"result": null}}]
+FAILED tests/unit/test_intraday.py::test_an_unreadable_envelope_gives_the_pipeline_no_rows_and_a_log[text3]
+FAILED tests/unit/test_intraday.py::test_an_unreadable_envelope_gives_the_pipeline_no_rows_and_a_log[inf]
+FAILED tests/unit/test_intraday.py::test_an_overflowing_body_is_invalid_and_the_job_still_exits_0[text0]
+FAILED tests/unit/test_intraday.py::test_an_overflowing_body_is_invalid_and_the_job_still_exits_0[inf]
+FAILED tests/unit/ui/test_snapshot_builder.py::test_an_early_close_shows_calls_to_an_hour_past_its_actual_close
+FAILED tests/unit/ui/test_dashboard_file.py::test_the_intraday_span_ends_an_hour_past_the_sessions_own_close[intraday_chart]
+FAILED tests/unit/ui/test_dashboard_file.py::test_the_intraday_span_ends_an_hour_past_the_sessions_own_close[intraday_calls]
+FAILED tests/spark/test_prices_intraday.py::test_the_view_carries_each_bars_session_close_from_the_calendar
+11 failed, 59 passed in 9.91s

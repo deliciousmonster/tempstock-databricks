@@ -111,9 +111,9 @@
    "displayName": "intraday_chart",
    "queryLines": [
     "WITH bars AS (SELECT bar_start, close FROM v_ui_intraday), ",
-    "sess AS (SELECT to_date(bar_start) AS d, min(bar_start) AS opened FROM bars GROUP BY 1), ",
+    "sess AS (SELECT to_date(bar_start) AS d, min(bar_start) AS opened, max(session_close) AS closed FROM v_ui_intraday GROUP BY 1), ",
     "calls AS (SELECT c.* FROM v_ui_calls c JOIN sess s ON to_date(c.as_of) = s.d ",
-    "AND c.as_of BETWEEN s.opened AND s.opened + INTERVAL 7 HOURS WHERE c.horizon_days = 0) ",
+    "AND c.as_of BETWEEN s.opened AND s.closed + INTERVAL 1 HOUR WHERE c.horizon_days = 0) ",
     "SELECT bar_start AS at, close AS price, 'hourly close' AS series FROM bars ",
     "UNION ALL SELECT c.as_of, max_by(b.close, b.bar_start), ",
     "concat(coalesce(c.shown_action, c.signal_action), ' call') ",
@@ -127,9 +127,9 @@
    "displayName": "intraday_calls",
    "queryLines": [
     "WITH bars AS (SELECT bar_start, close FROM v_ui_intraday), ",
-    "sess AS (SELECT to_date(bar_start) AS d, min(bar_start) AS opened FROM bars GROUP BY 1), ",
+    "sess AS (SELECT to_date(bar_start) AS d, min(bar_start) AS opened, max(session_close) AS closed FROM v_ui_intraday GROUP BY 1), ",
     "calls AS (SELECT c.* FROM v_ui_calls c JOIN sess s ON to_date(c.as_of) = s.d ",
-    "AND c.as_of BETWEEN s.opened AND s.opened + INTERVAL 7 HOURS WHERE c.horizon_days = 0) ",
+    "AND c.as_of BETWEEN s.opened AND s.closed + INTERVAL 1 HOUR WHERE c.horizon_days = 0) ",
     "SELECT as_of, target_date, coalesce(shown_action, 'no agent call') AS call, ",
     "signal_action AS model_signal, last_close, ",
     "CASE WHEN est_price IS NOT NULL THEN format_number(est_price, 2) ",
