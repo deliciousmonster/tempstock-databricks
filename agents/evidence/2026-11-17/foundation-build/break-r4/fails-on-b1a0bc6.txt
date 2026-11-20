@@ -1,5 +1,0 @@
-4 failed, 283 passed, 1 warning in 28.40s
-FAILED tests/spark/test_gold_views.py::test_normals_count_the_years_present_and_leave_thin_days_null
-FAILED tests/unit/test_backfill_driver.py::test_plan_covers_both_backfills
-FAILED tests/unit/test_backfill_send.py::test_era5_is_planned_from_the_price_history_start_only
-FAILED tests/unit/test_index.py::test_normals_count_the_years_present_and_leave_thin_days_null

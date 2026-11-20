@@ -1,6 +1,0 @@
-# branch tests copied into a full ui 865bf25 tree (git archive), run with the bootstrap venv
-tests/unit/bootstrap/test_genie.py: ui rc=2: E   ImportError: cannot import name 'genie' from 'weather_signal.bootstrap' (/private/tmp/claude-502/-Users-jrepp-Develo | 1 error in 0.08s
-tests/unit/bootstrap/test_cli_errors.py: ui rc=1:  | 2 failed in 0.15s
-tests/unit/test_bundle_schema.py::test_the_bundle_declares_no_genie_space: ui rc=1:  | 1 failed in 0.22s
-tests/unit/ui/test_genie_space.py: ui rc=1:  | 1 failed, 1 passed in 0.11s
-tests/unit/bootstrap/test_phases.py::test_the_phases_run_in_the_spec_order: ui rc=1:  | 1 failed in 0.05s

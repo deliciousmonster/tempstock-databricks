@@ -1,9 +1,0 @@
-E       AssertionError: assert ['src/weather...entity.py:36'] == []
-E         
-E         Left contains 4 more items, first extra item: 'src/weather_signal/agent/prompt.md:1'
-E         Use -v to get more diff
-1 failed, 1 passed in 0.13s
-FAILED tests/unit/agent/test_primary_ticker.py::test_prices_bind_and_carry_the_primary
-FAILED tests/unit/agent/test_primary_ticker.py::test_prompt_and_tool_name_the_primary
-FAILED tests/unit/test_retired_tickers.py::test_no_retired_ticker_outside_the_allowlist
-3 failed, 1 passed in 0.16s

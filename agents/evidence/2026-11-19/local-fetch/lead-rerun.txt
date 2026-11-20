@@ -1,7 +1,0 @@
-93 passed in 4.38s
-yahoo WMT	from 1991-01-01	not in raw/
-yahoo SPY	from 1993-01-29	not in raw/
-yahoo XLP	from 1998-12-22	not in raw/
-nothing sent
-2d6deda Move the raw history fetch out: drop backfill and history from the CLI
-gates comments, lengths, duplication with python on 215 files, what the branch brings against ui: pass

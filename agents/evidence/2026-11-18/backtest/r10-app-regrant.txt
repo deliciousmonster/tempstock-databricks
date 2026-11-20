@@ -1,7 +1,0 @@
-v_ui_calls [('SELECT', 'TABLE')]
-v_ui_outlook [('SELECT', 'TABLE')]
-v_ui_status [('SELECT', 'TABLE')]
-v_ui_index [('SELECT', 'TABLE')]
-v_ui_agent_runs [('SELECT', 'TABLE')]
-v_ui_sources [('SELECT', 'TABLE')]
-v_ui_backtest [('SELECT', 'TABLE')]

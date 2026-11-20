@@ -1,4 +1,0 @@
-{
-  "workspace.dev_gold.signal": "b16fc8f0-327a-452c-b48e-ffbcafff49fe",
-  "workspace.dev_gold.recommendations": "1d955274-fce1-4c10-ba1a-0796caaf08c6"
-}

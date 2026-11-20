@@ -1,8 +1,0 @@
-...                                                                      [100%]
-=============================== warnings summary ===============================
-tests/integration/test_pipeline_dev.py::test_pipeline_over_fixtures[clean]
-  /Users/jrepp/Developer/databricks/weather-signal-foundation/.venv-connect/lib/python3.12/site-packages/pyspark/logger/logger.py:141: DeprecationWarning: The 'warn' method is deprecated, use 'warning' instead
-    super().warn(msg, *args, **kwargs)  # type: ignore[arg-type]
-
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-3 passed, 1 warning in 393.19s (0:06:33)

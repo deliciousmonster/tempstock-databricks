@@ -1,8 +1,0 @@
-E       AssertionError: dev was destroyed
-E       assert {'state_version': 1, 'state': {'resources.schemas.raw': {'state': {'name': 'dev_raw', 'catalog_name': 'workspace'}}, '...e': {'name': 'dev_weather-signal-score'}}, 'resources.apps.ui_app': {'state': {'name': 'dev-weather-signal-ui'}}, ...}} is None
-E       KeyError: 'dev_holds'
-E       AssertionError: assert not True
-FAILED tests/unit/bootstrap/test_proof_destroy.py::test_the_proof_destroy_gets_past_devs_holds
-FAILED tests/unit/bootstrap/test_proof_destroy.py::test_devs_holds_are_a_variable_and_prods_stay_literal
-FAILED tests/unit/bootstrap/test_proof_destroy.py::test_a_destroy_that_deletes_nothing_closes_the_run_and_frees_a_fresh_one
-3 failed, 1 passed in 0.80s

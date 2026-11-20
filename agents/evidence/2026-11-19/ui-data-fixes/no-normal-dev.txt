@@ -1,3 +1,0 @@
-## 06:30Z h0 features vs view, read-only
-features	raw	nan_as_null
-{"forecast_anomaly_c": 2.9677384636897415, "stock_ret_1d": NaN, "stock_ret_5d": NaN, "spy_ret_5d": -0.03897026888301014, "spy_unlisted": 0.0, "xlp_ret_5d": NaN, "xlp_unlisted": 0.0, "forecast_known_at": "2026-11-19T05:00:00"}		2.9677384636897415

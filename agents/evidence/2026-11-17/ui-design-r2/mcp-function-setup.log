@@ -1,7 +1,0 @@
--- a.sql wall 1.1s
-["SUCCEEDED",null]
--- b.sql wall 1.5s
-["SUCCEEDED",null]
--- c.sql wall 1.8s
-["SUCCEEDED",null,"as_of","target_date","horizon_days","signal_action","agent_action","rationale"]
-["2014-03-19T21:30:00.000Z","2014-03-20","1","hold",null,null]

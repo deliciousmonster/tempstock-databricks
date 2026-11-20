@@ -1,2 +1,0 @@
-tools: [('calls_for_date', 'Every call for one target date (YYYY-MM-DD): model signal, agent action, rationale.')] 4.1s
-call: {"state": "SUCCEEDED", "columns": ["as_of", "target_date", "horizon_days", "signal_action", "agent_action", "rationale"], "rows": [["2014-03-19T21:30:00.000Z", "2014-03-20", "1", "hold", null, null]]} 1.2s

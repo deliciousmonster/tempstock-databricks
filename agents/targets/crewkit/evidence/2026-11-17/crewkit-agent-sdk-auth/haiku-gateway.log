@@ -1,3 +1,0 @@
-{"route": "databricks-gateway", "backend": "plan", "reason": "ok", "cli": "2.1.326", "service": "workspace.default.claude_subscription", "connect_s": 3.92}
-{"subtype": "success", "is_error": false, "api_error_status": null, "turn_s": 1.57, "duration_api_ms": 2715, "session_id": "332a4138-1b79-42ec-8a51-ce95e74b52b1", "result": "ok"}
-{"parent_has_gateway_env": false}

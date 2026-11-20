@@ -1,2 +1,0 @@
-agents/evidence/2026-11-19/ui-data-fixes/dev_measure.py:18: duplication: 75 tokens repeat agents/evidence/2026-11-18/backtest/evaluate.py:58-62
-gates comments, lengths, duplication with python on 332 files, what the branch brings against main: fail, 1 findings

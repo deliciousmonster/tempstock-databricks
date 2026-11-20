@@ -1,5 +1,0 @@
-# uv run --extra agent pytest -q tests/unit tests/contract tests/spark tests/app tests/ui tests/process (darwin, branch working tree)
-# An earlier run with the wall-clock :55 check failed 3 process tests (seams start in the past); fixed, see design S4.
-
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-1073 passed, 1 warning in 243.66s (0:04:03)

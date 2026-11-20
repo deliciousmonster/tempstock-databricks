@@ -1,4 +1,0 @@
-FAILED tests/unit/test_validate_before_land.py::test_a_null_close_an_all_null_body_and_an_off_session_bar_are_refused_naming_the_date
-FAILED tests/unit/test_validate_before_land.py::test_a_body_from_before_the_requested_start_is_refused
-FAILED tests/unit/test_history_command.py::test_a_benchmark_body_from_before_its_first_session_is_invalid
-3 failed, 22 passed in 1.55s

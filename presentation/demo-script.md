@@ -58,7 +58,7 @@ Talking point: the dashboard says "guard inputs as read" rather than "verified",
 
 Ask, in this order:
 
-1. "What did the agent call for each of the next seven days?" Answered in the 2026-11-19 UI check and matched the outlook (`agents/state/state.md`).
+1. "What did the agent call for each of the next seven days?" Answered in the 2026-11-19 UI check and matched the outlook (`agents/journal/2026-11-20.md`, the 2026-11-19 9:10 pm line).
 2. "What is the outlook?" To rehearse: backed by an example query in the space, not recorded as run.
 3. "Which agent runs failed in the last 48 hours, and why?" To rehearse: a sample question in the space, not recorded as run.
 

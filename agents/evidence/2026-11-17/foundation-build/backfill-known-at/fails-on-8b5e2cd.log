@@ -1,30 +1,0 @@
-F......                                                                  [100%]
-=================================== FAILURES ===================================
-_____________ test_era5_backfill_day_is_known_eight_days_after_it ______________
-
-spark = <pyspark.sql.session.SparkSession object at 0x10ea07470>
-metros = DataFrame[rank: bigint, cbsa_code: string, weight: double]
-
-    def test_era5_backfill_day_is_known_eight_days_after_it(spark, metros):
-        seen = _seen(
-            spark, metros, [("b", FETCHED, _era5(date(1991, 1, 1), 3))], "1991-01-01..1991-12-31"
-        )
->       assert seen[date(1991, 1, 1)] == ts(1991, 1, 9)
-E       assert datetime.datetime(2026, 11, 17, 22, 0) == datetime.datetime(1991, 1, 9, 0, 0)
-E        +  where datetime.datetime(1991, 1, 9, 0, 0) = ts(1991, 1, 9)
-
-tests/spark/test_backfill_known_at.py:28: AssertionError
----------------------------- Captured stderr setup -----------------------------
-WARNING: Using incubator modules: jdk.incubator.vector
-Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
-26/11/17 22:15:50 WARN Utils: Your hostname, Jaxons-Super-Cool-MacBook.local, resolves to a loopback address: 127.0.0.1; using 192.168.1.50 instead (on interface en0)
-26/11/17 22:15:50 WARN Utils: Set SPARK_LOCAL_IP if you need to bind to another address
-Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
-Setting default log level to "WARN".
-To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
-26/11/17 22:15:51 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
------------------------------ Captured stderr call -----------------------------
-[Stage 0:>                                                          (0 + 2) / 2][Stage 0:>                  (0 + 2) / 2][Stage 1:>                  (0 + 0) / 2][Stage 1:>                                                          (0 + 2) / 2]                                                                                
-=========================== short test summary info ============================
-FAILED tests/spark/test_backfill_known_at.py::test_era5_backfill_day_is_known_eight_days_after_it
-1 failed, 6 passed in 12.63s

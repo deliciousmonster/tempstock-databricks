@@ -1,7 +1,0 @@
-cli_wiring: 300 passed (survives)
-utc_day: 1 failed
-exit_held_as_1: 1 failed
-absent_filter: 1 failed
-no_normal_flag: 1 failed
-no_normal_reason: 1 failed
-exit_transient_wins (unknown dropped from the 1 branch): 300 passed (survives)

@@ -1,8 +1,0 @@
-per-file-seen: exit 1; red: test_r1_depth_two_agent_counts, test_r2_fork_replays_from_inside_the_cycle_count_once, test_r5_all_counts_a_replayed_turn_one_call_once, test_u1c_line_and_nanos_are_the_hand_worked_figures
-drop-parent-clause: exit 1; red: test_r1_depth_two_agent_counts, test_r2_fork_replays_from_inside_the_cycle_count_once, test_u1c_line_and_nanos_are_the_hand_worked_figures
-key-by-id-r: exit 1; red: test_r2b_thirty_agents_of_idless_calls_all_count
-splitlines: exit 1; red: test_r1_depth_two_agent_counts, test_r4_a_row_holding_u2028_stays_whole, test_u1c_line_and_nanos_are_the_hand_worked_figures
-by-key-rounded-floats: exit 1; red: test_r6_by_key_agrees_with_the_cycle_line
-seen-per-turn: exit 1; red: test_r5_all_counts_a_replayed_turn_one_call_once
-report-total-float-sum: exit 1; red: test_r6_by_key_agrees_with_the_cycle_line
-no-session-pattern: exit 1; red: test_r3_finds_the_one_transcript_and_refuses_paths

@@ -1,8 +1,8 @@
 # Design note: weather-signal foundation
 
-The design is `plan.md` round 6 in the crew's record (`targets/weather-signal/products/foundation`),
-reviewed clean in round 6 and framed sound in round 3. This note records where the build departs
-from it, what it measured, and what it leaves open.
+This note records the foundation design as built: where the build departs from the plan, what it
+measured, and what it leaves open. The plan and its reviews are summarised in
+[agents/history.md](../agents/history.md).
 
 ## Module map
 
@@ -28,7 +28,7 @@ signal or recommendation is never changed in place. The first is enforced by `as
 pipeline's `known_at` bounds; the second by `appendOnly`, CHECK constraints, and a guard that reads
 each job-owned table's id, state and history before and after every score.
 
-## Framing round 3 notes, folded in
+## Notes from the framing review, folded in
 
 1. Plan line 317 says the agent principal could unset `appendOnly` "on its own table". Read it as
    "on a table it holds `MODIFY` on (owned by the owner)": the probe shows a capability that comes
@@ -225,7 +225,7 @@ prompt and tools, and any look at whether WMT has an edge.
 ## Measured on the `dev` target
 
 - The ingest job on serverless jobs compute reached Open-Meteo and Alpha Vantage, read the key from
-  the secret scope and landed both envelopes. This settles framing r2 change 1 for jobs compute.
+  the secret scope and landed both envelopes. This settles the open question of egress from jobs compute.
 
 ## Agent hosting
 

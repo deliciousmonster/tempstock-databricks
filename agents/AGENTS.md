@@ -7,6 +7,7 @@ file in `journal/`. It travels with the folder and is versioned however the fold
 copied in. Each folder below carries a README saying what goes in it.
 
 <!-- map: the crew's config/layout.yaml; rewritten by developer workspace init -->
+- `history.md`: What the crew did, by stage, and where the retired record lives.
 - `state/state.md`: The working directory's current truth and status table, under about 8 KB; the SessionStart hook prints it.
 - `state/workspace.yaml`: The account the crew acts as here, and how the folder's changes are kept: vcs kind, commit and push.
 - `state/decisions.md`: The owner's dated rulings for this folder, under Owner decisions of <date> headings.

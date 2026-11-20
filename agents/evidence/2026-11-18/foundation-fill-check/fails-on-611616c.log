@@ -1,6 +1,0 @@
-tree: 611616c src/pipelines/resources + fill-check tests, 2026-11-18T02:48:38Z
-FAILED tests/unit/test_bundle_schema.py::test_dev_pipeline_is_development_and_prod_is_not
-FAILED tests/unit/test_bundle_schema.py::test_a_lead_equal_to_lead_0_does_not_halt_the_pipeline
-FAILED tests/spark/test_silver_known_at_bounds.py::test_a_six_hour_match_is_quarantined_hour_by_hour_with_a_reason
-FAILED tests/spark/test_silver_known_at_bounds.py::test_quarantined_hours_leave_only_their_day_out_of_the_daily_forecast
-4 failed, 14 passed, 1 warning in 12.78s

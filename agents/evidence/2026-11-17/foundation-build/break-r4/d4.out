@@ -1,6 +1,0 @@
-new: Z UTC ['2026-11-20', '2026-11-21'] (valid hours are 2026-11-20 and 2026-11-21 UTC)
-new: Z Asia/Tokyo ['2026-11-21'] (valid hours are 2026-11-20 and 2026-11-21 UTC)
-new: Z America/Los_Angeles ['2026-11-20'] (valid hours are 2026-11-20 and 2026-11-21 UTC)
-f62c67f: Z UTC ['2026-11-20', '2026-11-21'] (valid hours are 2026-11-20 and 2026-11-21 UTC)
-f62c67f: Z Asia/Tokyo ['2026-11-20', '2026-11-21'] (valid hours are 2026-11-20 and 2026-11-21 UTC)
-f62c67f: Z America/Los_Angeles ['2026-11-20', '2026-11-21'] (valid hours are 2026-11-20 and 2026-11-21 UTC)

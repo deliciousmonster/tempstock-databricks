@@ -1,4 +1,0 @@
-pid 55737 start 2026-11-18T21:39:47Z
-pass 1 start 2026-11-18T21:39:47Z
-INFO:databricks.sdk:loading weather-signal profile from ~/.databrickscfg: host, account_id, workspace_id, auth_type
-INFO:databricks.sdk:Using Databricks CLI authentication

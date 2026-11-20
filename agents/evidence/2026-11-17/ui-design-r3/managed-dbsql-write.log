@@ -1,7 +1,0 @@
-== dbsql write as the caller: CREATE TABLE in the throwaway schema
-http=200 wall=4.678579s
-{"jsonrpc":"2.0","id":7,"result":{"content":[{"type":"text","text":"{\"statement_id\":\"01f1e2da-6fab-1f84-8d88-de31269af84a\",\"status\":{\"state\":\"SUCCEEDED\"},\"manifest\":{\"format\":\"PROTOBUF_ARRAY\",\"schema\":{\"column_count\":0},\"total_chunk_count\":0,\"total_row_count\":0,\"total_byte_count\":0,\"truncated\":false},\"result\":{},\"truncated\":false,\"total_row_count\":0}"}],"isError":
-== dbsql write to a dev_ table is NOT attempted (dev is read-only for this role)
--- d6.sql wall 1.3s
-["SUCCEEDED",null,"database","tableName","isTemporary"]
-["review_ui_r3_s","write_probe","false"]

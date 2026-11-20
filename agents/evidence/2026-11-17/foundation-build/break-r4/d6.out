@@ -1,3 +1,0 @@
-1 anomaly dtypes/values: float64 [nan, nan]
-2 feature: nan known_at kept: True
-3 ThresholdModel: Signal(action='hold', score=0.0, confidence=0.0, reasons=('stale_forecast',))

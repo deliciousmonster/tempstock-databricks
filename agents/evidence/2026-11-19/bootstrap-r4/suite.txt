@@ -1,5 +1,0 @@
-# HEAD d8bf496 on ui 865bf25
-ruff format ok
-ruff check ok
-Success: no issues found in 84 source files
-967 passed, 2 warnings in 290.42s (0:04:50)

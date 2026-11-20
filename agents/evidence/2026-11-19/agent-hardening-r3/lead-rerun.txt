@@ -1,5 +1,0 @@
-FAILED tests/ui/test_export_renders.py::test_the_outlook_dots_sit_on_the_carried_close
-FAILED tests/ui/test_export_renders.py::test_each_hold_shows_its_reason_in_plain_words
-3 failed, 1103 passed, 1 warning in 635.03s (0:10:35)
-gates comments, lengths, duplication with python on 334 files, what the branch brings against main: pass
-browser tests rerun at load ~17: tests/ui/test_export_renders.py + test_history_backtest.py 24 passed in 21.68s

@@ -1,8 +1,0 @@
-FAILED tests/test_review_r1.py::test_a_429_holds_every_later_send_until_the_next_quota_day
-FAILED tests/test_review_r1.py::test_a_chunk_that_keeps_failing_rests_until_the_next_day
-FAILED tests/test_review_r1.py::test_a_torn_last_ledger_line_is_skipped_and_counted_as_a_full_call
-FAILED tests/test_review_r1.py::test_send_and_history_refuse_while_the_old_ledger_is_unmigrated[send]
-FAILED tests/test_review_r1.py::test_send_and_history_refuse_while_the_old_ledger_is_unmigrated[history]
-FAILED tests/test_review_r1.py::test_migrate_decides_per_file_and_marks_the_state
-FAILED tests/test_review_r1.py::test_an_old_landed_state_without_a_path_is_checked_against_raw
-7 failed in 0.50s

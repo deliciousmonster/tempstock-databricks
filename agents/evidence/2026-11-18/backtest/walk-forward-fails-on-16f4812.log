@@ -1,5 +1,0 @@
-E   ImportError: cannot import name 'backtest_fit' from 'weather_signal' (/private/tmp/claude-502/-Users-jrepp-Developer-databricks/5c423971-5878-4759-abd9-c73208af1385/scratchpad/backtest/base/src/weather_signal/__init__.py)
-=========================== short test summary info ============================
-ERROR tests/unit/test_signal_backtest.py
-!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
-1 error in 6.47s

@@ -1,8 +1,0 @@
-== fails-on-HEAD: b45aef0 code + 5930fbe tests
-FAILED tests/ui/test_export_renders.py::test_the_history_chart_has_both_axes_and_past_trigger_dots
-FAILED tests/ui/test_export_renders.py::test_the_outlook_chart_has_both_axes_and_recommended_dots
-FAILED tests/ui/test_export_renders.py::test_the_outlook_dots_sit_on_the_carried_close
-FAILED tests/unit/ui/test_snapshot_builder.py::test_history_keeps_the_newest_call_per_date_and_horizon_with_hover_fields
-FAILED tests/contract/test_snapshot_contract.py::test_a_built_snapshot_meets_the_contract_and_the_app_accepts_it
-FAILED tests/contract/test_snapshot_contract.py::test_a_built_snapshot_carries_every_source_kind
-6 failed, 22 passed in 7.46s

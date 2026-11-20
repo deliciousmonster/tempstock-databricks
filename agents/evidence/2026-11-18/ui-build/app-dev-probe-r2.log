@@ -1,8 +1,0 @@
-== 2026-11-18T01:25:43Z bce323e
-GET /api/status 200
-GET /api/sources 200
-GET /api/outlook 200
-GET /api/calls?horizon=3 200
-GET /api/runs 200
-POST /api/status 405
-GET /api/status no token 401

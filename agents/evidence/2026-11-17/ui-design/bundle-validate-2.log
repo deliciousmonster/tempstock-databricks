@@ -1,8 +1,0 @@
-Name: review-ui-validate
-Target: dev
-Workspace:
-  User: <owner>
-  Path: /Workspace/Users/<owner>/.bundle/review-ui-validate/dev
-
-Validation OK!
-- bundle validate created /Workspace/Users/<owner>/.bundle/review-ui-validate/dev; deleted 2026-11-17 after validation

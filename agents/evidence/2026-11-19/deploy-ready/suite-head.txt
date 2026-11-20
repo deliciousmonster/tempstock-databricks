@@ -1,6 +1,0 @@
-29f3541
-=============================== warnings summary ===============================
-
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-1005 passed, 1 warning in 213.68s (0:03:33)
-exit 0

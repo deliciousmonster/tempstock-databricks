@@ -1,4 +1,0 @@
-{
-  "update_id": "2030ed8f-1166-4eb0-9403-a470c13805ef"
-}
-databricks -p weather-signal pipelines start-update  -o json  0.03s user 0.02s system 4% cpu 1.072 total

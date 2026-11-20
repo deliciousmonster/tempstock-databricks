@@ -1,4 +1,0 @@
-== 2026-11-18T01:05:40Z
-evolution live [('2014-04-02T07:30:00Z', 'int', ['stale_forecast', 'stale_prices'])]
-horizon 3 live 1 2026-11-17T23:30:00Z
-drill into 2014-04-02T07:30:00Z 200

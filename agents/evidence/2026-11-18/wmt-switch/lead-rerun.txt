@@ -1,3 +1,0 @@
-635 passed, 1 warning in 76.74s (0:01:16)
-gates comments, lengths, duplication with python on 215 files, what the branch brings against ui: pass
-Success: no issues found in 53 source files

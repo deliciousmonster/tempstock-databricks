@@ -1,3 +1,0 @@
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-1048 passed, 1 warning in 213.08s (0:03:33)
-gates comments, lengths, duplication with python on 323 files, what the branch brings against ui: pass

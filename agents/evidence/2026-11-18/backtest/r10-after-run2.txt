@@ -1,2 +1,0 @@
-{'backtest_run_id': 'h0:threshold_wf:1', 'n': 3369, 'days': 3369, 'c0': datetime.datetime(2026, 11, 18, 20, 20, 39, 620109), 'c1': datetime.datetime(2026, 11, 18, 20, 20, 39, 620109)}
-{'view_rows': 3369, 'view_days': 3369, 'null_anom': 7, 'null_obs': 2}

@@ -1,6 +1,0 @@
-== fails-on-HEAD: f624f72 code + b45aef0 tests
-FAILED tests/ui/test_export_renders.py::test_every_chart_titles_both_axes_with_units_and_readable_ticks
-FAILED tests/ui/test_export_renders.py::test_each_hold_shows_its_reason_in_plain_words
-FAILED tests/unit/ui/test_dashboard_file.py::test_every_chart_titles_its_axes_with_units
-FAILED tests/unit/ui/test_reason_phrases.py::test_every_model_reason_has_a_phrase
-4 failed, 34 passed in 2.96s

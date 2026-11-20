@@ -1,3 +1,0 @@
-uv run --extra agent pytest -q tests/unit tests/contract tests/spark tests/app tests/ui tests/process (no load generator), README edited mid-run
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-1252 passed, 1 warning in 247.43s (0:04:07)

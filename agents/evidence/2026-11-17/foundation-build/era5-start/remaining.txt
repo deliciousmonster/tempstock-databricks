@@ -1,3 +1,0 @@
-ledger rows 23 last 2026-11-17T23:20:56.280244+00:00 weighted per UTC day {'2026-11-17': 6948.2}
-ERA5 slots sent (old start): 17 1991-01-01..1991-12-31 .. 2006-12-28..2007-12-27
-plan 2026-11-18: 162 chunks, 12633.9 weighted; not yet sent 157 chunks, 12383.9 weighted {'open-meteo-era5': 5233.9, 'open-meteo-previous-runs': 7150.0}; days at 7000/day 1.77

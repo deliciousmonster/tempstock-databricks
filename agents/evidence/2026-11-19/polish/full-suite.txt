@@ -1,2 +1,0 @@
-# uv run --extra agent pytest -q tests/unit tests/contract tests/spark tests/app tests/ui tests/process (worktree, darwin, load ~6, no load generator)
-1253 passed, 1 warning in 283.99s (0:04:43)

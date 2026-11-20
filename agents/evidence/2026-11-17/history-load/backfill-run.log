@@ -1,9 +1,0 @@
-start 2026-11-17T22:15:20Z
-INFO:databricks.sdk:loading weather-signal profile from ~/.databrickscfg: host, account_id, workspace_id, auth_type
-INFO:databricks.sdk:Using Databricks CLI authentication
-{"landed": 15, "present": 2, "unknown": 0, "invalid": 0, "failed": 0}
-era5 rc=0 2026-11-17T23:19:51Z
-INFO:databricks.sdk:loading weather-signal profile from ~/.databrickscfg: host, account_id, workspace_id, auth_type
-INFO:databricks.sdk:Using Databricks CLI authentication
-{"landed": 4, "present": 1, "unknown": 0, "invalid": 0, "failed": 0}
-prev rc=0 2026-11-17T23:20:59Z

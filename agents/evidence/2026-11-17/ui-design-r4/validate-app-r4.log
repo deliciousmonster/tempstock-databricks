@@ -1,6 +1,0 @@
-== app (six views) -t dev
-Validation OK!
-dev-weather-signal-ui False ['sql-warehouse', 'ui-volume', 'v-ui-calls', 'v-ui-outlook', 'v-ui-status', 'v-ui-index', 'v-ui-agent-runs', 'v-ui-sources']
-== app (six views) -t prod
-Validation OK!
-weather-signal-ui False ['sql-warehouse', 'ui-volume', 'v-ui-calls', 'v-ui-outlook', 'v-ui-status', 'v-ui-index', 'v-ui-agent-runs', 'v-ui-sources']

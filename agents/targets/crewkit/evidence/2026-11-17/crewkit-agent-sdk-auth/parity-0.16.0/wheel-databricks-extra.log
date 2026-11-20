@@ -1,7 +1,0 @@
-wheel crewkit-0.16.0-py3-none-any.whl from 6a480b4, installed as crewkit[databricks] alone, python 3.11
-anyio              4.16.0
-crewkit            0.16.0
-databricks-sdk     0.167.0
-claude_agent_sdk importable: False
-preflight with an empty DATABRICKS_CONFIG_FILE and profile 'nosuch':
-  refused databricks_gateway_token

@@ -1,5 +1,0 @@
-# uv run --extra agent pytest -q tests/unit tests/contract tests/spark tests/app tests/ui tests/process (darwin, branch working tree)
-    func_info = _get_func_info_if_type_hint_supported(predict_attr)
-
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-1066 passed, 1 warning in 238.81s (0:03:58)

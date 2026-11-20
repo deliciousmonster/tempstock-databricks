@@ -1,4 +1,0 @@
-Would create project environment at: /private/tmp/claude-502/-Users-jrepp-Developer-tempstock-databricks/e140b65a-22b2-4f90-8347-4830defab960/scratchpad/venv-connect-check
-Would install 77 packages
- + claude-agent-sdk==0.2.183
- + databricks-connect==17.3.16

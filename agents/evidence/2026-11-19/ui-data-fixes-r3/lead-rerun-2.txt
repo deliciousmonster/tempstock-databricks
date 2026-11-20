@@ -1,5 +1,0 @@
-FAILED tests/process/agent/test_deadline.py::test_group_leader_takes_a_sigterm_deaf_child_with_it
-1 failed, 1104 passed, 1 warning in 372.41s (0:06:12)
-12:14  up 6 days, 22:49, 4 users, load averages: 51.59 55.91 43.08
-
-[exited with code 0]

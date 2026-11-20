@@ -16,8 +16,11 @@ reviews of 2026-11-19 (`agents/state/decisions.md`) or the open items in `agents
   command, not only the proof's destroy. Never export it in a shell.
 - `verify-agent` matches recommendations by hour and `written_at`, not by run id (the table has
   none), so a later run for the same hour can satisfy an earlier run's check.
-- The 1961 to 1990 normals use the fallback until the local history fetch finishes; then rerun
-  `bootstrap` to pick them up.
+- The 1961 to 1990 normals use the fallback until the local history fetch finishes (ERA5 1986, 2011
+  and 2012 were still missing on 2026-11-20); then rerun `bootstrap` to pick them up. Until then the
+  dev set's normals are 1991 to 2006, and anomalies in those years use normals from scored years.
+- The staleness limit (an observed input older than 14 days holds as `stale_input`) is merged but not
+  yet deployed to dev, so dev's stored backtest still counts the 1,369 buys on a frozen 2007 reading.
 
 ## UI, data and Genie
 
@@ -33,4 +36,4 @@ reviews of 2026-11-19 (`agents/state/decisions.md`) or the open items in `agents
 ## Repository
 
 - CI installs without the `agent` extra, because `crewkit` is a private git dependency and the job
-  holds no secret. The agent's layers skip there and run locally; see the README's CI line.
+  holds no secret. The agent's layers skip there and run locally; see Tests and CI in `docs/operations.md`.

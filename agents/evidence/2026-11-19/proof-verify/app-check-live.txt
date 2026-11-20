@@ -1,3 +1,0 @@
-pass | app running | app RUNNING, compute ACTIVE, deployment SUCCEEDED
-pass | app serving | app log: deployment 01f1e45f81ca170a9612e63210ae673e startup complete (2026-11-19T21:24:00Z)
-took 4.4s (apps get + apps logs --tail-lines 200), read-only, 2026-11-19 live dev

@@ -1,1 +1,0 @@
-{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "python3 /private/tmp/claude-502/-Users-jrepp-Developer-databricks/5c423971-5878-4759-abd9-c73208af1385/scratchpad/usagehook/stop_probe.py /private/tmp/claude-502/-Users-jrepp-Developer-databricks/5c423971-5878-4759-abd9-c73208af1385/scratchpad/usagehook/probe-out/stop.jsonl"}]}]}}
