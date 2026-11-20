@@ -74,7 +74,7 @@ def _run(a: argparse.Namespace, ctx: Ctx) -> int:
         rc == 0
         and a.only is None
         and a.ledger_from
-        and proof_record.release(ctx.state_dir, ctx.scope, a.ledger_from)
+        and proof_record.release(ctx.state_dir, ctx.scope, a.ledger_from, a.seed_from)
     ):
         ctx.say(
             f"bootstrap: ledger from {a.ledger_from} restored; the proof run it names is closed"

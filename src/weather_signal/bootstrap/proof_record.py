@@ -101,18 +101,29 @@ def _pointer_at(state_dir: Path, s: Scope) -> Path:
     return state_dir / f"proof-{s.target}-{s.prefix}.json"
 
 
-def release(state_dir: Path, s: Scope, ledger_from: Path) -> bool:
-    """A bootstrap that exited 0 with the pointed run's ledger did what that run's own would:
-    free the next fresh run. Any other ledger, or none, leaves the pointer."""
+def release(state_dir: Path, s: Scope, ledger_from: Path, seed_from: Path | None) -> bool:
+    """A bootstrap that exited 0 restored the pointed run's ledger, as that run's own would: free
+    the next fresh run. Kept unless `--ledger-from` holds every file the run archived (at least
+    one, at its size) and `--seed-from` is the run's data folder."""
     path = _pointer_at(state_dir, s)
     try:
         out = Path(json.loads(path.read_text(encoding="utf-8"))["out"])
+        doc = json.loads((out / MANIFEST).read_text(encoding="utf-8"))
+        files, seed = dict(doc["ledger"]), Path(doc["seed_from"])
     except (OSError, ValueError, KeyError, TypeError):
         return False
-    if ledger_from.resolve() != (out / "archive" / "ledger").resolve():
+    if ledger_from.expanduser().resolve() != (out / "archive" / "ledger").resolve() or not files:
+        return False
+    if seed_from is None or seed_from.expanduser().resolve() != seed.resolve():
+        return False
+    if any(_size(ledger_from.expanduser() / f) != n for f, n in files.items()):
         return False
     path.unlink(missing_ok=True)
     return True
+
+
+def _size(f: Path) -> int | None:
+    return f.stat().st_size if f.is_file() else None
 
 
 def destroy_began(p: Proof, keys: list[str]) -> None:

@@ -161,7 +161,7 @@ def test_M1_resume_refuses_a_dev_deployed_again_after_its_destroy_finished(p, ws
     assert len(_destroys(ws)) == 1
 
 
-def _hand_bootstrap(monkeypatch, p, ledger_from, rc=0):
+def _hand_bootstrap(monkeypatch, p, ledger_from, rc=0, seed_from=None):
     """`weather-signal bootstrap` run by hand, as the proof prints it; its phases end with `rc`."""
     from argparse import Namespace
 
@@ -169,7 +169,8 @@ def _hand_bootstrap(monkeypatch, p, ledger_from, rc=0):
 
     monkeypatch.setattr(command.phases, "drive", lambda ctx, chosen: rc)
     a = Namespace(destroy=False, write_baseline=None, compare=None, only=None)
-    return command._run(Namespace(**vars(a), ledger_from=ledger_from), p.ctx)
+    seed = p.seed_from if seed_from is None else seed_from
+    return command._run(Namespace(**vars(a), ledger_from=ledger_from, seed_from=seed), p.ctx)
 
 
 def _bootstrap_fails(p, ws):
@@ -207,4 +208,32 @@ def test_a_hand_run_bootstrap_keeps_the_pointer_unless_it_restored_that_ledger(
     proof.main([*RUN, str(p.out)], make=lambda a: p)
     path = {"run": p.out / "archive/ledger", None: None}.get(ledger, tmp_path / str(ledger))
     _hand_bootstrap(monkeypatch, p, path, rc)
+    assert proof.record.pending(p) == p.out
+
+
+def test_a_hand_bootstrap_whose_ledger_folder_is_gone_keeps_the_pointer(p, ws, monkeypatch):
+    """Break r1 M1: a missing --ledger-from restores nothing and exits 0; the pointer stays."""
+    import shutil
+
+    _bootstrap_fails(p, ws)
+    proof.main([*RUN, str(p.out)], make=lambda a: p)
+    shutil.rmtree(p.out / "archive/ledger")
+    _hand_bootstrap(monkeypatch, p, p.out / "archive/ledger")
+    assert proof.record.pending(p) == p.out
+
+
+def test_a_hand_bootstrap_missing_one_archived_ledger_file_keeps_the_pointer(p, ws, monkeypatch):
+    _bootstrap_fails(p, ws)
+    proof.main([*RUN, str(p.out)], make=lambda a: p)
+    files = [f for f in (p.out / "archive/ledger").rglob("*") if f.is_file()]
+    assert files, "the fixture archives ledger files"
+    files[0].unlink()
+    _hand_bootstrap(monkeypatch, p, p.out / "archive/ledger")
+    assert proof.record.pending(p) == p.out
+
+
+def test_a_hand_bootstrap_from_another_data_folder_keeps_the_pointer(p, ws, tmp_path, monkeypatch):
+    _bootstrap_fails(p, ws)
+    proof.main([*RUN, str(p.out)], make=lambda a: p)
+    _hand_bootstrap(monkeypatch, p, p.out / "archive/ledger", seed_from=tmp_path / "other")
     assert proof.record.pending(p) == p.out
