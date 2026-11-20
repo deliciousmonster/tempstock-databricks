@@ -94,7 +94,7 @@ def _fake_connect(monkeypatch, verdict_route):
     ("verdict", "taken"), [("direct", "direct"), ("databricks-gateway", "databricks-gateway")]
 )
 def test_first_attempt_keeps_the_route_crewkit_took(monkeypatch, verdict, taken):
-    """Review r1 M1: a first attempt that went direct is `direct`, never a fallback with no reason."""
+    """A first attempt that went direct is `direct`, never a fallback with no reason."""
     import anyio
 
     route = _fake_connect(monkeypatch, verdict)
@@ -107,7 +107,7 @@ def test_first_attempt_keeps_the_route_crewkit_took(monkeypatch, verdict, taken)
     "turn", [Turn("bound", error="turn_bound"), Turn("error", subtype="error_max_turns")]
 )
 def test_every_date_submitted_is_ok_whatever_ended_the_turn(turn):
-    """agent break r1 S3: all seven rows carry a model rationale, so the hour is not `partial`."""
+    """All seven rows carry a model rationale, so the hour is not `partial`."""
     assert classify(Outcome("turn", "databricks-gateway", turn=turn), 7, 7) == (
         "ok",
         "llm_incomplete",

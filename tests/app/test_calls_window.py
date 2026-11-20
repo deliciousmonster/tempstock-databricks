@@ -1,4 +1,4 @@
-"""Review build r1 S2: a horizon or range the snapshot lacks is read live, never an empty 200."""
+"""A horizon or range the snapshot lacks is read live, never an empty 200."""
 
 from __future__ import annotations
 

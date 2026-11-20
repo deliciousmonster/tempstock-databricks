@@ -1,4 +1,4 @@
-"""`lead_boundary` on the recorded payloads and `P` from the samples (R3-1, r4 S7)."""
+"""`lead_boundary` on the recorded payloads and `P` from the samples."""
 
 import pytest
 

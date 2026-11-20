@@ -66,7 +66,7 @@ def test_destroy_trashes_the_scratch_space_it_made(ctx, ws):
 
 
 def test_destroy_never_trashes_a_same_titled_space_bootstrap_did_not_make(ctx, ws):
-    """Break r2 B4: the title alone took another owner's space; trash now needs DESCRIPTION too."""
+    """The title alone took another owner's space; trash now needs DESCRIPTION too."""
     ctx.scope = scope.build("p", "scratch", "t9_", "workspace")
     ws.spaces = [
         {"space_id": "g-8", "title": "t9_weather-signal", "description": genie.DESCRIPTION},
@@ -119,7 +119,7 @@ def test_a_refused_update_names_the_cli_error(ctx, ws):
 
 
 def test_a_same_titled_space_bootstrap_did_not_make_is_never_replaced(ctx, ws):
-    """Break r1 S3: a title match alone once let update-space replace another's space."""
+    """A title match alone once let update-space replace another's space."""
     _stale(ws)
     ws.spaces[0]["description"] = "someone else's space"
     assert phases.drive(ctx, only("genie")) == 1

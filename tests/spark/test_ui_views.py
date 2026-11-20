@@ -69,7 +69,7 @@ def _rows(spark, view: str, order: str = "") -> list:
 
 
 def test_index_keeps_price_only_and_index_only_days(world):
-    """Review r4 M1: a WMT close with no index day, and an index day with no close, both appear."""
+    """A WMT close with no index day, and an index day with no close, both appear."""
     _base(
         world,
         "signals__temp_index_daily",
@@ -158,7 +158,7 @@ FILL_ROWS = (
 
 
 def test_sources_gives_the_worst_recent_file_shape_of_the_fill_quarantine(world):
-    """Break r2 S2 and r3 S3: metros and metro-lead cells in the worst file fetched in the alert
+    """Metros and metro-lead cells in the worst file fetched in the alert
     window; the 30-day-old file with 4 cells is outside it."""
     _base(world, "daily__forecast_fill_quarantine", FILL_ROWS)
     [row] = [r for r in _rows(world, "v_ui_sources") if r["kind"] == "fill_shape"]
@@ -172,7 +172,7 @@ def test_sources_says_no_recent_file_with_a_zero_shape(world):
 
 
 def test_fn_ui_sources_leaves_out_the_fill_shape(world):
-    """Break r3 S1: a sum of n over the function counted metro-lead cells as rows checked."""
+    """A sum of n over the function counted metro-lead cells as rows checked."""
     _base(world, "daily__forecast_fill_quarantine", FILL_ROWS)
     _build(world)
     [fn] = [f for f in views.functions(N) if ".fn_ui_sources(" in f]

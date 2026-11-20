@@ -1,4 +1,4 @@
-"""The backtest scores each session with only what was known at its 21:30 UTC decision (I1)."""
+"""The backtest scores each session with only what was known at its 21:30 UTC decision."""
 
 from __future__ import annotations
 
@@ -144,7 +144,7 @@ def test_a_past_stale_gap_is_counted_but_does_not_fail_the_run(cal):
 
 @pytest.mark.parametrize("age", [15, 400])
 def test_a_dead_observed_feed_fails_the_run(cal, age):
-    """Break r1 S1: ERA5 cut to one old row once passed as a run of holds; an empty table failed."""
+    """ERA5 cut to one old row once passed as a run of holds; an empty table failed."""
     fresh = _row(cal, _forecast(), _observed((DAY - timedelta(days=8), 3.0)))
     dead = _row(cal, _forecast(), _observed((DAY - timedelta(days=age), 3.0)))
     got = backtest.summary([fresh] * 999 + [dead])
@@ -168,7 +168,7 @@ def test_start_is_the_seventh_session_of_1991(cal):
 
 
 def test_the_session_before_start_holds_for_stale_prices_and_start_does_not(cal):
-    """wmt-switch lane2 review r1 S4: START is the first session with a five-day return."""
+    """START is the first session with a five-day return."""
     prices = prices_at_close(cal, date(1991, 1, 2), date(1991, 1, 20))
     days = [date(1991, 1, 9), backtest.START]
     obs = _observed((date(1990, 12, 30), 3.0), (date(1991, 1, 1), 3.0))

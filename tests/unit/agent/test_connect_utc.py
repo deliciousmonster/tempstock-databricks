@@ -123,7 +123,7 @@ def test_every_connect_session_reads_utc(denver, fake_connect, open_session):
 
 
 def test_the_eval_opens_connect_through_the_utc_pin(denver, fake_connect, monkeypatch):
-    """guard-tz break r1 S1: the eval built its own session and skipped `pin_utc`."""
+    """The eval built its own session and skipped `pin_utc`."""
     from weather_signal.agent import evaluate as run_eval
 
     spark = types.SimpleNamespace(catalog=types.SimpleNamespace(tableExists=lambda t: False))
@@ -135,7 +135,7 @@ def test_the_eval_opens_connect_through_the_utc_pin(denver, fake_connect, monkey
 
 
 def test_pin_utc_calls_tzset(monkeypatch):
-    """guard-tz break r1 S3: macOS re-reads TZ unasked; other platforms need the call."""
+    """macOS re-reads TZ unasked; other platforms need the call."""
     from weather_signal import spark
 
     calls = []

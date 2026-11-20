@@ -1,4 +1,4 @@
-"""Review build r1 M1: the standard env carries the App's requirements, so `tests/app` runs in the gate."""
+"""The standard env carries the App's requirements, so `tests/app` runs in the gate."""
 
 from __future__ import annotations
 

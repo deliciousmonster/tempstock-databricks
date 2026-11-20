@@ -61,6 +61,6 @@ def test_read_tools_are_read_only():
 
 
 def test_prompt_requires_a_breach_to_be_downgraded():
-    """agent-hardening break r1 S3: the prompt says what `_facts` enforces."""
+    """The prompt says what `_facts` enforces."""
     text = " ".join(prompt_text().split())
     assert "must set `downgrade` to true" in text

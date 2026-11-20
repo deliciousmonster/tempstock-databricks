@@ -1,4 +1,4 @@
-"""`guard repair` and `guard ack`: restore to `V_good`, keep valid appends, rebuild, replaced (R4-3, r5 S4-S5)."""
+"""`guard repair` and `guard ack`: restore to `V_good`, keep valid appends, rebuild, replaced."""
 
 from collections import Counter
 
@@ -141,7 +141,7 @@ def _replaced_by(tamper):
 
 
 def test_rename_away_refuses_with_the_rename_back_and_changes_nothing():
-    """Review M5: no traceback; the operator is told to rename the original back."""
+    """No traceback; the operator is told to rename the original back."""
     cat, original = _replaced_by(lambda c: c.rename(RECS, f"{RECS}_moved"))
     with pytest.raises(repair.RepairRefused, match="RENAME TO"):
         repair.repair(cat, SPEC, NOW)
@@ -170,7 +170,7 @@ def _swap(cat):
 
 
 def test_failed_undrop_puts_the_replacement_back():
-    """Review S2: the live name is never left empty."""
+    """The live name is never left empty."""
     cat, original = _replaced_by(_swap)
     replacement = cat.table_id(RECS)
     with pytest.raises(repair.RepairRefused, match="UNDROP"):
@@ -179,7 +179,7 @@ def test_failed_undrop_puts_the_replacement_back():
 
 
 def test_an_undropped_stranger_is_not_adopted():
-    """Review S2 (s2b): UNDROP restores the newest drop by name, which may be another table."""
+    """UNDROP restores the newest drop by name, which may be another table."""
     cat, original = _replaced_by(_swap)
     replacement = cat.table_id(RECS)
     cat.create("stale", {})

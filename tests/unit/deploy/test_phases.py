@@ -174,7 +174,6 @@ def test_an_unknown_snapshot_presence_stops(ctx, ws):
 
 
 def test_the_seed_line_names_skipped_tickers_and_the_empty_ledger(ctx, tmp_path):
-    """Review break r1 M2 and S2."""
     from collections import Counter
 
     from weather_signal.deploy.seed import Entry
@@ -191,7 +190,6 @@ def test_the_seed_line_names_skipped_tickers_and_the_empty_ledger(ctx, tmp_path)
 
 
 def test_a_sql_error_is_unknown_not_a_traceback(monkeypatch):
-    """Review break r1 S3."""
     from weather_signal import spark
     from weather_signal.deploy import command
     from weather_signal.deploy.cli import Unknown

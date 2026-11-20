@@ -1,4 +1,4 @@
-"""Backfilled history is known when the plan says, not when the Mac fetched it (plan M1, F7)."""
+"""Backfilled history is known when the plan says, not when the Mac fetched it."""
 
 from datetime import UTC, date, datetime, timedelta
 

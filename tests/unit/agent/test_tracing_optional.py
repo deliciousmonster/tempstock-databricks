@@ -16,7 +16,7 @@ TRACE = re.compile(r"^tr-[0-9a-f]{32}$")
 
 
 class FakeSpan:
-    """MLflow's LiveSpan carries both ids; `get_trace` answers only the trace id (UI review M4)."""
+    """MLflow's LiveSpan carries both ids; `get_trace` answers only the trace id."""
 
     trace_id = TRACE_ID
     span_id = "a1b2c3d4e5f60718"

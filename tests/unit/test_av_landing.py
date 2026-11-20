@@ -1,4 +1,4 @@
-"""Review M4: an Alpha Vantage call is `landed` only when its envelope is in the volume."""
+"""An Alpha Vantage call is `landed` only when its envelope is in the volume."""
 
 from datetime import UTC, datetime
 

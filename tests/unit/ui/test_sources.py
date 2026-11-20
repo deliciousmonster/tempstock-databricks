@@ -85,7 +85,7 @@ def test_the_fill_check_counts_quarantined_runs_and_names_the_check_that_flags_a
 def test_a_file_with_more_than_one_quarantined_cell_stays_red_and_says_what_it_is(
     cells, metros, said
 ):
-    """Break r2 S2: one metro over leads 1 to 6, or 2 to 4 metros at a lead, passes the summary."""
+    """One metro over leads 1 to 6, or 2 to 4 metros at a lead, passes the summary."""
     [r] = [
         r for r in sources.strip(_fill(6, cells, metros), NOW) if r["name"] == "forecast_fill_check"
     ]
@@ -102,7 +102,7 @@ def test_without_the_quarantine_shape_nothing_is_called_weather():
 
 
 def test_the_label_names_the_fill_bar_the_checks_use(monkeypatch):
-    """Break r2 S3: the bar is checks.FILL_ALERT_METROS, not a literal."""
+    """The bar is checks.FILL_ALERT_METROS, not a literal."""
     monkeypatch.setattr(checks, "FILL_ALERT_METROS", 7)
     [r] = [r for r in sources.strip(_fill(3, 1, 1), NOW) if r["name"] == "forecast_fill_check"]
     assert "7-metro fill bar" in r["label"] and "5-metro" not in r["label"]
@@ -129,7 +129,7 @@ def test_a_fill_check_in_a_failed_update_is_not_called_weather():
     ],
 )
 def test_the_fill_check_is_called_weather_only_when_the_fill_check_ran_clean(summary):
-    """Break r1 S3: the label asserted single metros without looking; a fill row keeps it red."""
+    """The label asserted single metros without looking; a fill row keeps it red."""
     rows = [
         {"kind": "expectations", "name": "forecast_fill_check", "state": "COMPLETED", "n_bad": 6},
         *summary,
@@ -139,7 +139,7 @@ def test_the_fill_check_is_called_weather_only_when_the_fill_check_ran_clean(sum
 
 
 def test_with_no_recent_quarantined_file_older_runs_rest_on_the_summary():
-    """Break r3 S3: one old multi-cell file kept the check red; the shape covers the alert window."""
+    """One old multi-cell file kept the check red; the shape covers the alert window."""
     [r] = [r for r in sources.strip(_fill(3, 0, 0), NOW) if r["name"] == "forecast_fill_check"]
     days = checks.FILL_ALERT_WINDOW.days
     assert r["counted"] and f"no file quarantined in the last {days} days" in r["label"]

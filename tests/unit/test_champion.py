@@ -1,4 +1,4 @@
-"""Review M3: a missing `@champion` scores AlwaysHold; any other registry answer fails the run."""
+"""A missing `@champion` scores AlwaysHold; any other registry answer fails the run."""
 
 import pytest
 

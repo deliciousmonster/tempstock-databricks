@@ -144,7 +144,7 @@ def test_faults_lists_every_breach_and_tolerates_nulls():
 
 
 def test_any_breached_reason_scores_as_a_match():
-    """agent-hardening break r1 S2: the tool accepts any breached reason, so the eval must too."""
+    """The tool accepts any breached reason, so the eval must too."""
     from weather_signal.agent import evaluate as run_eval
 
     src = row(forecast_known_at=AS_OF - timedelta(hours=30, minutes=30), anomaly_c=13.0)

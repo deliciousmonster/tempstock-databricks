@@ -100,7 +100,7 @@ def test_the_rerun_after_ctrl_c_leaves_exactly_one_secret(interrupted, ws):
 
 
 def test_a_profile_written_during_the_create_survives(fresh_mac, ws):  # noqa: F811
-    """r1 S3: another writer (an `auth login`) between the read and the rename keeps its profile."""
+    """Another writer (an `auth login`) between the read and the rename keeps its profile."""
     real = ws._answer
 
     def answer(verb, a):
@@ -198,7 +198,7 @@ def test_a_get_space_that_does_not_answer_creates_nothing(ctx, ws):
     assert ws.created == []
 
 
-# r4 S2: the default importable answers False when the parent package is absent.
+# The default importable answers False when the parent package is absent.
 
 
 def test_importable_is_false_for_a_module_whose_package_is_absent():

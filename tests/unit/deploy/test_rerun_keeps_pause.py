@@ -1,4 +1,4 @@
-"""A prod rerun without --live keeps the pause state prod has deployed (break r1 S6)."""
+"""A prod rerun without --live keeps the pause state prod has deployed."""
 
 import pytest
 

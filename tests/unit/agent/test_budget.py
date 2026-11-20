@@ -25,8 +25,8 @@ DIRECT = {"pre": DIRECT_PRE_S, "cap": DIRECT_CAP_S}
 @pytest.mark.parametrize(
     ("e", "kw", "turn", "end"),
     [
-        (1020, GW, 45, 1200),  # review r5 (a): Connect read 120 s
-        (1005, DIRECT, 90, 1200),  # review r5 (b): pre-check failure
+        (1020, GW, 45, 1200),  # Connect read 120 s
+        (1005, DIRECT, 90, 1200),  # pre-check failure
         (900, GW, 150, 1185),  # 503 on every prompt
         (0, GW, 150, 285),
     ],

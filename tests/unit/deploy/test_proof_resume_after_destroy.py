@@ -1,4 +1,4 @@
-"""deploy-hardening break r2: M1 and S1-S4, each against the fake workspace."""
+"""The proof after a destroy: resume with the first run's ledger, drain the agent, print the way back."""
 
 import pytest
 
@@ -21,7 +21,7 @@ def _ledger_arg(argv):
     return argv[argv.index("--ledger-from") + 1]
 
 
-# M1: a stop between the destroy and the bootstrap resumes with the first run's ledger.
+# A stop between the destroy and the bootstrap resumes with the first run's ledger.
 
 
 def test_a_new_out_after_the_destroy_is_refused_and_points_at_resume(p, ws, tmp_path):
@@ -66,7 +66,7 @@ def test_resume_while_dev_is_still_deployed_and_no_destroy_began_is_refused(p, w
     assert ws.writes() == []
 
 
-# S1: the agent is unloaded before the export; the recount is the last read before the destroy.
+# The agent is unloaded before the export; the recount is the last read before the destroy.
 
 
 def test_the_agent_is_drained_and_unloaded_before_the_export(p, ws):
@@ -106,7 +106,7 @@ def test_a_row_written_after_the_first_recount_still_stops_the_destroy(p, ws):
     assert _destroys(ws) == []
 
 
-# S2 and S3: every stop after the pause prints the way back, with --profile.
+# Every stop after the pause prints the way back, with --profile.
 
 
 def test_a_probe_that_does_not_answer_after_the_pause_prints_the_way_back(p, ws):
@@ -147,7 +147,7 @@ def test_the_live_phase_unpauses_schedules_paused_by_hand_that_the_plan_does_not
     assert [c for c in ws.calls if c[1:3] == ["bundle", "deploy"]] == []
 
 
-# S4: --ledger-from is dev's alone.
+# --ledger-from is dev's alone.
 
 
 @pytest.mark.parametrize(("target", "prefix"), [("prod", None), ("scratch", "t9_")])

@@ -97,14 +97,14 @@ def test_an_open_incident_holds_without_waiting(tmp_path, monkeypatch):
 
 
 def test_inputs_are_read_again_once_the_guard_verifies(tmp_path, monkeypatch):
-    """agent-timing break r1 S1: a re-score during the wait must not be explained from the old read."""
+    """A re-score during the wait must not be explained from the old read."""
     store = Guarded(3)
     assert _run(tmp_path, store, monkeypatch)["outcome"] == "ok"
     assert store.explained["2026-11-20"]["read"] == store.input_reads == 2
 
 
 def test_a_worker_started_at_50_stops_reading_at_55(tmp_path, monkeypatch):
-    """agent-timing break r1 S2: the :55 limit binds before the 900 s one for a late worker."""
+    """The :55 limit binds before the 900 s one for a late worker."""
     store = Guarded(None, start_s=20 * 60)
     row = _run(tmp_path, store, monkeypatch)
     assert row["outcome"] == "guard_hold"
@@ -122,7 +122,7 @@ class Unreadable(Guarded):
 
 
 def test_a_guard_read_that_raises_holds_the_hour(tmp_path, monkeypatch):
-    """agent-timing break r1 S3: held as `guard_hold` with the reason, not `crashed`."""
+    """Held as `guard_hold` with the reason, not `crashed`."""
     store = Unreadable(None)
     row = _run(tmp_path, store, monkeypatch)
     assert row["outcome"] == "guard_hold"
@@ -139,7 +139,7 @@ class RereadRaises(Guarded):
 
 
 def test_a_reread_that_raises_holds_the_hour(tmp_path, monkeypatch):
-    """agent-hardening break r1 S4: the re-read is wrapped like the guard read beside it."""
+    """The re-read is wrapped like the guard read beside it."""
     row = _run(tmp_path, RereadRaises(1), monkeypatch)
     assert row["outcome"] == "guard_hold"
     assert row["error"] == "inputs re-read: unreadable (ConnectionError: Connect session lost)"
@@ -166,7 +166,7 @@ class SlowGuard(Guarded):
     ],
 )
 def test_no_reread_past_either_limit(tmp_path, monkeypatch, ok_after, read_s, start_s, past_900):
-    """agent-hardening break r1 S4: a verify that lands late holds rather than reading again."""
+    """A verify that lands late holds rather than reading again."""
     store = SlowGuard(ok_after, read_s=read_s, start_s=start_s)
     row = _run(tmp_path, store, monkeypatch)
     assert (store.clock[0] > hour.NO_NEW_READ_S) is past_900
@@ -176,7 +176,7 @@ def test_no_reread_past_either_limit(tmp_path, monkeypatch, ok_after, read_s, st
 
 
 def test_a_mac_asleep_across_55_holds_the_reread(tmp_path, monkeypatch):
-    """agent-hardening break r2 S3: monotonic time pauses in sleep; the wall clock decides :55."""
+    """Monotonic time pauses in sleep; the wall clock decides :55."""
     store = Guarded(1)
     store.asleep_s = [20 * 60.0]  # lid shut after the first read, opened at :61
     row = _run(tmp_path, store, monkeypatch)

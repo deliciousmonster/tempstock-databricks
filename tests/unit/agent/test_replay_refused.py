@@ -1,4 +1,4 @@
-"""agent-hardening break r2 S4: rows moved to runs-refused.jsonl can be replayed after a schema fix."""
+"""Rows moved to runs-refused.jsonl can be replayed after a schema fix."""
 
 from __future__ import annotations
 
@@ -62,14 +62,14 @@ class Racing(Table):
 
 
 def test_a_row_moved_aside_during_the_replay_is_kept(tmp_path):
-    """agent-hardening break r3 S1: the rewrite once dropped a row appended while it inserted."""
+    """The rewrite once dropped a row appended while it inserted."""
     runlog.append(tmp_path / runlog.REFUSED, {"run_id": "A", "refused": "x"})
     assert refused.replay(tmp_path, Racing(tmp_path)) == (1, 0)
     assert [r["run_id"] for r in runlog.read(tmp_path / runlog.REFUSED)] == ["B"]
 
 
 def test_the_hour_waits_for_the_replay_rewrite(tmp_path):
-    """r3 S1: the hour's move aside and the replay's rewrite take one lock, so neither loses a line."""
+    """The hour's move aside and the replay's rewrite take one lock, so neither loses a line."""
     import threading
     from datetime import timedelta
 
@@ -90,7 +90,7 @@ def test_the_hour_waits_for_the_replay_rewrite(tmp_path):
 
 
 def test_one_run_id_twice_is_replayed_and_counted_once(tmp_path):
-    """r3 S2: a crash between the move and the drop leaves a run_id in the file twice."""
+    """A crash between the move and the drop leaves a run_id in the file twice."""
     for rid in ("dup", "dup", "other"):
         runlog.append(tmp_path / runlog.REFUSED, {"run_id": rid, "refused": "x"})
     table = Table()
@@ -99,7 +99,7 @@ def test_one_run_id_twice_is_replayed_and_counted_once(tmp_path):
 
 
 def test_a_bad_or_torn_line_is_quarantined_not_fatal(tmp_path):
-    """r3 S3: a non-object line, a line with no run_id and a torn last line stop nothing."""
+    """A non-object line, a line with no run_id and a torn last line stop nothing."""
     path = tmp_path / runlog.REFUSED
     runlog.append(path, {"run_id": "ok", "refused": "x"})
     with path.open("a", encoding="utf-8") as f:
@@ -113,7 +113,7 @@ def test_a_bad_or_torn_line_is_quarantined_not_fatal(tmp_path):
 
 
 def test_an_hour_after_a_torn_line_starts_its_own(tmp_path):
-    """r3 S3: a row moved aside after a torn line is not glued onto it."""
+    """A row moved aside after a torn line is not glued onto it."""
     path = tmp_path / runlog.REFUSED
     path.write_text('{"run_id": "torn", "refu', encoding="utf-8")
     refused.append(tmp_path, {"run_id": "next", "refused": "x"})
@@ -142,7 +142,7 @@ def test_a_line_with_invalid_utf8_is_quarantined_verbatim(tmp_path):
 
 
 def test_a_crash_before_the_rewrite_quarantines_a_line_once(tmp_path, monkeypatch):
-    """Break r1 S1: the next replay appended the line the crashed one had quarantined."""
+    """The next replay appended the line the crashed one had quarantined."""
     path = tmp_path / runlog.REFUSED
     runlog.append(path, {"run_id": "ok", "refused": "x"})
     with path.open("ab") as f:

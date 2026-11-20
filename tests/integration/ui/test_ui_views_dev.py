@@ -13,7 +13,7 @@ def test_each_view_reads(spark, n, view):
 
 
 def test_index_carries_every_close(spark, n):
-    """Review r4 M1: on dev the index and the prices do not overlap; every close still appears."""
+    """On dev the index and the prices do not overlap; every close still appears."""
     signals, daily = n.schema("signals"), n.schema("daily")
     got = spark.sql(
         f"SELECT count(close) AS closes, count(index_c) AS days, count(*) AS rows, "

@@ -111,7 +111,7 @@ def test_a_built_snapshot_meets_the_contract_and_the_app_accepts_it():
 
 
 def test_every_field_the_page_reads_is_in_the_contract():
-    """A call or source field app.js reads that the contract does not require is a gap (review build r2 S3)."""
+    """A call or source field app.js reads that the contract does not require is a gap."""
     import re
 
     from tests.contract.snapshot_contract import SECTIONS

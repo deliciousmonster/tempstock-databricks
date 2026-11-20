@@ -1,4 +1,4 @@
-"""Break r4: a destroy that fails part-way is finished by --resume, every stop after the archive
+"""A destroy that fails part-way is finished by --resume, every stop after the archive
 names its ledger, and a fresh run never becomes the recovery once a destroy began."""
 
 import json
@@ -6,7 +6,7 @@ import json
 import pytest
 
 from tests.unit.deploy.proof_world import _destroys, _state, _stream
-from tests.unit.deploy.test_proof_r4 import _stopped_after_the_destroy
+from tests.unit.deploy.test_proof_resume_binding import _stopped_after_the_destroy
 from weather_signal.deploy import proof
 from weather_signal.deploy.cli import Result, not_found
 
@@ -45,10 +45,10 @@ def _ledger_from(argv_or_line, out):
     return f"--ledger-from {out / 'archive/ledger'}" in argv_or_line
 
 
-# M1: the reviewer's repro, ported; each printed line now leads somewhere that keeps the ledger.
+# The reviewer's repro, ported; each printed line now leads somewhere that keeps the ledger.
 
 
-def test_M1_a_failed_destroy_is_finished_by_the_resume_it_prints(p, ws):
+def test_a_failed_destroy_is_finished_by_the_resume_it_prints(p, ws):
     said = _said(p)
     _partial_destroy(p, ws)
     assert proof.main([*RUN, str(p.out)], make=lambda a: p) == 1
@@ -60,7 +60,7 @@ def test_M1_a_failed_destroy_is_finished_by_the_resume_it_prints(p, ws):
     assert argv[argv.index("--ledger-from") + 1] == str(p.out / "archive/ledger")
 
 
-def test_M1_a_fresh_run_after_a_failed_destroy_is_refused_and_names_the_resume(p, ws, tmp_path):
+def test_a_fresh_run_after_a_failed_destroy_is_refused_and_names_the_resume(p, ws, tmp_path):
     _partial_destroy(p, ws)
     out1 = p.out
     proof.main([*RUN, str(out1)], make=lambda a: p)
@@ -73,9 +73,7 @@ def test_M1_a_fresh_run_after_a_failed_destroy_is_refused_and_names_the_resume(p
     assert len(_destroys(ws)) == 1
 
 
-def test_M1_a_fresh_run_after_a_failed_bootstrap_names_that_bootstrap_with_its_ledger(
-    p, ws, tmp_path
-):
+def test_a_fresh_run_after_a_failed_bootstrap_names_that_bootstrap_with_its_ledger(p, ws, tmp_path):
     def failed(argv, log, fd=None):
         _stream(ws, argv, log)
         ws.state = _state()
@@ -90,7 +88,7 @@ def test_M1_a_fresh_run_after_a_failed_bootstrap_names_that_bootstrap_with_its_l
     assert _ledger_from(str(err.value), out1) and "--resume" not in str(err.value)
 
 
-def test_M1_a_bootstrap_that_exits_0_frees_the_next_fresh_run(p, ws, tmp_path):
+def test_a_bootstrap_that_exits_0_frees_the_next_fresh_run(p, ws, tmp_path):
     assert proof.main([*RUN, str(p.out)], make=lambda a: p) in (0, 1)
     assert not proof.record.pointer(p).exists()
     ws.state = _state()
@@ -99,7 +97,7 @@ def test_M1_a_bootstrap_that_exits_0_frees_the_next_fresh_run(p, ws, tmp_path):
     assert len(_destroys(ws)) == 2
 
 
-def test_M1_resume_refuses_a_resource_the_destroy_was_not_planned_for(p, ws):
+def test_resume_refuses_a_resource_the_destroy_was_not_planned_for(p, ws):
     _partial_destroy(p, ws)
     proof.main([*RUN, str(p.out)], make=lambda a: p)
     ws.state = _state(**{"resources.jobs.extra": {"state": {"name": "dev_weather-signal-extra"}}})
@@ -108,7 +106,7 @@ def test_M1_resume_refuses_a_resource_the_destroy_was_not_planned_for(p, ws):
     assert len(_destroys(ws)) == 1
 
 
-def test_M1_any_stop_after_the_archive_names_the_bootstrap_with_its_ledger(p, ws):
+def test_any_stop_after_the_archive_names_the_bootstrap_with_its_ledger(p, ws):
     said, real = _said(p), proof.preflight._warehouse
 
     def cut(ctx):
@@ -125,10 +123,10 @@ def test_M1_any_stop_after_the_archive_names_the_bootstrap_with_its_ledger(p, ws
     assert _destroys(ws) == []
 
 
-# S1-S3
+# What counts as deployed, and a teardown with no destroy state.
 
 
-def test_S1_an_empty_state_is_not_deployed(p, ws):
+def test_an_empty_state_is_not_deployed(p, ws):
     ws.state = {"state_version": 1, "state": {}}
     assert proof.deployed_state(p) is None
 
@@ -144,18 +142,18 @@ def test_S1_an_empty_state_is_not_deployed(p, ws):
         ("Error: [TABLE_OR_VIEW_NOT_FOUND] x\n", False),
     ],
 )
-def test_S2_not_found_reads_the_cli_error_line_or_the_error_code_never_a_bare_404(err, absent):
+def test_not_found_reads_the_cli_error_line_or_the_error_code_never_a_bare_404(err, absent):
     assert not_found(Result(1, "", err)) is absent
 
 
-def test_S3_teardown_without_destroy_state_never_destroys_a_deployed_dev(p, ws):
+def test_teardown_without_destroy_state_never_destroys_a_deployed_dev(p, ws):
     assert ws.state is not None
     with pytest.raises(proof.Stop, match="residue"):
         proof.teardown(p, destroy_state=False)
     assert _destroys(ws) == []
 
 
-def test_M1_resume_refuses_a_dev_deployed_again_after_its_destroy_finished(p, ws):
+def test_resume_refuses_a_dev_deployed_again_after_its_destroy_finished(p, ws):
     _stopped_after_the_destroy(p, ws)
     ws.state = _state()  # deployed by hand, same resources
     with pytest.raises(proof.Stop, match="destroy finished"):
@@ -187,7 +185,7 @@ def _bootstrap_fails(p, ws):
 def test_a_hand_run_bootstrap_with_the_runs_ledger_frees_the_next_fresh_run(
     p, ws, tmp_path, monkeypatch
 ):
-    """deploy-hardening r5 S1: the proof's bootstrap failed, the printed one exited 0 by hand, and
+    """The proof's bootstrap failed, the printed one exited 0 by hand, and
     the pointer it left refused every later fresh run."""
     real = p.stream
     _bootstrap_fails(p, ws)
@@ -214,7 +212,7 @@ def test_a_hand_run_bootstrap_keeps_the_pointer_unless_it_restored_that_ledger(
 
 
 def test_a_hand_bootstrap_whose_ledger_folder_is_gone_keeps_the_pointer(p, ws, monkeypatch):
-    """Break r1 M1: a missing --ledger-from restores nothing and exits 0; the pointer stays."""
+    """A missing --ledger-from restores nothing and exits 0; the pointer stays."""
     import shutil
 
     _bootstrap_fails(p, ws)
@@ -256,7 +254,7 @@ def _ledger_record(p, ledger):
 def test_a_hand_bootstrap_of_a_run_that_archived_no_ledger_frees_the_next_fresh_run(
     p, ws, monkeypatch
 ):
-    """Break r2 B5: run.json recording no ledger files kept the pointer for good, so every fresh
+    """`run.json` recording no ledger files kept the pointer for good, so every fresh
     run was refused and told to rerun the same bootstrap."""
     _bootstrap_fails(p, ws)
     proof.main([*RUN, str(p.out)], make=lambda a: p)

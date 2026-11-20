@@ -1,4 +1,4 @@
-"""The run row's `trace_id` is MLflow's trace id, which `get_trace` resolves; a span id doesn't (UI M4)."""
+"""The run row's `trace_id` is MLflow's trace id, which `get_trace` resolves; a span id doesn't."""
 
 import re
 

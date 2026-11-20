@@ -1,4 +1,4 @@
-"""The guard's identity, state and history checks over a fake catalog (F12, R3-2, R4-2, r4 S1, r5 S1-S6)."""
+"""The guard's identity, state and history checks over a fake catalog."""
 
 import json
 import re
@@ -37,7 +37,9 @@ def _fails(cat, table=SIG):
 
 
 def test_recorded_maintenance_history_passes():
-    ops = re.findall(r"^v \d+ (.+)$", (FIXTURES / "history-r33.out").read_text(), re.M)[::-1]
+    ops = re.findall(
+        r"^v \d+ (.+)$", (FIXTURES / "delta-history-maintenance.out").read_text(), re.M
+    )[::-1]
     assert ops[:2] == ["CREATE TABLE", "ADD CONSTRAINT"]
     cat = world()
     cat.commit(SIG, "WRITE", rows=[signal_row(1)])
@@ -120,8 +122,8 @@ def test_unset_then_update_then_reset_within_the_hour():
     assert cat.incident_rows[0].first_bad_version == good + 1
 
 
-def test_changed_id_and_latest_below_cursor_from_round_4():
-    text = (FIXTURES / "history-r4-repro.out").read_text()
+def test_changed_id_and_latest_below_cursor_as_recorded():
+    text = (FIXTURES / "delta-history-drop-recreate.out").read_text()
     assert "id changed: True | latest < checked_version: True" in text
     cat = world()
     for i in range(3):
@@ -282,7 +284,7 @@ def test_commit_between_history_read_and_cursor_write():
 
 
 def test_a_missing_guard_state_is_unknown_not_a_traceback():
-    """Review S3: a missing ops table is the guard's unknown, and writers hold."""
+    """A missing ops table is the guard's unknown, and writers hold."""
     cat = world()
     cat.missing.add("ops.guard_state")
     out = check.run(cat, SPECS.values(), NOW, "pre", NOW, lambda m: None)

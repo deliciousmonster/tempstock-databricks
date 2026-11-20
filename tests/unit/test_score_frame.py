@@ -1,4 +1,4 @@
-"""`score` refuses a frame with two rows for one key before any MERGE (S4)."""
+"""`score` refuses a frame with two rows for one key before any MERGE."""
 
 from datetime import date
 

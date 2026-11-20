@@ -1,4 +1,4 @@
-"""Break r3: --resume destroys nothing deployed and binds to its own run; SIGTERM and SIGHUP
+"""--resume destroys nothing deployed and binds to its own run; SIGTERM and SIGHUP
 print the way back; no agent process outlives the bootout; an ssh session is refused."""
 
 import json
@@ -32,10 +32,10 @@ def _failed_bootstrap(p, ws, redeploys=True):
     assert len(_destroys(ws)) == 1
 
 
-# M1: the reviewer's two repros, ported; each now refuses with no second destroy.
+# The reviewer's two repros, ported; each now refuses with no second destroy.
 
 
-def test_M1_resume_after_a_failed_bootstrap_refuses_the_redeployed_dev(p, ws):
+def test_resume_after_a_failed_bootstrap_refuses_the_redeployed_dev(p, ws):
     _failed_bootstrap(p, ws)
     before = len(ws.calls)
     with pytest.raises(proof.Stop, match="dev is deployed"):
@@ -44,7 +44,7 @@ def test_M1_resume_after_a_failed_bootstrap_refuses_the_redeployed_dev(p, ws):
     assert [c for c in ws.calls[before:] if c[1:3] == ["jobs", "update"]] == []
 
 
-def test_M1_a_failed_bootstrap_names_the_same_bootstrap_not_resume(p, ws):
+def test_a_failed_bootstrap_names_the_same_bootstrap_not_resume(p, ws):
     said = _said(p)
     _failed_bootstrap(p, ws)
     line = next(x for x in said if "bootstrap: exit 1" in x)
@@ -52,7 +52,7 @@ def test_M1_a_failed_bootstrap_names_the_same_bootstrap_not_resume(p, ws):
     assert f"--ledger-from {p.out / 'archive/ledger'}" in line
 
 
-def test_M1b_resume_with_the_folder_of_an_earlier_run_refuses_a_live_dev(p, ws):
+def test_resume_with_the_folder_of_an_earlier_run_refuses_a_live_dev(p, ws):
     assert proof.main([*RUN, str(p.out)], make=lambda a: p) in (0, 1)
     ws.state = _state()  # dev lives again, with data the old archive never saw
     n = len(_destroys(ws))
@@ -60,7 +60,7 @@ def test_M1b_resume_with_the_folder_of_an_earlier_run_refuses_a_live_dev(p, ws):
     assert len(_destroys(ws)) == n
 
 
-def test_M1b_a_run_whose_verify_passed_is_refused(p, ws):
+def test_a_run_whose_verify_passed_is_refused(p, ws):
     assert proof.main([*RUN, str(p.out)], make=lambda a: p) in (0, 1)
     p.write("verify.json", json.dumps({"verdict": "PASS", "checks": [{"ok": True}]}))
     ws.state, streamed = None, len(ws.streamed)
@@ -80,10 +80,10 @@ def test_resume_after_a_finished_destroy_skips_the_destroy(p, ws):
     assert len(ws.streamed) == 2
 
 
-# S1: the folder is bound to the run that archived it.
+# The folder is bound to the run that archived it.
 
 
-def test_S1_a_folder_with_only_archive_txt_is_refused(p, ws, tmp_path):
+def test_a_folder_with_only_archive_txt_is_refused(p, ws, tmp_path):
     other = tmp_path / "other"
     other.mkdir()
     (other / "archive.txt").write_text("raw: 0 files\n")
@@ -105,7 +105,7 @@ def _stopped_after_the_destroy(p, ws):
     ws.state = None
 
 
-def test_S1_a_missing_ledger_file_is_refused(p, ws):
+def test_a_missing_ledger_file_is_refused(p, ws):
     _stopped_after_the_destroy(p, ws)
     doc = json.loads((p.out / "run.json").read_text())
     assert doc["ledger"], "the run archived ledger files"
@@ -115,18 +115,18 @@ def test_S1_a_missing_ledger_file_is_refused(p, ws):
         proof.run(p, resume=True)
 
 
-def test_S1_another_profile_or_data_folder_is_refused(p, ws):
+def test_another_profile_or_data_folder_is_refused(p, ws):
     _stopped_after_the_destroy(p, ws)
     p.seed_from = p.seed_from.parent / "elsewhere"
     with pytest.raises(proof.Stop, match="seed_from"):
         proof.run(p, resume=True)
 
 
-# S2: SIGTERM and SIGHUP print the way back, as Ctrl-C does.
+# SIGTERM and SIGHUP print the way back, as Ctrl-C does.
 
 
 @pytest.mark.parametrize("sig", [signal.SIGTERM, signal.SIGHUP])
-def test_S2_a_signal_after_the_pause_prints_the_way_back(p, ws, sig):
+def test_a_signal_after_the_pause_prints_the_way_back(p, ws, sig):
     said, real = _said(p), proof_archive.archive
 
     def archive_then_signal(q, deployed):
@@ -146,10 +146,10 @@ def test_S2_a_signal_after_the_pause_prints_the_way_back(p, ws, sig):
     assert _destroys(ws) == []
 
 
-# S3: bootout first, then no agent process before the export.
+# Bootout first, then no agent process before the export.
 
 
-def test_S3_an_agent_process_that_outlives_the_bootout_is_waited_for(p, ws):
+def test_an_agent_process_that_outlives_the_bootout_is_waited_for(p, ws):
     order, sql, run = [], p.ctx.sql, p.ctx.run
     ws.straggler = 2
 
@@ -168,7 +168,7 @@ def test_S3_an_agent_process_that_outlives_the_bootout_is_waited_for(p, ws):
     assert "agent: no agent process after 10 s" in (p.out / "pause.txt").read_text()
 
 
-def test_S3_an_agent_process_that_never_exits_stops_before_the_export(p, ws):
+def test_an_agent_process_that_never_exits_stops_before_the_export(p, ws):
     ws.straggler = 10_000
     with pytest.raises(proof.Stop, match="agent process is still running"):
         proof.run(p)
@@ -176,10 +176,10 @@ def test_S3_an_agent_process_that_never_exits_stops_before_the_export(p, ws):
     assert _destroys(ws) == []
 
 
-# S4: a session without the gui domain is refused before anything is paused.
+# A session without the gui domain is refused before anything is paused.
 
 
-def test_S4_an_ssh_session_is_refused_before_the_pause(p, ws):
+def test_an_ssh_session_is_refused_before_the_pause(p, ws):
     ws.gui = False
     with pytest.raises(proof.Stop, match="cannot see gui/"):
         proof.run(p)
@@ -187,7 +187,7 @@ def test_S4_an_ssh_session_is_refused_before_the_pause(p, ws):
     assert _destroys(ws) == []
 
 
-def test_S3_pgrep_matches_only_the_installed_agent_and_ends_its_options(p, ws):
+def test_pgrep_matches_only_the_installed_agent_and_ends_its_options(p, ws):
     seen, run = [], p.ctx.run
 
     def watch(argv, **kw):

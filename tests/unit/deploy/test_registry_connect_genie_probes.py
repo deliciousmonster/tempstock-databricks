@@ -1,4 +1,4 @@
-"""Bootstrap r5, from the first live dev run (2026-11-19): the registry, Connect and the Genie list."""
+"""From the first live dev run (2026-11-19): the registry, Connect and the Genie list."""
 
 import sys
 import types

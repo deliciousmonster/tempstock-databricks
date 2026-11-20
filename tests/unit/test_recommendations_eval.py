@@ -1,4 +1,4 @@
-"""agent review r1 S1: setup creates `signals.recommendations_eval`, and run_eval checks that schema."""
+"""Setup creates `signals.recommendations_eval`, and run_eval checks that schema."""
 
 import re
 from pathlib import Path

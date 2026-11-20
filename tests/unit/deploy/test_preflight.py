@@ -84,7 +84,7 @@ def test_dev_state_without_metadata_passes(ctx, ws):
 
 
 def test_doesnt_exist_is_the_cli_wording_of_absent(ctx, ws):
-    """Review break r1 M1: `workspace export` of a missing path says "doesn't exist"."""
+    """`workspace export` of a missing path says "doesn't exist"."""
     from weather_signal.deploy.cli import not_found
 
     assert not_found(Result(1, "", "Error: Path (/Workspace/x) doesn't exist.\n"))
@@ -92,6 +92,6 @@ def test_doesnt_exist_is_the_cli_wording_of_absent(ctx, ws):
 
 
 def test_no_data_folder_refuses_before_any_fetch(ctx):
-    """Review break r1 S1, then seed-only (owner, 2026-11-19): no folder, no run."""
+    """Seed-only (owner, 2026-11-19): no folder, no run."""
     ctx.seed_from = None
     assert "--seed-from" in str(refused(ctx))

@@ -1,4 +1,4 @@
-"""Review S1: `v_guard_hold` returns no verified instant while any guard row has none."""
+"""`v_guard_hold` returns no verified instant while any guard row has none."""
 
 from datetime import datetime
 

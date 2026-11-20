@@ -1,4 +1,4 @@
-"""Open-Meteo weighted cost, `locations x max(1, days/14 x vars/10)` (measured on four headers, r1)."""
+"""Open-Meteo weighted cost, `locations x max(1, days/14 x vars/10)`."""
 
 import pytest
 

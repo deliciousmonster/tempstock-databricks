@@ -90,7 +90,7 @@ def test_the_route_serves_the_measured_result_beside_the_rows(client, monkeypatc
 
 
 def test_each_input_kind_is_measured_apart():
-    """Break r1 S1: the forecast days are the thesis; observed days stand in for a forecast."""
+    """The forecast days are the thesis; observed days stand in for a forecast."""
     rows = _rows("bsshbb", [10, 11, 11, 10, 9, 12])
     for r, kind in zip(
         rows, ["forecast", "forecast", "observed", "observed", "observed", "x"], strict=True
@@ -111,7 +111,7 @@ def test_a_kind_with_no_trade_is_null_not_zero():
 
 
 def test_each_kind_keeps_its_trade_count_when_its_slice_is_too_small():
-    """Break r2 S1: one forecast trade on one day gives a null slice but a count of 1."""
+    """One forecast trade on one day gives a null slice but a count of 1."""
     rows = _rows("bsshbb", [10, 11, 11, 10, 9, 12])
     for r, kind in zip(rows, ["forecast", *["observed"] * 5], strict=True):
         r["input_kind"] = kind

@@ -1,4 +1,4 @@
-"""`setup` reconciles each job-owned table as one guard act (M6, r4 S4, r5 S4)."""
+"""`setup` reconciles each job-owned table as one guard act."""
 
 import json
 
@@ -184,7 +184,7 @@ def test_append_only_is_required_by_name():
 
 
 def test_rerun_after_a_drop_records_an_incident_and_creates_nothing():
-    """Review M2: a dropped guarded table is a replacement, never a fresh baseline."""
+    """A dropped guarded table is a replacement, never a fresh baseline."""
     cat = world()
     original = cat.table_id(RECS)
     cat.drop(RECS)

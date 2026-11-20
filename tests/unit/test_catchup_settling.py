@@ -107,7 +107,7 @@ def _settling_run(monkeypatch, cal, now):
 
 
 def test_a_stale_seed_with_an_unsettled_newest_close_is_settling_not_a_failure(monkeypatch, cal):
-    """deploy-ready-r2 item 2: SPY landed through 2026-11-17, caught up on 2026-11-24 four hours
+    """SPY landed through 2026-11-17, caught up on 2026-11-24 four hours
     after the 11-23 close; only that close is unsettled, so the run leaves it for the next ingest."""
     rep = _settling_run(monkeypatch, cal, datetime(2026, 11, 24, 1, 5, tzinfo=UTC))
     assert rep.failed == 0 and rep.left == []
@@ -134,7 +134,7 @@ def _daily_settling(monkeypatch, cal, days, s=None):
 
 
 def test_a_feed_that_never_settles_fails_after_three_sessions(monkeypatch, cal):
-    """Break r1 M2: the age limit could never fire, so a null newest close passed forever."""
+    """The age limit could never fire, so a null newest close passed forever."""
     reps = _daily_settling(monkeypatch, cal, 330)
     spy = [any("SPY" in x for x in r.left) for r in reps]
     first = spy.index(True)
@@ -151,7 +151,7 @@ def test_one_session_seen_twice_counts_once(cal):
 
 
 def test_a_landing_resets_the_count_and_prunes_the_marks_before_it(cal):
-    """Break r2 B6: nothing deleted a mark, so settling/ grew one file per stale session."""
+    """Nothing deleted a mark, so settling/ grew one file per stale session."""
     s = seeded()
     for due in (date(2026, 11, 18), date(2026, 11, 19), date(2026, 11, 20)):
         catchup.unsettled_sessions(s, N, "SPY", date(2026, 11, 17), due)
@@ -161,7 +161,7 @@ def test_a_landing_resets_the_count_and_prunes_the_marks_before_it(cal):
 
 
 def test_an_unreadable_settling_folder_fails_its_ticker_and_the_rest_still_run(monkeypatch, cal):
-    """Break r2 B2: one list that raised Unreadable ended the pass before the later tickers."""
+    """One list that raised Unreadable ended the pass before the later tickers."""
 
     class Flaky(FakeStore):
         def list(self, path):
@@ -178,14 +178,14 @@ def test_an_unreadable_settling_folder_fails_its_ticker_and_the_rest_still_run(m
 
 
 def test_a_stray_file_in_a_settling_folder_is_not_a_mark():
-    """Break r2 B2: a name that is not a date raised ValueError out of the count."""
+    """A name that is not a date raised ValueError out of the count."""
     s = seeded()
     s.files[f"{N.ledger}/settling/yahoo/SPY/.notes"] = b"x"
     assert catchup.unsettled_sessions(s, N, "SPY", date(2026, 11, 17), date(2026, 11, 23)) == 1
 
 
 def test_a_settling_mark_that_was_not_written_fails_the_ticker(monkeypatch, cal):
-    """Break r2 B1: the mark's write result was ignored, so with every ledger write failing the
+    """The mark's write result was ignored, so with every ledger write failing the
     count never grew and a stuck feed never failed."""
 
     class DeadWrites(FakeStore):

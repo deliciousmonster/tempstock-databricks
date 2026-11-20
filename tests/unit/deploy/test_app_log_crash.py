@@ -39,7 +39,7 @@ def test_a_traceback_from_an_older_deployment_does_not_fail_the_active_one():
 
 
 def test_a_handled_500_traceback_does_not_fail_a_serving_app():
-    """Break r1 S2: one request's traceback failed an app that was still serving."""
+    """One request's traceback failed an app that was still serving."""
     tail = (
         "2026-11-19T22:50:00Z [APP] ERROR:    Exception in ASGI application\n"
         + TRACEBACK
@@ -68,7 +68,7 @@ CHAINED = """\
 
 
 def test_a_handled_500_with_a_chained_traceback_does_not_fail_a_serving_app():
-    """Break r2 B3: the chained traceback after a blank line read as a crash."""
+    """The chained traceback after a blank line read as a crash."""
     tail = (
         "2026-11-19T22:50:00Z [APP] ERROR:    Exception in ASGI application\n"
         + TRACEBACK

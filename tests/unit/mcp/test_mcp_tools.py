@@ -98,7 +98,7 @@ def test_a_tool_answers_through_the_protocol(tools):
     ],
 )
 def test_a_date_that_is_not_an_ascii_calendar_date_never_reaches_the_warehouse(tools, day):
-    """Review build r2 S5: fullwidth and Arabic-Indic digits and 2026-13-45 passed `\\d`."""
+    """Fullwidth and Arabic-Indic digits and 2026-13-45 passed `\\d`."""
     t, rec = tools
     with pytest.raises(ValueError):
         t.calls(day)
@@ -114,7 +114,7 @@ def test_hours_is_a_plain_int_in_range(tools, hours):
 
 
 def test_the_profile_selects_the_credentials_and_none_is_assumed(monkeypatch):
-    """Review build r2 S6: `--identity` was a label. Bootstrap: no profile or warehouse is pinned."""
+    """`--identity` was a label. Bootstrap: no profile or warehouse is pinned."""
     seen = {}
     monkeypatch.setattr(
         mcp_server,

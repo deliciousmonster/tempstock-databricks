@@ -192,13 +192,13 @@ def test_the_caption_gives_the_measured_result_of_the_run_drawn(tmp_path):
 
 
 def test_inside_the_band_is_not_called_no_edge(tmp_path):
-    """Break r1 S2: a rate inside the band is not evidence of no edge."""
+    """A rate inside the band is not evidence of no edge."""
     text = _caption(render(tmp_path, _api()))
     assert "no edge" not in text and "51.8%), not distinguishable from random." in text
 
 
 def test_the_forecast_days_are_reported_apart_from_the_observed(tmp_path):
-    """Break r1 S1: 95% of dev's trades used the observed ERA5 anomaly, not a forecast."""
+    """95% of dev's trades used the observed ERA5 anomaly, not a forecast."""
     text = _caption(render(tmp_path, _api()))
     assert (
         "5,670 of them used the latest observed ERA5 anomaly" in text
@@ -220,7 +220,7 @@ def test_a_run_with_no_forecast_trade_says_so(tmp_path):
 
 
 def test_a_forecast_slice_too_small_to_measure_keeps_its_count(tmp_path):
-    """Break r2 S1: a null slice with one forecast trade read "0 used a forecast"."""
+    """A null slice with one forecast trade read "0 used a forecast"."""
     m = MEASURED | {
         "trades_by_input": {"forecast": 1, "observed": 5999},
         "by_input": {"forecast": None, "observed": MEASURED["by_input"]["observed"]},
@@ -232,7 +232,7 @@ def test_a_forecast_slice_too_small_to_measure_keeps_its_count(tmp_path):
 
 
 def test_a_result_without_the_input_split_claims_no_split(tmp_path):
-    """Break r2 S1, cap.js case 5: no by_input printed "0 of them ... and 0 used a forecast"."""
+    """No by_input printed "0 of them ... and 0 used a forecast"."""
     m = {k: v for k, v in MEASURED.items() if k not in ("by_input", "trades_by_input")}
     text = _caption(render(tmp_path, _api(measured=m)))
     assert "0 of them" not in text and "0 used a forecast" not in text
@@ -284,7 +284,7 @@ def test_without_the_backtest_the_last_400_days_are_drawn_and_said(tmp_path):
 
 
 def test_an_empty_input_split_is_not_measured_not_an_error(tmp_path):
-    """Break r3 S2: `trades_by_input: {}` threw in inputs() and left no caption."""
+    """`trades_by_input: {}` threw in inputs() and left no caption."""
     m = MEASURED | {"trades_by_input": {}}
     assert _caption(render(tmp_path, _api(measured=m))).endswith(
         "Input kinds were not measured for this run."

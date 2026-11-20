@@ -1,4 +1,4 @@
-"""deploy-hardening break r1: M1 and S1-S8, each against the fake workspace."""
+"""What the proof guards before a destroy: the archive, the lock, the ledger restore and verify."""
 
 import json
 import os
@@ -30,7 +30,7 @@ def _lands_after(p, ws, calls):
     p.read = lambda path: b"123456789" if path.endswith(NEW) else read(path)
 
 
-# M1: pause, drain, archive, list again; anything new stops the destroy.
+# Pause, drain, archive, list again; anything new stops the destroy.
 
 
 def test_a_file_landing_after_the_archive_stops_the_destroy(p, ws):
@@ -78,7 +78,7 @@ def test_a_run_that_never_ends_stops_before_the_archive(p, ws):
     assert _destroys(ws) == [] and not (p.out / "archive").exists()
 
 
-# S1: the signals tables go to the archive; a change after the export stops the destroy.
+# The signals tables go to the archive; a change after the export stops the destroy.
 
 
 def test_the_signals_tables_are_exported_before_the_destroy(p, ws):
@@ -108,7 +108,7 @@ def test_a_row_written_after_the_export_stops_the_destroy(p, ws):
     assert exported and _destroys(ws) == []
 
 
-# S2: a reused --out is refused; an archive file is never overwritten.
+# A reused --out is refused; an archive file is never overwritten.
 
 
 @pytest.mark.parametrize("left", ["archive/raw/x", "before.txt", "bootstrap.json"])
@@ -120,7 +120,7 @@ def test_a_reused_out_is_refused_before_anything(p, ws, left):
     assert ws.writes() == [] and (p.out / left).read_text(encoding="utf-8") == "first run"
 
 
-# S3: bootstrap's dev lock, held for the whole run and handed to the bootstrap.
+# Bootstrap's dev lock, held for the whole run and handed to the bootstrap.
 
 
 def test_a_held_bootstrap_lock_stops_the_run_before_anything(p, ws):
@@ -166,7 +166,7 @@ def test_a_child_bootstrap_takes_the_lock_its_parent_handed_down(tmp_path):
     assert stranger.returncode != 0 and "Busy" in stranger.stderr
 
 
-# S4: plan changes no local state either.
+# Plan changes no local state either.
 
 
 def test_plan_keeps_the_genie_record(p, ws):
@@ -177,7 +177,7 @@ def test_plan_keeps_the_genie_record(p, ws):
     assert record.read_text(encoding="utf-8") == before
 
 
-# S5: bytes, not sizes; a missing volume is a stop.
+# Bytes, not sizes; a missing volume is a stop.
 
 
 def test_a_volume_file_with_the_local_size_but_other_bytes_is_archived(p, ws):
@@ -199,7 +199,7 @@ def test_a_missing_volume_the_state_deploys_stops_before_the_destroy(p, ws):
     assert _destroys(ws) == []
 
 
-# S6: the archived ledger is restored before any ingest claims a slot.
+# The archived ledger is restored before any ingest claims a slot.
 
 
 def test_bootstrap_restores_the_ledger_and_keeps_a_claim_already_there(ctx, tmp_path):
@@ -219,7 +219,7 @@ def test_bootstrap_restores_the_ledger_and_keeps_a_claim_already_there(ctx, tmp_
     assert phases.seed_done(ctx) is phases.State.DONE
 
 
-# S7: the agent's profile in the plist; an unreadable app log is a FAIL with its reason.
+# The agent's profile in the plist; an unreadable app log is a FAIL with its reason.
 
 
 def test_a_launch_agent_running_as_another_profile_fails_verify(p, ws):
@@ -241,7 +241,7 @@ def test_an_app_log_that_cannot_be_read_is_a_failed_check_with_its_reason(p, ws)
     assert not serving.ok and "apps logs exit 1: Error: permission denied" in serving.detail
 
 
-# S8: an interrupt after the rename never deletes the secret the profile now holds.
+# An interrupt after the rename never deletes the secret the profile now holds.
 
 
 def test_an_interrupt_after_the_profile_lands_keeps_its_secret(ctx, ws, monkeypatch):

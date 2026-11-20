@@ -1,4 +1,4 @@
-"""Features are a function of decision day and target, seen at `as_of` (R2-6, R3-4, r3 S5).
+"""Features are a function of decision day and target, seen at `as_of`.
 
 The plan quotes all three tickers visible from 02:30 after a summer half day at a 7.5 h lag. SPY
 lands at 02:05 and XLP at 01:05 as `ledger6.py` gives, but the WMT bar lands at 03:05 here.

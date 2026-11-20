@@ -101,7 +101,7 @@ def test_still_over_after_degrading_fails():
 
 
 def test_degrading_has_one_step(caplog):
-    """Review build r1 S6: the old second step (null old rationales) acted only on evidence already dropped."""
+    """The old second step (null old rationales) acted only on evidence already dropped."""
     huge = "x" * (5 * 1024 * 1024)
     a = datetime(2026, 11, 18, 11, 30)
     with pytest.raises(ValueError):

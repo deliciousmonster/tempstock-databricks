@@ -33,7 +33,7 @@ def test_the_default_is_the_runner_alone():
 
 
 def test_every_app_target_grants_its_own_app_and_keeps_the_runner():
-    """Review build r2 S1: an App the main bundle omits loses its grants on the next deploy."""
+    """An App the main bundle omits loses its grants on the next deploy."""
     default = load("databricks.yml")["variables"]
     for target, body in load("resources/weather_signal_ui.app.yml")["targets"].items():
         for var, priv in (

@@ -187,7 +187,7 @@ HOLD_TEXT = "Signal is hold: horizon unavailable, so no forecast, anomaly or ret
 
 
 def test_two_hold_dates_with_the_same_facts_may_share_text():
-    """agent-hardening break r1 S1: identical text is refused only when the facts differ."""
+    """Identical text is refused only when the facts differ."""
     gone = {"signal_action": "hold", "score": 0.0, "reasons": ["horizon_unavailable"]}
     s = Session(
         inputs={"a": {**gone, "horizon_days": 6}, "b": {**gone, "horizon_days": 7}},

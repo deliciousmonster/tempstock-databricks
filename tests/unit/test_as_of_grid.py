@@ -1,4 +1,4 @@
-"""One `:30` grid live; 21:30 UTC on sessions in the backtest, after every close (M2)."""
+"""One `:30` grid live; 21:30 UTC on sessions in the backtest, after every close."""
 
 from datetime import date
 

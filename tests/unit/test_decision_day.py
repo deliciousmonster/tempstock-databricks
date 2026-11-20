@@ -1,4 +1,4 @@
-"""Decision day `D(as_of)` and horizons at `P` = 24, 28, 30 (R3-1, r4 S7, r4 S8)."""
+"""Decision day `D(as_of)` and horizons at `P` = 24, 28, 30."""
 
 from datetime import date, timedelta
 

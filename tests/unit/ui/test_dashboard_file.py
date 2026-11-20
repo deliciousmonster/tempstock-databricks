@@ -49,7 +49,7 @@ def test_the_dashboard_makes_no_verified_claim():
 
 
 def test_the_history_page_does_not_bound_the_close_to_index_days():
-    """Review r4 M1: the close series must not depend on the index having a row that day."""
+    """The close series must not depend on the index having a row that day."""
     assert "index_c" not in DATASETS["close"]
 
 

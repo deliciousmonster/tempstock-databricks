@@ -56,7 +56,7 @@ def _declared(fn: str) -> list[str]:
 
 
 def test_agent_inputs_of_a_stale_prices_hold_carry_what_was_known_and_null_what_was_not(spark, cal):
-    """Break r1 S5, decided: the agent sees the visible forecast and last close, and a null return,
+    """The agent sees the visible forecast and last close, and a null return,
     beside the model's hold. Built by `features.build`, so every value is visible at `as_of`."""
     day = date(2015, 3, 10)
     as_of = asof.backtest_as_of(day)

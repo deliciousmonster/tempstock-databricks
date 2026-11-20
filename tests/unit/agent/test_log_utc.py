@@ -1,4 +1,4 @@
-"""guard-tz break r1 S2: every log line is in UTC and says so, whatever the process zone."""
+"""Every log line is in UTC and says so, whatever the process zone."""
 
 from __future__ import annotations
 

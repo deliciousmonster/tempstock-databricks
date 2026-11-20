@@ -1,4 +1,4 @@
-"""Review r1 S4: one earlier row the table rejects doesn't stop the hour, and stays for the next one."""
+"""One earlier row the table rejects doesn't stop the hour, and stays for the next one."""
 
 from __future__ import annotations
 
@@ -62,7 +62,7 @@ def test_a_rejected_row_is_kept_and_the_rest_insert(tmp_path):
 
 
 def test_a_row_refused_for_a_day_is_dropped(tmp_path):
-    """agent break r2 S1: a row the table never takes is not retried every hour for ever."""
+    """A row the table never takes is not retried every hour for ever."""
     h = hourly(tmp_path)
     old = (h.started_at - hour.KEEP_REFUSED - timedelta(minutes=1)).isoformat()
     young = (h.started_at - timedelta(hours=1)).isoformat()
@@ -85,7 +85,7 @@ def runlog_error(err):
 
 
 def test_a_row_held_back_by_an_outage_is_kept_for_days(tmp_path):
-    """agent-hardening break r1 S5: a laptop asleep over a weekend is not a refusal."""
+    """A laptop asleep over a weekend is not a refusal."""
     h = hourly(tmp_path)
     old = (h.started_at - hour.KEEP_REFUSED * 3).isoformat()
     runlog.append(h.log_path, {"run_id": "away", "started_at": old, "outcome": "ok"})
@@ -97,7 +97,7 @@ def test_a_row_held_back_by_an_outage_is_kept_for_days(tmp_path):
 
 
 def test_a_log_left_with_no_line_is_rewritten_empty(tmp_path):
-    """agent-hardening break r2 S1: every row moved aside and no line yet for this run."""
+    """Every row moved aside and no line yet for this run."""
     h = hourly(tmp_path)
     old = (h.started_at - hour.KEEP_REFUSED * 2).isoformat()
     runlog.append(h.log_path, {"run_id": "bad", "started_at": old, "outcome": "ok"})
@@ -115,7 +115,7 @@ def test_a_log_left_with_no_line_is_rewritten_empty(tmp_path):
     ],
 )
 def test_every_error_class_is_capped_by_age_and_recorded(tmp_path, error):
-    """agent-hardening break r2 S2: a refusal outside the tokens does not grow the log for ever."""
+    """A refusal outside the tokens does not grow the log for ever."""
     h = hourly(tmp_path)
     old = (h.started_at - hour.KEEP_ANY - timedelta(minutes=1)).isoformat()
     week = (h.started_at - hour.KEEP_ANY + timedelta(hours=1)).isoformat()

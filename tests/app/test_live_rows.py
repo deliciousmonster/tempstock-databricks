@@ -1,4 +1,4 @@
-"""Review build r1 S1: a live row has the snapshot's types and timestamp shape, so it can be drilled into."""
+"""A live row has the snapshot's types and timestamp shape, so it can be drilled into."""
 
 from __future__ import annotations
 

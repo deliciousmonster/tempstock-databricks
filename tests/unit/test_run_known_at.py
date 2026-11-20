@@ -1,4 +1,4 @@
-"""Forecast `known_at = v - 24N h + P`: nothing kept is younger than the boundary, no fill kept (R2-2).
+"""Forecast `known_at = v - 24N h + P`: nothing kept is younger than the boundary, no fill kept.
 
 The 17:55 and 18:24 payloads were not kept by the reviewers; 18:07, 18:35 and 18:41 stand in.
 """

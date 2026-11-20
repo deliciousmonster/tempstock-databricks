@@ -29,7 +29,7 @@ CASES = [
     ("OPTIMIZE workspace.default.x", False),
     ("SET spark.x = 1", False),
     ("", False),
-    # Review build r2 S4: reads with side effects, and the allowlist's edges.
+    # Reads with side effects, and the allowlist's edges.
     ("SELECT http_request('http://x')", False),
     ("SELECT reflect('java.lang.Runtime', 'getRuntime')", False),
     ("SELECT java_method('java.lang.Runtime', 'getRuntime')", False),
@@ -46,7 +46,7 @@ CASES = [
         "SELECT target_date, count(*) FROM v_ui_calls GROUP BY 1 UNION ALL SELECT target_date, 0 FROM v_ui_outlook",
         True,
     ),
-    # Review build r3 S1, S2: CTE scope, and exact catalog, schema and names.
+    # CTE scope, and exact catalog, schema and names.
     ("WITH obs AS (SELECT * FROM obs) SELECT * FROM obs", False),
     ("SELECT * FROM (WITH t AS (SELECT 1) SELECT * FROM t) x, t", False),
     ("WITH a AS (SELECT * FROM b), b AS (SELECT * FROM v_ui_calls) SELECT * FROM a", False),
@@ -55,7 +55,7 @@ CASES = [
     ("SELECT * FROM evil_signals.v_ui_calls", False),
     ("SELECT * FROM workspace.app.v_ui_x_secret", False),
     ("SELECT * FROM workspace.dev_app.fn_ui_evil()", False),
-    # Review build r4 S2: a function's qualifier, as a table's.
+    # A function's qualifier, as a table's.
     ("SELECT other.app.fn_ui_calls(1)", False),
     ("SELECT raw.fn_ui_calls()", False),
     ("SELECT * FROM v_ui_calls WHERE x = evil.fn_ui_outlook(1)", False),

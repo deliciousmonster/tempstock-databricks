@@ -38,7 +38,7 @@ def test_a_tampered_snapshot_writes_nothing(tmp_path):
 
 
 def test_a_folder_the_export_did_not_make_is_refused_and_left_alone(tmp_path):
-    """Review build r2 M1: `--out` over a site deleted its static/ and replaced its index.html."""
+    """`--out` over a site deleted its static/ and replaced its index.html."""
     site = tmp_path / "site"
     (site / "static").mkdir(parents=True)
     (site / "static" / "mine.css").write_text("precious", encoding="utf-8")
@@ -80,7 +80,7 @@ def _marked(tmp_path):
     "entry", ["../victim/important.txt", "ABS", "static/../../victim/important.txt"]
 )
 def test_a_forged_marker_is_refused_and_removes_nothing(tmp_path, entry):
-    """Review build r3 M1: marker entries were unlinked as `out / rel`, so `..` and absolute paths escaped."""
+    """Marker entries were unlinked as `out / rel`, so `..` and absolute paths escaped."""
     victim = tmp_path / "victim" / "important.txt"
     victim.parent.mkdir()
     victim.write_text("SECRET", encoding="utf-8")
@@ -103,14 +103,14 @@ def test_a_former_file_needs_force_and_is_left_alone(tmp_path):
     (static / "old.js").unlink()
     with pytest.raises(export.ExportError, match="no longer writes.*--force"):
         export.write(document(), out, static)
-    export.write(document(), out, static, force=True)  # review build r4 S4
+    export.write(document(), out, static, force=True)
     assert (out / "static" / "old.js").read_text(encoding="utf-8") == "old.js"
     assert "static/old.js" not in json.loads((out / export.MARKER).read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("link", ["index.html", "static", "static/vendor", "snapshot.js"])
 def test_a_symlink_on_a_written_path_is_refused(tmp_path, link):
-    """Review build r3 M1: write_bytes followed a symlink at index.html or under static/."""
+    """`write_bytes` followed a symlink at index.html or under static/."""
     victim = tmp_path / "victim"
     victim.mkdir()
     (victim / "target.txt").write_text("mine", encoding="utf-8")
@@ -131,7 +131,7 @@ def test_a_symlink_on_a_written_path_is_refused(tmp_path, link):
 
 @pytest.mark.parametrize("body", ["{not", '"abc"', "[1, 2]"])
 def test_a_corrupt_marker_says_why_and_exits_1(tmp_path, capsys, body):
-    """Review build r3 S3: a corrupt marker printed a traceback."""
+    """A corrupt marker printed a traceback."""
     out = _marked(tmp_path)
     (out / export.MARKER).write_text(body, encoding="utf-8")
     src = tmp_path / "snapshot.json"
@@ -151,7 +151,7 @@ def test_a_file_as_out_says_why_and_exits_1(tmp_path, capsys):
 
 
 def test_a_snapshot_older_than_the_bound_is_refused_unless_asked(tmp_path):
-    """Review build r3 S7: the export had no age bound."""
+    """The export had no age bound."""
     from datetime import UTC, datetime, timedelta
 
     from tests.ui.export_fixture import NOW
@@ -173,7 +173,7 @@ def test_the_cli_says_why_and_exits_1(tmp_path, capsys):
 
 
 def test_a_hung_download_ends_the_process_within_its_bound(tmp_path):
-    """Review build r2 S2: the bound raised at 2 s but the process waited for the read to finish."""
+    """The bound raised at 2 s but the process waited for the read to finish."""
     script = tmp_path / "hang.py"
     script.write_text(
         "import sys, time, types\n"
@@ -202,7 +202,7 @@ def test_a_hung_download_ends_the_process_within_its_bound(tmp_path):
 
 @pytest.mark.parametrize("rel", ["index.html", "static/app.js"])
 def test_a_hard_linked_file_is_refused_and_its_twin_kept(tmp_path, rel):
-    """Review build r4 S1: is_symlink passed a hard link, and write_bytes overwrote the twin."""
+    """`is_symlink` passed a hard link, and write_bytes overwrote the twin."""
     twin = tmp_path / "twin.txt"
     twin.write_text("ORIG", encoding="utf-8")
     out = _marked(tmp_path)
@@ -214,7 +214,7 @@ def test_a_hard_linked_file_is_refused_and_its_twin_kept(tmp_path, rel):
 
 
 def test_a_symlink_swapped_in_after_the_check_is_not_written_through(tmp_path, monkeypatch):
-    """Review build r4 S1: static/ replaced by a symlink between the check and the writes."""
+    """`static/` replaced by a symlink between the check and the writes."""
     import shutil
 
     victim = tmp_path / "victim"
@@ -234,7 +234,7 @@ def test_a_symlink_swapped_in_after_the_check_is_not_written_through(tmp_path, m
 
 
 def test_a_case_swapped_page_source_is_refused(tmp_path):
-    """Review build r4 S3: `APP` reached app/ on a case-insensitive disk."""
+    """`APP` reached app/ on a case-insensitive disk."""
     probe = tmp_path / "Probe"
     probe.mkdir()
     if not (tmp_path / "PROBE").exists():
@@ -251,7 +251,7 @@ def test_a_case_swapped_page_source_is_refused(tmp_path):
 
 @pytest.mark.parametrize("built_at", ["2026-11-18T12:15:00", "2026-11-18T12:30:00Z"])
 def test_a_naive_or_future_built_at_says_why(tmp_path, built_at):
-    """Review build r4: a built_at without an offset raised TypeError; one ahead of the clock passed."""
+    """A built_at without an offset raised TypeError; one ahead of the clock passed."""
     from datetime import UTC, datetime
 
     doc = document()

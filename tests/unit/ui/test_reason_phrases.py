@@ -36,7 +36,7 @@ def page_phrases() -> dict[str, str]:
 
 
 def test_the_backtest_stale_reason_has_a_phrase():
-    """Break r1 S3: a `stale_input` hold read as the raw code."""
+    """A `stale_input` hold read as the raw code."""
     assert page_phrases()[backtest.STALE_INPUT] == "observed weather over 14 days old"
 
 
