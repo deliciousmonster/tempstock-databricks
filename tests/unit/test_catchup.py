@@ -9,9 +9,9 @@ import pytest
 from tests.unit.fakes import FakeStore
 from tests.unit.test_train import cal as train_cal
 from weather_signal import config
-from weather_signal.http import RawResponse
-from weather_signal.ingest import backfill, catchup, history
+from weather_signal.ingest import backfill, catchup, yahoo_history
 from weather_signal.ingest.envelope import landing_path
+from weather_signal.ingest.fetch import RawResponse
 
 N = config.Names("workspace", "dev_")
 NOW = datetime(2026, 12, 31, 5, 5, tzinfo=UTC)
@@ -83,7 +83,7 @@ def test_a_seeded_gap_is_fetched_through_now(monkeypatch):
     )
     tried = []
     monkeypatch.setattr(
-        history, "attempt_for", lambda *a: lambda t: tried.append(t) or ("valid", "p")
+        yahoo_history, "attempt_for", lambda *a: lambda t: tried.append(t) or ("valid", "p")
     )
     rep = catchup.run(s, N, None, cal(), NOW, lambda: NOW, lambda w: None)
     era5 = [c for c in fetched if c.source == "open-meteo-era5"]
@@ -102,7 +102,7 @@ def test_a_ticker_current_through_the_last_close_is_not_fetched(monkeypatch):
     monkeypatch.setattr(backfill, "fetch_checked", lambda c, t, r: None)
     tried = []
     monkeypatch.setattr(
-        history, "attempt_for", lambda *a: lambda t: tried.append(t) or ("valid", "p")
+        yahoo_history, "attempt_for", lambda *a: lambda t: tried.append(t) or ("valid", "p")
     )
     catchup.run(s, N, None, cal(), NOW, lambda: NOW, lambda w: None)
     assert "SPY" not in tried
@@ -113,7 +113,7 @@ def test_a_gap_past_the_budget_is_deferred_not_failed(monkeypatch):
     put(s, "open-meteo-era5", datetime(2000, 1, 1, tzinfo=UTC), "1991-01-01..2000-01-01")
     resp = RawResponse(200, {}, b"{}", NOW)
     monkeypatch.setattr(backfill, "fetch_checked", lambda c, t, r: (resp, None))
-    monkeypatch.setattr(history, "attempt_for", lambda *a: lambda t: ("valid", "p"))
+    monkeypatch.setattr(yahoo_history, "attempt_for", lambda *a: lambda t: ("valid", "p"))
     rep = catchup.run(s, N, None, cal(), NOW, lambda: NOW, lambda w: None)
     assert rep.failed == 0 and rep.deferred > 0
     assert rep.planned + rep.deferred - len(config.TICKERS) == len(

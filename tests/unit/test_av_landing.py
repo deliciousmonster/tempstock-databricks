@@ -7,8 +7,8 @@ import pytest
 from tests.conftest import fixture_bytes, utc
 from tests.unit.fakes import FakeStore
 from weather_signal import config
-from weather_signal.http import RawResponse
 from weather_signal.ingest import job
+from weather_signal.ingest.fetch import RawResponse
 
 N = config.Names("workspace", "dev_")
 SLOT = utc(2026, 11, 17, 22)

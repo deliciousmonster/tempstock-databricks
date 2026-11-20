@@ -16,8 +16,8 @@ import pytest
 from tests.conftest import fixture_bytes
 from tests.integration.conftest import PROFILE
 from weather_signal import config, jobs
-from weather_signal.http import RawResponse
 from weather_signal.ingest import envelope
+from weather_signal.ingest.fetch import RawResponse
 from weather_signal.ingest.files import Files
 
 ROOT = "/Workspace/Users/{user}/.bundle/weather-signal/dev"

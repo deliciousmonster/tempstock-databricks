@@ -4,8 +4,8 @@ from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
 from tests.conftest import fixture_bytes, utc
-from weather_signal.http import RawResponse
 from weather_signal.ingest import envelope
+from weather_signal.ingest.fetch import RawResponse
 from weather_signal.pipeline import transforms
 
 

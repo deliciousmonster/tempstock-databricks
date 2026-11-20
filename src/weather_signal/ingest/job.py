@@ -12,9 +12,9 @@ from typing import Any
 from weather_signal import config
 from weather_signal.calendar import Calendar
 from weather_signal.calendar import load as load_calendar
-from weather_signal.http import FetchFailed, RawResponse, RequestsTransport, Transport
 from weather_signal.ingest import av_ledger as av
 from weather_signal.ingest import envelope, sources, validate
+from weather_signal.ingest.fetch import FetchFailed, RawResponse, RequestsTransport, Transport
 from weather_signal.ingest.files import Files, Outcome, Store
 
 log = logging.getLogger(__name__)

@@ -9,7 +9,7 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any
 
-from weather_signal.http import RawResponse
+from weather_signal.ingest.fetch import RawResponse
 from weather_signal.secrets import strip_credentials
 
 

@@ -8,7 +8,14 @@ from datetime import UTC, date, datetime, time
 from importlib import resources
 from pathlib import Path
 
-from weather_signal.http import ONE_SHOT, OPEN_METEO, RawResponse, RetryPolicy, Transport, fetch
+from weather_signal.ingest.fetch import (
+    ONE_SHOT,
+    OPEN_METEO,
+    RawResponse,
+    RetryPolicy,
+    Transport,
+    fetch,
+)
 
 PREVIOUS_RUNS = "https://previous-runs-api.open-meteo.com/v1/forecast"
 ARCHIVE = "https://archive-api.open-meteo.com/v1/archive"

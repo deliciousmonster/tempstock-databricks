@@ -1,4 +1,4 @@
-"""The Open-Meteo budget: weighted calls sent, and the earliest send that stays under the free ceilings."""
+"""The Open-Meteo budget: a call's weighted cost, the calls sent, and the earliest send under the ceilings."""
 
 from __future__ import annotations
 
@@ -6,6 +6,11 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 MINUTE, HOUR = timedelta(minutes=1), timedelta(hours=1)
+
+
+def weighted_cost(locations: int, days: int, variables: int) -> float:
+    """Open-Meteo's weighted call cost, as its X-RateLimit headers measured it."""
+    return locations * max(1.0, days / 14 * variables / 10)
 
 
 @dataclass(frozen=True)

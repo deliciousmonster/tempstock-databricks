@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from tests.conftest import utc
 from tests.unit.fakes import FakeClock
 from weather_signal.ingest.backfill import Chunk, Driver
-from weather_signal.ingest.om_ledger import Ceilings, Ledger
+from weather_signal.ingest.om_budget import Ceilings, Ledger
 
 
 def _driver(t):

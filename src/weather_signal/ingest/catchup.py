@@ -19,10 +19,10 @@ from typing import Any, Protocol
 
 from weather_signal import config
 from weather_signal.calendar import Calendar
-from weather_signal.http import Transport
-from weather_signal.ingest import backfill, history, job
+from weather_signal.ingest import backfill, job, yahoo_history
+from weather_signal.ingest.fetch import Transport
 from weather_signal.ingest.files import Outcome, Presence, Unreadable
-from weather_signal.ingest.om_ledger import Ledger
+from weather_signal.ingest.om_budget import Ledger
 
 log = logging.getLogger(__name__)
 # Weighted Open-Meteo units per catch-up run; one ERA5 year is ~391, the free day is 7000.
@@ -152,7 +152,7 @@ def _prices(
     """A full history for each ticker whose newest one ends before the last closed session.
     A volume that cannot be read fails that ticker alone."""
     due = cal.latest_closed_before(now)
-    attempt = history.attempt_for(vol, n, transport, cal, now)
+    attempt = yahoo_history.attempt_for(vol, n, transport, cal, now)
     for t in tickers:
         try:
             end = newest(vol, n.raw, "yahoo", t)

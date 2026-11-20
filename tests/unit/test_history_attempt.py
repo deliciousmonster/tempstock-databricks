@@ -6,9 +6,9 @@ from datetime import UTC, date, datetime, time
 from tests.conftest import utc
 from tests.unit.fakes import FakeStore
 from weather_signal import config
-from weather_signal.http import RawResponse
 from weather_signal.ingest import envelope
-from weather_signal.ingest import history as h
+from weather_signal.ingest import yahoo_history as h
+from weather_signal.ingest.fetch import RawResponse
 
 N = config.Names("workspace", "dev_")
 NOW = utc(2026, 11, 18, 4, 20)

@@ -8,8 +8,8 @@ import pytest
 
 from tests.conftest import utc
 from tests.unit.fakes import FakeClock
-from weather_signal.http import RawResponse
 from weather_signal.ingest import backfill as bf
+from weather_signal.ingest.fetch import RawResponse
 from weather_signal.ingest.sources import DAILY_VARS, HOURLY_VARS
 
 ERA5_YEAR = bf.Chunk("open-meteo-era5", date(1991, 1, 1), date(1991, 12, 31), 3)

@@ -4,7 +4,7 @@ import pytest
 import requests
 
 from tests.conftest import utc
-from weather_signal.http import ONE_SHOT, OPEN_METEO, FetchFailed, RawResponse, fetch
+from weather_signal.ingest.fetch import ONE_SHOT, OPEN_METEO, FetchFailed, RawResponse, fetch
 
 
 class Script:

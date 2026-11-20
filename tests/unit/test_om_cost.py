@@ -2,7 +2,7 @@
 
 import pytest
 
-from weather_signal.ingest.om_cost import weighted_cost
+from weather_signal.ingest.om_budget import weighted_cost
 
 
 @pytest.mark.parametrize(

@@ -9,8 +9,8 @@ from typing import Literal
 from weather_signal import config
 from weather_signal.calendar import Calendar
 from weather_signal.config import BENCHMARK_FIRST, HISTORY_START
-from weather_signal.http import FetchFailed, Transport
 from weather_signal.ingest import envelope, job, sources, validate
+from weather_signal.ingest.fetch import FetchFailed, Transport
 from weather_signal.ingest.files import Store
 
 # `settling` is retried on the next run: the newest close is not in the source yet.

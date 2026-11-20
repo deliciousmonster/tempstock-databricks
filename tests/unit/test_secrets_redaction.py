@@ -6,8 +6,8 @@ import pytest
 import requests
 
 from tests.conftest import utc
-from weather_signal.http import FetchFailed, RawResponse
 from weather_signal.ingest import envelope
+from weather_signal.ingest.fetch import FetchFailed, RawResponse
 from weather_signal.ingest.sources import AlphaVantageDaily
 from weather_signal.secrets import redact
 

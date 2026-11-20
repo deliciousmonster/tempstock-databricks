@@ -12,8 +12,8 @@ import pytest
 from tests.unit.fakes import FakeStore
 from tests.unit.test_catchup import N, seeded
 from weather_signal import config
-from weather_signal.http import RawResponse
-from weather_signal.ingest import catchup, history, job, validate
+from weather_signal.ingest import catchup, job, validate, yahoo_history
+from weather_signal.ingest.fetch import RawResponse
 from weather_signal.ingest.files import Unreadable
 
 FETCHED = datetime(2026, 11, 19, 1, 5, tzinfo=UTC)
@@ -51,7 +51,7 @@ def test_a_settling_ticker_is_reported_and_not_counted_failed(monkeypatch, cal):
 
 
 def test_attempt_maps_a_settling_verdict_to_settling_and_lands_nothing(monkeypatch, cal):
-    days = cal.between(history.start_for("SPY"), cal.latest_closed_before(FETCHED))
+    days = cal.between(yahoo_history.start_for("SPY"), cal.latest_closed_before(FETCHED))
     body = _chart(days, [100.0] * (len(days) - 1) + [None])
 
     class Src:
@@ -61,10 +61,10 @@ def test_attempt_maps_a_settling_verdict_to_settling_and_lands_nothing(monkeypat
         def fetch(self, ticker, start, end):
             return RawResponse(200, {}, body, FETCHED)
 
-    monkeypatch.setattr(history.sources, "YahooChartDaily", Src)
+    monkeypatch.setattr(yahoo_history.sources, "YahooChartDaily", Src)
     s = seeded()
     before = dict(s.files)
-    got, why = history.attempt_for(s, N, None, cal, FETCHED)("SPY")
+    got, why = yahoo_history.attempt_for(s, N, None, cal, FETCHED)("SPY")
     assert got == "settling" and "not settled" in why
     assert s.files == before
 
@@ -94,7 +94,9 @@ def test_a_settling_catch_up_returns_and_the_run_succeeds(ingest_main):
 
 def _settling_run(monkeypatch, cal, now):
     monkeypatch.setattr(
-        history, "attempt_for", lambda *a: lambda t: ("settling", "newest session not settled")
+        yahoo_history,
+        "attempt_for",
+        lambda *a: lambda t: ("settling", "newest session not settled"),
     )
     monkeypatch.setattr(catchup.backfill, "fetch_checked", lambda c, t, r: None)
     s = seeded()
@@ -115,7 +117,9 @@ def _daily_settling(monkeypatch, cal, days, s=None):
     """One catch-up a day at 01:05 UTC from 2026-11-24 against a feed whose newest close never
     settles; the reports in order, on one volume (`s`, given the seeded files)."""
     monkeypatch.setattr(
-        history, "attempt_for", lambda *a: lambda t: ("settling", "newest session not settled")
+        yahoo_history,
+        "attempt_for",
+        lambda *a: lambda t: ("settling", "newest session not settled"),
     )
     monkeypatch.setattr(catchup.backfill, "fetch_checked", lambda c, t, r: None)
     s = FakeStore() if s is None else s
