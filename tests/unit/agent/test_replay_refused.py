@@ -139,3 +139,22 @@ def test_a_line_with_invalid_utf8_is_quarantined_verbatim(tmp_path):
     assert refused.replay(tmp_path, Table()) == (0, 0)
     assert (tmp_path / refused.QUARANTINE).read_bytes() == raw + b"\n"
     assert path.read_bytes() == b""
+
+
+def test_a_crash_before_the_rewrite_quarantines_a_line_once(tmp_path, monkeypatch):
+    """Break r1 S1: the next replay appended the line the crashed one had quarantined."""
+    path = tmp_path / runlog.REFUSED
+    runlog.append(path, {"run_id": "ok", "refused": "x"})
+    with path.open("ab") as f:
+        f.write(b"[1]\n")
+    real = refused.os.replace
+
+    def crash(*a):
+        raise OSError("crash")
+
+    monkeypatch.setattr(refused.os, "replace", crash)
+    with pytest.raises(OSError):
+        refused.replay(tmp_path, Table())
+    monkeypatch.setattr(refused.os, "replace", real)
+    refused.replay(tmp_path, Table())
+    assert (tmp_path / refused.QUARANTINE).read_bytes() == b"[1]\n"

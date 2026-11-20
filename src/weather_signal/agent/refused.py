@@ -70,7 +70,10 @@ def _parse(data: bytes) -> tuple[list[dict[str, Any]], list[bytes]]:
 
 
 def _quarantine(cache: Path, lines: list[bytes]) -> None:
-    """Append verbatim and fsync; the rewrite that drops these lines runs only after this returns."""
+    """Append verbatim and fsync; the rewrite that drops these lines runs only after this returns.
+    A line already there is skipped, so a crash before the rewrite never quarantines it twice."""
+    kept = set(_read(cache / QUARANTINE).split(b"\n"))
+    lines = [line for line in dict.fromkeys(lines) if line not in kept]
     if not lines:
         return
     with (cache / QUARANTINE).open("ab") as f:
