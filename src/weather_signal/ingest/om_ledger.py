@@ -1,13 +1,9 @@
-"""The Open-Meteo budget ledger: landed envelopes plus a local file of failed and fallback calls."""
+"""The Open-Meteo budget: weighted calls sent, and the earliest send that stays under the free ceilings."""
 
 from __future__ import annotations
 
-import json
-from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
-from typing import Any
 
 MINUTE, HOUR = timedelta(minutes=1), timedelta(hours=1)
 
@@ -22,20 +18,6 @@ class Ceilings:
 @dataclass
 class Ledger:
     records: list[tuple[datetime, float]] = field(default_factory=list)
-
-    @classmethod
-    def load(cls, envelopes: Iterable[Mapping[str, Any]], local: Path | None) -> Ledger:
-        recs = [
-            (datetime.fromisoformat(e["fetched_at"]), float(e.get("ratelimit_cost") or 1.0))
-            for e in envelopes
-            if e.get("source", "").startswith("open-meteo")
-        ]
-        if local is not None and local.exists():
-            for line in local.read_text(encoding="utf-8").splitlines():
-                if line.strip():
-                    r = json.loads(line)
-                    recs.append((datetime.fromisoformat(r["at"]), float(r["cost"])))
-        return cls(sorted(recs))
 
     def add(self, at: datetime, cost: float) -> None:
         self.records.append((at, cost))
@@ -68,9 +50,3 @@ class Ledger:
                     hour=0, minute=0, second=0, microsecond=0
                 )
         return t
-
-
-def append_local(path: Path, at: datetime, cost: float, why: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps({"at": at.isoformat(), "cost": cost, "why": why}) + "\n")

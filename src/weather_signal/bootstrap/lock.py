@@ -18,7 +18,7 @@ ENV = "WEATHER_SIGNAL_BOOTSTRAP_LOCK_FD"
 
 
 def path(state_dir: Path, target: str, prefix: str) -> Path:
-    """The same file `ingest.lock.sender_lock` takes for `bootstrap-<target>-<prefix>`."""
+    """The lock file for `bootstrap-<target>-<prefix>`."""
     return state_dir / f"bootstrap-{target}-{prefix}.lock"
 
 

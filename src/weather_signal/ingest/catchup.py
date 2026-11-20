@@ -129,7 +129,7 @@ def run(
     driver = backfill.Driver(Ledger(), clock, sleep)
 
     def one(c: backfill.Chunk) -> bool:
-        got = backfill._fetch_checked(c, transport, backfill.Report())
+        got = backfill.fetch_checked(c, transport, backfill.Report())
         if got is None:
             rep.failed += 1
             return False

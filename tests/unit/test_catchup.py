@@ -79,7 +79,7 @@ def test_a_seeded_gap_is_fetched_through_now(monkeypatch):
     fetched = []
     resp = RawResponse(200, {}, b"{}", NOW)
     monkeypatch.setattr(
-        backfill, "_fetch_checked", lambda c, t, r: fetched.append(c) or (resp, None)
+        backfill, "fetch_checked", lambda c, t, r: fetched.append(c) or (resp, None)
     )
     tried = []
     monkeypatch.setattr(
@@ -99,7 +99,7 @@ def test_a_ticker_current_through_the_last_close_is_not_fetched(monkeypatch):
     s = seeded()
     spy = "https://query1.finance.yahoo.com/v8/finance/chart/SPY"
     put(s, "yahoo", datetime(2013, 6, 27, tzinfo=UTC), "1993-01-29..2026-12-30", spy, name="z")
-    monkeypatch.setattr(backfill, "_fetch_checked", lambda c, t, r: None)
+    monkeypatch.setattr(backfill, "fetch_checked", lambda c, t, r: None)
     tried = []
     monkeypatch.setattr(
         history, "attempt_for", lambda *a: lambda t: tried.append(t) or ("valid", "p")
@@ -112,7 +112,7 @@ def test_a_gap_past_the_budget_is_deferred_not_failed(monkeypatch):
     s = FakeStore()
     put(s, "open-meteo-era5", datetime(2000, 1, 1, tzinfo=UTC), "1991-01-01..2000-01-01")
     resp = RawResponse(200, {}, b"{}", NOW)
-    monkeypatch.setattr(backfill, "_fetch_checked", lambda c, t, r: (resp, None))
+    monkeypatch.setattr(backfill, "fetch_checked", lambda c, t, r: (resp, None))
     monkeypatch.setattr(history, "attempt_for", lambda *a: lambda t: ("valid", "p"))
     rep = catchup.run(s, N, None, cal(), NOW, lambda: NOW, lambda w: None)
     assert rep.failed == 0 and rep.deferred > 0

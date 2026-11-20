@@ -8,7 +8,6 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Literal
 
 Level = Literal["warn", "fail"]
-YAHOO_WARN_DAYS, YAHOO_FAIL_DAYS = 3, 14
 SLIP_WARN_H = 1.0
 BOUNDARY_MARGIN_H = 2.0
 UNREACHABLE_RUN = 3
@@ -23,19 +22,6 @@ class Finding:
     level: Level
     name: str
     detail: str
-
-
-def yahoo_pending(summary: Mapping[str, Mapping[str, object]]) -> list[Finding]:
-    out = []
-    for t, s in summary.items():
-        days = float(s.get("pending_days", 0) or 0)  # type: ignore[arg-type]
-        if s.get("status") == "landed":
-            continue
-        if days >= YAHOO_FAIL_DAYS:
-            out.append(Finding("fail", "yahoo_pending", f"{t} pending {days:.1f} days"))
-        elif days >= YAHOO_WARN_DAYS:
-            out.append(Finding("warn", "yahoo_pending", f"{t} pending {days:.1f} days"))
-    return out
 
 
 def forecast_timing(slip_h: float, boundary_h: float, p_hours: int) -> list[Finding]:

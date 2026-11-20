@@ -60,14 +60,6 @@ def test_tamper_on_signal_holds_the_agent_though_recommendations_is_clean():
     assert not check.may_write(cat.guard_rows(), t, "post")
 
 
-def test_yahoo_pending_thresholds():
-    s = lambda d: {"SPY": {"status": "pending", "pending_days": d}}  # noqa: E731
-    assert cr.yahoo_pending(s(2.9)) == []
-    assert cr.yahoo_pending(s(3))[0].level == "warn"
-    assert cr.yahoo_pending(s(14))[0].level == "fail"
-    assert cr.yahoo_pending({"SPY": {"status": "landed", "pending_days": 30}}) == []
-
-
 def test_forecast_slip_and_boundary_warn():
     assert [f.name for f in cr.forecast_timing(1.5, 20.0, 30)] == ["forecast_slip"]
     assert [f.name for f in cr.forecast_timing(0.5, 28.5, 30)] == ["forecast_boundary"]

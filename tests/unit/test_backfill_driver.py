@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 from tests.conftest import utc
 from tests.unit.fakes import FakeClock
-from weather_signal.ingest.backfill import Chunk, Driver, plan
+from weather_signal.ingest.backfill import Chunk, Driver
 from weather_signal.ingest.om_ledger import Ceilings, Ledger
 
 
@@ -54,10 +54,3 @@ def test_resume_skips_existing_keys():
     sent = []
     n = drv.run(work, lambda c: c.slot in landed, lambda c: sent.append(c.slot) or True)
     assert n == 3 and sent == [c.slot for c in work[7:]]
-
-
-def test_plan_covers_both_backfills():
-    p = plan(date(2026, 11, 18))
-    assert p[0].start == date(1961, 1, 1) and p[0].source == "open-meteo-era5"
-    prev = [c for c in p if c.source == "open-meteo-previous-runs"]
-    assert prev[0].start == date(2021, 3, 24) and max(c.days for c in prev) == 14

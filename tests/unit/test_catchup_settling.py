@@ -93,7 +93,7 @@ def _settling_run(monkeypatch, cal, now):
     monkeypatch.setattr(
         history, "attempt_for", lambda *a: lambda t: ("settling", "newest session not settled")
     )
-    monkeypatch.setattr(catchup.backfill, "_fetch_checked", lambda c, t, r: None)
+    monkeypatch.setattr(catchup.backfill, "fetch_checked", lambda c, t, r: None)
     s = seeded()
     for src in ("open-meteo-era5", "open-meteo-previous-runs"):
         s.files = {k: v for k, v in s.files.items() if f"/{src}/" not in k}
