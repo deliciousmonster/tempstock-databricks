@@ -1,0 +1,2 @@
+# known-issues-2 38c56d9: developer gates all --profile python --dir . --base main
+gates comments, lengths, duplication with python on 356 files, what the branch brings against main: pass

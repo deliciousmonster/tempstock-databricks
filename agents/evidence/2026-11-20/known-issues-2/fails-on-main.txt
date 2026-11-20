@@ -1,0 +1,32 @@
+# Fails on main: src from main e7d04ed, tests from known-issues-2 38c56d9. Measured on darwin 2026-11-20 08:39 MST.
+# PYTHONPATH=<main src> .venv/bin/python -m pytest -q -p no:cacheprovider -rf --tb=line <ids>
+# B4 test_genie, B5 test_proof_r5, B2 unreadable + stray, B1 not written, B3 chained, B6 prune + Files.delete
+
+E   Failed: DID NOT RAISE Stop
+E   AssertionError: assert PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-1669/test_a_hand_bootstrap_of_a_run0/out') is None
+E   weather_signal.ingest.files.Unreadable: /Volumes/workspace/dev_raw/ledger/settling/yahoo/SPY
+E   ValueError: Invalid isoformat string: '.notes'
+E   AssertionError: assert (['yahoo WMT: ... not settled'] == []
+E   assert False
+E   AssertionError: assert ['/Volumes/wo...Y/2026-11-23'] == ['/Volumes/wo...Y/2026-11-23']
+E   AttributeError: 'Files' object has no attribute 'delete'
+E   AttributeError: 'Files' object has no attribute 'delete'
+E   AttributeError: 'Files' object has no attribute 'delete'
+E   AttributeError: 'Files' object has no attribute 'delete'
+E   AttributeError: 'Files' object has no attribute 'delete'
+FAILED tests/unit/bootstrap/test_genie.py::test_destroy_never_trashes_a_same_titled_space_bootstrap_did_not_make
+FAILED tests/unit/bootstrap/test_proof_r5.py::test_a_hand_bootstrap_of_a_run_that_archived_no_ledger_frees_the_next_fresh_run
+FAILED tests/unit/test_catchup_settling.py::test_an_unreadable_settling_folder_fails_its_ticker_and_the_rest_still_run
+FAILED tests/unit/test_catchup_settling.py::test_a_stray_file_in_a_settling_folder_is_not_a_mark
+FAILED tests/unit/test_catchup_settling.py::test_a_settling_mark_that_was_not_written_fails_the_ticker
+FAILED tests/unit/bootstrap/test_app_log_crash.py::test_a_handled_500_with_a_chained_traceback_does_not_fail_a_serving_app
+FAILED tests/unit/test_catchup_settling.py::test_a_landing_resets_the_count_and_prunes_the_marks_before_it
+FAILED tests/unit/test_files_put.py::test_delete_says_gone_only_on_2xx_or_404[204-True]
+FAILED tests/unit/test_files_put.py::test_delete_says_gone_only_on_2xx_or_404[404-True]
+FAILED tests/unit/test_files_put.py::test_delete_says_gone_only_on_2xx_or_404[403-False]
+FAILED tests/unit/test_files_put.py::test_delete_says_gone_only_on_2xx_or_404[500-False]
+FAILED tests/unit/test_files_put.py::test_delete_says_gone_only_on_2xx_or_404[result4-False]
+12 failed, 1 warning in 1.51s
+
+# Same ids on the branch:
+12 passed, 1 warning in 0.84s

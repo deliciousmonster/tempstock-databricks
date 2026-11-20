@@ -1,0 +1,2 @@
+# known-issues-2 38c56d9, measured on darwin; uv run --extra agent pytest -q tests/unit tests/contract tests/spark tests/app tests/process
+1275 passed, 9 warnings in 252.32s (0:04:12)
