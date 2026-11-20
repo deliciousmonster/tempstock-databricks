@@ -258,28 +258,28 @@
    "want": "unreadable"
   },
   {
-   "name": "read_at offset +19:00 (r4 M2)",
+   "name": "read_at offset +19:00",
    "want": "unreadable",
    "with": {
     "read_at": "2026-11-17T08:15:00+19:00"
    }
   },
   {
-   "name": "read_at offset +02:60 (r4 M2)",
+   "name": "read_at offset +02:60",
    "want": "unreadable",
    "with": {
     "read_at": "2026-11-17T08:15:00+02:60"
    }
   },
   {
-   "name": "read_at offset +23:59 (r4 M2)",
+   "name": "read_at offset +23:59",
    "want": "unreadable",
    "with": {
     "read_at": "2026-11-17T08:15:00+23:59"
    }
   },
   {
-   "name": "read_at year 0000 (r4 M2)",
+   "name": "read_at year 0000",
    "want": "unreadable",
    "with": {
     "read_at": "0000-01-01T00:00:00Z"
