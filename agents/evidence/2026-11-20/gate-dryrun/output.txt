@@ -1,0 +1,20 @@
+/Users/jrepp/Developer/tempstock/databricks/.venv/lib/python3.12/site-packages/mlflow/pyfunc/model.py:323: UserWarning: [31mType hint used in the model's predict function is not supported for MLflow's schema validation. Type hints must be wrapped in list[...] because MLflow assumes the predict method to take multiple input instances. Specify your type hint as `list[typing.Any]` for a valid signature. Remove the type hint to disable this warning. To enable validation for the input data, specify input example or model signature when logging the model. [0m
+  func_info = _get_func_info_if_type_hint_supported(predict_attr)
+now 2026-11-20T20:32:44.910420+00:00  archive /Users/jrepp/Developer/tempstock/data
+seed.load notes: none
+seed.kept: 2 price envelopes for tickers outside config skipped: CDW, XLK
+absent tickers after seed: ['WMT', 'XLP']
+  coverage alphavantage: 1 files
+  coverage open-meteo-era5: 64 files, 1961-01-01..1985-12-31, 1987-01-01..2011-12-26, 2013-06-27..2026-11-10
+  coverage open-meteo-previous-runs: 41 files, 2021-03-24..2022-10-04
+  coverage yahoo: 1 files, 2013-06-27..2026-11-17
+  prices SPY alphavantage: 100 sessions 2026-06-26..2026-11-16
+  prices SPY yahoo: 3369 sessions 2013-06-27..2026-11-17
+WMT rows bootstrap's seed lands: 0
+catchup yahoo WMT: seeded through None, due 2026-11-19; fetches 1991-01-01..2026-11-20 from Yahoo (network)
+catchup yahoo SPY: seeded through 2026-11-17, due 2026-11-19; fetches 1993-01-29..2026-11-20 from Yahoo (network)
+catchup yahoo XLP: seeded through None, due 2026-11-19; fetches 1998-12-22..2026-11-20 from Yahoo (network)
+backtest.sessions on seeded prices: 0
+gate.judge over those sessions: total=0 p95=0.0 n=0 trades=0 passed=False
+train.require_complete: TrainRefused: WMT closes end at None; the fit at 2026-11-20T20:32:44Z needs 2026-11-18
+runtime 0.2 s
