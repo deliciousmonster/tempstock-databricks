@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -132,20 +133,36 @@ def app_check(doc: Mapping[str, Any] | None) -> Check:
     return Check("app running", ok, f"app {app}, compute {compute}, deployment {deploy}")
 
 
+# Expected shapes, not seen on dev: a Python traceback, or a process exit with a nonzero code.
+_EXIT = re.compile(r"\bexit(?:ed)?\b.*?\b(?:code|status)\b\D{0,3}(-?\d+)", re.IGNORECASE)
+
+
+def _crashed(line: str) -> bool:
+    if "Traceback (most recent call last)" in line:
+        return True
+    m = _EXIT.search(line)
+    return m is not None and int(m.group(1)) != 0
+
+
 def app_log_check(log: str, deployment_id: str) -> Check:
-    """The app's own log: the active deployment started and Uvicorn finished its startup.
-    The Apps front door answers /healthz itself, so an HTTP probe never reaches the app."""
+    """The app's own log: the active deployment started, Uvicorn finished its startup, and no
+    shutdown, traceback or error exit follows it. The Apps front door answers /healthz itself,
+    so an HTTP probe never reaches the app."""
     lines = log.splitlines()
     starts = [i for i, x in enumerate(lines) if f"Starting deployment {deployment_id}" in x]
     if not deployment_id or not starts:
         why = f"deployment {deployment_id or '(none)'} not in the app log's last lines"
         return Check("app serving", False, why)
     after = lines[starts[-1] :]
-    up = [x for x in after if "[APP]" in x and "Application startup complete" in x]
+    up = [i for i, x in enumerate(after) if "[APP]" in x and "Application startup complete" in x]
     down = [x for x in after if "[APP]" in x and "Application shutdown" in x]
-    ok = bool(up) and not down
-    seen = (down or up or ["no 'Application startup complete'"])[-1].split(" [")[0]
-    state = "shut down" if down else "startup complete" if up else "not started"
+    crash = [x for x in after[up[0] :] if _crashed(x)] if up else []
+    ok = bool(up) and not down and not crash
+    last = [after[up[-1]]] if up else ["no 'Application startup complete'"]
+    seen = (crash or down or last)[-1].split(" [")[0]
+    state = (
+        "crashed" if crash else "shut down" if down else "startup complete" if up else "not started"
+    )
     return Check("app serving", ok, f"app log: deployment {deployment_id} {state} ({seen})")
 
 
