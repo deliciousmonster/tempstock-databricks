@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 OLD = re.compile(r"(?i)(?<![a-z])(bronze|silver|gold)(?![a-z])")
 CODE = (
-    "src", "app", "pipelines", "resources", "dashboards", "genie", "schemas", "tests",
+    "src", "app", "pipelines", "resources", "dashboards", "genie", "tests",
     ".claude/hooks", "databricks.yml", "pyproject.toml",
 )  # fmt: skip
 SELF = "tests/unit/test_schema_names.py"

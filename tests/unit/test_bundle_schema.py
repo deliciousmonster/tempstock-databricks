@@ -60,8 +60,9 @@ def _effective(bundle, target):
 
 @pytest.mark.parametrize("target", ["dev", "scratch", "prod"])
 def test_validates_against_the_saved_schema(bundle, target):
+    # `databricks bundle schema` from CLI v1.26.0, saved so CI needs no CLI.
+    text = (ROOT / "tests/fixtures/bundle-schema.json").read_text()
     # Python re lacks \\p{L} and \\p{N}; the classes below stand in for them.
-    text = (ROOT / "schemas/bundle-schema.json").read_text()
     # A class of both comes first: substituted inside brackets, each would nest a set.
     text = text.replace("[\\\\p{L}\\\\p{N}]", "[^\\\\W_]")
     text = text.replace("\\\\p{L}", "[^\\\\W\\\\d_]").replace("\\\\p{N}", "\\\\d")
