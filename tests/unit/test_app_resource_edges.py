@@ -23,7 +23,7 @@ def _bundle_resources():
 
 
 def _apps():
-    doc = yaml.safe_load((ROOT / "resources" / "app.yml").read_text())
+    doc = yaml.safe_load((ROOT / "resources" / "weather_signal_ui.app.yml").read_text())
     for target, body in doc["targets"].items():
         for key, app in ((body.get("resources") or {}).get("apps") or {}).items():
             yield f"{target}.{key}", app

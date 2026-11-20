@@ -181,7 +181,7 @@ def test_wheel_artifact_and_environments(bundle):
 
 @pytest.mark.parametrize("target", ["dev", "scratch"])
 def test_dev_pipeline_is_development_and_prod_is_not(bundle, target):
-    # The CLI copies presets.pipelines_development onto each pipeline (validated JSON, polish lane).
+    # The CLI copies presets.pipelines_development onto each pipeline (read from validate's JSON).
     eff = _effective(bundle, target)
     assert eff["presets"]["pipelines_development"] is True
     assert "development" not in eff["resources"]["pipelines"]["weather_signal"]

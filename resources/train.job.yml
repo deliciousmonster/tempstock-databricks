@@ -1,0 +1,30 @@
+# The champion's fit at train.TRAIN_AS_OF, registered with @champion; bootstrap runs it once.
+
+resources:
+  jobs:
+    train:
+      name: ${var.schema_prefix}weather-signal-train
+      max_concurrent_runs: 1
+      queue: {enabled: false}
+      performance_target: STANDARD
+      email_notifications:
+        on_failure: ["${var.owner}"]
+      health:
+        rules:
+          - metric: RUN_DURATION_SECONDS
+            op: GREATER_THAN
+            value: 1200
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "4"
+            dependencies:
+              - ../dist/*.whl
+      tasks:
+        - task_key: train
+          environment_key: default
+          timeout_seconds: 1800
+          python_wheel_task:
+            package_name: weather_signal
+            entry_point: weather-signal-train
+            parameters: [--catalog, "${var.catalog}", --schema-prefix, "${var.schema_prefix}"]

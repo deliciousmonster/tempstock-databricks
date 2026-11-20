@@ -44,6 +44,12 @@ resources:
       grants:
         - principal: ${var.runner}
           privileges: [READ_VOLUME, WRITE_VOLUME]
+    ui:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.signals.name}
+      name: ui
+      comment: snapshot.json, written hourly by the ui_snapshot job and read by the App.
+      grants: ${var.ui_volume_grants}
 
   registered_models:
     stock_signal:

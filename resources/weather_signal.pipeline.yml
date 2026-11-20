@@ -1,4 +1,5 @@
 # The declarative pipeline over `weather_signal.transform`; triggered by the score job's refresh task.
+
 resources:
   pipelines:
     weather_signal:

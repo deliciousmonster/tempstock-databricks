@@ -1,8 +1,9 @@
-# The champion's fit at train.TRAIN_AS_OF, registered with @champion; bootstrap runs it once.
+# Unscheduled: the walk-forward backtest, a ThresholdModel refit each year on labels known by then.
+
 resources:
   jobs:
-    train:
-      name: ${var.schema_prefix}weather-signal-train
+    backtest:
+      name: ${var.schema_prefix}weather-signal-backtest
       max_concurrent_runs: 1
       queue: {enabled: false}
       performance_target: STANDARD
@@ -20,10 +21,10 @@ resources:
             dependencies:
               - ../dist/*.whl
       tasks:
-        - task_key: train
+        - task_key: backtest
           environment_key: default
           timeout_seconds: 1800
           python_wheel_task:
             package_name: weather_signal
-            entry_point: weather-signal-train
+            entry_point: weather-signal-backtest
             parameters: [--catalog, "${var.catalog}", --schema-prefix, "${var.schema_prefix}"]

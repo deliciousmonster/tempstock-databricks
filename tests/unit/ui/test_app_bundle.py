@@ -17,11 +17,11 @@ def load(name: str) -> dict:
 
 
 def app(target: str) -> dict:
-    return load("resources/app.yml")["targets"][target]["resources"]["apps"]["ui_app"]
+    return load("resources/weather_signal_ui.app.yml")["targets"][target]["resources"]["apps"]["ui_app"]
 
 
 def test_only_the_targets_without_run_as_carry_the_app():
-    assert set(load("resources/app.yml")["targets"]) == set(APP_TARGETS)
+    assert set(load("resources/weather_signal_ui.app.yml")["targets"]) == set(APP_TARGETS)
     targets = load("databricks.yml")["targets"]
     assert all("run_as" not in targets[t] for t in APP_TARGETS)
     assert "run_as" in targets["prod"]

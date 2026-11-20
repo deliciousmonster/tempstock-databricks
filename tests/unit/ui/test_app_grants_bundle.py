@@ -21,21 +21,21 @@ def test_signals_and_ui_grants_come_from_the_variables():
         == "${var.signals_grants}"
     )
     assert (
-        load("resources/ui.yml")["resources"]["volumes"]["ui"]["grants"]
+        load("resources/catalog.yml")["resources"]["volumes"]["ui"]["grants"]
         == "${var.ui_volume_grants}"
     )
 
 
 def test_the_default_is_the_runner_alone():
-    ui = load("resources/ui.yml")
+    variables = load("databricks.yml")["variables"]
     for var in ("signals_grants", "ui_volume_grants"):
-        assert [g["principal"] for g in ui["variables"][var]["default"]] == [RUNNER]
+        assert [g["principal"] for g in variables[var]["default"]] == [RUNNER]
 
 
 def test_every_app_target_grants_its_own_app_and_keeps_the_runner():
     """Review build r2 S1: an App the main bundle omits loses its grants on the next deploy."""
-    default = load("resources/ui.yml")["variables"]
-    for target, body in load("resources/app.yml")["targets"].items():
+    default = load("databricks.yml")["variables"]
+    for target, body in load("resources/weather_signal_ui.app.yml")["targets"].items():
         for var, priv in (
             ("signals_grants", ["USE_SCHEMA"]),
             ("ui_volume_grants", ["READ_VOLUME"]),
