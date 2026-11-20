@@ -1,0 +1,27 @@
+=== databricks bundle validate -t dev --profile weather-signal --var warehouse_id=<id> 
+Name: weather-signal
+Target: dev
+Workspace:
+  User: <owner>
+  Path: /Workspace/Users/<owner>/.bundle/weather-signal/dev
+
+Validation OK!
+rc=0
+=== databricks bundle validate -t prod --profile weather-signal --var warehouse_id=<id> 
+Name: weather-signal
+Target: prod
+Workspace:
+  User: <owner>
+  Path: /Workspace/Users/<owner>/.bundle/weather-signal/prod
+
+Validation OK!
+rc=0
+=== databricks bundle validate -t scratch --profile weather-signal --var warehouse_id=<id> --var schema_prefix=t9_ --var app_prefix=t9-
+Name: weather-signal
+Target: scratch
+Workspace:
+  User: <owner>
+  Path: /Workspace/Users/<owner>/.bundle/weather-signal/scratch-t9_
+
+Validation OK!
+rc=0
