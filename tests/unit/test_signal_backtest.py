@@ -13,8 +13,8 @@ import pytest
 from tests.conftest import utc
 from tests.unit.tables import prices_at_close
 from weather_signal import asof, backtest_fit, signal_backtest
+from weather_signal.catalog.ddl import BACKTEST_COLUMNS
 from weather_signal.model import AlwaysHold, ThresholdModel
-from weather_signal.setup_ddl import BACKTEST_COLUMNS
 
 DAY = date(2015, 3, 10)
 AS_OF = asof.backtest_as_of(DAY)

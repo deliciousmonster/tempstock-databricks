@@ -9,10 +9,10 @@ import pandas as pd
 
 from weather_signal import score
 from weather_signal.calendar import load as load_calendar
+from weather_signal.catalog.ddl import TableSpec, specs
 from weather_signal.config import Names
 from weather_signal.features import Tables
 from weather_signal.model import AlwaysHold
-from weather_signal.setup_ddl import TableSpec, specs
 
 AGENT_MERGE = """
 MERGE INTO {recs} r

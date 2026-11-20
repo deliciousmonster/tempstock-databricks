@@ -13,7 +13,8 @@ import pandas as pd
 from tests.conftest import utc
 from tests.spark.test_ui_views import _base, _rows, world  # noqa: F401
 from tests.unit.tables import prices_at_close
-from weather_signal import asof, score, setup
+from weather_signal import asof, score
+from weather_signal.catalog import setup
 from weather_signal.config import PRIMARY, Names
 from weather_signal.features import Features, Tables, build
 from weather_signal.model import AlwaysHold, Signal, SignalInput

@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from tests.unit.fake_catalog import FakeCatalog
-from weather_signal import setup
+from weather_signal.catalog import setup
+from weather_signal.catalog.ddl import specs
 from weather_signal.config import Names
-from weather_signal.setup_ddl import specs
 
 N = Names("workspace", "dev_")
 SIG, RECS = N.guarded

@@ -7,10 +7,10 @@ is what `setup` runs. JSON fields are read with `get_json_object`, which local S
 from __future__ import annotations
 
 from weather_signal import check_report
+from weather_signal.catalog.ddl import BACKTEST_VIEW as BACKTEST_VIEW
+from weather_signal.catalog.ddl import backtest_view
 from weather_signal.config import PRIMARY, Names
 from weather_signal.model import STOCK_RET_5D
-from weather_signal.setup_ddl import BACKTEST_VIEW as BACKTEST_VIEW
-from weather_signal.setup_ddl import backtest_view
 
 VIEWS = (
     "v_ui_calls",

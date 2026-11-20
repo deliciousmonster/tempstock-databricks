@@ -8,13 +8,7 @@ from __future__ import annotations
 import logging
 from datetime import UTC, datetime
 
-from weather_signal.config import Names
-from weather_signal.guard import check
-from weather_signal.guard.acts import latest_or_none, perform
-from weather_signal.guard.catalog import Catalog, GuardRow
-from weather_signal.guard.repair import RepairRefused, _create_plan
-from weather_signal.model import STOCK_RET_5D
-from weather_signal.setup_ddl import (
+from weather_signal.catalog.ddl import (
     BACKTEST_VIEW,
     TableSpec,
     agent_runs,
@@ -25,6 +19,12 @@ from weather_signal.setup_ddl import (
     specs,
     state_problems,
 )
+from weather_signal.config import Names
+from weather_signal.guard import check
+from weather_signal.guard.acts import latest_or_none, perform
+from weather_signal.guard.catalog import Catalog, GuardRow
+from weather_signal.guard.repair import RepairRefused, _create_plan
+from weather_signal.model import STOCK_RET_5D
 from weather_signal.ui import views as ui_views
 
 OPS_DDL = (

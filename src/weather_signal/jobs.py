@@ -14,13 +14,13 @@ import pandas as pd
 
 from weather_signal import asof, check_report, config, score, signal_backtest
 from weather_signal.calendar import load as load_calendar
+from weather_signal.catalog.ddl import signal_backtest as signal_backtest_ddl
+from weather_signal.catalog.ddl import specs
 from weather_signal.features import Tables
 from weather_signal.guard import check
 from weather_signal.guard.catalog import Catalog
 from weather_signal.guard.spark_catalog import SparkCatalog
 from weather_signal.model import AlwaysHold, BaseSignalModel, from_params
-from weather_signal.setup_ddl import signal_backtest as signal_backtest_ddl
-from weather_signal.setup_ddl import specs
 
 log = logging.getLogger(__name__)
 PRICE_DAYS = 40

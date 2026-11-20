@@ -5,8 +5,8 @@ from __future__ import annotations
 import re
 from datetime import date
 
+from weather_signal.catalog.ddl import BACKTEST_VIEW, backtest_view
 from weather_signal.config import Names
-from weather_signal.setup_ddl import BACKTEST_VIEW, backtest_view
 
 N = Names("workspace", "dev_")
 

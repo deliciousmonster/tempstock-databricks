@@ -7,9 +7,9 @@ import pytest
 
 from tests.conftest import FIXTURES, utc
 from tests.unit.guard_world import RECS, SIG, SPECS, signal_row, world
+from weather_signal.catalog.ddl import Planned
 from weather_signal.guard import check
 from weather_signal.guard.acts import perform
-from weather_signal.setup_ddl import Planned
 
 AS_OF, NOW = utc(2026, 12, 2, 12, 30), utc(2026, 12, 2, 12, 31)
 

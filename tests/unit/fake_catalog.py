@@ -9,9 +9,9 @@ from collections import Counter
 from dataclasses import dataclass, field, replace
 from typing import Any
 
+from weather_signal.catalog.ddl import LLM_ROUTES, TableSpec
 from weather_signal.guard.catalog import GuardRow, Incident, NotFound, RestoreFailed, Unreadable
 from weather_signal.guard.rules import Act, Commit
-from weather_signal.setup_ddl import LLM_ROUTES, TableSpec
 
 Row = dict[str, Any]
 CHECKS = {

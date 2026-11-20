@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Protocol
 
+from weather_signal.catalog.ddl import TableSpec
 from weather_signal.guard.rules import Act, Commit
-from weather_signal.setup_ddl import TableSpec
 
 Row = dict[str, Any]
 

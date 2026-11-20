@@ -4,8 +4,8 @@ import re
 from pathlib import Path
 
 from tests.unit.guard_world import N, world
-from weather_signal import setup
 from weather_signal.agent.merge import merge_sql
+from weather_signal.catalog import setup
 
 EVAL = N.table("signals", "recommendations_eval")
 RUN_EVAL = Path(__file__).parents[2] / "src/weather_signal/agent/evaluate.py"

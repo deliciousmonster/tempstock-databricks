@@ -15,7 +15,7 @@ from weather_signal.agent.budget import (
     GATEWAY_PRE_S,
     Budget,
 )
-from weather_signal.setup_ddl import LLM_ROUTES
+from weather_signal.catalog.ddl import LLM_ROUTES
 
 log = logging.getLogger(__name__)
 

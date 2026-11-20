@@ -157,10 +157,10 @@ def _connect_sql(profile: str) -> Any:
 
 def connect_setup(s: scope.Scope, runner: str, agent: str, app_sp: str) -> None:
     """`setup` and its grants, then the App's SELECT on each view in the same phase."""
-    from weather_signal import setup
+    from weather_signal.catalog import setup
+    from weather_signal.catalog.ddl import BACKTEST_VIEW
     from weather_signal.guard.spark_catalog import SparkCatalog
     from weather_signal.jobs import spark_session
-    from weather_signal.setup_ddl import BACKTEST_VIEW
     from weather_signal.ui.views import VIEWS
 
     n = s.names

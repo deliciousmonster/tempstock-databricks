@@ -9,11 +9,12 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
-from weather_signal import config, setup
+from weather_signal import config
 from weather_signal.bootstrap import command as bootstrap_command
+from weather_signal.catalog import setup
+from weather_signal.catalog.ddl import TableSpec, specs
 from weather_signal.guard import repair
 from weather_signal.guard.catalog import Catalog
-from weather_signal.setup_ddl import TableSpec, specs
 
 
 def say(text: str) -> None:

@@ -7,6 +7,7 @@ from dataclasses import asdict
 from datetime import UTC, datetime
 from typing import Any
 
+from weather_signal.catalog.ddl import TableSpec
 from weather_signal.config import Names
 from weather_signal.guard.catalog import (
     GuardRow,
@@ -17,7 +18,6 @@ from weather_signal.guard.catalog import (
     Unreadable,
 )
 from weather_signal.guard.rules import Act, Commit, PlannedCommit
-from weather_signal.setup_ddl import TableSpec
 
 NOT_FOUND = ("TABLE_OR_VIEW_NOT_FOUND", "DELTA_TABLE_NOT_FOUND", "DELTA_MISSING_DELTA_TABLE")
 RESTORE_FAILED = ("DELTA_FILE_NOT_FOUND", "FileNotFound", "DELTA_CANNOT_RESTORE")

@@ -9,9 +9,9 @@ from datetime import date, timedelta
 from tests.conftest import utc
 from tests.unit.tables import prices_at_close
 from weather_signal import asof, jobs, signal_backtest
+from weather_signal.catalog.ddl import BACKTEST_COLUMNS, backtest_view
 from weather_signal.config import Names
 from weather_signal.model import ThresholdModel
-from weather_signal.setup_ddl import BACKTEST_COLUMNS, backtest_view
 
 N = Names("workspace", "dev_")
 LAST_ERA5 = date(2007, 12, 27)

@@ -5,9 +5,9 @@ from __future__ import annotations
 import uuid
 from collections.abc import Callable, Sequence
 
+from weather_signal.catalog.ddl import Planned
 from weather_signal.guard.catalog import Catalog, NotFound
 from weather_signal.guard.rules import Act, PlannedCommit, match_act
-from weather_signal.setup_ddl import Planned
 
 
 def latest_or_none(cat: Catalog, table: str) -> int | None:

@@ -6,12 +6,12 @@ import pytest
 
 from tests.unit.fake_catalog import CHECKS, FakeCatalog
 from tests.unit.guard_world import RECS, SIG, SPECS, N, world
-from weather_signal import setup, setup_ddl
 from weather_signal.agent import runlog
 from weather_signal.agent.route import ROUTES
 from weather_signal.agent.store import project
+from weather_signal.catalog import ddl, setup
+from weather_signal.catalog.ddl import REQUIRED_PROPERTIES, state_problems
 from weather_signal.guard.repair import RepairRefused
-from weather_signal.setup_ddl import REQUIRED_PROPERTIES, state_problems
 
 
 def _ops(cat, table):
@@ -142,7 +142,7 @@ def test_agent_runs_rerun_adds_no_constraint_twice():
 
 def test_agent_runs_has_a_column_for_every_run_field():
     """Change 10: what the worker writes lands in columns, so `detail` holds nothing it names."""
-    spec = setup_ddl.agent_runs(N)
+    spec = ddl.agent_runs(N)
     cols = {c.split()[0] for c in spec.columns.split(", ")}
     row = {
         **{k: 1 for k in ("rows_written", "downgrades", "hook_denials", "num_turns")},

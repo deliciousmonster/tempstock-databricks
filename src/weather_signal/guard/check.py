@@ -8,9 +8,9 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Literal
 
+from weather_signal.catalog.ddl import TableSpec, state_problems
 from weather_signal.guard.catalog import Catalog, GuardRow, Incident, NotFound, Unreadable
 from weather_signal.guard.rules import Act, Commit, judge, match_act, trusted_versions
-from weather_signal.setup_ddl import TableSpec, state_problems
 
 log = logging.getLogger(__name__)
 

@@ -7,9 +7,10 @@ from datetime import UTC, date, datetime
 from types import SimpleNamespace
 
 from tests.spark.conftest import ts
-from weather_signal import config, setup_ddl
+from weather_signal import config
 from weather_signal.bootstrap import proof_checks as pc
 from weather_signal.bootstrap import proof_verify
+from weather_signal.catalog import ddl
 
 SINCE = datetime(2026, 11, 19, 21, 0, tzinfo=UTC)
 
@@ -40,17 +41,17 @@ def _world(spark, tmp_path):
     outcomes = {"0000aaaa": "ok", "1111bbbb": "signal_missing", "2222cccc": "ok"}
     for r in runs:
         r.update(outcome=outcomes[r["run_id"]], route="direct")
-    _table(spark, n.table("signals", "agent_runs"), setup_ddl.AGENT_RUNS_COLUMNS, runs)
+    _table(spark, n.table("signals", "agent_runs"), ddl.AGENT_RUNS_COLUMNS, runs)
     calls = [(date(2026, 11, 20), "buy"), (date(2026, 11, 21), "sell")]
     signal = [{"as_of": h22, "target_date": d, "action": a} for d, a in calls]
-    _table(spark, n.table("signals", "signal"), setup_ddl.SIGNAL_COLUMNS, signal)
+    _table(spark, n.table("signals", "signal"), ddl.SIGNAL_COLUMNS, signal)
     recs = [
         {"as_of": h22, "target_date": calls[0][0], "signal_action": "buy", "action": "hold",
          "written_at": ts(2026, 11, 19, 20, 41)},  # the earlier run's, before 2222cccc began
         *({"as_of": h22, "target_date": s["target_date"], "signal_action": s["action"],
            "action": s["action"], "written_at": ts(2026, 11, 19, 22, 41)} for s in signal),
     ]  # fmt: skip
-    _table(spark, n.table("signals", "recommendations"), setup_ddl.RECOMMENDATION_COLUMNS, recs)
+    _table(spark, n.table("signals", "recommendations"), ddl.RECOMMENDATION_COLUMNS, recs)
     return n
 
 

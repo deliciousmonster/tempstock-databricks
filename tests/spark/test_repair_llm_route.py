@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from weather_signal.catalog.ddl import specs
 from weather_signal.config import Names
 from weather_signal.guard.spark_catalog import SparkCatalog
-from weather_signal.setup_ddl import specs
 
 N = Names("workspace", "")
 RECS = N.table("signals", "recommendations")

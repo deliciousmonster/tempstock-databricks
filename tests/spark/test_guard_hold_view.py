@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from weather_signal import setup
+from weather_signal.catalog import setup
 from weather_signal.config import Names
 
 N = Names("workspace", "dev_")

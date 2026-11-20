@@ -7,8 +7,8 @@ import jsonschema
 import pytest
 import yaml
 
+from weather_signal.catalog.setup import grants
 from weather_signal.config import Names
-from weather_signal.setup import grants
 
 ROOT = Path(__file__).parents[2]
 RUNNER, AGENT = "runner-app-id", "agent-app-id"

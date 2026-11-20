@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from datetime import datetime
 
+from weather_signal.catalog.ddl import Planned, TableSpec, state_problems
 from weather_signal.guard.acts import latest_or_none, perform
 from weather_signal.guard.catalog import (
     Catalog,
@@ -15,7 +16,6 @@ from weather_signal.guard.catalog import (
     Row,
     Unreadable,
 )
-from weather_signal.setup_ddl import Planned, TableSpec, state_problems
 
 
 class RepairRefused(Exception):

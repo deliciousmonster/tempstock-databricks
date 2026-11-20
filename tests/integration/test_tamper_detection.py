@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 import pytest
 
 from tests.integration.helpers import drop_scratch, scratch_spec
-from weather_signal import setup
+from weather_signal.catalog import setup
 from weather_signal.guard import check, repair
 
 COLS = "(as_of, target_date, signal_action, action, confidence)"

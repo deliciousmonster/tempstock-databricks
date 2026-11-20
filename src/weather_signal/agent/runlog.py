@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from weather_signal.setup_ddl import AGENT_OUTCOMES
+from weather_signal.catalog.ddl import AGENT_OUTCOMES
 
 OUTCOMES = AGENT_OUTCOMES
 HOURLY, EVAL = "runs.jsonl", "runs-eval.jsonl"
