@@ -145,11 +145,14 @@ def test_one_session_seen_twice_counts_once(cal):
     assert n == 1
 
 
-def test_a_landing_resets_the_count(cal):
+def test_a_landing_resets_the_count_and_prunes_the_marks_before_it(cal):
+    """Break r2 B6: nothing deleted a mark, so settling/ grew one file per stale session."""
     s = seeded()
     for due in (date(2026, 11, 18), date(2026, 11, 19), date(2026, 11, 20)):
         catchup.unsettled_sessions(s, N, "SPY", date(2026, 11, 17), due)
     assert catchup.unsettled_sessions(s, N, "SPY", date(2026, 11, 20), date(2026, 11, 23)) == 1
+    root = f"{N.ledger}/settling/yahoo/SPY"
+    assert [k for k in s.files if k.startswith(root)] == [f"{root}/2026-11-23"]
 
 
 def test_an_unreadable_settling_folder_fails_its_ticker_and_the_rest_still_run(monkeypatch, cal):

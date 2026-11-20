@@ -38,6 +38,7 @@ class Volume(Protocol):
     def exists(self, path: str) -> Presence: ...
     def read(self, path: str) -> bytes | None: ...
     def list(self, path: str) -> list[tuple[str, bool]]: ...
+    def delete(self, path: str) -> bool: ...
 
 
 def slot_end(slot: str) -> date:
@@ -183,19 +184,24 @@ def unsettled_sessions(
     vol: Volume, n: config.Names, ticker: str, end: date | None, due: date
 ) -> int:
     """Mark `due` as seen unsettled, then count the marked sessions after the last landing `end`.
-    A stale seed counts one; a feed that never settles counts one more each session."""
+    A stale seed counts one; a feed that never settles counts one more each session. Marks at or
+    before `end` are deleted: a landing since then means they never count again."""
     root = f"{n.ledger}/settling/yahoo/{ticker}"
     if vol.put_if_absent(f"{root}/{due}", f"{due}\n".encode()) == "unknown":
         raise Unwritten(f"{root}/{due}")
-    return sum(end is None or d > end for d in _marks(vol, root))
+    marks = _marks(vol, root)
+    for name, d in marks.items():
+        if end is not None and d <= end:
+            vol.delete(f"{root}/{name}")  # one left behind is pruned at the next count
+    return sum(end is None or d > end for d in marks.values())
 
 
-def _marks(vol: Volume, root: str) -> list[date]:
-    """The sessions marked under `root`; a name that is not a date is not a mark."""
-    out = []
+def _marks(vol: Volume, root: str) -> dict[str, date]:
+    """The sessions marked under `root`, by file name; a name that is not a date is not a mark."""
+    out: dict[str, date] = {}
     for name, is_dir in vol.list(root):
         try:
-            out += [] if is_dir else [date.fromisoformat(name)]
+            out |= {} if is_dir else {name: date.fromisoformat(name)}
         except ValueError:
             continue
     return out

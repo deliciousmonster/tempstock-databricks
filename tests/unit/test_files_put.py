@@ -31,3 +31,22 @@ class Client:
 def test_status_only(result, outcome):
     f = Files("https://h", lambda: {}, Client(result))
     assert f.put_if_absent("/Volumes/c/s/v/x.json.gz", b"x") == outcome
+
+
+class Deleting:
+    def __init__(self, result):
+        self.result = result
+
+    def delete(self, url, headers, timeout):
+        if isinstance(self.result, Exception):
+            raise self.result
+        return self.result
+
+
+@pytest.mark.parametrize(
+    ("result", "gone"),
+    [(204, True), (404, True), (403, False), (500, False), (requests.ConnectionError(), False)],
+)
+def test_delete_says_gone_only_on_2xx_or_404(result, gone):
+    f = Files("https://h", lambda: {}, Deleting(result))
+    assert f.delete("/Volumes/c/s/v/x") is gone

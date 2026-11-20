@@ -29,6 +29,10 @@ class FakeStore:
             return "unknown"
         return "present" if path in self.files else "absent"
 
+    def delete(self, path: str) -> bool:
+        self.files.pop(path, None)
+        return True
+
     def read(self, path: str) -> bytes | None:
         if path in self.unreadable:
             raise Unreadable(path)

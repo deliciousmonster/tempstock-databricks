@@ -30,6 +30,7 @@ class HttpClient(Protocol):
         self, url: str, data: bytes, headers: Mapping[str, str], timeout: tuple[float, float]
     ) -> int: ...
     def head(self, url: str, headers: Mapping[str, str], timeout: tuple[float, float]) -> int: ...
+    def delete(self, url: str, headers: Mapping[str, str], timeout: tuple[float, float]) -> int: ...
     def get(
         self, url: str, headers: Mapping[str, str], timeout: tuple[float, float]
     ) -> tuple[int, bytes]: ...
@@ -52,6 +53,9 @@ class RequestsClient:
     ) -> tuple[int, bytes]:
         r = self.s.get(url, headers=dict(headers), timeout=timeout)
         return r.status_code, r.content
+
+    def delete(self, url: str, headers: Mapping[str, str], timeout: tuple[float, float]) -> int:
+        return self.s.delete(url, headers=dict(headers), timeout=timeout).status_code
 
 
 @dataclass
@@ -92,6 +96,14 @@ class Files:
         if 200 <= status < 300:
             return "present"
         return "absent" if status == 404 else "unknown"
+
+    def delete(self, path: str) -> bool:
+        """True when the file is gone (deleted, or absent already); False on anything else."""
+        try:
+            status = self.client.delete(self._url(path), self.auth(), TIMEOUT)
+        except (requests.RequestException, OSError):
+            return False
+        return 200 <= status < 300 or status == 404
 
     def read(self, path: str) -> bytes | None:
         """The file's bytes, None when absent; raises `Unreadable` on anything else."""
