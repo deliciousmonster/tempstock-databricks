@@ -1,10 +1,11 @@
-"""The ingest job's catch-up: each source from its newest landed slot to now, inside a budget.
+"""The ingest job's catch-up: each source from its configured start to now, inside a budget.
 
-The raw volume may hold a seeded archive that ends days or months back. A catch-up run reads the
-newest envelope per source (per ticker for Yahoo) and fetches the gap after it: ERA5 and Previous
-Runs in backfill's chunks under a weighted budget, Yahoo as one full history per stale ticker.
-A weather source with nothing landed is left to the data folder's fetch; a ticker with no history
-gets its full one. Alpha Vantage keeps its own ledger.
+The raw volume may hold a seeded archive that ends days or months back, or has holes inside it.
+A catch-up run reads the newest envelope per source (per ticker for Yahoo) and fetches the gap
+after it, then the holes between the source's start and that end: ERA5 and Previous Runs in
+backfill's chunks under a weighted budget, the tail first, Yahoo as one full history per ticker
+whose landed histories do not span its start to the last close. A weather source with nothing
+landed is left to the data folder's fetch. Alpha Vantage keeps its own ledger.
 """
 
 from __future__ import annotations
@@ -29,6 +30,9 @@ log = logging.getLogger(__name__)
 BUDGET = 2000.0
 ERA5_LAG = timedelta(days=8)
 PREVIOUS_RUNS_LAG = timedelta(days=2)
+# Each weather source's first day and chunk shape, as the data folder's backfill plans them.
+STARTS = {"open-meteo-era5": date(1961, 1, 1), "open-meteo-previous-runs": date(2021, 3, 24)}
+SHAPES = {"open-meteo-era5": (365, 3), "open-meteo-previous-runs": (14, 8)}
 # More sessions than this with the newest close unsettled since the last landing: broken.
 SETTLE_SESSIONS = 3
 
@@ -48,6 +52,56 @@ def slot_end(slot: str) -> date:
     return date.fromisoformat(slot[:10]) - timedelta(days=1)
 
 
+def slot_start(slot: str, source: str) -> date:
+    """The first day a slot holds: `a..b` is a; a steady ERA5 day holds ERA5_DAYS, an hour one."""
+    if ".." in slot:
+        return date.fromisoformat(slot.split("..", 1)[0])
+    width = hourly.ERA5_DAYS if source == "open-meteo-era5" else 1
+    return slot_end(slot) - timedelta(days=width - 1)
+
+
+def spans(
+    vol: Volume, root: str, source: str, ticker: str | None = None
+) -> list[tuple[date, date]]:
+    """The days each matching envelope holds. Only hour-00 folders are read; a later hour holds
+    one steady Previous Runs hour, whose day is the one before its folder's."""
+    out = []
+    for leaf in _leaves(vol, f"{root}/{source}", 4):
+        y, m, d, h = leaf.rsplit("/", 4)[1:]
+        if h != "00":
+            day = date(int(y), int(m), int(d)) - timedelta(days=1)
+            out.append((day, day))
+            continue
+        for slot in _slots(vol, leaf, ticker):
+            out.append((slot_start(slot, source), slot_end(slot)))
+    return out
+
+
+def missing(held: list[tuple[date, date]], start: date, through: date) -> list[tuple[date, date]]:
+    """The runs of days from `start` to `through` that no span in `held` covers."""
+    out, d = [], start
+    for a, b in sorted(held):
+        if a > d and d <= through:
+            out.append((d, min(a - timedelta(days=1), through)))
+        d = max(d, b + timedelta(days=1))
+    if d <= through:
+        out.append((d, through))
+    return out
+
+
+def holes(vol: Volume, root: str, ends: dict[str, date | None]) -> list[backfill.Chunk]:
+    """Chunks for every hole between each weather source's start and its newest end, oldest first."""
+    work: list[backfill.Chunk] = []
+    for source, end in ends.items():
+        if end is None:
+            continue
+        span_days, variables = SHAPES[source]
+        for a, b in missing(spans(vol, root, source), STARTS[source], end):
+            log.info("catch-up hole %s %s..%s", source, a, b)
+            work += backfill.chunks(source, a, b, span_days, variables)
+    return sorted(work, key=lambda c: c.start)
+
+
 def _leaves(vol: Volume, path: str, depth: int) -> Iterator[str]:
     """Dated folders `yyyy/mm/dd/hh` under `path`, newest first."""
     if depth == 0:
@@ -61,24 +115,30 @@ def _leaves(vol: Volume, path: str, depth: int) -> Iterator[str]:
 def newest(vol: Volume, root: str, source: str, ticker: str | None = None) -> date | None:
     """The latest slot end in the newest folder holding a matching envelope; None when none does."""
     for leaf in _leaves(vol, f"{root}/{source}", 4):
-        ends = []
-        for name, is_dir in vol.list(leaf):
-            data = None if is_dir else vol.read(f"{leaf}/{name}")
-            if data is None:
-                continue
-            env: dict[str, Any] = json.loads(gzip.decompress(data))
-            url = str((env.get("request") or {}).get("endpoint") or "")
-            if ticker is None or url.rstrip("/").rsplit("/", 1)[-1] == ticker:
-                ends.append(slot_end(str(env["slot"])))
+        ends = [slot_end(slot) for slot in _slots(vol, leaf, ticker)]
         if ends:
             return max(ends)
     return None
 
 
-def weather_plan(ends: dict[str, date | None], today: date) -> list[backfill.Chunk]:
-    """The chunks after each source's newest end, oldest first, cut to `BUDGET`."""
+def _slots(vol: Volume, leaf: str, ticker: str | None) -> Iterator[str]:
+    """The slot of each envelope in `leaf`, for `ticker` alone when one is named."""
+    for name, is_dir in vol.list(leaf):
+        data = None if is_dir else vol.read(f"{leaf}/{name}")
+        if data is None:
+            continue
+        env: dict[str, Any] = json.loads(gzip.decompress(data))
+        url = str((env.get("request") or {}).get("endpoint") or "")
+        if ticker is None or url.rstrip("/").rsplit("/", 1)[-1] == ticker:
+            yield str(env["slot"])
+
+
+def weather_plan(
+    ends: dict[str, date | None], today: date, filling: list[backfill.Chunk] | None = None
+) -> list[backfill.Chunk]:
+    """The chunks after each source's newest end, oldest first, then `filling`, cut to `BUDGET`."""
     out, spent = [], 0.0
-    for c in weather_gap(ends, today):
+    for c in weather_gap(ends, today) + (filling or []):
         if spent + c.cost > BUDGET:
             break
         out.append(c)
@@ -103,6 +163,7 @@ def weather_gap(ends: dict[str, date | None], today: date) -> list[backfill.Chun
 @dataclass
 class Report:
     ends: dict[str, str] = field(default_factory=dict)
+    holes: list[str] = field(default_factory=list)  # chunks inside a history, planned or deferred
     planned: int = 0
     landed: int = 0
     failed: int = 0
@@ -124,9 +185,11 @@ def run(
     rep = Report()
     ends = {s: newest(vol, n.raw, s) for s in backfill.SOURCES}
     rep.ends = {s: str(e) for s, e in ends.items()}
-    work = weather_plan(ends, now.date())
+    filling = holes(vol, n.raw, ends)
+    rep.holes = [f"{c.source} {c.slot}" for c in filling]
+    work = weather_plan(ends, now.date(), filling)
     rep.planned = len(work)
-    rep.deferred = len(weather_gap(ends, now.date())) - len(work)
+    rep.deferred = len(weather_gap(ends, now.date())) + len(filling) - len(work)
     driver = backfill.Driver(Ledger(), clock, sleep)
 
     def one(c: backfill.Chunk) -> bool:
@@ -137,6 +200,7 @@ def run(
         endpoint, params = backfill.request(c)
         slot_time = datetime.combine(c.start, datetime.min.time(), tzinfo=UTC)
         put = hourly.land(vol, n.raw, c.source, endpoint, params, c.slot, slot_time, *got)
+        log.info("catch-up %s %s %s", c.source, c.slot, put)
         rep.landed += put == "created"
         return put == "created"
 
@@ -149,16 +213,19 @@ def _prices(
     vol: Volume, n: config.Names, transport: Transport, cal: Calendar, now: datetime,
     tickers: tuple[str, ...], rep: Report,
 ) -> None:  # fmt: skip
-    """A full history for each ticker whose newest one ends before the last closed session.
-    A volume that cannot be read fails that ticker alone."""
+    """A full history for each ticker with no landed one from its start to the last closed
+    session. A volume that cannot be read fails that ticker alone."""
     due = cal.latest_closed_before(now)
     attempt = yahoo_history.attempt_for(vol, n, transport, cal, now)
     for t in tickers:
         try:
-            end = newest(vol, n.raw, "yahoo", t)
+            held = spans(vol, n.raw, "yahoo", t)
+            end = max((b for _, b in held), default=None)
             rep.ends[f"yahoo {t}"] = str(end)
-            if end is not None and end >= due:
+            if any(a <= yahoo_history.start_for(t) and b >= due for a, b in held):
                 continue
+            if end is not None and end >= due:
+                rep.holes.append(f"yahoo {t} from {yahoo_history.start_for(t)}")
             rep.planned += 1
             got, why = attempt(t)
             if got == "valid":

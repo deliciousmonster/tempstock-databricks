@@ -27,12 +27,28 @@ def put(store, source, slot_time, slot, endpoint="https://x/v1/archive", name="k
 def seeded():
     """ERA5 through 2026-11-10, Previous Runs through 2026-11-16, an SPY history to 2026-11-17."""
     s = FakeStore()
+    put(s, "open-meteo-era5", datetime(1961, 1, 1, tzinfo=UTC), "1961-01-01..2013-06-26", name="o")
+    prev = "open-meteo-previous-runs"
+    put(s, prev, datetime(2021, 3, 24, tzinfo=UTC), "2021-03-24..2026-11-15", name="o")
     put(s, "open-meteo-era5", datetime(2013, 6, 27, tzinfo=UTC), "2013-06-27..2026-06-23", name="a")
     put(s, "open-meteo-era5", datetime(2026, 6, 24, tzinfo=UTC), "2026-06-24..2026-11-10", name="b")
     put(s, "open-meteo-previous-runs", datetime(2026, 11, 17, 4, tzinfo=UTC), "2026-11-17T04:00:00")
     spy = "https://query1.finance.yahoo.com/v8/finance/chart/SPY"
     put(s, "yahoo", datetime(2013, 6, 27, tzinfo=UTC), "2013-06-27..2026-11-17", spy)
     return s
+
+
+def faked(monkeypatch, now):
+    """Fake every fetch to land; returns the lists the chunks and tickers fetched go into."""
+    fetched, tried = [], []
+    resp = RawResponse(200, {}, b"{}", now)
+    monkeypatch.setattr(
+        backfill, "fetch_checked", lambda c, t, r: fetched.append(c) or (resp, None)
+    )
+    monkeypatch.setattr(
+        yahoo_history, "attempt_for", lambda *a: lambda t: tried.append(t) or ("valid", "p")
+    )
+    return fetched, tried
 
 
 def cal():
@@ -76,15 +92,7 @@ def test_the_plan_stops_at_the_budget_and_skips_a_source_with_nothing_landed():
 def test_a_seeded_gap_is_fetched_through_now(monkeypatch):
     """Seeded through November, run on 2026-12-31: every gap chunk lands and stale tickers refetch."""
     s = seeded()
-    fetched = []
-    resp = RawResponse(200, {}, b"{}", NOW)
-    monkeypatch.setattr(
-        backfill, "fetch_checked", lambda c, t, r: fetched.append(c) or (resp, None)
-    )
-    tried = []
-    monkeypatch.setattr(
-        yahoo_history, "attempt_for", lambda *a: lambda t: tried.append(t) or ("valid", "p")
-    )
+    fetched, tried = faked(monkeypatch, NOW)
     rep = catchup.run(s, N, None, cal(), NOW, lambda: NOW, lambda w: None)
     era5 = [c for c in fetched if c.source == "open-meteo-era5"]
     prev = [c for c in fetched if c.source == "open-meteo-previous-runs"]
@@ -114,8 +122,8 @@ def test_a_gap_past_the_budget_is_deferred_not_failed(monkeypatch):
     resp = RawResponse(200, {}, b"{}", NOW)
     monkeypatch.setattr(backfill, "fetch_checked", lambda c, t, r: (resp, None))
     monkeypatch.setattr(yahoo_history, "attempt_for", lambda *a: lambda t: ("valid", "p"))
+    ends = {"open-meteo-era5": date(2000, 1, 1)}
+    gap = len(catchup.weather_gap(ends, NOW.date())) + len(catchup.holes(s, N.raw, ends))
     rep = catchup.run(s, N, None, cal(), NOW, lambda: NOW, lambda w: None)
     assert rep.failed == 0 and rep.deferred > 0
-    assert rep.planned + rep.deferred - len(config.TICKERS) == len(
-        catchup.weather_gap({"open-meteo-era5": date(2000, 1, 1)}, NOW.date())
-    )
+    assert rep.planned + rep.deferred - len(config.TICKERS) == gap
