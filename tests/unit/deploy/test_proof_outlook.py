@@ -190,12 +190,39 @@ def test_an_outlook_that_does_not_answer_fails_its_check_and_the_report_is_writt
     assert "TimeoutError" in _fails(p, ws, "calls for today's targets")
 
 
-@pytest.mark.parametrize("status", [302, 401, 403])
-def test_an_app_answer_that_cannot_change_fails_without_waiting(p, ws, status):
+@pytest.mark.parametrize("status", [302, 401, 403, po.AUTH_ERROR])
+def test_an_app_answer_that_does_not_change_fails_after_three_polls(p, ws, status):
     slept = []
     p.get, p.ctx.sleep = (lambda url: (status, b"")), slept.append
     assert not po._ui(p, ws.rows[OUTLOOK], wait_s=4500).ok
-    assert slept == []
+    assert slept == [po.POLL_S, po.POLL_S]
+
+
+def test_a_redirect_that_clears_on_the_third_poll_passes(p, ws):
+    answers = [(302, b""), (302, b""), (200, api_body(ws.rows[OUTLOOK]))]
+    slept = []
+    p.get, p.ctx.sleep = (lambda url: answers.pop(0)), slept.append
+    assert po._ui(p, ws.rows[OUTLOOK], wait_s=4500).ok
+    assert slept == [po.POLL_S, po.POLL_S]
+
+
+def test_a_redirect_between_other_answers_restarts_the_count(p, ws):
+    answers = [(302, b""), (302, b""), (503, b""), (302, b""), (302, b""), (302, b"")]
+    slept = []
+    p.get, p.ctx.sleep = (lambda url: answers.pop(0)), slept.append
+    assert not po._ui(p, ws.rows[OUTLOOK], wait_s=4500).ok
+    assert len(slept) == 5 and answers == []
+
+
+def test_an_authenticate_error_is_an_answer_the_poll_retries(monkeypatch):
+    import databricks.sdk.core as core
+
+    class Broken:
+        def authenticate(self):
+            raise ValueError("token expired")
+
+    monkeypatch.setattr(core, "Config", lambda **kw: Broken())
+    assert po.sdk_get("p")("http://127.0.0.1:9/api/outlook") == (po.AUTH_ERROR, b"ValueError")
 
 
 def test_an_empty_outlook_fails_the_app_check_without_waiting(p, ws):

@@ -25,7 +25,9 @@ ACTIONS = ("buy", "sell", "hold")
 P_HOURS = re.compile(r"^  p_hours:\n(?:    .*\n)*?    default: \"?(\d+)\"?", re.MULTILINE)
 VIEW = re.compile(r"(?<![\w.])(v_ui_\w+)")
 POLL_S = 60.0
-FINAL = (302, 401, 403)  # login redirect, no or refused auth: a later poll answers the same
+AUTH_ERROR = -1  # the status sdk_get returns when the SDK config or authenticate() raised
+# Login redirect, refused auth, no token: final after FINAL_POLLS in a row, not on the first.
+FINAL, FINAL_POLLS = (302, 401, 403, AUTH_ERROR), 3
 FORECAST, UI = "forecast for the current targets", "App serves the outlook"
 
 
@@ -175,11 +177,12 @@ def _ui(p: Proof, rows: Sequence[Mapping[str, Any]], wait_s: float) -> Check:
     url = str((p.ctx.app() or {}).get("url") or "").rstrip("/")
     if not url or p.get is None:
         return Check(UI, False, "no App URL" if not url else "no HTTP client")
-    waited = 0.0
+    waited, final = 0.0, 0
     while True:
         status, body = p.get(f"{url}/api/outlook")
         check = ui_check(status, body, rows)
-        if check.ok or waited >= wait_s or status in FINAL or not rows:
+        final = final + 1 if status in FINAL else 0
+        if check.ok or waited >= wait_s or final >= FINAL_POLLS or not rows:
             return check
         p.ctx.sleep(POLL_S)
         waited += POLL_S
@@ -242,9 +245,11 @@ def sdk_get(profile: str) -> Get:
                 from databricks.sdk.core import Config
 
                 cfg.append(Config(profile=profile))
-            r = requests.get(
-                url, headers=dict(cfg[0].authenticate()), timeout=(30, 60), allow_redirects=False
-            )
+            headers = dict(cfg[0].authenticate())
+        except Exception as err:  # noqa: BLE001 - the poll retries it, then fails the check
+            return AUTH_ERROR, type(err).__name__.encode()
+        try:
+            r = requests.get(url, headers=headers, timeout=(30, 60), allow_redirects=False)
         except (requests.RequestException, OSError) as err:
             return 0, type(err).__name__.encode()
         return r.status_code, r.content
