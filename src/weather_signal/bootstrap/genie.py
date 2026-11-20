@@ -124,7 +124,7 @@ def _space(ctx: Ctx, sid: str) -> tuple[str, Any]:
 
 
 def current(ctx: Ctx, sid: str) -> bool:
-    """The space's instructions are the repo's genie/space.json ones."""
+    """The space's instructions are the repo's aibi/weather_signal.genie.json ones."""
     return bool(_space(ctx, sid)[1] == json.loads(_ours(ctx)).get("instructions"))
 
 
