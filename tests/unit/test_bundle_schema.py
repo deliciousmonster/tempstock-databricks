@@ -99,7 +99,7 @@ def test_each_schedule_takes_the_target_pause_status_and_no_preset_overrides_it(
     assert eff["variables"]["schedule_pause"]["default"] == status
     assert "trigger_pause_status" not in eff.get("presets", {})
     scheduled = {k: j for k, j in eff["resources"]["jobs"].items() if "schedule" in j}
-    assert set(scheduled) == {"ingest", "score", "ui_snapshot"}
+    assert set(scheduled) == {"ingest", "score", "train", "ui_snapshot"}
     assert all(j["schedule"]["pause_status"] == "${var.schedule_pause}" for j in scheduled.values())
     assert eff.get("mode") != "production" or target == "prod"
 

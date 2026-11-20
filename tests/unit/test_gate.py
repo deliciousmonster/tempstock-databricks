@@ -97,3 +97,8 @@ def test_sides_average_the_gross_return_held_on_each_side():
     s = gate.sides(days)
     assert s["buy"] == gate.Side(pytest.approx(0.02), 2)
     assert s["sell"] == gate.Side(pytest.approx(-0.02), 1)
+
+
+def test_a_sides_mean_is_rounded_to_8_dp():
+    days = [Day(date(2000, 1, d), 1, r) for d, r in ((3, 0.01), (4, 0.01), (5, 0.0100001))]
+    assert gate.sides(days)["buy"].mean_gross == 0.01000003

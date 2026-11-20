@@ -95,9 +95,9 @@ def judge(
 
 
 def sides(days: Sequence[Day]) -> dict[str, Side]:
-    """Per side, the mean gross return over the days the walk held it."""
+    """Per side, the mean gross return over the days the walk held it, to 8 dp as Workato's."""
     out = {}
     for side, pos in POSITION.items():
         rets = [d.ret for d in days if d.pos == pos]
-        out[side] = Side(sum(rets) / len(rets) if rets else None, len(rets))
+        out[side] = Side(round(sum(rets) / len(rets), 8) if rets else None, len(rets))
     return out

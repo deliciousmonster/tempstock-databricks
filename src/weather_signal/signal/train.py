@@ -28,7 +28,8 @@ LABEL_LAG = timedelta(hours=24)
 MODEL = config.MODEL_NAME
 FIT = f"{backtest_fit.NAME} v{backtest_fit.VERSION}"
 # What a dev and a prod champion must agree on (`deploy.baseline`).
-COMPARED = ("params", "fit", "fit_as_of", "period_through", "gate_pass")
+# Not `gate_pass`: sessions landing after the baseline can move a borderline gate.
+COMPARED = ("params", "fit", "fit_as_of", "period_through")
 as_of_tag = champion.as_of_tag
 
 

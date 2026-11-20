@@ -139,7 +139,12 @@ def test_a_stop_after_the_destroy_names_the_resume_command(p, ws):
 
 def test_the_live_phase_unpauses_schedules_paused_by_hand_that_the_plan_does_not_show(ctx, ws):
     ws.jobs = dict.fromkeys(
-        ["dev_weather-signal-ingest", "dev_weather-signal-score", "dev_weather-signal-ui-snapshot"],
+        [
+            "dev_weather-signal-ingest",
+            "dev_weather-signal-score",
+            "dev_weather-signal-train",
+            "dev_weather-signal-ui-snapshot",
+        ],
         "PAUSED",
     )  # the plan's fake shows no change: the default answer is {"action": "skip"}
     assert phases.drive(ctx, tuple(x for x in phases.PHASES if x.name == "live")) == 0

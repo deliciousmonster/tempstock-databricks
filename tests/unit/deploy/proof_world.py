@@ -49,7 +49,7 @@ APP_LOG = """\
 2026-11-19T22:48:04Z [HTTP] 192.0.2.1 - - "GET / HTTP/1.1" 302 489 "-" "Mozilla/5.0"
 """
 
-UNSCHEDULED = ("dev_weather-signal-backtest", "dev_weather-signal-train")
+UNSCHEDULED = ("dev_weather-signal-backtest",)
 DEV = scope.build("p", "dev", None, "workspace")
 
 
@@ -116,7 +116,12 @@ def p(ctx, ws, tmp_path):
     ws.rows["workspace.dev_signals.signal"] = [{"target_date": "2026-11-20", "action": "buy"}]
     ws.rows["workspace.dev_signals.signal_backtest"] = [{"as_of": "2026-11-18", "hit": True}]
     ws.jobs = dict.fromkeys(
-        ["dev_weather-signal-ingest", "dev_weather-signal-score", "dev_weather-signal-ui-snapshot"],
+        [
+            "dev_weather-signal-ingest",
+            "dev_weather-signal-score",
+            "dev_weather-signal-train",
+            "dev_weather-signal-ui-snapshot",
+        ],
         "UNPAUSED",
     )
     _wire(ctx, ws)

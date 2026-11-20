@@ -62,6 +62,13 @@ def test_equal_scopes_compare_empty_and_a_changed_champion_is_named():
     assert out and out[0].startswith("champion champion:")
 
 
+def test_a_gate_that_flips_on_newer_sessions_does_not_fail_the_compare():
+    tags = {"params": "{}", "fit_as_of": "t", "fit": "f", "period_through": "2026-12-31"}
+    base = baseline.write(fake_sql(0), S, CUT, {**tags, "gate_pass": "true"})
+    now = {**tags, "gate_pass": "false", "gate_total": "-0.1"}
+    assert baseline.compare(base, lambda c: baseline.write(fake_sql(0), S, c, now)) == []
+
+
 def test_another_format_is_refused_before_any_read():
     out = baseline.compare({"format": 0}, lambda c: pytest.fail("read"))
     assert out == ["baseline format 0 is not 1"]

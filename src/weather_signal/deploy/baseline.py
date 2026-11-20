@@ -51,6 +51,11 @@ def _column(name: str, data_type: str, prefix: str) -> str:
     return c
 
 
+def _digest(cols: str) -> str:
+    # As DECIMAL: a BIGINT sum of 64-bit hashes overflows under ANSI mode within a few rows.
+    return f"coalesce(sum(CAST(xxhash64({cols}) AS DECIMAL(38, 0))), 0)"
+
+
 def digest_sql(
     scope: Scope, schema: str, table: str, columns: list[tuple[str, str]], cutoff: date
 ) -> str:
@@ -60,7 +65,7 @@ def digest_sql(
     where = COMPARED[(schema, table)]
     cond = f"WHERE `{where}` <= TIMESTAMP'{cutoff.isoformat()} 23:59:59'" if where else ""
     return (
-        f"SELECT count(*) AS n, coalesce(sum(xxhash64({', '.join(cols)})), 0) AS digest "
+        f"SELECT count(*) AS n, {_digest(', '.join(cols))} AS digest "
         f"FROM {scope.fq(schema, table)} {cond}"
     ).strip()
 
@@ -94,9 +99,11 @@ def table_digest(sql: Sql, scope: Scope, schema: str, table: str, cutoff: date) 
 
 def backtest_calls(sql: Sql, scope: Scope, cutoff: date) -> dict[str, Any]:
     t = scope.fq("signals", "signal_backtest")
+    # The newest run only: a rebuilt scope holds one run where a migrated one keeps every earlier run.
     row = sql(
-        "SELECT count(*) AS n, coalesce(sum(xxhash64(target_date, action)), 0) AS digest "
-        f"FROM {t} WHERE target_date <= DATE'{cutoff.isoformat()}'"
+        f"SELECT count(*) AS n, {_digest('target_date, action')} AS digest "
+        f"FROM {t} WHERE target_date <= DATE'{cutoff.isoformat()}' "
+        f"AND backtest_run_id = (SELECT max_by(backtest_run_id, created_at) FROM {t})"
     )[0]
     return {"rows": int(row["n"]), "digest": str(row["digest"])}
 

@@ -1,0 +1,13 @@
+E               pyspark.errors.exceptions.captured.ArithmeticException: [ARITHMETIC_OVERFLOW] long overflow. Use 'try_add' to tolerate overflow and return NULL instead. If necessary set "spark.sql.ansi.enabled" to "false" to bypass this error. SQLSTATE: 22003
+26/11/20 18:51:25 ERROR TaskSetManager: Task 0 in stage 3.0 failed 1 times; aborting job
+E               pyspark.errors.exceptions.captured.ArithmeticException: [ARITHMETIC_OVERFLOW] long overflow. Use 'try_add' to tolerate overflow and return NULL instead. If necessary set "spark.sql.ansi.enabled" to "false" to bypass this error. SQLSTATE: 22003
+26/11/20 18:51:26 ERROR TaskSetManager: Task 0 in stage 4.0 failed 1 times; aborting job
+E       assert ["champion ch...s': 'false'}"] == []
+E       assert 0.010000033333333333 == 0.01000003
+E       assert (0.002000745523 == 0.00200075)
+FAILED tests/spark/test_baseline_backtest.py::test_an_earlier_run_beside_the_newest_leaves_the_digest_unchanged
+FAILED tests/spark/test_baseline_backtest.py::test_the_digest_of_many_rows_does_not_overflow
+FAILED tests/unit/deploy/test_baseline.py::test_a_gate_that_flips_on_newer_sessions_does_not_fail_the_compare
+FAILED tests/unit/test_gate.py::test_a_sides_mean_is_rounded_to_8_dp - assert...
+FAILED tests/unit/test_estimate.py::test_the_move_is_rounded_to_8_dp_as_workato_rounds_it
+5 failed, 34 passed, 1 warning in 6.62s

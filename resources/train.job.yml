@@ -1,4 +1,5 @@
-# The walk's latest refit, registered with its gate; @champion only if the gate passed. Bootstrap runs it.
+# The walk's latest refit, registered with its gate; @champion only if the gate passed. Bootstrap runs
+# it, and its schedule runs it each January.
 
 resources:
   jobs:
@@ -7,6 +8,11 @@ resources:
       max_concurrent_runs: 1
       queue: {enabled: false}
       performance_target: STANDARD
+      # The champion ends 31 Dec; nightly through 9 Jan catches the year's first session's refit.
+      schedule:
+        quartz_cron_expression: "0 45 23 2-9 1 ?"
+        timezone_id: UTC
+        pause_status: ${var.schedule_pause}
       email_notifications:
         on_failure: ["${var.owner}"]
       health:

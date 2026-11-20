@@ -6,7 +6,12 @@ from tests.unit.deploy.conftest import REPO, ok
 from tests.unit.deploy.test_live import _deploys, _pause, only
 from weather_signal.deploy import phases, scope
 
-JOBS = ("weather-signal-ingest", "weather-signal-score", "weather-signal-ui-snapshot")
+JOBS = (
+    "weather-signal-ingest",
+    "weather-signal-score",
+    "weather-signal-train",
+    "weather-signal-ui-snapshot",
+)
 
 
 def _var(argv):

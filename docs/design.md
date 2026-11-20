@@ -246,13 +246,17 @@ job already read as "no champion" (`RESOURCE_DOES_NOT_EXIST`); a second alias or
 would be a state for the score, deploy and baseline to agree on, with nothing gained. A newest
 version whose tags all equal the fit's is reused rather than registered again. The score trades the
 champion only for targets on or before its `period_through` and holds every other target, and every
-target when there is no alias, with the reason `no_champion` (`signal/champion`). Deploy's train
+target when there is no alias, with the reason `no_champion` (`signal/champion`). The train job's
+schedule (23:45 UTC, 2 to 9 January) registers the new year's refit, so a live set holds targets
+from 1 January until the first run after the year's first session. Deploy's train
 phase counts either a champion of `threshold_wf v2` or, with no alias, a newest version tagged
-`gate_pass=false` as done.
+`gate_pass=false` as done. The deploy baseline compares `params`, `fit`, `fit_as_of` and
+`period_through`, not `gate_pass`, which sessions landing after the baseline can flip, and digests
+only the newest backtest run, since a migrated scope keeps v1's rows beside v2's.
 
 Every signal row carries `est_price`, `est_reason` and `est_basis` (`signal/estimate`). For a buy or
 sell, `move = mean_gross - pos * 0.001`, where `mean_gross` is the mean `ret` over the walk's days on
-that side, and `est_price = close * (1 + move) ** sessions`, from the last WMT close the features saw
+that side, each rounded to 8 dp as Workato rounds them, and `est_price = close * (1 + move) ** sessions`, from the last WMT close the features saw
 (`last_close`, `last_close_date`) over the exchange sessions after that close's date through the
 target day. `est_basis` is JSON with `close`, `close_date`, `side`, `sessions`, `mean_gross`, `cost`,
 `move`, `n_trades` and `fit_as_of`. With no estimate, `est_price` and `est_basis` are null and

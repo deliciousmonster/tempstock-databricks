@@ -54,7 +54,7 @@ def test_every_unpaused_dev_schedule_is_paused_before_the_archive(p, ws):
     p.ctx.list_volume = lambda root: order.append(("list", root)) or listing(root)
     proof.run(p)
     pauses = [x for k, x in order if k == "pause"]
-    assert len(pauses) == 3 and order.index(("pause", pauses[-1])) < order.index(("list", RAW))
+    assert len(pauses) == 4 and order.index(("pause", pauses[-1])) < order.index(("list", RAW))
     assert all(b["new_settings"]["schedule"]["pause_status"] == "PAUSED" for b in pauses)
 
 

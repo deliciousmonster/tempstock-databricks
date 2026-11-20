@@ -64,6 +64,24 @@ is in `control-on-base.txt`.
 - A guard repair that restores `signals.signal` to a version before the `ADD COLUMNS` commit would
   drop the estimate columns; the next `setup` adds them again. Not tested.
 
+## Break review round 1 (fixes on 2a8d3a5)
+
+- M1: `baseline.backtest_calls` digests only the newest run (`max_by(backtest_run_id, created_at)`),
+  so a migrated dev (v1 and v2 rows) and a rebuilt one (v2 only) agree. Writing the test showed a
+  second fault on the same path: `sum(xxhash64(...))` is a BIGINT sum and overflows under ANSI mode
+  (local Spark's default) within four rows, so both digests now sum as `DECIMAL(38, 0)`. The digest
+  values are equal to the old ones wherever the old sum didn't overflow; no baseline file was found
+  in the record, so `FORMAT` stays 1. Whether the dev warehouse runs ANSI is not measured.
+- `train` runs on a schedule, 23:45 UTC on 2 to 9 January, paused or not by `var.schedule_pause` like
+  the others, so it joins the scheduled jobs the proof pauses and verifies. Expected, not measured:
+  that the first session's WMT bar has landed by 23:45; a later night in the window catches it if
+  not. Each run after the refit registers a new version when the gate figures moved (the reuse check
+  compares every tag).
+- `gate_pass` left `train.COMPARED`, so newer sessions alone can't fail the baseline compare.
+- The side means and the move round to 8 dp as Workato's `estimate.side_means` does.
+- `docs/operations.md` no longer says the champion is trained on the first half of the sessions.
+- Control on 2a8d3a5's src: `control-r1.txt`.
+
 ## Not measured
 
 No gate figure, champion version or `est_price` is claimed for WMT. The deck's "no edge over

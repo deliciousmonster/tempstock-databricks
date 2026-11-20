@@ -83,7 +83,7 @@ def estimate(
     side, pos = basis.sides.get(action), POSITION[action]
     if side is None or side.mean_gross is None or side.n < MIN_TRADES:
         return Estimate(None, FEW_TRADES)
-    move = side.mean_gross - pos * basis.cost
+    move = round(side.mean_gross - pos * basis.cost, 8)
     if move * pos <= 0:
         return Estimate(None, NO_EDGE)
     if close is None:

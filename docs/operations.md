@@ -22,7 +22,11 @@ production mode and its retries. `dev` is not in `mode: development`: that mode 
 fails validation unless the prefix holds the user name. Every schedule takes `var.schedule_pause`:
 `UNPAUSED` on `dev`, so a hand deploy keeps it live, and `PAUSED` on `scratch` and `prod`; bootstrap
 passes the variable itself. Every cron runs in UTC: ingest at :05, `ui_snapshot` at :15 and `score`
-at :30 each hour.
+at :30 each hour, and `train` at 23:45 on 2 to 9 January. The champion's period ends 31 December,
+so every call for a target after it holds `no_champion` until `train` registers the new year's refit,
+which exists once the year's first session has its close and its 21:30 decision; nightly runs over
+the first week catch it whichever day that session falls on. A run after it registers a new
+version when the gate's figures have moved.
 
 ## Commands
 
@@ -114,8 +118,8 @@ the whole project on a workspace from this checkout and the data folder: princip
 created when missing), the bundle, the Alpha Vantage secret (read from
 `~/.config/alphavantage/API_KEY`, sent over stdin), the raw volume from the folder's `raw/`, one
 catch-up run of the ingest job from each source's newest landed slot to now, the pipeline, `setup`
-and its grants, the App, a `@champion` trained on the first half of the sessions with both a close
-and an index, the backtest and the snapshot. A partial folder seeds what it holds; preflight prints
+and its grants, the App, the train job's model (the walk's latest yearly refit, `@champion`
+only when its gate passes), the backtest and the snapshot. A partial folder seeds what it holds; preflight prints
 each source's files and date spans, and a rerun seeds what has landed since. Each phase asks the
 workspace whether it is done first and prints one line; rerunning it on a finished workspace writes
 nothing but the catch-up run and `setup`'s grants. Without `--seed-from` it refuses: the history
