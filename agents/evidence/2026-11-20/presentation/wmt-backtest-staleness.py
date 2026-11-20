@@ -24,10 +24,11 @@ for r in rows:
     r["lag"]=int(r["lag"]) if r["lag"] is not None else None
 from ws_ui import measure
 print("rows",len(rows))
+SLICES=(("whole run",rows),("2007-on",[r for r in rows if r["target_date"]>="2007-01-01"]),("1991-2006",[r for r in rows if r["target_date"]<"2007-01-01"]))
 def drop(rs):
     # pair adjacent sessions first (measure._moves does), then blank stale trades to hold so they leave the trade count but not the day pairing
     return [dict(r,action="hold") if (r["input_kind"]=="observed" and r["lag"] is not None and r["lag"]>CUT) else r for r in rs]
-for name,sl in (("whole run",rows),("2007-on",[r for r in rows if r["target_date"]>="2007-01-01"]),("1991-2006",[r for r in rows if r["target_date"]<"2007-01-01"])):
+for name,sl in SLICES:
     print(f"== {name}, observed calls older than {CUT} days dropped")
     print(json.dumps(measure.summary(drop(sl)),indent=1))
 
@@ -42,7 +43,7 @@ def moves_fresh(rs):
             stale=r["input_kind"]=="observed" and r["lag"] is not None and r["lag"]>CUT
             if not stale: out.append((str(r["action"]),str(r["input_kind"]),c1/c0-1))
     return out
-for name,sl in (("whole run",rows),("2007-on",[r for r in rows if r["target_date"]>="2007-01-01"]),("1991-2006",[r for r in rows if r["target_date"]<"2007-01-01"])):
+for name,sl in SLICES:
     m=moves_fresh(sl)
     print(f"== {name}, traded-days baseline (sessions with a stale observed input removed from days and trades)")
     print(json.dumps(measure._stats(m)))
