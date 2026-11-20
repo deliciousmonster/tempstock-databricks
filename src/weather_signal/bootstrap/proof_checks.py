@@ -133,21 +133,28 @@ def app_check(doc: Mapping[str, Any] | None) -> Check:
     return Check("app running", ok, f"app {app}, compute {compute}, deployment {deploy}")
 
 
-# Expected shapes, not seen on dev: a Python traceback, or a process exit with a nonzero code.
-_EXIT = re.compile(r"\bexit(?:ed)?\b.*?\b(?:code|status)\b\D{0,3}(-?\d+)", re.IGNORECASE)
+# Expected shapes, not seen on dev: an exit with a nonzero code, or a traceback no request raised.
+_EXIT = re.compile(r"\b(?:exited with|exit) (?:code|status)\b[:= ]*(-?\d+)", re.IGNORECASE)
+_REQUEST_ERROR = "Exception in ASGI application"  # Uvicorn's line before a handled 500's traceback
 
 
-def _crashed(line: str) -> bool:
-    if "Traceback (most recent call last)" in line:
-        return True
-    m = _EXIT.search(line)
-    return m is not None and int(m.group(1)) != 0
+def _crashes(lines: list[str]) -> list[str]:
+    out = []
+    for i, x in enumerate(lines):
+        m = _EXIT.search(x)
+        if m is not None and int(m.group(1)) != 0:
+            out.append(x)
+        elif "Traceback (most recent call last)" in x and not (
+            i and _REQUEST_ERROR in lines[i - 1]
+        ):
+            out.append(x)
+    return out
 
 
 def app_log_check(log: str, deployment_id: str) -> Check:
     """The app's own log: the active deployment started, Uvicorn finished its startup, and no
-    shutdown, traceback or error exit follows it. The Apps front door answers /healthz itself,
-    so an HTTP probe never reaches the app."""
+    shutdown, unhandled traceback or error exit follows the last startup. The Apps front door
+    answers /healthz itself, so an HTTP probe never reaches the app."""
     lines = log.splitlines()
     starts = [i for i, x in enumerate(lines) if f"Starting deployment {deployment_id}" in x]
     if not deployment_id or not starts:
@@ -156,7 +163,7 @@ def app_log_check(log: str, deployment_id: str) -> Check:
     after = lines[starts[-1] :]
     up = [i for i, x in enumerate(after) if "[APP]" in x and "Application startup complete" in x]
     down = [x for x in after if "[APP]" in x and "Application shutdown" in x]
-    crash = [x for x in after[up[0] :] if _crashed(x)] if up else []
+    crash = _crashes(after[up[-1] :]) if up else []  # a restart that came up again is serving
     ok = bool(up) and not down and not crash
     last = [after[up[-1]]] if up else ["no 'Application startup complete'"]
     seen = (crash or down or last)[-1].split(" [")[0]

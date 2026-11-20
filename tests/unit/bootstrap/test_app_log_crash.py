@@ -36,3 +36,23 @@ def test_a_clean_exit_line_after_startup_still_passes():
 def test_a_traceback_from_an_older_deployment_does_not_fail_the_active_one():
     old, new = APP_LOG.split("2026-11-19T21:23:52Z")
     assert pc.app_log_check(old + TRACEBACK + "2026-11-19T21:23:52Z" + new, "dep-2").ok
+
+
+def test_a_handled_500_traceback_does_not_fail_a_serving_app():
+    """Break r1 S2: one request's traceback failed an app that was still serving."""
+    tail = (
+        "2026-11-19T22:50:00Z [APP] ERROR:    Exception in ASGI application\n"
+        + TRACEBACK
+        + '2026-11-19T22:50:01Z [APP] INFO:     192.0.2.1 - "GET /x HTTP/1.1" 500\n'
+    )
+    assert pc.app_log_check(APP_LOG + tail, "dep-2").ok
+
+
+def test_exit_and_status_in_ordinary_text_is_not_an_exit():
+    tail = "2026-11-19T22:50:00Z [APP] INFO: position exit signal, status 3 open\n"
+    assert pc.app_log_check(APP_LOG + tail, "dep-2").ok
+
+
+def test_a_crash_followed_by_a_restart_that_came_up_passes():
+    tail = TRACEBACK + "2026-11-19T22:51:00Z [APP] INFO:     Application startup complete.\n"
+    assert pc.app_log_check(APP_LOG + tail, "dep-2").ok
