@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 RETIRED = re.compile(r"(?i)(?<![a-z0-9])(cdw|xlk)(?![a-z0-9])")
 SCANNED = (
-    "src", "app", "resources", "dashboards", "genie", "pipelines", "scripts", "docs",
+    "src", "app", "resources", "aibi", "pipelines", "scripts", "docs",
     "README.md", "pyproject.toml", "databricks.yml", "tests",
 )  # fmt: skip
 ALLOWED = {"tests/unit/test_retired_tickers.py"}

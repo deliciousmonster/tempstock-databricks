@@ -4,7 +4,7 @@ resources:
   dashboards:
     ui_dashboard:
       display_name: ${var.schema_prefix}weather-signal
-      file_path: ../dashboards/weather_signal.lvdash.json
+      file_path: ../aibi/weather_signal.lvdash.json
       warehouse_id: ${var.warehouse_id}
       dataset_catalog: ${var.catalog}
       dataset_schema: ${resources.schemas.app.name}

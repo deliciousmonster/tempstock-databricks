@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-FILE = Path(__file__).resolve().parents[3] / "dashboards" / "weather_signal.lvdash.json"
+FILE = Path(__file__).resolve().parents[3] / "aibi" / "weather_signal.lvdash.json"
 DASH = json.loads(FILE.read_text(encoding="utf-8"))
 DATASETS = {d["name"]: " ".join(d["queryLines"]) for d in DASH["datasets"]}
 WIDGETS = [w["widget"] for p in DASH["pages"] for w in p["layout"]]

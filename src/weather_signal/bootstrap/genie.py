@@ -16,7 +16,7 @@ from typing import Any
 from weather_signal.bootstrap.cli import Result, Stop, Unknown, not_found
 from weather_signal.bootstrap.context import Ctx
 
-SPACE = "genie/space.json"
+SPACE = "aibi/weather_signal.genie.json"
 LIST_WAIT_S, LIST_EVERY_S = 60.0, 3.0  # a new space lists some seconds after its create
 RECORD_TRUST_S = 900.0  # a recorded create counts only this long; after it the list decides
 DESCRIPTION = "Ask the weather-signal views in plain words. Personal demo, not investment advice."
@@ -27,7 +27,7 @@ def title(ctx: Ctx) -> str:
 
 
 def serialized(repo: Path, app_schema: str) -> str:
-    """genie/space.json with its tables in `catalog.schema`, compact as the API stores it."""
+    """aibi/weather_signal.genie.json with its tables in `catalog.schema`, compact as the API stores it."""
     text = (
         (repo / SPACE).read_text(encoding="utf-8").replace("${catalog}.${app_schema}", app_schema)
     )
