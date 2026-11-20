@@ -58,8 +58,12 @@ def test_rate_note_and_html_rejected(cal):
 
 
 def test_real_price_bodies_land(cal):
-    for name in ("av-spy-compact.json", "yahoo-spy-daily.json"):
-        assert validate.prices(fixture_bytes(name), utc(2026, 11, 17, 20, 28), cal).ok, name
+    for name, at in (
+        ("av-spy-compact.json", utc(2026, 11, 17, 20, 28)),
+        ("av-wmt-compact.json", utc(2026, 11, 20, 14, 8)),
+        ("yahoo-wmt-recent.json", utc(2026, 11, 19, 21, 16)),
+    ):
+        assert validate.prices(fixture_bytes(name), at, cal).ok, name
 
 
 NOW = utc(2026, 11, 18, 4, 20)

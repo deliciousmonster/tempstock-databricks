@@ -1,7 +1,8 @@
 """Yahoo daily and Alpha Vantage compact payloads parse to the same columns and the same closes.
 
-`yahoo-spy-daily.json` is the last 60 sessions of the raw archive's SPY history, fetched
-2026-11-17T22:20Z (body_sha256 8074b3d0...), every array cut to the same rows.
+Both WMT bodies come from dev's raw volume: `av-wmt-compact.json` as received 2026-11-20T14:08Z
+(body_sha256 d558cd3c...), and `yahoo-wmt-recent.json` the last 60 sessions of the 1991 to
+2026-11-19 history fetched 2026-11-19T21:16Z (body_sha256 134efac4...), every array cut alike.
 """
 
 from datetime import date
@@ -12,46 +13,50 @@ from tests.conftest import fixture_json
 from weather_signal.ingest import price_bars as pb
 
 
-def test_alpha_vantage_compact():
-    bars = pb.alpha_vantage("SPY", fixture_json("av-spy-compact.json"))
-    assert len(bars) == 100 and {b.ticker for b in bars} == {"SPY"}
-    assert str(bars[-1].trade_date) == "2026-11-16"
+@pytest.mark.parametrize(
+    ("t", "f", "last"),
+    [("WMT", "av-wmt-compact.json", "2026-11-19"), ("SPY", "av-spy-compact.json", "2026-11-16")],
+)
+def test_alpha_vantage_compact(t, f, last):
+    bars = pb.alpha_vantage(t, fixture_json(f))
+    assert len(bars) == 100 and {b.ticker for b in bars} == {t}
+    assert str(bars[-1].trade_date) == last
     assert all(b.low <= b.close <= b.high for b in bars)
 
 
 def test_yahoo_unadjusted_close_matches_alpha_vantage():
     av = {
-        b.trade_date: b.close for b in pb.alpha_vantage("SPY", fixture_json("av-spy-compact.json"))
+        b.trade_date: b.close for b in pb.alpha_vantage("WMT", fixture_json("av-wmt-compact.json"))
     }
-    ya = pb.yahoo("SPY", fixture_json("yahoo-spy-daily.json"))
+    ya = pb.yahoo("WMT", fixture_json("yahoo-wmt-recent.json"))
     shared = [b for b in ya if b.trade_date in av]
     assert len(shared) >= 30
     assert max(abs(b.close / av[b.trade_date] - 1) for b in shared) < 1e-4
 
 
 def test_yahoo_reads_close_not_adjclose():
-    # SPY's September dividend makes the recorded adjclose differ from close.
-    doc = fixture_json("yahoo-spy-daily.json")
+    # The recorded 60 bars hold no dividend, so adjclose equals close; plant one that differs.
+    doc = fixture_json("yahoo-wmt-recent.json")
     ind = doc["chart"]["result"][0]["indicators"]
-    close, adj = ind["quote"][0]["close"], ind["adjclose"][0]["adjclose"]
-    assert close != adj
-    bars = pb.yahoo("SPY", doc)
+    close = ind["quote"][0]["close"]
+    ind["adjclose"] = [{"adjclose": [c * 0.99 if c else c for c in close]}]
+    bars = pb.yahoo("WMT", doc)
     assert [b.close for b in bars] == [c for c in close if c is not None][: len(bars)]
 
 
 def test_from_envelope_keeps_every_bar_for_the_bounds():
     from tests.conftest import fixture_bytes
 
-    body = fixture_bytes("av-spy-compact.json").decode()
-    bars = pb.from_envelope("alphavantage", "x", {"symbol": "SPY"}, body)
-    assert len(bars) == 100 and str(bars[-1].trade_date) == "2026-11-16"
+    body = fixture_bytes("av-wmt-compact.json").decode()
+    bars = pb.from_envelope("alphavantage", "x", {"symbol": "WMT"}, body)
+    assert len(bars) == 100 and str(bars[-1].trade_date) == "2026-11-19"
     ya = pb.from_envelope(
         "yahoo",
-        "https://h/v8/finance/chart/SPY",
+        "https://h/v8/finance/chart/WMT",
         {},
-        fixture_bytes("yahoo-spy-daily.json").decode(),
+        fixture_bytes("yahoo-wmt-recent.json").decode(),
     )
-    assert {b.ticker for b in ya} == {"SPY"}
+    assert {b.ticker for b in ya} == {"WMT"}
 
 
 def test_yahoo_wmt_reads_the_unadjusted_close_from_1991():

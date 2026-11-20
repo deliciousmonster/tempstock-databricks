@@ -21,7 +21,7 @@ class Src:
         return {"function": "TIME_SERIES_DAILY", "symbol": ticker, "outputsize": "compact"}
 
     def fetch(self, ticker):
-        body = fixture_bytes("av-spy-compact.json")
+        body = fixture_bytes("av-wmt-compact.json")
         return RawResponse(200, {}, body, datetime(2026, 11, 17, 22, 0, tzinfo=UTC))
 
 
@@ -40,6 +40,6 @@ class RawPut(FakeStore):
     ("put", "outcome"), [("created", "landed"), ("exists", "landed"), ("unknown", "not_landed")]
 )
 def test_landed_only_after_the_put(cal, put, outcome):
-    res = job.av_call(RawPut(put), N, cal, Src(), SLOT)("SPY")
+    res = job.av_call(RawPut(put), N, cal, Src(), SLOT)("WMT")
     assert res.outcome == outcome
     assert (res.newest_bar is not None) == (outcome == "landed")

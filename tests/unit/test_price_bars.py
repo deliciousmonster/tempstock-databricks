@@ -19,8 +19,8 @@ def test_full_day_bar_needs_close_plus_15_minutes(cal):
 
 
 def test_both_sources_one_shape_and_agree():
-    av = {b.trade_date: b for b in pb.alpha_vantage("SPY", fixture_json("av-spy-compact.json"))}
-    ya = {b.trade_date: b for b in pb.yahoo("SPY", fixture_json("yahoo-spy-daily.json"))}
+    av = {b.trade_date: b for b in pb.alpha_vantage("WMT", fixture_json("av-wmt-compact.json"))}
+    ya = {b.trade_date: b for b in pb.yahoo("WMT", fixture_json("yahoo-wmt-recent.json"))}
     shared = sorted(set(av) & set(ya))
     assert len(shared) >= 30
     for d in shared:
