@@ -70,13 +70,16 @@ check it on the next deploy. `mcp` and `sqlglot` are the `mcp` extra; the dev gr
 
 ### CDW fixtures
 
-No Alpha Vantage response for WMT is recorded in the repository, the evidence folders or the raw
-archive at `~/Developer/tempstock/data` (it holds one Alpha Vantage response, SPY). The Alpha
-Vantage and Yahoo comparisons need one ticker on both, so they now use SPY: the existing
-`av-spy-compact.json` and `yahoo-spy-daily.json`, the last 60 sessions of the archive's
-2026-11-17 SPY history (body_sha256 `8074b3d0...`). WMT fixtures need a fetch, which is the
-owner's call. `tests/integration/test_pipeline_dev.py` takes the SPY body; it needs the dev
-workspace and was not run.
+The CDW fixtures are now WMT, copied read-only from dev's raw volume with `databricks fs cp`
+(profile `weather-signal`), no API call: `av-wmt-compact.json` is the Alpha Vantage body as
+received 2026-11-20T14:08Z (body_sha256 `d558cd3c...`), and `yahoo-wmt-recent.json` is the last 60
+sessions of the 1991 to 2026-11-19 Yahoo history fetched 2026-11-19T21:16Z (body_sha256
+`134efac4...`), every array cut alike. Both envelopes' bodies match their body_sha256, and neither
+envelope holds a key, token or secret (params and full text searched). The recorded 60 WMT bars
+carry no dividend, so the close-not-adjclose test plants one again. An intermediate commit used
+SPY; the WMT commit replaces it. `tests/integration/test_pipeline_dev.py` keeps the SPY Alpha
+Vantage body: its clean case fetches at 2026-11-17 18:08, before the WMT body's newest bars, so a
+WMT body there would trip the known_at bound. It needs the dev workspace and was not run.
 
 ## Skipped for phase 2
 
