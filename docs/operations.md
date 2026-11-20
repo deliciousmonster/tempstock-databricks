@@ -136,11 +136,11 @@ resource: `--destroy` and the proof leave it alone. The design is in
 
 ## Teardown and reprovision (dev)
 
-`weather_signal.bootstrap.proof` tears `dev` down and builds it again from empty, then writes a
+`weather_signal.deploy.proof` tears `dev` down and builds it again from empty, then writes a
 pass/fail report. It runs from the main checkout under `.venv-connect`, and refuses otherwise:
 
     UV_PROJECT_ENVIRONMENT=.venv-connect uv run --no-default-groups --group connect --extra agent \
-      python -m weather_signal.bootstrap.proof plan --profile weather-signal \
+      python -m weather_signal.deploy.proof plan --profile weather-signal \
       --seed-from ~/Developer/tempstock/data --out agents/evidence/<date>/proof
 
 then the same command with `run --yes` in place of `plan`, and after the next :40 with
@@ -226,7 +226,7 @@ Exit codes: 0 pass, 1 a check failed or a probe did not answer, 2 refused before
 ## The UI, the App and the MCP server
 
 `setup` also creates the `app.v_ui_*` views and `app.fn_ui_*` functions every UI surface reads
-(`src/weather_signal/ui/views.py`). `resources/catalog.yml` holds the `ui` volume and `resources/weather_signal.dashboard.yml` the AI/BI
+(`src/weather_signal/serving/views.py`). `resources/catalog.yml` holds the `ui` volume and `resources/weather_signal.dashboard.yml` the AI/BI
 dashboard `ui_dashboard` (`aibi/weather_signal.lvdash.json`), whose datasets read only `v_ui_*`, unqualified, with catalog and schema from the
 target.
 

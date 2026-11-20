@@ -67,7 +67,7 @@ The design and what it doesn't cover: [docs/design.md](docs/design.md). The agen
 
 | Path | Holds |
 |---|---|
-| `src/weather_signal/` | the wheel: ingest, the as-of rule, features, model, score, guard, setup, bootstrap and its proof, the agent (and its `evaluate`), the UI's snapshot job, export and MCP server, and the seed CSVs as package data |
+| `src/weather_signal/` | the wheel, by seam: `ingest/`, `pipeline/` (the pipeline's PySpark), `signal/` (index, features, model, score, backtest), `catalog/` and `guard/`, `serving/` (views, snapshot, export, MCP server), `jobs/` (one module per bundle job), `agent/`, `deploy/` (bootstrap and the proof), `research/`; the seed CSVs as package data. [docs/design.md](docs/design.md#module-map) has the map |
 | `src/weather_signal_etl/` | the declarative pipeline, `transformations/pipeline.py`, wiring only |
 | `databricks.yml`, `resources/` | the bundle: variables and targets, then one file per job, pipeline, dashboard and App, and `catalog.yml` for the schemas, volumes and model |
 | `aibi/` | the AI/BI dashboard and the Genie space definitions |

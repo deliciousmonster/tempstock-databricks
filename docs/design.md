@@ -6,20 +6,31 @@ measured, and what it leaves open. The plan and its reviews are summarised in
 
 ## Module map
 
-`src/weather_signal/` stays flat because the deployed jobs, the bundle, the notebooks and the
-LaunchAgent import these paths; moving a module means a redeploy. By stage:
+`src/weather_signal/` is the wheel. Each subpackage is one seam of the platform, and a module name
+says what it holds. The bundle names console scripts, never module paths, so a move changes
+`pyproject.toml` and not `resources/`.
 
-- Ingest: `ingest/` (envelopes, ledgers, backfill, catch-up, the job), `http`, `secrets`.
-- Transform: `transform` (the pipeline's PySpark), `asof` (what a decision may see), `index`
-  (the weighted temperature index and its normals), `calendar` (XNYS sessions).
-- Model: `features`, `model`, `train`, `backtest_fit`, `signal_backtest`, `analysis/` (every number
-  the notebook shows).
-- Serve: `score`, `jobs` (the score and backtest jobs' entry points), `check_report`, `guard/`
-  (the append-only guard), `ui/` (views, the snapshot job, the export, the MCP server).
-- Agent: `agent/`, the hourly recommender on the Mac.
-- Bootstrap and operation: `bootstrap/` (recreation, teardown and the proof), `setup` and
-  `setup_ddl` (the job-owned tables), `cli`, `connect` (the Mac's Databricks Connect session),
-  `config` (names shared by all of the above).
+- `ingest/`: fetch, validate and land each source once (`fetch`, `sources`, `envelope`,
+  `validate`, `files`), the hourly steps (`hourly`), catch-up and its Open-Meteo chunks
+  (`catchup`, `backfill`, `yahoo_history`), and the budgets (`av_ledger`, `om_budget`).
+- `pipeline/`: `transforms`, the PySpark the declarative pipeline in `src/weather_signal_etl/` runs,
+  with the price guards it declares as SQL (`SPLIT_OK`, `PRICE_KNOWN_AT_OK`).
+- `signal/`: `temperature_index` (the weighted index and its normals), `features`, `model`,
+  `backtest_fit`, `train`, `score`, `backtest` and `checks` (the check task's findings).
+- `catalog/`: `ddl` (the job-owned tables and their constraints) and `setup`, which reconciles them.
+- `guard/`: the append-only guard over those tables.
+- `serving/`: the `v_ui_*` views, the snapshot builder, the export and the MCP server.
+  `app_bridge` imports the App's integrity rule from `app/ws_ui` in a checkout: the App runs Python
+  3.11 and the wheel needs 3.12, so the App can't install the wheel.
+- `jobs/`: one module per bundle job (`ingest`, `score` for guard, score and check, `backtest`,
+  `train`, `snapshot`), each `main` a console script.
+- `agent/`: the hourly recommender on the Mac.
+- `deploy/`: `weather-signal bootstrap` and its phases, and the teardown-and-reprovision proof
+  (`proof`, `proof_archive`, `proof_checks`, `proof_record`, `proof_verify`).
+- `research/`: the metro study and its statistics; no job runs it.
+- Top level: `config` (names shared by all of the above), `asof` (what a decision may see),
+  `sessions` (XNYS sessions), `spark` (the job's session, or Databricks Connect from the Mac),
+  `redaction` and `cli`.
 
 ## Schemas and medallion tiers
 
@@ -44,7 +55,7 @@ each job-owned table's id, state and history before and after every score.
 1. Plan line 317 says the agent principal could unset `appendOnly` "on its own table". Read it as
    "on a table it holds `MODIFY` on (owned by the owner)": the probe shows a capability that comes
    with `MODIFY`, not with ownership. `signals.v_guard_hold` is owned by the owner too.
-2. `setup` creates `signals.agent_runs` as the owner (`setup_ddl.agent_runs`), so the agent principal
+2. `setup` creates `signals.agent_runs` as the owner (`catalog/ddl.agent_runs`), so the agent principal
    needs no `CREATE TABLE` on `signals`. It is not guarded: it is a run log, not a decision. Its
    `outcome` and `route` CHECKs are added by `ALTER` after the create, as on the guarded tables.
 3. The wheel path. Measured at the first `dev` deploy (2026-11-17): both jobs' environment and the
@@ -160,7 +171,7 @@ at horizon 0 and writes `signals.signal_backtest`: the `signal` columns (`ticker
 (`h0:<model>:<version>`), `input_kind` and `created_at`. A rerun replaces its run id's rows in one
 commit and leaves other run ids; `signals.signal` is not touched. The live model is
 `stock_signal@champion`, which the train job registers; the backtest scores an explicit model
-instead, `threshold_wf` version 1 (`backtest_fit`): a ThresholdModel refit at the
+instead, `threshold_wf` version 1 (`signal/backtest_fit`): a ThresholdModel refit at the
 first session of each calendar year, choosing the sign (+1 or -1) and threshold (0.5, 1, 1.5, 2 or
 3 °C) whose trades earned the most next-session return over every earlier session whose next close
 was known at that refit, with at least 30 trades; with no such pair it holds (on WMT, 2013 had 179 buys, 49 sells and 24 holds, counted before the

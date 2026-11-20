@@ -100,7 +100,7 @@ access-key act the owner names. When he does:
 - Databricks Connect collects a `TIMESTAMP` as a naive datetime in the process's local zone and
   binds a naive one from it; `spark.sql.session.timeZone` doesn't reach either conversion (measured
   2026-11-19: session zone `Etc/UTC`, 06:30Z came back as 23:30 on an MST host, so every hour held).
-  Every Mac session is opened through `weather_signal.connect.session`, which sets the process zone
+  Every Mac session is opened through `weather_signal.spark.connect_session`, which sets the process zone
   to UTC first, and the store reads a collected instant back as UTC (`_instant`) for the guard
   check and the inputs it hands the model. This does not fix code that opens a Connect session
   another way.
