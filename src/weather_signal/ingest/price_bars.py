@@ -20,9 +20,6 @@ class Bar:
     volume: float
 
 
-COLUMNS = ("ticker", "trade_date", "open", "high", "low", "close", "volume")
-
-
 def alpha_vantage(ticker: str, doc: dict[str, Any]) -> list[Bar]:
     series = doc["Time Series (Daily)"]
     return sorted(

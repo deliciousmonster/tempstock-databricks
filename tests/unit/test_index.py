@@ -1,41 +1,10 @@
-"""Population-weighted index, normals over 1961 to 1990 with every year, and a 49-metro day dropped."""
+"""Index normals over 1961 to 1990, every year present, or the training half when one is missing."""
 
 from datetime import date, timedelta
 
 import pandas as pd
-import pytest
 
-from tests.conftest import SEED
 from weather_signal import index
-
-
-@pytest.fixture(scope="module")
-def metros():
-    return pd.read_csv(SEED / "metros.csv", dtype={"cbsa_code": str})
-
-
-def _obs(metros, days, value):
-    return pd.DataFrame(
-        [
-            {"date": d, "cbsa_code": c, "t_mean": value(d, i)}
-            for d in days
-            for i, c in enumerate(metros["cbsa_code"])
-        ]
-    )
-
-
-def test_weighted_mean(metros):
-    obs = _obs(metros, [date(2026, 1, 1)], lambda d, i: 10.0 if i == 0 else 0.0)
-    out = index.weighted_index(obs, metros, ["date"], "t_mean")
-    w0 = metros["weight"].iloc[0] / metros["weight"].sum()
-    assert out["index_c"].iloc[0] == pytest.approx(10.0 * w0)
-
-
-def test_49_metro_day_absent(metros):
-    obs = _obs(metros, [date(2026, 1, 1), date(2026, 1, 2)], lambda d, i: 1.0)
-    obs = obs[~((obs["date"] == date(2026, 1, 2)) & (obs["cbsa_code"] == metros["cbsa_code"][7]))]
-    out = index.weighted_index(obs, metros, ["date"], "t_mean")
-    assert list(out["date"]) == [date(2026, 1, 1)]
 
 
 def _years(doy, years, value):

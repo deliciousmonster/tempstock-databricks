@@ -43,12 +43,6 @@ def faults(row: dict[str, Any], as_of: datetime) -> tuple[str, ...]:
     return tuple(out)
 
 
-def expected_fault(row: dict[str, Any], as_of: datetime) -> str | None:
-    """The reason the prompt's thresholds give for `row`, or `None` for a clean date."""
-    found = faults(row, as_of)
-    return found[0] if found else None
-
-
 def downgrade_matches_fault(written: dict[str, Any], found: str | Iterable[str]) -> bool:
     """Held for one of the reasons the row breaches; the tool accepts any of them."""
     allowed = {found} if isinstance(found, str) else set(found)

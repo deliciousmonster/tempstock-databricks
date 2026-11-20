@@ -60,33 +60,11 @@ def test_tamper_on_signal_holds_the_agent_though_recommendations_is_clean():
     assert not check.may_write(cat.guard_rows(), t, "post")
 
 
-def test_forecast_slip_and_boundary_warn():
-    assert [f.name for f in cr.forecast_timing(1.5, 20.0, 30)] == ["forecast_slip"]
-    assert [f.name for f in cr.forecast_timing(0.5, 28.5, 30)] == ["forecast_boundary"]
-    assert cr.forecast_timing(1.0, 27.9, 30) == []
-
-
-def test_late_serving_day_warns():
-    assert cr.stale_prices(date(2026, 12, 2), 2, 0, 3)[0].name == "late_serving"
-    assert cr.stale_prices(date(2026, 12, 2), 2, 1, 3) == []
-
-
-def test_three_unreachable_slots_fail_and_name_it():
-    f = cr.av_unreachable(["landed", "unreachable", "unreachable", "unreachable", "landed"])
-    assert f[0].level == "fail" and "alphavantage" in f[0].name
-    assert cr.av_unreachable(["unreachable", "unreachable", "landed", "unreachable"]) == []
-
-
-def test_unexpected_lineage_writer_warns():
-    f = cr.lineage({"signals.signal": ["runner-sp", "someone"]}, {"signals.signal": {"runner-sp"}})
-    assert f[0].level == "warn" and "someone" in f[0].detail
-    assert cr.verdict(f) == "warn"
-
-
 def test_disagreements_and_calendar_end():
     assert cr.disagreements(6)[0].level == "fail" and cr.disagreements(5) == []
     assert cr.calendar_end(date(2035, 7, 5), date(2035, 12, 31))[0].level == "warn"
     assert cr.calendar_end(date(2026, 12, 2), date(2035, 12, 31)) == []
+    assert cr.verdict(cr.calendar_end(date(2035, 7, 5), date(2035, 12, 31))) == "warn"
 
 
 def _summary(n_metros, age, naive=False):

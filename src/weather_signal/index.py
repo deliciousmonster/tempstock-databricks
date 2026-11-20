@@ -17,19 +17,6 @@ NORMALS_YEARS = (1961, 1990)
 MIN_FORECAST_WEIGHT = 0.97
 
 
-def weighted_index(
-    obs: pd.DataFrame, metros: pd.DataFrame, by: list[str], value: str
-) -> pd.DataFrame:
-    """Weighted mean of `value` over the metros per `by`; groups missing any metro are dropped."""
-    df = obs.merge(metros[["cbsa_code", "weight"]], on="cbsa_code")
-    df = df.assign(wv=df[value] * df["weight"])
-    g = df.groupby(by, as_index=False).agg(
-        wsum=("wv", "sum"), weight=("weight", "sum"), n_metros=("cbsa_code", "nunique")
-    )
-    g = g[g["n_metros"] == N_METROS]
-    return g.assign(index_c=g["wsum"] / g["weight"])[[*by, "index_c", "n_metros"]]
-
-
 def expected_years(day_of_year: int) -> int:
     """Window years that have this day of year: all of them, or the leap years for day 366."""
     lo, hi = NORMALS_YEARS

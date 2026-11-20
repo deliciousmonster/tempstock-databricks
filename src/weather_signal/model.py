@@ -6,7 +6,7 @@ import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Literal, Protocol
+from typing import Literal
 
 from weather_signal.config import BENCHMARK_FIRST, BENCHMARKS, PRIMARY, key
 
@@ -36,13 +36,6 @@ class Signal:
     score: float
     confidence: float
     reasons: tuple[str, ...] = ()
-
-
-class SignalModel(Protocol):
-    model_name: str
-    model_version: str
-
-    def predict(self, x: SignalInput) -> Signal: ...
 
 
 def _missing(v: float | None) -> bool:

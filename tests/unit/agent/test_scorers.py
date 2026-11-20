@@ -11,13 +11,18 @@ from weather_signal.agent.scorers import (
     STALE,
     cites_numbers,
     downgrade_matches_fault,
-    expected_fault,
     faults,
     no_contradiction,
     no_downgrade_clean,
 )
 
 AS_OF = datetime(2026, 11, 18, 14, 30, tzinfo=UTC)
+
+
+def expected_fault(r, as_of):
+    """The first reason `faults` gives, the one the prompt names; None for a clean row."""
+    found = faults(r, as_of)
+    return found[0] if found else None
 
 
 def row(**kw):

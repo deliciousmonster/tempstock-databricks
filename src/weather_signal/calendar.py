@@ -11,7 +11,6 @@ from importlib import resources
 from pathlib import Path
 
 COMPLETE_AFTER = timedelta(minutes=15)
-GENERATED_END = date(2035, 12, 31)
 
 
 @dataclass(frozen=True)
@@ -55,12 +54,6 @@ class Calendar:
         lo = bisect.bisect_left(self.days, start)
         hi = bisect.bisect_right(self.days, end)
         return self.days[lo:hi]
-
-    def check_trade_date(self, day: date) -> str:
-        """`ok` for a session, `fail` for a non-session inside the range, `warn` past its end."""
-        if day > self.end:
-            return "warn"
-        return "ok" if self.is_session(day) else "fail"
 
 
 def _parse(row: dict[str, str]) -> Session:

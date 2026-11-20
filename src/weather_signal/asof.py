@@ -12,7 +12,6 @@ import pandas as pd
 ERA5_BACKFILL_DELAY = timedelta(days=8)
 # An observed day this much older than the session is a frozen input, not persistence (2008-2013 gap).
 MAX_OBSERVED_AGE = timedelta(days=14)
-PRICE_HISTORY_DELAY = timedelta(hours=24)
 BOUNDARY_MARGIN_H = 2.0
 LEADS = range(1, 8)
 
@@ -49,10 +48,6 @@ def known_at_forecast(valid_time: datetime, lead_days: int, p_hours: int) -> dat
 
 def known_at_era5_backfill(day: date) -> datetime:
     return datetime.combine(day, time(0), tzinfo=UTC) + ERA5_BACKFILL_DELAY
-
-
-def known_at_price_history(close: datetime) -> datetime:
-    return utc(close) + PRICE_HISTORY_DELAY
 
 
 # Visibility -----------------------------------------------------------------------------------
@@ -150,13 +145,3 @@ def landed_values(
             if v is not None and known_at_forecast(vt, n, p_hours) <= utc(fetched_at):
                 out.append((vt, n, float(v)))
     return out
-
-
-def era5_known_days(daily: Mapping[str, Any]) -> list[date]:
-    """Days with all three variables present; only these may be marked known."""
-    cols = ("temperature_2m_mean", "temperature_2m_max", "temperature_2m_min")
-    return [
-        date.fromisoformat(t)
-        for i, t in enumerate(daily["time"])
-        if all(daily[c][i] is not None for c in cols)
-    ]
