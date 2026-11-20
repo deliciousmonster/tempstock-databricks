@@ -176,6 +176,19 @@ def test_a_stray_file_in_a_settling_folder_is_not_a_mark():
     assert catchup.unsettled_sessions(s, N, "SPY", date(2026, 11, 17), date(2026, 11, 23)) == 1
 
 
+def test_a_settling_mark_that_was_not_written_fails_the_ticker(monkeypatch, cal):
+    """Break r2 B1: the mark's write result was ignored, so with every ledger write failing the
+    count never grew and a stuck feed never failed."""
+
+    class DeadWrites(FakeStore):
+        def put_if_absent(self, path, data):
+            return "unknown" if "/settling/" in path else super().put_if_absent(path, data)
+
+    (rep,) = _daily_settling(monkeypatch, cal, 1, DeadWrites())
+    assert rep.settling == [] and rep.failed == len(config.TICKERS)
+    assert f"yahoo SPY: {N.ledger}/settling/yahoo/SPY/2026-11-23 not written" in rep.left
+
+
 class _AtEra5Hour(datetime):
     @classmethod
     def now(cls, tz=None):

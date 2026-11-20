@@ -170,6 +170,13 @@ def _prices(
         except Unreadable as err:
             rep.failed += 1
             rep.left.append(f"yahoo {t}: {err} not readable")
+        except Unwritten as err:
+            rep.failed += 1
+            rep.left.append(f"yahoo {t}: {err} not written")
+
+
+class Unwritten(Exception):
+    """A settling mark whose write neither landed nor found it there: the count cannot be trusted."""
 
 
 def unsettled_sessions(
@@ -178,7 +185,8 @@ def unsettled_sessions(
     """Mark `due` as seen unsettled, then count the marked sessions after the last landing `end`.
     A stale seed counts one; a feed that never settles counts one more each session."""
     root = f"{n.ledger}/settling/yahoo/{ticker}"
-    vol.put_if_absent(f"{root}/{due}", f"{due}\n".encode())
+    if vol.put_if_absent(f"{root}/{due}", f"{due}\n".encode()) == "unknown":
+        raise Unwritten(f"{root}/{due}")
     return sum(end is None or d > end for d in _marks(vol, root))
 
 
