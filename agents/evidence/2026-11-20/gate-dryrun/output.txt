@@ -1,6 +1,5 @@
-/Users/jrepp/Developer/tempstock/databricks/.venv/lib/python3.12/site-packages/mlflow/pyfunc/model.py:323: UserWarning: [31mType hint used in the model's predict function is not supported for MLflow's schema validation. Type hints must be wrapped in list[...] because MLflow assumes the predict method to take multiple input instances. Specify your type hint as `list[typing.Any]` for a valid signature. Remove the type hint to disable this warning. To enable validation for the input data, specify input example or model signature when logging the model. [0m
-  func_info = _get_func_info_if_type_hint_supported(predict_attr)
-now 2026-11-20T20:32:44.910420+00:00  archive /Users/jrepp/Developer/tempstock/data
+# run 2026-11-20 13:38 MST (2026-11-20T20:38:43Z) on main 8dcc1e4 src, local Spark 4.0.5, Python 3.12
+# dryrun.py --yahoo <scratchpad>/yahoo-history-20261120 --work <scratchpad>/gate-dryrun-work
 seed.load notes: none
 seed.kept: 2 price envelopes for tickers outside config skipped: CDW, XLK
 absent tickers after seed: ['WMT', 'XLP']
@@ -8,13 +7,30 @@ absent tickers after seed: ['WMT', 'XLP']
   coverage open-meteo-era5: 64 files, 1961-01-01..1985-12-31, 1987-01-01..2011-12-26, 2013-06-27..2026-11-10
   coverage open-meteo-previous-runs: 41 files, 2021-03-24..2022-10-04
   coverage yahoo: 1 files, 2013-06-27..2026-11-17
-  prices SPY alphavantage: 100 sessions 2026-06-26..2026-11-16
-  prices SPY yahoo: 3369 sessions 2013-06-27..2026-11-17
-WMT rows bootstrap's seed lands: 0
-catchup yahoo WMT: seeded through None, due 2026-11-19; fetches 1991-01-01..2026-11-20 from Yahoo (network)
-catchup yahoo SPY: seeded through 2026-11-17, due 2026-11-19; fetches 1993-01-29..2026-11-20 from Yahoo (network)
-catchup yahoo XLP: seeded through None, due 2026-11-19; fetches 1998-12-22..2026-11-20 from Yahoo (network)
-backtest.sessions on seeded prices: 0
-gate.judge over those sessions: total=0 p95=0.0 n=0 trades=0 passed=False
-train.require_complete: TrainRefused: WMT closes end at None; the fit at 2026-11-20T20:32:44Z needs 2026-11-18
-runtime 0.2 s
+[archive only] WMT rows: 0; sessions 0
+[archive only] train refuses: WMT closes end at None; the fit at 2026-11-20T20:38:43Z needs 2026-11-18
+yahoo WMT: requested 2026-11-20T20:35:44.833063+00:00 status 200 bytes 970518 validate.history ok=True 
+yahoo SPY: requested 2026-11-20T20:35:45.687457+00:00 status 200 bytes 854414 validate.history ok=True 
+yahoo XLP: requested 2026-11-20T20:35:46.018037+00:00 status 200 bytes 741494 validate.history ok=True 
+envelopes kept: {'yahoo': 4, 'open-meteo-previous-runs': 41, 'open-meteo-era5': 64, 'alphavantage': 1}
+prices_daily expect_or_fail violations: [] of 0
+prices_daily no_revision/sources_agree warnings: 0
+normals period: ['1991-2008 (training half)'] null normals: 0
+inputs: forecast 561 prices 24572 observed 12581 (observed 1990-12-01..2026-11-10)
+backtest summary: {'rows': 9031, 'forecast': 388, 'observed': 8643, 'none': 0, 'no_input': 0, 'no_normal': 0, 'stale_input': 372, 'newest_stale': 0}
+backtest.check_missing: ok
+GATE total=-6.110504 p95=-2.9342028768663253 n=9030 trades=5388 passed=False
+sides: {'buy': Side(mean_gross=0.00028583, n=3296), 'sell': Side(mean_gross=0.00079569, n=2092)}
+walk 37.2 s
+train tags: {"coef": "1.0", "est_basis": "{\"buy\":{\"mean_gross\":0.00028583,\"n\":3296},\"cost\":0.001,\"fit_as_of\":\"2026-01-02T21:30:00Z\",\"sell\":{\"mean_gross\":0.00079569,\"n\":2092}}", "fit": "threshold_wf v2", "fit_as_of": "2026-01-02T21:30:00Z", "gate_n": "9030", "gate_p95": "-2.9342028768663253", "gate_pass": "false", "gate_total": "-6.110504348721163", "gate_trades": "5388", "n_train": "8434", "params": "{\"coef\":1.0,\"kind\":\"threshold\",\"threshold\":1.0}", "period_through": "2026-12-31", "threshold": "1.0"}
+latest refit: coef=1.0 threshold=1.0
+champion: NoChampion
+score as_of 2026-11-20T20:30:00+00:00; forecast rows from as_of's date: 6
+  target 2026-11-20 k=0 action=hold reasons=['stale_forecast', 'stale_prices'] est_price=None est_reason=no_champion est_basis=None
+  target 2026-11-21 k=1 action=hold reasons=['stale_forecast', 'stale_prices'] est_price=None est_reason=no_champion est_basis=None
+  target 2026-11-22 k=2 action=hold reasons=['stale_forecast', 'stale_prices'] est_price=None est_reason=no_champion est_basis=None
+  target 2026-11-23 k=3 action=hold reasons=['stale_forecast', 'stale_prices'] est_price=None est_reason=no_champion est_basis=None
+  target 2026-11-24 k=4 action=hold reasons=['stale_forecast', 'stale_prices'] est_price=None est_reason=no_champion est_basis=None
+  target 2026-11-25 k=5 action=hold reasons=['stale_forecast', 'stale_prices'] est_price=None est_reason=no_champion est_basis=None
+  target 2026-11-26 k=6 action=hold reasons=['horizon_unavailable'] est_price=None est_reason=no_champion est_basis=None
+runtime 127.0 s
