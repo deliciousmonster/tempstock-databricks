@@ -8,7 +8,7 @@ Cumulative marks are in the headings.
 
 ## 0:00 to 0:45. Frame
 
-Say what it is: hourly buy, sell or hold calls on WMT from US temperature, built to find out whether anything is there. State the result before showing anything: calls made from real forecasts did no better than always buying, and once calls on stale observed weather are dropped, nothing from 2007 on did either; the only lift, 0.4 points, is in 1991 to 2006, the years the normals were drawn from. Hit rate was measured; returns and costs were not.
+Say what it is: hourly buy, sell or hold calls on WMT from US temperature, built to find out whether anything is there. State the result before showing anything: calls made from real forecasts did no better than always buying, and once calls on stale observed weather are dropped, nothing from 2007 on did either; the whole run's only lift, 0.4 points, comes from 1991 to 2006, the years the normals were drawn from. Hit rate was measured; returns and costs were not.
 
 Talking point: a client would rather hear that from a consultant than find it in their P&L. The demo's job is rigor, so the result comes first.
 
