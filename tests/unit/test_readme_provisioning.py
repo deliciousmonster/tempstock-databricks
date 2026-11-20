@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from weather_signal.bootstrap import preflight
+from weather_signal.deploy import preflight
 
 README = (Path(__file__).parents[2] / "README.md").read_text(encoding="utf-8")
 SECTION = README.split("## Provisioning from a fresh clone", 1)[1].split("\n## ", 1)[0]

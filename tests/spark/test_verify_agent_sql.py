@@ -8,9 +8,9 @@ from types import SimpleNamespace
 
 from tests.spark.conftest import ts
 from weather_signal import config
-from weather_signal.bootstrap import proof_checks as pc
-from weather_signal.bootstrap import proof_verify
 from weather_signal.catalog import ddl
+from weather_signal.deploy import proof_checks as pc
+from weather_signal.deploy import proof_verify
 
 SINCE = datetime(2026, 11, 19, 21, 0, tzinfo=UTC)
 
