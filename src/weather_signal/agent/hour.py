@@ -73,10 +73,10 @@ def profile() -> str:
 
 def connect_spark(p: str) -> Any:
     """A Connect serverless session on the named profile; nothing is resolved from the environment."""
-    from weather_signal import connect
     from weather_signal.agent.tracing import bounded
+    from weather_signal.spark import connect_session
 
-    return bounded(lambda: connect.session(p), CONNECT_S, "connect")
+    return bounded(lambda: connect_session(p), CONNECT_S, "connect")
 
 
 def names_for(h: Hour) -> Names:

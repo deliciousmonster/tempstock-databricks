@@ -12,9 +12,10 @@ import pytest
 from tests.unit.fakes import FakeStore
 from tests.unit.test_catchup import N, seeded
 from weather_signal import config
-from weather_signal.ingest import catchup, job, validate, yahoo_history
+from weather_signal.ingest import catchup, hourly, validate, yahoo_history
 from weather_signal.ingest.fetch import RawResponse
 from weather_signal.ingest.files import Unreadable
+from weather_signal.jobs import ingest as ingest_job
 
 FETCHED = datetime(2026, 11, 19, 1, 5, tzinfo=UTC)
 
@@ -71,25 +72,25 @@ def test_attempt_maps_a_settling_verdict_to_settling_and_lands_nothing(monkeypat
 
 @pytest.fixture
 def ingest_main(monkeypatch):
-    """`job.main` with every workspace and network call replaced; the catch-up report is set per test."""
+    """`weather-signal-ingest` with every workspace and network call replaced; the catch-up report is set per test."""
     rep = catchup.Report()
-    monkeypatch.setattr(job.Files, "from_sdk", staticmethod(lambda *a: None))
-    monkeypatch.setattr(job, "RequestsTransport", lambda: None)
-    monkeypatch.setattr(job, "load_calendar", lambda: None)
-    monkeypatch.setattr(job, "weather_hour", lambda *a: "skipped")
+    monkeypatch.setattr(ingest_job.Files, "from_sdk", staticmethod(lambda *a: None))
+    monkeypatch.setattr(ingest_job, "RequestsTransport", lambda: None)
+    monkeypatch.setattr(ingest_job, "load_calendar", lambda: None)
+    monkeypatch.setattr(hourly, "weather_hour", lambda *a: "skipped")
     monkeypatch.setattr(catchup, "run", lambda *a: rep)
     return rep
 
 
 def test_a_failed_catch_up_raises_so_the_wheel_task_fails(ingest_main):
     ingest_main.failed = 1
-    with pytest.raises(job.CatchUpFailed, match="1 failed"):
-        job.main(["--catch-up", "true", "--skip-alphavantage"])
+    with pytest.raises(ingest_job.CatchUpFailed, match="1 failed"):
+        ingest_job.main(["--catch-up", "true", "--skip-alphavantage"])
 
 
 def test_a_settling_catch_up_returns_and_the_run_succeeds(ingest_main):
     ingest_main.settling = ["yahoo SPY: newest session 2026-11-18 not settled"]
-    assert job.main(["--catch-up", "true", "--skip-alphavantage"]) == 0
+    assert ingest_job.main(["--catch-up", "true", "--skip-alphavantage"]) == 0
 
 
 def _settling_run(monkeypatch, cal, now):
@@ -199,19 +200,19 @@ def test_a_settling_mark_that_was_not_written_fails_the_ticker(monkeypatch, cal)
 class _AtEra5Hour(datetime):
     @classmethod
     def now(cls, tz=None):
-        return datetime(2026, 11, 19, job.ERA5_HOUR, 5, tzinfo=UTC)
+        return datetime(2026, 11, 19, hourly.ERA5_HOUR, 5, tzinfo=UTC)
 
 
 def test_a_failed_scheduled_era5_hour_catch_up_fails_the_run(monkeypatch, ingest_main):
-    monkeypatch.setattr(job, "datetime", _AtEra5Hour)
-    monkeypatch.setattr(job, "era5_day", lambda *a: "skipped")
+    monkeypatch.setattr(ingest_job, "datetime", _AtEra5Hour)
+    monkeypatch.setattr(hourly, "era5_day", lambda *a: "skipped")
     ingest_main.failed = 1
-    with pytest.raises(job.CatchUpFailed, match="1 failed"):
-        job.main(["--skip-alphavantage"])
+    with pytest.raises(ingest_job.CatchUpFailed, match="1 failed"):
+        ingest_job.main(["--skip-alphavantage"])
 
 
 def test_a_clean_scheduled_era5_hour_catch_up_succeeds(monkeypatch, ingest_main):
-    monkeypatch.setattr(job, "datetime", _AtEra5Hour)
-    monkeypatch.setattr(job, "era5_day", lambda *a: "skipped")
+    monkeypatch.setattr(ingest_job, "datetime", _AtEra5Hour)
+    monkeypatch.setattr(hourly, "era5_day", lambda *a: "skipped")
     ingest_main.settling = ["yahoo SPY: newest session 2026-11-18 not settled"]
-    assert job.main(["--skip-alphavantage"]) == 0
+    assert ingest_job.main(["--skip-alphavantage"]) == 0

@@ -47,9 +47,9 @@ SEED_METROS = Path(__file__).resolve().parents[1] / "seed" / "metros.csv"
 
 def extract(out: Path, profile: str = "weather-signal", prefix: str = "dev_") -> None:
     """Read-only: two SELECTs, each split at the holdout boundary into separate files."""
-    from weather_signal import connect
+    from weather_signal.spark import connect_session
 
-    spark = connect.session(profile)
+    spark = connect_session(profile)
     obs = spark.sql(
         f"SELECT cbsa_code, date, t_mean FROM workspace.{prefix}daily.weather_observed_daily"
     ).toPandas()

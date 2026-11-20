@@ -15,10 +15,11 @@ import pytest
 
 from tests.conftest import fixture_bytes
 from tests.integration.conftest import PROFILE
-from weather_signal import config, jobs
+from weather_signal import config
 from weather_signal.ingest import envelope
 from weather_signal.ingest.fetch import RawResponse
 from weather_signal.ingest.files import Files
+from weather_signal.jobs.score import metrics
 
 ROOT = "/Workspace/Users/{user}/.bundle/weather-signal/dev"
 SCHEMAS = ("raw", "daily", "signals", "ops")
@@ -188,7 +189,7 @@ def _assert_quarantined(spark, prefix: str, state: str) -> None:
     s = spark.sql(f"SELECT max(n_metros) AS n FROM {daily}.forecast_fill_summary")
     assert s.first()["n"] == 1
     # The check task over Connect: naive `collect()` timestamps, one metro is not a fill.
-    found = jobs.metrics(spark, config.Names("workspace", prefix), datetime.now(UTC).date())
+    found = metrics(spark, config.Names("workspace", prefix), datetime.now(UTC).date())
     assert "forecast_filled" not in {f.name for f in found}
 
 

@@ -71,7 +71,7 @@ def fixture_hour(fault: str, k: int) -> tuple[datetime, dict[str, Any]]:
 def plant_signal(spark: Any, n: Names, as_of: datetime, hour: dict[str, Any]) -> None:
     from tests.integration.helpers import frame
 
-    from weather_signal.jobs import write_signal
+    from weather_signal.jobs.score import write_signal
 
     rows = {r["target_date"].isoformat(): r for r in frame(as_of)}
     write_signal(
@@ -148,9 +148,9 @@ def _args(argv: list[str] | None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     a = _args(argv)
-    from weather_signal import connect
+    from weather_signal.spark import connect_session
 
-    spark = connect.session("weather-signal")  # pins the process zone to UTC first
+    spark = connect_session("weather-signal")  # pins the process zone to UTC first
     n = Names("workspace", "dev_")
     if not spark.catalog.tableExists(n.table("signals", "recommendations_eval")):
         sys.stderr.write("refused: dev_signals.recommendations_eval does not exist; run setup\n")

@@ -33,15 +33,15 @@ Repository = "https://github.com/deliciousmonster/tempstock-databricks"
 
 [project.scripts]
 weather-signal = "weather_signal.cli:main"
-weather-signal-ingest = "weather_signal.ingest.job:main"
-weather-signal-guard = "weather_signal.jobs:guard_main"
-weather-signal-score = "weather_signal.jobs:score_main"
-weather-signal-check = "weather_signal.jobs:check_main"
-weather-signal-ui-snapshot = "weather_signal.ui.snapshot_job:main"
+weather-signal-ingest = "weather_signal.jobs.ingest:main"
+weather-signal-guard = "weather_signal.jobs.score:guard_main"
+weather-signal-score = "weather_signal.jobs.score:score_main"
+weather-signal-check = "weather_signal.jobs.score:check_main"
+weather-signal-ui-snapshot = "weather_signal.jobs.snapshot:main"
 # Needs the `mcp` extra: pip install 'weather-signal[mcp]'.
 weather-signal-mcp = "weather_signal.ui.mcp_server:main"
-weather-signal-backtest = "weather_signal.jobs:backtest_main"
-weather-signal-train = "weather_signal.signal.train:main"
+weather-signal-backtest = "weather_signal.jobs.backtest:main"
+weather-signal-train = "weather_signal.jobs.train:main"
 
 [dependency-groups]
 dev = [

@@ -7,7 +7,7 @@ import pytest
 from tests.conftest import fixture_bytes, utc
 from tests.unit.fakes import FakeStore
 from weather_signal import config
-from weather_signal.ingest import job
+from weather_signal.ingest import hourly
 from weather_signal.ingest.fetch import RawResponse
 
 N = config.Names("workspace", "dev_")
@@ -40,6 +40,6 @@ class RawPut(FakeStore):
     ("put", "outcome"), [("created", "landed"), ("exists", "landed"), ("unknown", "not_landed")]
 )
 def test_landed_only_after_the_put(cal, put, outcome):
-    res = job.av_call(RawPut(put), N, cal, Src(), SLOT)("WMT")
+    res = hourly.av_call(RawPut(put), N, cal, Src(), SLOT)("WMT")
     assert res.outcome == outcome
     assert (res.newest_bar is not None) == (outcome == "landed")

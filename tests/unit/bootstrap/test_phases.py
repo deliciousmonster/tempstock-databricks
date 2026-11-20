@@ -192,7 +192,7 @@ def test_the_seed_line_names_skipped_tickers_and_the_empty_ledger(ctx, tmp_path)
 
 def test_a_sql_error_is_unknown_not_a_traceback(monkeypatch):
     """Review break r1 S3."""
-    from weather_signal import jobs
+    from weather_signal import spark
     from weather_signal.bootstrap import command
     from weather_signal.bootstrap.cli import Unknown
 
@@ -200,7 +200,7 @@ def test_a_sql_error_is_unknown_not_a_traceback(monkeypatch):
         def sql(self, q):
             raise RuntimeError("[TABLE_OR_VIEW_NOT_FOUND]")
 
-    monkeypatch.setattr(jobs, "spark_session", lambda profile: Broken())
+    monkeypatch.setattr(spark, "spark_session", lambda profile: Broken())
     with pytest.raises(Unknown, match="SQL did not answer"):
         command._connect_sql("p")("SELECT 1")
 

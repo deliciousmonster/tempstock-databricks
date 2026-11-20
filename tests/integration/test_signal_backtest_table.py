@@ -8,7 +8,8 @@ import pandas as pd
 
 from tests.conftest import SEED, utc
 from tests.unit.tables import prices_at_close
-from weather_signal import calendar, config, jobs
+from weather_signal import calendar, config
+from weather_signal.jobs.backtest import write_backtest
 from weather_signal.signal import backtest
 from weather_signal.signal.model import AlwaysHold, ThresholdModel
 
@@ -28,9 +29,9 @@ def test_rerun_replaces_its_own_rows_only(spark, run_id):
     spark.sql(f"CREATE SCHEMA {signals}")
     try:
         other = ThresholdModel(1.0, 0.5, model_name="t", model_version="1")
-        jobs.write_backtest(spark, n, _rows(other, utc(2026, 11, 18, 1)))
-        jobs.write_backtest(spark, n, _rows(AlwaysHold(), utc(2026, 11, 18, 1)))
-        jobs.write_backtest(spark, n, _rows(AlwaysHold(), utc(2026, 11, 18, 2)))
+        write_backtest(spark, n, _rows(other, utc(2026, 11, 18, 1)))
+        write_backtest(spark, n, _rows(AlwaysHold(), utc(2026, 11, 18, 1)))
+        write_backtest(spark, n, _rows(AlwaysHold(), utc(2026, 11, 18, 2)))
         got = spark.sql(
             f"SELECT backtest_run_id, count(*) AS n, max(hour(created_at)) AS h "
             f"FROM {signals}.signal_backtest GROUP BY 1 ORDER BY 1"

@@ -2,7 +2,7 @@
 
 from tests.integration.conftest import sql_error
 from tests.integration.helpers import frame, scratch_as_of
-from weather_signal.jobs import write_signal
+from weather_signal.jobs.score import write_signal
 
 
 def _count(spark, table, as_of):

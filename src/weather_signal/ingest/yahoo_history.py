@@ -9,7 +9,7 @@ from typing import Literal
 from weather_signal import config
 from weather_signal.calendar import Calendar
 from weather_signal.config import BENCHMARK_FIRST, HISTORY_START
-from weather_signal.ingest import envelope, job, sources, validate
+from weather_signal.ingest import envelope, hourly, sources, validate
 from weather_signal.ingest.fetch import FetchFailed, Transport
 from weather_signal.ingest.files import Store
 
@@ -42,7 +42,7 @@ def attempt_for(
             return ("settling" if v.flag == validate.SETTLING else "invalid"), v.reason
         url = sources.YAHOO.format(ticker=ticker)
         params = src.params(start, end)
-        put = job.land(files, n.raw, "yahoo", url, params, slot, slot_time, resp)
+        put = hourly.land(files, n.raw, "yahoo", url, params, slot, slot_time, resp)
         if put == "unknown":
             return "throttled", "landing unknown"
         key = envelope.landing_key("yahoo", url, params, slot)

@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from weather_signal import config, jobs
+from weather_signal import config, spark
 from weather_signal.agent import hour
 from weather_signal.agent.store import SparkStore
 
@@ -115,7 +115,7 @@ def fake_connect(monkeypatch):
     return built
 
 
-@pytest.mark.parametrize("open_session", [hour.connect_spark, jobs.spark_session])
+@pytest.mark.parametrize("open_session", [hour.connect_spark, spark.spark_session])
 def test_every_connect_session_reads_utc(denver, fake_connect, open_session):
     assert open_session("p") == "session"
     assert fake_connect == ["p"]
@@ -136,10 +136,10 @@ def test_the_eval_opens_connect_through_the_utc_pin(denver, fake_connect, monkey
 
 def test_pin_utc_calls_tzset(monkeypatch):
     """guard-tz break r1 S3: macOS re-reads TZ unasked; other platforms need the call."""
-    from weather_signal import connect
+    from weather_signal import spark
 
     calls = []
     monkeypatch.setenv("TZ", "America/Denver")
-    monkeypatch.setattr(connect.time, "tzset", lambda: calls.append(os.environ["TZ"]))
-    connect.pin_utc()
+    monkeypatch.setattr(spark.time, "tzset", lambda: calls.append(os.environ["TZ"]))
+    spark.pin_utc()
     assert calls == ["UTC"]

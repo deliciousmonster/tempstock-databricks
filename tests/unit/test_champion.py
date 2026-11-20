@@ -2,7 +2,8 @@
 
 import pytest
 
-from weather_signal import config, jobs
+from weather_signal import config
+from weather_signal.jobs import score as score_job
 from weather_signal.signal.model import AlwaysHold
 
 N = config.Names("workspace", "dev_")
@@ -24,7 +25,7 @@ class Client:
 
 def test_missing_alias_scores_always_hold():
     # Measured on dev: both a missing alias and a missing model answer RESOURCE_DOES_NOT_EXIST.
-    m = jobs.champion(N, Client(RegistryError("RESOURCE_DOES_NOT_EXIST")))
+    m = score_job.champion(N, Client(RegistryError("RESOURCE_DOES_NOT_EXIST")))
     assert isinstance(m, AlwaysHold) and m.model_name == "always_hold"
 
 
@@ -32,30 +33,30 @@ def test_missing_alias_scores_always_hold():
     "err", [ConnectionError("reset"), RegistryError("TEMPORARILY_UNAVAILABLE")]
 )
 def test_an_unreadable_registry_fails_the_run(err):
-    with pytest.raises(jobs.TaskFailed, match="no_champion"):
-        jobs.champion(N, Client(err))
+    with pytest.raises(score_job.TaskFailed, match="no_champion"):
+        score_job.champion(N, Client(err))
 
 
 def test_score_task_writes_nothing_when_the_registry_is_unreadable(monkeypatch):
     wrote = []
-    monkeypatch.setattr(jobs.check, "may_write", lambda *a: True)
-    monkeypatch.setattr(jobs, "load_tables", lambda *a: None)
-    monkeypatch.setattr(jobs, "load_calendar", lambda: None)
-    monkeypatch.setattr(jobs, "write_signal", lambda *a: wrote.append(a))
+    monkeypatch.setattr(score_job.check, "may_write", lambda *a: True)
+    monkeypatch.setattr(score_job, "load_tables", lambda *a: None)
+    monkeypatch.setattr(score_job, "load_calendar", lambda: None)
+    monkeypatch.setattr(score_job, "write_signal", lambda *a: wrote.append(a))
 
-    real = jobs.champion
+    real = score_job.champion
 
     def unreadable(n):
         return real(n, Client(ConnectionError("reset")))
 
-    monkeypatch.setattr(jobs, "champion", unreadable)
+    monkeypatch.setattr(score_job, "champion", unreadable)
 
     class Cat:
         def guard_rows(self):
             return []
 
-    with pytest.raises(jobs.TaskFailed):
-        jobs.score_task(None, Cat(), N, None, 30, None)
+    with pytest.raises(score_job.TaskFailed):
+        score_job.score_task(None, Cat(), N, None, 30, None)
     assert wrote == []
 
 
@@ -67,5 +68,5 @@ def test_champion_reads_the_neutral_model_name():
             asked.append((name, alias))
             raise RegistryError("RESOURCE_DOES_NOT_EXIST")
 
-    jobs.champion(N, Recording())
+    score_job.champion(N, Recording())
     assert asked == [("workspace.dev_signals.stock_signal", "champion")]

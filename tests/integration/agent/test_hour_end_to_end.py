@@ -10,7 +10,7 @@ from tests.integration.agent.conftest import GATEWAY_ENV
 from tests.integration.helpers import frame, scratch_as_of
 from weather_signal.agent.scorers import no_contradiction
 from weather_signal.agent.store import SparkStore
-from weather_signal.jobs import write_signal
+from weather_signal.jobs.score import write_signal
 
 
 def test_end_to_end(live, spark, n, tmp_path):

@@ -10,7 +10,7 @@ from weather_signal.agent.proposal import Proposal
 from weather_signal.agent.route import Outcome, Turn
 from weather_signal.agent.store import SparkStore
 from weather_signal.agent.worker import Seams
-from weather_signal.jobs import write_signal
+from weather_signal.jobs.score import write_signal
 
 
 def test_signal_action_comes_from_signals(spark, n, run_id, tmp_path, monkeypatch):

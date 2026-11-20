@@ -144,7 +144,7 @@ def _connect_sql(profile: str) -> Any:
 
     def sql(q: str) -> list[dict[str, Any]]:
         if not session:
-            from weather_signal.jobs import spark_session
+            from weather_signal.spark import spark_session
 
             session.append(spark_session(profile))
         try:
@@ -160,7 +160,7 @@ def connect_setup(s: scope.Scope, runner: str, agent: str, app_sp: str) -> None:
     from weather_signal.catalog import setup
     from weather_signal.catalog.ddl import BACKTEST_VIEW
     from weather_signal.guard.spark_catalog import SparkCatalog
-    from weather_signal.jobs import spark_session
+    from weather_signal.spark import spark_session
     from weather_signal.ui.views import VIEWS
 
     n = s.names

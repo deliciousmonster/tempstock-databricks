@@ -1,4 +1,4 @@
-"""The `train` job: the champion fit on the first half of the history, registered with `@champion`.
+"""The champion fit on the first half of the history, registered with `@champion`.
 
 The split comes from the data: `split_as_of` is the midpoint of the primary's sessions that have both
 a close and an observed index, so the second half stays for evaluation. Copies over the same inputs
@@ -7,7 +7,6 @@ register the same params; a champion whose compared tags already equal the fit's
 
 from __future__ import annotations
 
-import argparse
 import json
 import logging
 from collections.abc import Mapping, Sequence
@@ -18,7 +17,6 @@ from mlflow.pyfunc import PythonModel
 
 from weather_signal import config
 from weather_signal.calendar import Calendar
-from weather_signal.calendar import load as load_calendar
 from weather_signal.signal import backtest, backtest_fit
 from weather_signal.signal.model import FORECAST_FEATURE, SignalInput, ThresholdModel, from_params
 
@@ -177,20 +175,3 @@ class Pyfunc(PythonModel):
     def predict(self, context: Any, model_input: Any, params: Any = None) -> list[str]:
         m = ThresholdModel(self.coef, self.threshold)
         return actions(m, [float(v) for v in model_input[FORECAST_FEATURE]])
-
-
-def main(argv: Sequence[str] | None = None) -> int:
-    from weather_signal.jobs import backtest_inputs, spark_session
-
-    ap = argparse.ArgumentParser(prog="weather-signal-train")
-    ap.add_argument("--catalog", default="workspace")
-    ap.add_argument("--schema-prefix", default="")
-    ap.add_argument("--profile", help="Databricks Connect profile, from the Mac")
-    a = ap.parse_args(argv)
-    logging.basicConfig(level=logging.INFO)
-    n = config.Names(a.catalog, a.schema_prefix)
-    reg = MlflowRegistry(f"/Shared/weather-signal-{a.schema_prefix}train")
-    inp = backtest_inputs(spark_session(a.profile), n)
-    out = train(inp, load_calendar(), reg, n.table("signals", MODEL))
-    log.info("train %s: %s", n.table("signals", MODEL), out)
-    return 0

@@ -27,7 +27,7 @@ def _names(a: argparse.Namespace) -> config.Names:
 
 def _catalog(a: argparse.Namespace) -> Catalog:
     from weather_signal.guard.spark_catalog import SparkCatalog
-    from weather_signal.jobs import spark_session
+    from weather_signal.spark import spark_session
 
     return SparkCatalog(spark_session(a.profile), _names(a))
 

@@ -19,7 +19,7 @@ from typing import Any, Protocol
 
 from weather_signal import config
 from weather_signal.calendar import Calendar
-from weather_signal.ingest import backfill, job, yahoo_history
+from weather_signal.ingest import backfill, hourly, yahoo_history
 from weather_signal.ingest.fetch import Transport
 from weather_signal.ingest.files import Outcome, Presence, Unreadable
 from weather_signal.ingest.om_budget import Ledger
@@ -136,7 +136,7 @@ def run(
             return False
         endpoint, params = backfill.request(c)
         slot_time = datetime.combine(c.start, datetime.min.time(), tzinfo=UTC)
-        put = job.land(vol, n.raw, c.source, endpoint, params, c.slot, slot_time, *got)
+        put = hourly.land(vol, n.raw, c.source, endpoint, params, c.slot, slot_time, *got)
         rep.landed += put == "created"
         return put == "created"
 

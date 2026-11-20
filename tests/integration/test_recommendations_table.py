@@ -4,7 +4,7 @@ from datetime import timedelta
 
 from tests.integration.conftest import sql_error
 from tests.integration.helpers import AGENT_MERGE, agent_args, frame, scratch_as_of
-from weather_signal.jobs import write_signal
+from weather_signal.jobs.score import write_signal
 
 
 def _merge(spark, n, args):

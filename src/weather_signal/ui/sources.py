@@ -8,7 +8,7 @@ from typing import Any
 
 from weather_signal.signal import checks
 
-# Keyed by the foundation's own `source` strings (ingest/job.py, backfill.py, history.py).
+# Keyed by the foundation's own `source` strings (ingest/hourly.py, backfill.py, yahoo_history.py).
 CADENCE: dict[str, timedelta | None] = {
     "alphavantage": timedelta(hours=1),
     "open-meteo-previous-runs": timedelta(hours=1),

@@ -4,7 +4,8 @@ import time
 from datetime import UTC, datetime, timedelta
 
 from tests.spark.pipeline_graph import load
-from weather_signal import config, jobs
+from weather_signal import config
+from weather_signal.jobs.score import metrics
 
 
 def test_fill_one_metro_passes_one_metro_and_fails_five(spark):
@@ -30,11 +31,11 @@ def test_the_check_task_reads_the_summary_spark_returns(spark, tmp_path, monkeyp
         rows = [("p", 7, 50, 300, fresh), ("q", 3, 1, 6, fresh)]
         schema = "path string, lead_days int, n_metros int, hours int, fetched_at timestamp"
         spark.createDataFrame(rows, schema).write.saveAsTable(f"{daily}.forecast_fill_summary")
-        found = jobs.metrics(spark, n, datetime.now(UTC).date())
+        found = metrics(spark, n, datetime.now(UTC).date())
         assert [(f.level, f.name) for f in found if f.name == "forecast_filled"] == [
             ("fail", "forecast_filled")
         ]
-        again = jobs.metrics(spark, n, datetime.now(UTC).date())
+        again = metrics(spark, n, datetime.now(UTC).date())
         assert "forecast_filled" not in {f.name for f in again}
         alerted = spark.sql(f"SELECT path FROM {n.schema('ops')}.fill_alerts").collect()
         assert [r["path"] for r in alerted] == ["p"]
