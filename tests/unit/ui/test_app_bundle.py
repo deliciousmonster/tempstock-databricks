@@ -10,6 +10,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 APP_TARGETS = ("dev", "scratch")
+APP_FILE = "resources/weather_signal_ui.app.yml"
 
 
 def load(name: str) -> dict:
@@ -17,11 +18,11 @@ def load(name: str) -> dict:
 
 
 def app(target: str) -> dict:
-    return load("resources/weather_signal_ui.app.yml")["targets"][target]["resources"]["apps"]["ui_app"]
+    return load(APP_FILE)["targets"][target]["resources"]["apps"]["ui_app"]
 
 
 def test_only_the_targets_without_run_as_carry_the_app():
-    assert set(load("resources/weather_signal_ui.app.yml")["targets"]) == set(APP_TARGETS)
+    assert set(load(APP_FILE)["targets"]) == set(APP_TARGETS)
     targets = load("databricks.yml")["targets"]
     assert all("run_as" not in targets[t] for t in APP_TARGETS)
     assert "run_as" in targets["prod"]
