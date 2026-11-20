@@ -8,7 +8,7 @@ Cumulative marks are in the headings.
 
 ## 0:00 to 0:45. Frame
 
-Say what it is: hourly buy, sell or hold calls on WMT from US temperature, built to find out whether anything is there. State the result before showing anything: calls made from real forecasts did no better than always buying, and the small lift over the whole run comes from week-old weather, in years the normals were drawn from. Hit rate was measured; returns and costs were not.
+Say what it is: hourly buy, sell or hold calls on WMT from US temperature, built to find out whether anything is there. State the result before showing anything: calls made from real forecasts did no better than always buying, and nothing else did either once calls on stale observed weather are dropped. Hit rate was measured; returns and costs were not.
 
 Talking point: a client would rather hear that from a consultant than find it in their P&L. The demo's job is rigor, so the result comes first.
 
@@ -28,9 +28,8 @@ Talking point: the model decides and Claude explains. Claude has no way to name 
 Click: **History**. Say first that this page measures a different model from the one on Outlook: `threshold_wf`, the same threshold model refit each January, with the grid fixed before looking. Don't present it as the live calls' track record.
 
 - The WMT close from 1991 with the temperature anomaly, and the backtest's buy and sell dots.
-- Read the measured result the page prints, then the slice from 2007, which has no overlap with the normals (measured 2026-11-20): 4,367 calls hit 51.75% against 52.4% always buying, inside a 95% random band of 50.2% to 52.6%.
-- Whole run, 1991 on: 6,977 calls hit 50.7% against 50.2% always buying. The same buys and sells placed on random days reach that about 0.8% of the time (normal approximation). The dev set's normals are 1991 to 2006, so years in that span are scored against a mean drawn from them. A rerun on 1961 to 1990 normals is pending the local fetch.
-- 95% of the whole-run calls trade on the weather of about a week earlier. The 331 calls from real forecasts hit 51.7% against 52.7% always buying.
+- From 2007, where the normals don't overlap, with observed inputs older than 14 days dropped (measured 2026-11-20): 2,988 calls hit 51.3% against 52.4% always buying, inside a 95% random band of 49.3% to 52.7%. The 331 calls from real forecasts hit 51.7% against 52.7%.
+- The backtest has no staleness limit on observed inputs, so 1,369 calls from 2008 to 2013 were buys on a frozen 2007-12-27 reading; those are excluded. Over the whole run the stale-dropped result is 50.2% against 50.2%. The normals are 1991 to 2006, so that span is scored against a mean drawn from it; a rerun on 1961 to 1990 is pending.
 - Name the blank stretch in the anomaly line, if it shows: the 2008 to 2013 ERA5 gap while the local fetch finishes.
 
 Talking point: this is hit rate only, and no return or cost was measured; half a point of hit rate is unlikely to survive costs (expected, not measured). WMT is the second stock tried, after a null on CDW. It doesn't show that no model works.

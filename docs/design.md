@@ -158,7 +158,7 @@ so the live model on dev is AlwaysHold, which would hold every session; the back
 scores an explicit model, `threshold_wf` version 1 (`backtest_fit`): a ThresholdModel refit at the
 first session of each calendar year, choosing the sign (+1 or -1) and threshold (0.5, 1, 1.5, 2 or
 3 °C) whose trades earned the most next-session return over every earlier session whose next close
-was known at that refit, with at least 30 trades; with no such pair it holds (all of 2013). Each
+was known at that refit, with at least 30 trades; with no such pair it holds (on the CDW run that was all of 2013; on WMT, 2013 has 179 buys, 49 sells and 24 holds). Each
 row's `features` records `model_coef` and `model_threshold_c`. The grid, the yearly cadence and the
 objective were set before looking at results; they are not tuned. Each session decides at 21:30 UTC (`asof.backtest_as_of`)
 and sees only rows whose `known_at` is at or before it, as the live frame does. The forecast feature
@@ -228,7 +228,7 @@ its logs, run records and launchd state live on the Mac, outside workspace audit
 The hosted alternative runs the same worker as a Databricks job on the hourly schedule, or behind a
 model-serving endpoint, as the agent's own service principal with an OAuth secret, and calls Claude
 through the gateway on an API key or a provider service instead of the subscription. That costs per
-token and needs the principal's secret, which does not exist yet; in return the hour runs with the
+token and needs the principal's OAuth secret, which bootstrap's `agent` phase creates; in return the hour runs with the
 workspace's scheduler, retries and audit, and nothing depends on the Mac.
 
 ## Not covered

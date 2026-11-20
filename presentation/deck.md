@@ -10,7 +10,7 @@ Eleven slides. Each has a headline written as a claim, up to five bullets and sp
 - Personal, non-commercial demo; not investment advice
 - Jaxon, for the Lovelytics forward-deployed engineer role
 
-Speaker notes: Open with the result, as measured: calls made from real forecasts did no better than always buying, and the small lift over the whole run comes from week-old weather and includes years the normals were drawn from. Hit rate is all that was measured; no returns or costs were. Everything after is how that was found and why the method can be trusted.
+Speaker notes: Open with the result, as measured: calls made from real forecasts did no better than always buying, and nothing else did either once calls on stale observed weather are dropped. Hit rate is all that was measured; no returns or costs were. Everything after is how that was found and why the method can be trusted.
 
 ## 2. The problem
 
@@ -48,14 +48,15 @@ Speaker notes: A backtest that peeks at a value before it existed produces a fla
 
 ## 5. The signal and the result
 
-**Headline: From 2007, calls hit 51.75% against 52.4% for always buying; on real forecasts, 51.7% against 52.7%**
+**Headline: From 2007, with stale inputs dropped, calls hit 51.3% against 52.4% for always buying; on real forecasts, 51.7% against 52.7%**
 
-- 2007 to 2026, no overlap with the normals: 4,367 calls hit 51.75%; always-buy 52.4%; 95% random band 50.2% to 52.6%
-- Real forecasts, 331 calls: 51.7% against 52.7% always-buy; the whole-run half-point lift (50.7% vs 50.2%, 6,977 calls) is on week-old weather
+- 2007 to 2026, no overlap with the normals, observed inputs older than 14 days dropped: 2,988 calls hit 51.3%; always-buy 52.4%; 95% random band 49.3% to 52.7%
+- Real forecasts, 331 calls: 51.7% against 52.7% always-buy
+- The backtest has no staleness limit on observed inputs, so 1,369 calls from 2008 to 2013 were buys on a frozen 2007-12-27 reading; those are excluded
 - The dev set used 1991 to 2006 normals, years the whole run also scores; a rerun on 1961 to 1990 normals is pending
 - Hit rate only: no returns and no costs measured
 
-Speaker notes: Say the normals peek plainly. The design calls for 1961 to 1990 normals, which end before the first scored session. The dev set measured here fell back to 1991 to 2006 because 1978 to 1990 had not landed, so anomalies in 1991 to 2006 use a mean from scored years. That is why the slide leads with 2007 on, which has no overlap. The whole run (1991 on) shows 50.7% against 50.2% always-buy, just outside its 95% band (the same number of buys and sells placed on random days reaches it about 0.8% of the time, a normal approximation); 95% of those calls trade on the weather of about a week earlier, because no archived forecast was visible for them. "Too small to survive costs" is expected, not measured. WMT is the second stock tried, after a null on CDW (51.1% vs 53.3%), and an earlier metro study on CDW found no metro that survived a 2021 to 2026 holdout (smallest Holm p 0.58); it has not been rerun on WMT. The calls on the Outlook come from `@champion`, one fit on 1991 to 2006. History measures `threshold_wf`, the same threshold model refit each January. They are not one model, and this slide's numbers are the second.
+Speaker notes: Say the normals peek plainly. The design calls for 1961 to 1990 normals, which end before the first scored session. The dev set measured here fell back to 1991 to 2006 because 1978 to 1990 had not landed, so anomalies in 1991 to 2006 use a mean from scored years. That is why the slide leads with 2007 on, which has no overlap. The whole run (1991 on), stale dropped, shows 50.2% against 50.2% always-buy over 5,598 calls: no lift. The 1991 to 2006 slice shows 48.8% against 47.6% over 2,609 calls, inside its random band (the same buys and sells on random days reach it about 6% of the time, a normal approximation); that is where the normals overlap. Before the stale calls were dropped the whole run read 50.7% against 50.2% (6,977 calls); the 1,369 frozen buys were most of that lift. Observed-input calls normally trade on an anomaly 8 days old, the ERA5 lag by design (7,258 of 8,641 calls; the rest are a day or two either way or frozen), because no archived forecast was visible for them. "Too small to survive costs" is expected, not measured. WMT is the second stock tried, after a null on CDW (51.1% vs 53.3%), and an earlier metro study on CDW found no metro that survived a 2021 to 2026 holdout (smallest Holm p 0.58); it has not been rerun on WMT. The calls on the Outlook come from `@champion`, one fit on 1991 to 2006. History measures `threshold_wf`, the same threshold model refit each January. They are not one model, and this slide's numbers are the second.
 
 ## 6. The agent
 
@@ -97,7 +98,7 @@ Speaker notes: The proof is what a client cares about: the system can be handed 
 
 - Databricks stopped the App's compute once, on 2026-11-19 ("workspace or account status"); `databricks apps start` brings it back
 - The agent is one host on a Mac; a lost disk stops it until it's reinstalled
-- The metro study hasn't been rerun on WMT, the normals rerun is pending, and the 2008 to 2013 ERA5 span was still being fetched
+- The metro study hasn't been rerun on WMT, the normals rerun is pending, and the 2008 to 2013 ERA5 span was still being fetched (the backtest has no staleness limit on observed inputs, so that gap shows up as frozen buys)
 - Known issues, each with a workaround, are in `docs/known-issues.md`
 
 Speaker notes: Everything here is also in the repository.
@@ -117,7 +118,7 @@ Speaker notes: These are proposals, expected rather than measured. The hosted ag
 
 **Headline: The method is the part to trust, and the repository shows it**
 
-- Result first: calls from forecasts did no better than always buying; the half-point whole-run lift is week-old weather with no costs measured
+- Result first: calls from forecasts did no better than always buying, nothing else did once stale inputs were dropped, and no costs were measured
 - A decision split a risk team can audit
 - A deployment that rebuilds from the repository and a data folder
 

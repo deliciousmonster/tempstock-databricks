@@ -41,7 +41,7 @@ flowchart LR
   APP --> GENIE
 
   BUNDLE[[Asset Bundle<br/>jobs, pipeline, schemas,<br/>App, dashboard, grants]] -.deploys.-> UC
-  BOOT[[bootstrap<br/>principals, secret, seed,<br/>catch-up, train, Genie, agent]] -.builds from empty.-> BUNDLE
+  BOOT[[bootstrap<br/>principals, secret, seed,<br/>catch-up, train, Genie, agent]] -.rebuilds dev_ from repo + data.-> BUNDLE
   CI[[CI on GitHub<br/>ruff, mypy, offline tests]] -.checks.-> BUNDLE
 ```
 
