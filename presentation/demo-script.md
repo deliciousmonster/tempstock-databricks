@@ -8,7 +8,7 @@ Cumulative marks are in the headings.
 
 ## 0:00 to 0:45. Frame
 
-Say what it is: hourly buy, sell or hold calls on WMT from US temperature, built to find out whether anything is there. State the result before showing anything: calls made from real forecasts did no better than always buying, and once calls on stale observed weather are dropped, nothing from 2007 on did either. Hit rate was measured; returns and costs were not.
+Say what it is: hourly buy, sell or hold calls on WMT from US temperature, built to find out whether anything is there. State the result before showing anything: calls made from real forecasts did no better than always buying, and once calls on stale observed weather are dropped, nothing from 2007 on did either; the only lift, 0.4 points, is in 1991 to 2006, the years the normals were drawn from. Hit rate was measured; returns and costs were not.
 
 Talking point: a client would rather hear that from a consultant than find it in their P&L. The demo's job is rigor, so the result comes first.
 
@@ -29,8 +29,8 @@ Click: **History**. Say first that this page measures a different model from the
 
 - The WMT close from 1991 with the temperature anomaly, and the backtest's buy and sell dots.
 - From 2007, where the normals don't overlap, with observed inputs older than 14 days dropped (measured 2026-11-20): 2,988 calls hit 51.3% against 52.2% always buying, inside a 95% random band of 49.3% to 52.5%. The 331 calls from real forecasts hit 51.7% against 52.7%.
-- The caption is the App's measure of the whole run as stored: 50.7% against 50.2%, above the random band. It includes the 1,369 buys from 2008 to 2013 you can see as one solid run of dots, all made on a single 2007 reading while the ERA5 gap is fetched. With those dropped, the whole run is 50.2% against 49.8% over its traded days, 0.4 points and just outside its band, and all of it falls before 2007.
-- The backtest has no staleness limit on observed inputs, so 1,369 calls from 2008 to 2013 were buys on a frozen 2007-12-27 reading; those are excluded. The whole run, stale dropped, is 50.2% against 49.8%, a 0.4-point lift that sits entirely before 2007. The normals are 1991 to 2006, so that span is scored against a mean drawn from it; a rerun on 1961 to 1990 is pending.
+- The caption is the App's measure of the whole run as stored: 50.7% against 50.2%, above the random band. It includes the 1,369 buys from 2008 to 2013 you can see as one solid run of dots, all made on a single 2007 reading while the ERA5 gap is fetched. With those dropped, and always-buy taken over the days the model traded, the whole run is 50.2% against 49.8%, 0.4 points and just outside its band, and all of it falls before 2007, in the years the normals overlap.
+- The backtest has no staleness limit on observed inputs, which is how that frozen reading got in. The normals are 1991 to 2006, so that span is scored against a mean drawn from it; a rerun on 1961 to 1990 is pending.
 - Name the blank stretch in the anomaly line, if it shows: the 2008 to 2013 ERA5 gap while the local fetch finishes.
 
 Talking point: this is hit rate only, and no return or cost was measured; WMT is the second stock tried, after a null on CDW. It doesn't show that no model works.
