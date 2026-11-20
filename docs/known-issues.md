@@ -15,8 +15,7 @@ reviews of 2026-11-19 (`agents/state/decisions.md`) or the open items in `agents
 - `BUNDLE_VAR_dev_holds=false` in the environment lifts dev's `prevent_destroy` holds for any bundle
   command, not only the proof's destroy. Never export it in a shell.
 - `verify-agent` matches recommendations by hour and `written_at`, not by run id (the table has
-  none), so a later run for the same hour can satisfy an earlier run's check. Its `has_signal` SQL
-  is exercised only live, not by a test.
+  none), so a later run for the same hour can satisfy an earlier run's check.
 - The 1961 to 1990 normals use the fallback until the local history fetch finishes; then rerun
   `bootstrap` to pick them up.
 
