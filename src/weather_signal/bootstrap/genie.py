@@ -123,6 +123,19 @@ def _space(ctx: Ctx, sid: str) -> tuple[str, Any]:
         raise Unknown(f"genie get-space {sid}: no serialized space in its output") from err
 
 
+def _described(ctx: Ctx, sid: str) -> str:
+    """The space's description, from get-space without its serialized space."""
+    r = ctx.run(
+        ["databricks", "genie", "get-space", sid, "--profile", ctx.scope.profile, "-o", "json"]
+    )
+    if r.rc != 0:
+        raise Unknown(f"genie get-space {sid}: exit {r.rc}: {r.tail(3)}")
+    try:
+        return str(json.loads(r.out).get("description") or "")
+    except (json.JSONDecodeError, AttributeError) as err:
+        raise Unknown(f"genie get-space {sid}: output is not JSON") from err
+
+
 def current(ctx: Ctx, sid: str) -> bool:
     """The space's instructions are the repo's aibi/weather_signal.genie.json ones."""
     return bool(_space(ctx, sid)[1] == json.loads(_ours(ctx)).get("instructions"))
@@ -187,9 +200,14 @@ def _remember(ctx: Ctx, out: str) -> None:
 
 
 def trash(ctx: Ctx) -> list[str]:
-    """Trash every space with this scope's title, and its record; the ids trashed."""
-    out = []
-    for space in found(ctx):
+    """Trash every space with this scope's title, and its record; the ids trashed. Only a space
+    carrying DESCRIPTION is trashed: any other stops the trash before it deletes anything."""
+    ids, out = found(ctx), []
+    foreign = [sid for sid in ids if _described(ctx, sid) != DESCRIPTION]
+    if foreign:
+        raise Stop(1, f"genie: {', '.join(foreign)} titled {title(ctx)} but bootstrap did not "
+                      "make it (another description); nothing trashed. Rename or trash it by hand")  # fmt: skip
+    for space in ids:
         t = ctx.run(["databricks", "genie", "trash-space", space, "--profile", ctx.scope.profile])
         if t.rc != 0:
             raise Stop(1, f"genie trash-space {space} failed (exit {t.rc}):\n{t.tail()}")

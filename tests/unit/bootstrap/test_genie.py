@@ -3,9 +3,11 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from tests.unit.bootstrap.conftest import REPO
 from weather_signal.bootstrap import destroy, genie, phases, scope
-from weather_signal.bootstrap.cli import Result
+from weather_signal.bootstrap.cli import Result, Stop
 from weather_signal.ui import views
 
 
@@ -54,13 +56,26 @@ def test_a_refused_create_names_the_cli_error(ctx, ws):
 def test_destroy_trashes_the_scratch_space_it_made(ctx, ws):
     ctx.scope = scope.build("p", "scratch", "t9_", "workspace")
     ws.spaces = [
-        {"space_id": "g-9", "title": "t9_weather-signal"},
+        {"space_id": "g-9", "title": "t9_weather-signal", "description": genie.DESCRIPTION},
         {"space_id": "g-1", "title": "x"},
     ]
     ws.rc["genie trash-space"] = Result(0, "", "")
     destroy.destroy(ctx)
     trashed = [a[3] for a in ws.writes() if a[1:3] == ["genie", "trash-space"]]
     assert trashed == ["g-9"]
+
+
+def test_destroy_never_trashes_a_same_titled_space_bootstrap_did_not_make(ctx, ws):
+    """Break r2 B4: the title alone took another owner's space; trash now needs DESCRIPTION too."""
+    ctx.scope = scope.build("p", "scratch", "t9_", "workspace")
+    ws.spaces = [
+        {"space_id": "g-8", "title": "t9_weather-signal", "description": genie.DESCRIPTION},
+        {"space_id": "g-9", "title": "t9_weather-signal", "description": "someone else's"},
+    ]
+    ws.rc["genie trash-space"] = Result(0, "", "")
+    with pytest.raises(Stop, match="g-9 titled t9_weather-signal but bootstrap did not make it"):
+        destroy.destroy(ctx)
+    assert [a for a in ws.writes() if a[1:3] == ["genie", "trash-space"]] == []
 
 
 def test_space_json_renders_into_any_scope():
