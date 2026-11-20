@@ -173,7 +173,7 @@ def create(ctx: Ctx) -> None:
 
 
 def _remember(ctx: Ctx, out: str) -> None:
-    """Record the new space's id before anything can stop the run, so a rerun finds it (r4 S1)."""
+    """Record the new space's id before anything can stop the run, so a rerun finds it."""
     try:
         sid = str(json.loads(out or "{}").get("space_id") or "")
     except (json.JSONDecodeError, AttributeError):

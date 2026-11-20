@@ -176,7 +176,7 @@
   }
   // Ticks a year or more apart read as years, a month or more as months, otherwise as days.
   function tick(incr) { return incr >= 300 * 86400 ? 4 : incr >= 28 * 86400 ? 7 : 10; }
-  // A line breaks only across more than 7 days, so weekends without a close stay joined (review r4).
+  // A line breaks only across more than 7 days, so weekends without a close stay joined.
   function weekGaps(u, si, i0, i1, gaps) {
     var x0 = u.data[0][0], week = u.valToPos(x0 + 7 * 86400, "x", true) - u.valToPos(x0, "x", true);
     return gaps.filter(function (g) { return g[1] - g[0] > week; });
@@ -283,7 +283,7 @@
   }
 
   function historyChart(index, calls, bt, measured) {
-    // Break the lines across a gap of more than 7 days instead of joining them (review r4).
+    // Break the lines across a gap of more than 7 days instead of joining them.
     var xs = [], temp = [], price = [], trig = [], tests = bt ? [] : null, byDate = {}, btDate = {}, prev = null;
     calls.forEach(function (c) { byDate[c.target_date] = c; });
     (bt || []).forEach(function (b) { if (b.action === "buy" || b.action === "sell") btDate[b.target_date] = b; });
