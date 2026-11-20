@@ -15,11 +15,17 @@ WIDGETS = [w["widget"] for p in DASH["pages"] for w in p["layout"]]
 NOTICE = "Not investment advice"
 
 
+def _tables(sql: str) -> list[str]:
+    """FROM and JOIN targets, less the query's own CTE names and the aliases m and a."""
+    targets = re.findall(r"\b(?:FROM|JOIN)\s+([\w.`]+)", sql, re.I)
+    ctes = set(re.findall(r"(?:\bWITH|,)\s+(\w+)\s+AS\s*\(", sql, re.I))
+    return [t for t in targets if t not in ("m", "a") and t not in ctes]
+
+
 @pytest.mark.parametrize("name", sorted(DATASETS))
 def test_dataset_reads_only_ui_views_unqualified(name):
     sql = DATASETS[name]
-    targets = re.findall(r"\b(?:FROM|JOIN)\s+([\w.`]+)", sql, re.I)
-    tables = [t for t in targets if t not in ("m", "a")]
+    tables = _tables(sql)
     assert tables and all(re.fullmatch(r"v_ui_\w+", t) for t in tables), tables
     ds = next(d for d in DASH["datasets"] if d["name"] == name)
     assert "catalog" not in ds and "schema" not in ds
@@ -60,17 +66,39 @@ def test_widget_names_are_unique():
 
 def test_every_chart_titles_its_axes_with_units():
     """Owner, 2026-11-18: axis titles on every chart; a raw field name is not a title."""
-    units = {"forecast_anomaly_c": "\u00b0C", "anomaly_c": "\u00b0C", "close": "USD"}
+    units = {
+        "forecast_anomaly_c": "\u00b0C",
+        "anomaly_c": "\u00b0C",
+        "close": "USD",
+        "price": "USD",
+    }
     charts = [
         w["widget"]
         for p in json.loads(FILE.read_text(encoding="utf-8"))["pages"]
         for w in p["layout"]
-        if w["widget"].get("spec", {}).get("widgetType") in ("bar", "line")
+        if w["widget"].get("spec", {}).get("widgetType") in ("bar", "line", "scatter")
     ]
-    assert len(charts) == 5
+    assert len(charts) == 6
     for w in charts:
         for axis, e in w["spec"]["encodings"].items():
             assert e["displayName"] != e["fieldName"], (w["name"], axis)
             assert e["displayName"][0].isupper(), (w["name"], axis)
             if e["fieldName"] in units:
                 assert units[e["fieldName"]] in e["displayName"], (w["name"], axis)
+
+
+def test_the_intraday_page_draws_closes_calls_and_est_price_from_the_intraday_view():
+    """The same chart as the App: hourly closes, a point per call, and each call's est_price."""
+    chart = DATASETS["intraday_chart"]
+    assert "FROM v_ui_intraday" in chart and "FROM v_ui_calls" in chart
+    assert "'hourly close'" in chart and "' call'" in chart and "'est_price'" in chart
+    assert "horizon_days = 0" in chart
+    table = DATASETS["intraday_calls"]
+    assert "concat_ws(' ', '-', est_reason)" in table
+    names = {w["name"] for w in WIDGETS}
+    assert {"intraday-chart", "intraday-calls", "intraday-guard"} <= names
+
+
+def test_a_cte_name_is_not_taken_for_a_table_but_a_real_table_still_is():
+    sql = "WITH bars AS (SELECT 1 FROM v_ui_intraday), s AS (SELECT 1 FROM bars) SELECT * FROM daily.x"
+    assert _tables(sql) == ["v_ui_intraday", "daily.x"]

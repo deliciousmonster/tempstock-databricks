@@ -160,7 +160,7 @@ def connect_setup(s: scope.Scope, runner: str, agent: str, app_sp: str) -> None:
     from weather_signal.catalog import setup
     from weather_signal.catalog.ddl import BACKTEST_VIEW
     from weather_signal.guard.spark_catalog import SparkCatalog
-    from weather_signal.serving.views import VIEWS
+    from weather_signal.serving.views import INTRADAY_VIEW, VIEWS
     from weather_signal.spark import spark_session
 
     n = s.names
@@ -169,7 +169,7 @@ def connect_setup(s: scope.Scope, runner: str, agent: str, app_sp: str) -> None:
     for q in setup.grants(n, runner, agent):
         cat.execute(q)
     if app_sp:
-        for v in (*VIEWS, BACKTEST_VIEW):
+        for v in (*VIEWS, BACKTEST_VIEW, INTRADAY_VIEW):
             cat.execute(f"GRANT SELECT ON TABLE {n.table('app', v)} TO `{app_sp}`")
 
 

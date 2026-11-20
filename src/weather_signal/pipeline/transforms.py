@@ -464,3 +464,21 @@ def forecast_index(
         .withColumn("anomaly_c", F.col("index_c") - F.col("normal_c"))
         .drop("day_of_year")
     )
+
+
+INTRADAY_COLUMNS = (
+    "ticker", "bar_start", "open", "high", "low", "close", "volume", "source", "final", "fetched_at",
+)  # fmt: skip
+
+
+def prices_intraday(bars: DataFrame, source: str) -> DataFrame:
+    """Display-only bars: each envelope replaces rows from its oldest bar on; the newest
+    envelope's `keep_from` bounds retention. `bars` has path, fetched_at, keep_from and the bar."""
+    keep = bars.agg(F.max_by("keep_from", "fetched_at").alias("keep"))
+    b = bars.crossJoin(keep).where(F.col("fetched_at") >= F.col("keep"))
+    first = b.groupBy("path").agg(
+        F.min("bar_start").alias("l_first"), F.max("fetched_at").alias("l_at")
+    )
+    replaced = (F.col("l_at") > F.col("fetched_at")) & (F.col("l_first") <= F.col("bar_start"))
+    kept = b.join(first, replaced, "left_anti").where(F.col("bar_start") >= F.col("keep"))
+    return kept.withColumn("source", F.lit(source)).select(*INTRADAY_COLUMNS)

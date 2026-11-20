@@ -1,4 +1,4 @@
-"""`weather-signal-ui-snapshot`: read the six views, summarise new traces, write `snapshot.json`."""
+"""`weather-signal-ui-snapshot`: read the six views and the intraday one, summarise new traces, write `snapshot.json`."""
 
 from __future__ import annotations
 
@@ -24,10 +24,22 @@ def snapshot_path(n: Names) -> str:
 
 def read_views(spark: Any, n: Names) -> dict[str, list[dict[str, Any]]]:
     app = n.schema("app")
-    return {
+    out = {
         v: [r.asDict(recursive=True) for r in spark.sql(f"SELECT * FROM {app}.{v}").collect()]
         for v in views.VIEWS
     }
+    out[views.INTRADAY_VIEW] = read_intraday(spark, n)
+    return out
+
+
+def read_intraday(spark: Any, n: Names) -> list[dict[str, Any]]:
+    """Display-only bars; a missing or unreadable view is an empty chart, never a failed snapshot."""
+    try:
+        rows = spark.sql(f"SELECT * FROM {n.table('app', views.INTRADAY_VIEW)}").collect()
+    except Exception as err:  # noqa: BLE001 - the chart is optional; the rest of the snapshot is not
+        log.warning("intraday not read: %s", type(err).__name__)
+        return []
+    return [r.asDict(recursive=True) for r in rows]
 
 
 def read_previous(path: str) -> dict[str, Any] | None:

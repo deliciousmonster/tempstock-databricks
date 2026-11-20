@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from datetime import date, datetime, timedelta
 
-from tests.contract.snapshot_contract import CALL, problems
+from tests.contract.snapshot_contract import CALL, INTRADAY, problems
 from tests.unit.ui.test_integrity import ROOT
 from weather_signal.serving import snapshot
 
@@ -60,6 +60,19 @@ SOURCES = [
     },
 ]
 
+INTRADAY_BARS = [
+    {
+        "ticker": "WMT",
+        "bar_start": datetime(2026, 11, 18, 10 + h, 30),
+        "session_date": date(2026, 11, 18),
+        "close": 100.0 + h,
+        "volume": 10,
+        "final": h < 1,
+        "fetched_at": datetime(2026, 11, 18, 12, 5),
+    }
+    for h in range(2)
+]
+
 
 def rows() -> dict:
     calls = []
@@ -99,6 +112,7 @@ def rows() -> dict:
             }
         ],
         "v_ui_sources": SOURCES,
+        "v_ui_intraday": INTRADAY_BARS,
     }
 
 
@@ -129,3 +143,28 @@ def test_a_built_snapshot_carries_every_source_kind():
     doc = json.loads(json.dumps(snapshot.build(rows(), {}, None, NOW)))
     kinds = {r["kind"] for r in doc["payload"]["sources"]}
     assert {"source", "fresh", "update", "expectations"} <= kinds and problems(doc) == []
+
+
+def _section(js: str, start: str, end: str) -> str:
+    return js[js.index(start) : js.index(end)]
+
+
+def test_every_field_the_intraday_page_reads_is_in_the_contract():
+    import re
+
+    js = (ROOT / "app/static/app.js").read_text(encoding="utf-8")
+    page = _section(js, "var MARK =", "function runs()")
+    bars = set(re.findall(r"\bbar\.([a-z_][a-z0-9_]*)", page))
+    calls = set(re.findall(r"\bk\.([a-z_][a-z0-9_]*)", page))
+    assert bars and bars <= INTRADAY["bars"], bars - INTRADAY["bars"]
+    assert {"est_price", "est_reason"} <= calls <= INTRADAY["calls"], calls - INTRADAY["calls"]
+
+
+def test_a_built_snapshot_carries_intraday_bars_and_session_calls():
+    doc = json.loads(json.dumps(snapshot.build(rows(), {}, None, NOW)))
+    got = doc["payload"]["intraday"]
+    assert [b["bar_start"] for b in got["bars"]] == ["2026-11-18T10:30:00Z", "2026-11-18T11:30:00Z"]
+    assert {c["as_of"] for c in got["calls"]} == {"2026-11-18T10:30:00Z", "2026-11-18T11:30:00Z"}
+    assert problems(doc) == []
+    del got["calls"][0]["est_reason"]
+    assert problems(doc) == ["intraday.calls[0] lacks ['est_reason']"]

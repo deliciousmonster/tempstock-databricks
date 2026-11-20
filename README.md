@@ -6,6 +6,8 @@ benchmarked against SPY and XLP, on Databricks. The backtest finds no edge that 
 [![CI](https://github.com/deliciousmonster/tempstock-databricks/actions/workflows/ci.yml/badge.svg)](https://github.com/deliciousmonster/tempstock-databricks/actions/workflows/ci.yml)
 
 Personal demo, not investment advice. Weather data by Open-Meteo.com (CC BY 4.0).
+Prices from Yahoo are for personal display only; Yahoo's terms forbid redistribution, so no
+Yahoo response is committed here and the tests use synthetic bodies.
 
 ## Result
 
@@ -40,6 +42,8 @@ The pipeline builds bronze through the index; jobs write `signal` and what follo
 - Sources: Open-Meteo for weather. Alpha Vantage, the official keyed API, is polled hourly for
   the live daily bars. Yahoo is a one-time full-history backfill per ticker at catch-up, archived as received in
   bronze.
+- Intraday: hourly WMT bars from Yahoo's 60-minute chart land in `daily.prices_intraday` during
+  XNYS sessions for the App's and dashboard's Intraday chart; they are display only and never feed the model.
 - A Lakeflow Declarative Pipeline builds `raw_envelopes`, silver and the normals and index in gold,
   with expectations on sha, HTTP status, bounds and price order. Jobs write `signal`; a guard checks
   each job-owned table's id, state and history before and after every score.

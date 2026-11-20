@@ -149,3 +149,11 @@ def test_the_worst_file_label_names_the_window():
     [r] = [r for r in sources.strip(_fill(6, 6, 1), NOW) if r["name"] == "forecast_fill_check"]
     days = checks.FILL_ALERT_WINDOW.days
     assert not r["counted"] and r["label"].startswith(f"worst file in the last {days} days: ")
+
+
+def test_intraday_is_display_only_never_stale_and_labelled_by_its_last_landing():
+    old = NOW - timedelta(days=3)  # a weekend: no session, no fetch
+    assert sources.source_state("yahoo-intraday", old, NOW) == "display only"
+    rows = sources.strip([{"kind": "source", "name": "yahoo-intraday", "at": old}], NOW)
+    (row,) = [r for r in rows if r["name"] == "yahoo-intraday"]
+    assert row["label"] == "display only, 2026-11-15" and row["state"] != "stale"

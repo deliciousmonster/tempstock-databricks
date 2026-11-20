@@ -8,13 +8,19 @@ from typing import Any
 
 from weather_signal.signal import checks
 
-# Keyed by the foundation's own `source` strings (ingest/hourly.py, backfill.py, yahoo_history.py).
+# Keyed by the foundation's own `source` strings (ingest/hourly.py, backfill.py, yahoo_history.py,
+# intraday.py).
 CADENCE: dict[str, timedelta | None] = {
     "alphavantage": timedelta(hours=1),
     "open-meteo-previous-runs": timedelta(hours=1),
     "open-meteo-era5": timedelta(hours=24),
     "yahoo": None,
+    "yahoo-intraday": None,
 }
+# Fetched only in session hours and never a model input, so its age says nothing about staleness.
+DISPLAY_ONLY = frozenset({"yahoo-intraday"})
+# States whose label carries the last landing's date.
+DATED = frozenset({"backfill", "display only"})
 # A signals freshness row carries the newest data day, not a landing time.
 DAY_DATASETS = frozenset({"temp_index_daily"})
 # Expectations that count by design, keyed to the check that calls a run a fill
@@ -29,6 +35,8 @@ def source_state(name: str, at: datetime | None, now: datetime) -> str:
         return "unlabelled source"
     if at is None:
         return "not landed"
+    if name in DISPLAY_ONLY:
+        return "display only"
     cadence = CADENCE[name]
     if cadence is None:
         return "backfill"
@@ -78,7 +86,7 @@ def strip(rows: Iterable[Mapping[str, Any]], now: datetime) -> list[dict[str, An
         if kind == "source":
             seen.add(str(name))
             r["state"] = source_state(str(name), r.get("at"), now)
-            r["label"] = f"backfill, {r['at']:%Y-%m-%d}" if r["state"] == "backfill" else r["state"]
+            r["label"] = f"{r['state']}, {r['at']:%Y-%m-%d}" if r["state"] in DATED else r["state"]
         elif kind == "fresh":
             r["label"] = "latest data day" if name in DAY_DATASETS else "latest known_at"
         elif kind in ("update", "expectations"):

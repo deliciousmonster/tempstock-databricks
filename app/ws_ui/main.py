@@ -240,6 +240,14 @@ def backtest() -> dict[str, Any]:
     return envelope(_backtest["data"], doc, "live")
 
 
+@app.get("/api/intraday")
+def intraday() -> dict[str, Any]:
+    """Hourly bars of recent sessions (display only) and the horizon-0 calls made in them."""
+    doc = snap()
+    got = doc["payload"].get("intraday") or {}
+    return envelope({"bars": got.get("bars", []), "calls": got.get("calls", [])}, doc)
+
+
 @app.get("/api/runs")
 def runs(limit: Annotated[int, Query(ge=1, le=500)] = 48) -> dict[str, Any]:
     doc = snap()

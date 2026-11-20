@@ -26,7 +26,13 @@ OWN = {
 CHILDREN = ("permissions", "grants")
 DEV_SECRET_SCOPE = "weather-signal-dev"
 # Pipeline tables a fresh land may leave empty; every other table must hold rows.
-MAY_BE_EMPTY = ("forecast_fill_quarantine", "forecast_quarantined_days", "forecast_fill_check")
+# prices_intraday fills only in session hours, so a proof run overnight finds it empty.
+MAY_BE_EMPTY = (
+    "forecast_fill_quarantine",
+    "forecast_quarantined_days",
+    "forecast_fill_check",
+    "prices_intraday",
+)
 LIVE_TABLES = ("signal", "recommendations", "agent_runs")  # filled by the schedule and the agent
 
 

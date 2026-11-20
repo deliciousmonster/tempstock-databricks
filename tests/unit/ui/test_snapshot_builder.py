@@ -118,3 +118,45 @@ def test_history_keeps_the_newest_call_per_date_and_horizon_with_hover_fields():
     keys = [(c["target_date"], c["horizon_days"]) for c in hist]
     assert len(keys) == len(set(keys))
     assert all({"signal_confidence", "forecast_anomaly_c"} <= set(c) for c in hist)
+
+
+def _bars(day: date) -> list[dict]:
+    open_ = datetime(day.year, day.month, day.day, 14, 30)
+    return [
+        {
+            "ticker": "WMT",
+            "bar_start": open_ + timedelta(hours=h),
+            "close": 100.0 + h,
+            "final": True,
+        }
+        for h in range(7)
+    ]
+
+
+def test_intraday_keeps_session_calls_at_horizon_0_and_reads_est_when_present():
+    d = date(2026, 11, 18)
+    calls = [
+        call(datetime(2026, 11, 18, 15, 30), d, 0, est_price=101.25, est_reason=None),
+        call(datetime(2026, 11, 18, 16, 30), d, 0, est_price=None, est_reason="no_champion"),
+        call(datetime(2026, 11, 18, 16, 30), date(2026, 11, 19), 1),  # not horizon 0
+        call(datetime(2026, 11, 18, 22, 30), d, 0),  # past the session span
+        call(datetime(2026, 11, 17, 15, 30), date(2026, 11, 17), 0),  # no bars that day
+    ]
+    got = snapshot.build({**rows(calls), "v_ui_intraday": _bars(d)}, {}, None, NOW)["payload"]
+    bars, kept = got["intraday"]["bars"], got["intraday"]["calls"]
+    assert bars[0]["bar_start"] == "2026-11-18T14:30:00Z" and len(bars) == 7
+    assert [(c["as_of"], c["est_price"], c["est_reason"]) for c in kept] == [
+        ("2026-11-18T15:30:00Z", 101.25, None),
+        ("2026-11-18T16:30:00Z", None, "no_champion"),
+    ]
+    assert set(kept[0]) == set(snapshot.INTRADAY_CALL_COLUMNS)
+
+
+def test_intraday_without_est_columns_or_bars_is_empty_not_an_error():
+    d = date(2026, 11, 18)
+    plain = [call(datetime(2026, 11, 18, 15, 30), d, 0)]
+    got = snapshot.build({**rows(plain), "v_ui_intraday": _bars(d)}, {}, None, NOW)["payload"]
+    (c,) = got["intraday"]["calls"]
+    assert c["est_price"] is None and c["est_reason"] is None
+    none = snapshot.build(rows(plain), {}, None, NOW)["payload"]["intraday"]
+    assert none == {"bars": [], "calls": []}

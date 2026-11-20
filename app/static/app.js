@@ -31,6 +31,7 @@
     if (path === "outlook") return Promise.resolve(env(p.outlook));
     if (path === "index") return Promise.resolve(env(p.index));
     if (path === "runs") return Promise.resolve(env(p.runs));
+    if (path === "intraday") return Promise.resolve(env(p.intraday || { bars: [], calls: [] }));
     if (path === "calls?horizon=0") {
       var last = {};
       (p.history || []).forEach(function (c) {
@@ -182,6 +183,7 @@
     return gaps.filter(function (g) { return g[1] - g[0] > week; });
   }
   function usd(v) { return "$" + v.toFixed(v < 100 ? 2 : 0); }
+  function cents(v) { return "$" + v.toFixed(2); }
   function degC(v) { return (v > 0 ? "+" : "") + v.toFixed(1) + " °C"; }
   window.WS_CHARTS = [];
 
@@ -340,6 +342,95 @@
     });
   }
 
+  // Intraday (display only): hourly closes of recent sessions with the horizon-0 calls made in them.
+  var MARK = { buy: COLOR.buy, sell: COLOR.sell, hold: "#8a6d1c" };
+  function callAction(k) { return k.shown_action || k.signal_action || null; }
+  function estText(k) {
+    if (k.est_price !== null && k.est_price !== undefined) return cents(Number(k.est_price));
+    return k.est_reason ? "- " + k.est_reason : "-";
+  }
+  // Pure: x is every bar start and call time (unix s); a call sits on the last close before it.
+  function intradaySeries(bars, calls) {
+    var at = {}, xs = [];
+    bars.forEach(function (bar) { at[Date.parse(bar.bar_start) / 1000] = bar.close; });
+    calls.forEach(function (k) { var t = Date.parse(k.as_of) / 1000; if (!(t in at)) at[t] = null; });
+    Object.keys(at).forEach(function (t) { xs.push(Number(t)); });
+    xs.sort(function (a, b) { return a - b; });
+    var byX = {}, last = null, out = { xs: xs, close: [], est: [], marks: { buy: [], sell: [], hold: [] } };
+    calls.forEach(function (k) { byX[Date.parse(k.as_of) / 1000] = k; });
+    xs.forEach(function (t) {
+      var seen = last;
+      if (at[t] !== null) last = at[t];
+      var k = byX[t], a = k ? callAction(k) : null, y = seen !== null ? seen : last;
+      out.close.push(at[t]);
+      out.est.push(k && k.est_price !== null && k.est_price !== undefined ? Number(k.est_price) : null);
+      ["buy", "sell", "hold"].forEach(function (m) { out.marks[m].push(a === m ? y : null); });
+    });
+    out.calls = byX;
+    return out;
+  }
+  // A line breaks only across more than 3 hours, so a session's bars stay joined and nights do not.
+  function sessionGaps(u, si, i0, i1, gaps) {
+    var x0 = u.data[0][0], span = u.valToPos(x0 + 3 * 3600, "x", true) - u.valToPos(x0, "x", true);
+    return gaps.filter(function (g) { return g[1] - g[0] > span; });
+  }
+  function intradayChart(box, s, tk) {
+    var font = "12px system-ui, sans-serif", bold = "bold 12px system-ui, sans-serif";
+    var hm = function (v) { return new Date(v * 1000).toISOString().slice(5, 16).replace("T", " "); };
+    var data = [s.xs, s.close], series = [
+      { label: "Time (UTC)", value: function (u, v) { return v === null ? "none" : hm(v) + " UTC"; } },
+      { label: tk + " hourly close", scale: "usd", stroke: COLOR.usd, width: 2, spanGaps: true, gaps: sessionGaps,
+        points: { show: false }, value: function (u, v) { return v === null ? "none" : usd(v); } }
+    ];
+    ["buy", "sell", "hold"].forEach(function (m) {
+      data.push(s.marks[m]);
+      series.push({ label: m + " call", scale: "usd", stroke: MARK[m], paths: function () { return null; },
+        points: { show: true, size: 10, width: 2, stroke: MARK[m], fill: MARK[m] },
+        value: function (u, v, si, i) { var k = s.calls[s.xs[i]]; return v === null || !k ? "none" : m + ", est. price " + estText(k); } });
+    });
+    data.push(s.est);
+    series.push({ label: "est_price", scale: "usd", stroke: COLOR.temp, paths: function () { return null; },
+      points: { show: true, size: 9, width: 2, stroke: COLOR.temp, fill: "#fff" },
+      value: function (u, v) { return v === null ? "none" : usd(v); } });
+    var u = new window.uPlot({ width: Math.min(1040, main.clientWidth || 900), height: 300,
+      scales: { x: { time: true }, usd: { auto: true } },
+      axes: [
+        { label: "Time (UTC)", labelFont: bold, font: font, labelSize: 22, space: 90, stroke: getComputedStyle(document.body).color,
+          values: function (u, vals) { return vals.map(hm); } },
+        { scale: "usd", side: 3, label: tk + " price (USD)", labelFont: bold, font: font, labelSize: 22, size: 70,
+          stroke: COLOR.usd, values: function (u, vals) { return vals.map(usd); } }
+      ],
+      series: series }, data, box);
+    window.WS_CHARTS.push(u);
+    return u;
+  }
+
+  function intraday() {
+    return load("intraday").then(function (r) {
+      main.textContent = "";
+      var d = r.data || {}, bars = d.bars || [], calls = d.calls || [], tk = tickerOf(bars);
+      add(main, el("h2", null, "Intraday"), el("p", "mode", "Hourly " + tk + " closes for the last five sessions, from Yahoo's 60-minute chart,"
+        + " for display only: every call is made from daily closes, and no model input reads these bars."
+        + " Dots are the horizon-0 calls made in each session (the agent's call, else the model signal), drawn at the last close before the call;"
+        + " a hollow dot is that call's estimated price."));
+      var box = el("div", "chart");
+      main.appendChild(box);
+      if (!bars.length) add(box, el("p", "mode", "No intraday bars yet: they land hourly during XNYS sessions."));
+      else intradayChart(box, intradaySeries(bars, calls), tk);
+      var t = el("table"), h = el("tr");
+      ["as_of", "target_date", "call", "model signal", "last close", "est. price"].forEach(function (x) { h.appendChild(el("th", null, x)); });
+      t.appendChild(h);
+      calls.slice().reverse().forEach(function (k) {
+        var tr = el("tr");
+        [k.as_of, k.target_date, k.shown_action || "no agent call", k.signal_action,
+         k.last_close === null || k.last_close === undefined ? "-" : cents(Number(k.last_close)), estText(k)
+        ].forEach(function (v) { tr.appendChild(el("td", null, v)); });
+        t.appendChild(tr);
+      });
+      add(main, el("h3", null, "Recent calls"), calls.length ? t : el("p", "mode", "No calls in these sessions."));
+    });
+  }
+
   function runs() {
     return load("runs").then(function (r) {
       main.textContent = "";
@@ -358,7 +449,7 @@
   function route() {
     var h = decodeURIComponent(location.hash || "");
     var m = h.match(/^#\/call\/(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)\/(\d{4}-\d{2}-\d{2})$/);
-    var p = m ? callPage(m[1], m[2]) : h === "#/history" ? history() : h === "#/runs" ? runs() : null;
+    var p = m ? callPage(m[1], m[2]) : h === "#/history" ? history() : h === "#/runs" ? runs() : h === "#/intraday" ? intraday() : null;
     if (!p) { if (h !== "#/outlook") { location.hash = "#/outlook"; return; } p = outlook(); }
     p.catch(function (e) { main.textContent = ""; add(main, el("p", null, "Could not load: " + e.message)); });
   }

@@ -53,7 +53,21 @@ def _past(d: int, shown: str | None, signal: str) -> dict:
     return c
 
 
-def document(last_close: float | None = None, source_rows: list[dict] | None = None) -> dict:
+def intraday_bars() -> list[dict]:
+    """Two synthetic sessions of hourly closes from 08:30, so the 10:30 outlook falls in the second."""
+    out = []
+    for day in (date(2026, 11, 17), date(2026, 11, 18)):
+        for h in range(7):
+            at = datetime(day.year, day.month, day.day, 8, 30) + timedelta(hours=h)
+            out.append({"ticker": "WMT", "bar_start": at, "close": 200.0 + h / 4, "final": True})
+    return out
+
+
+def document(
+    last_close: float | None = None,
+    source_rows: list[dict] | None = None,
+    est: dict[int, tuple[float | None, str | None]] | None = None,
+) -> dict:
     calls = []
     for k in range(7):
         c = {key: None for key in CALL}
@@ -76,6 +90,7 @@ def document(last_close: float | None = None, source_rows: list[dict] | None = N
                 signal_confidence=0.6 + k / 10,
                 forecast_anomaly_c=1.5 - 3 * k,
             )
+        c.update(zip(("est_price", "est_reason"), (est or {}).get(k, ()), strict=False))
         calls.append(c)
     past = [_past(d, shown, signal) for d, shown, signal in PAST]
     rows = {
@@ -85,5 +100,6 @@ def document(last_close: float | None = None, source_rows: list[dict] | None = N
         "v_ui_index": INDEX,
         "v_ui_agent_runs": [],
         "v_ui_sources": source_rows or [],
+        "v_ui_intraday": intraday_bars() if est is not None else [],
     }
     return snapshot.build(rows, {}, None, NOW)

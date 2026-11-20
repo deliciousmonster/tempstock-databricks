@@ -8,8 +8,9 @@ from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
 from weather_signal import config
-from weather_signal.ingest import price_bars
+from weather_signal.ingest import intraday, price_bars
 from weather_signal.pipeline import transforms
+from weather_signal.sessions import load as load_calendar
 from weather_signal.signal import checks
 
 conf = spark.conf  # the pipeline runtime provides `spark`
@@ -213,6 +214,58 @@ def prices_raw():
 def prices_daily():
     raw = spark.read.table(fq("daily", "prices_raw"))
     return transforms.prices_daily(raw, spark.read.table(fq("daily", "sessions")))
+
+
+# intraday (display only: no model input reads it) -------------------------------------------
+
+INTRADAY_BAR = T.ArrayType(
+    T.StructType(
+        [
+            T.StructField("ticker", T.StringType()),
+            T.StructField("bar_start_s", T.LongType()),
+            T.StructField("open", T.DoubleType()),
+            T.StructField("high", T.DoubleType()),
+            T.StructField("low", T.DoubleType()),
+            T.StructField("close", T.DoubleType()),
+            T.StructField("volume", T.LongType()),
+            T.StructField("final", T.BooleanType()),
+            T.StructField("keep_from_s", T.LongType()),
+        ]
+    )
+)
+
+
+@F.udf(INTRADAY_BAR)
+def _intraday_bars(body_text, fetched_s):
+    return intraday.udf_rows(body_text, fetched_s, load_calendar())
+
+
+@dlt.table(
+    name=fq("daily", "prices_intraday"),
+    comment="WMT 60m bars from Yahoo for display; the last 5 sessions; never a model input",
+)
+@dlt.expect_all_or_drop({"intraday_close_positive": "close > 0"})
+def prices_intraday():
+    env = _envelopes(False, intraday.SOURCE)
+    b = env.select(
+        "path",
+        "fetched_at",
+        F.explode(_intraday_bars("body_text", F.unix_timestamp("fetched_at"))).alias("b"),
+    )
+    bars = b.select(
+        "path",
+        "fetched_at",
+        F.timestamp_seconds("b.keep_from_s").alias("keep_from"),
+        "b.ticker",
+        F.timestamp_seconds("b.bar_start_s").alias("bar_start"),
+        "b.open",
+        "b.high",
+        "b.low",
+        "b.close",
+        "b.volume",
+        "b.final",
+    )
+    return transforms.prices_intraday(bars, intraday.TABLE_SOURCE)
 
 
 # signals -----------------------------------------------------------------------------------------

@@ -45,6 +45,20 @@ SECTIONS = {
     # v_ui_sources gives every row all eight and strip adds `counted`; app.js reads each by kind.
     "sources": {"kind", "name", "state", "label", "at", "layer", "n", "n_bad", "counted"},
 }
+# The intraday page (app.js `intraday`): display-only bars, and the session calls with est_price,
+# which is null with est_reason (or no reason, before the calls view carries them) when none.
+INTRADAY = {
+    "bars": {"ticker", "bar_start", "close"},
+    "calls": {
+        "as_of",
+        "target_date",
+        "shown_action",
+        "signal_action",
+        "last_close",
+        "est_price",
+        "est_reason",
+    },
+}
 STATUS = {"open_incident", "post_verified_as_of", "guarded_tables", "read_at"}
 AS_OF = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00Z")
 TS = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
@@ -69,6 +83,17 @@ def problems(doc: dict[str, Any]) -> list[str]:
                 out.append(f"{name} as_of/target_date shape: {row['as_of']} {row['target_date']}")
             if row.get("written_at") is not None and not TS.fullmatch(row["written_at"]):
                 out.append(f"{name} written_at shape: {row['written_at']}")
+    intraday = p.get("intraday")
+    if not isinstance(intraday, dict):
+        out.append("intraday is not a mapping")
+    else:
+        for name, need in INTRADAY.items():
+            for i, row in enumerate(intraday.get(name, [])):
+                if not need <= set(row):
+                    out.append(f"intraday.{name}[{i}] lacks {sorted(need - set(row))}")
+                at = row.get("bar_start" if name == "bars" else "as_of")
+                if not TS.fullmatch(at or ""):
+                    out.append(f"intraday.{name}[{i}] time shape: {at}")
     if not isinstance(p["traces"], dict):
         out.append("traces is not a mapping")
     return out

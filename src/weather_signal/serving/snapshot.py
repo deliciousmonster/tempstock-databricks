@@ -36,6 +36,18 @@ HISTORY_COLUMNS = (
     "last_close",
     "written_at",
 )
+INTRADAY_CALL_COLUMNS = (
+    "as_of",
+    "target_date",
+    "horizon_days",
+    "signal_action",
+    "shown_action",
+    "last_close",
+    "est_price",
+    "est_reason",
+)
+# A horizon-0 call belongs to a session's chart when made within this span of its first bar.
+SESSION_SPAN = timedelta(hours=7)
 
 Row = dict[str, Any]
 
@@ -123,6 +135,25 @@ def _parse(v: Any) -> datetime | None:
         return None
 
 
+def intraday(bars: Sequence[Mapping[str, Any]], calls: list[Row]) -> dict[str, list[Row]]:
+    """Hourly bars (display only) and the horizon-0 calls made in their sessions.
+
+    `est_price` and `est_reason` are read when the calls view has them and are None otherwise.
+    """
+    rows = sorted(clean(bars), key=lambda b: b["bar_start"])
+    opened: dict[str, datetime] = {}
+    for b in rows:
+        opened.setdefault(b["bar_start"][:10], datetime.fromisoformat(b["bar_start"][:19]))
+    out = []
+    for c in calls:
+        start = opened.get((c.get("as_of") or "")[:10])
+        if c.get("horizon_days") != 0 or start is None:
+            continue
+        if iso(start) <= c["as_of"] <= iso(start + SESSION_SPAN):
+            out.append({k: c.get(k) for k in INTRADAY_CALL_COLUMNS})
+    return {"bars": rows, "calls": sorted(out, key=lambda c: c["as_of"])}
+
+
 def build(
     rows: Mapping[str, Sequence[Mapping[str, Any]]],
     traces: Mapping[str, Row],
@@ -159,6 +190,7 @@ def build(
             -RUNS:
         ],
         "traces": _summaries(evidence, previous, traces),
+        "intraday": intraday(rows.get("v_ui_intraday", []), calls),
     }
     read_at = status[0]["read_at"] if status else iso(now)
     return _fit(

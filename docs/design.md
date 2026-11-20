@@ -298,6 +298,26 @@ apart. A reused run id cannot carry an earlier stock's figures.
 Not done here: the agent's prompt and tools. Whether WMT has an edge is measured in the backtest
 (`presentation/claims.md`, rows 6a to 6h).
 
+## Intraday (display only, 2026-11-20)
+
+The hourly ingest job has a second task, `intraday`, beside `ingest` and waiting on neither. Inside
+an XNYS session from the seed calendar, up to an hour past its close, it fetches Yahoo's chart for
+`config.PRIMARY` at `interval=60m&range=5d` and lands the response as a `yahoo-intraday` envelope
+(`src/weather_signal/ingest/intraday.py`); outside that window it makes no call. A failed fetch logs
+and exits 0, so it never fails `ingest`. The pipeline's `daily.prices_intraday` keeps the points on
+the session's hour grid (bar starts at the open plus whole hours), drops the trailing quote stamped
+at the fetch, marks a bar `final` once it has ended (at the next hour or the close), lets each
+envelope replace the rows from its oldest bar on, and keeps the last five sessions. `app.v_ui_intraday`
+reads it, and the App's and the dashboard's Intraday pages draw the hourly closes with the horizon-0
+calls made in each session and each call's `est_price` when the calls view carries it.
+
+Nothing that makes a call reads these bars: `prices_raw` keeps only the `alphavantage` and `yahoo`
+sources, and `tests/unit/test_intraday_display_only.py` pins that no signal, guard, agent,
+backtest, train or score module names them. `v_ui_intraday` is outside `views.VIEWS`, so Genie and
+the MCP tools do not offer it. A bar fetched at :05 reaches the table with the score job's pipeline
+refresh at :30 and the App with the next snapshot at :15, so the chart runs up to about 70 minutes
+behind (expected from the schedules, not measured).
+
 ## Measured on the `dev` target
 
 - The ingest job on serverless jobs compute reached Open-Meteo and Alpha Vantage, read the key from

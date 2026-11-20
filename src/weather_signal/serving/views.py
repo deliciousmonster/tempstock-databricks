@@ -23,6 +23,17 @@ VIEWS = (
 
 # Read by the App alone; setup makes it beside its table. The gate, Genie and the snapshot keep to VIEWS.
 backtest = backtest_view
+# Display only, like the backtest view outside VIEWS: the snapshot and the dashboard read it, no model.
+INTRADAY_VIEW = "v_ui_intraday"
+
+
+def intraday(n: Names) -> str:
+    """Recent hourly closes, the last 5 sessions `daily.prices_intraday` keeps."""
+    return (
+        "SELECT ticker, bar_start, to_date(bar_start) AS session_date, close, volume, final, "
+        f"fetched_at FROM {n.table('daily', 'prices_intraday')}"
+    )
+
 
 CALL_COLUMNS = (
     "as_of TIMESTAMP, target_date DATE, horizon_days INT, signal_action STRING, "
@@ -220,4 +231,5 @@ def functions(n: Names) -> list[str]:
 def statements(n: Names) -> list[str]:
     app = n.schema("app")
     views = [f"CREATE OR REPLACE VIEW {app}.{k} AS {v.strip()}" for k, v in selects(n).items()]
+    views.append(f"CREATE OR REPLACE VIEW {app}.{INTRADAY_VIEW} AS {intraday(n)}")
     return views + functions(n)

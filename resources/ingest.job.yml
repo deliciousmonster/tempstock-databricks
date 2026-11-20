@@ -1,4 +1,5 @@
 # Hourly at :05 UTC: fetch each source, validate it and land it once in the raw volume.
+# `intraday` runs beside `ingest`, not after it: display-only bars, so neither task waits on the other.
 
 resources:
   jobs:
@@ -37,3 +38,10 @@ resources:
             parameters: [--catalog, "${var.catalog}", --schema-prefix, "${var.schema_prefix}",
                          --secret-scope, "${var.secret_scope}", --p-hours, "${var.p_hours}",
                          --catch-up, "{{job.parameters.catch_up}}"]
+        - task_key: intraday
+          environment_key: default
+          timeout_seconds: 300
+          python_wheel_task:
+            package_name: weather_signal
+            entry_point: weather-signal-intraday
+            parameters: [--catalog, "${var.catalog}", --schema-prefix, "${var.schema_prefix}"]

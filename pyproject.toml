@@ -34,6 +34,7 @@ Repository = "https://github.com/deliciousmonster/tempstock-databricks"
 [project.scripts]
 weather-signal = "weather_signal.cli:main"
 weather-signal-ingest = "weather_signal.jobs.ingest:main"
+weather-signal-intraday = "weather_signal.jobs.intraday:main"
 weather-signal-guard = "weather_signal.jobs.score:guard_main"
 weather-signal-score = "weather_signal.jobs.score:score_main"
 weather-signal-check = "weather_signal.jobs.score:check_main"
