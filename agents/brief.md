@@ -5,6 +5,26 @@ weather-signal demo on 2026-11-17, kept to show how much of the work the owner d
 crew did inside crewkit. Each decision is also in `state/decisions.md`, in the owner's words, and the
 plan is `targets/weather-signal/PLAN.md`.
 
+## The mission now (updated 2026-11-20)
+
+The sections after this one keep the record of 2026-11-17 and 2026-11-18 as it was. Where they
+differ from this section, this section holds.
+
+- **Symbol and range.** WMT, traded from 1991-01-01 (owner, 2026-11-18: "switch to walmart").
+  The benchmarks are SPY (history from 1993-01-29) and XLP (from 1998-12-22), replacing SPY and
+  XLK. CDW is retired; it was the first stock tried and its backtest found no edge.
+- **Normals.** 1961 to 1990, strictly before the first traded day, replacing 1991 to 2020. ERA5
+  covers 1961 to 1990 plus 2008 to 2013. This session is the single fetcher of the raw envelopes
+  in `~/Developer/tempstock/data/raw/`; the Workato session reads them and fetches none.
+- **Schemas.** `<prefix>raw`, `<prefix>daily`, `<prefix>signals` and `<prefix>app`, replacing
+  bronze, silver and gold (owner, 2026-11-18).
+- **Mechanical teardown and reprovisioning.** The project must be torn down and recreated from the
+  repository with no agent reasoning, every step checked, safe to rerun, and leaving nothing
+  behind. Recreate is `weather-signal bootstrap`; teardown and the acceptance test are the proof
+  tool (`python -m weather_signal.bootstrap.proof`), described below.
+- **Presentation.** The demo leads with its result, measured: on real forecasts, and from 2007 once
+  stale inputs are dropped, the calls did no better than always buying. The point is the method.
+
 ## The request
 
 The owner started the crew with a bare `/developer` in an empty folder, answered four setup
@@ -180,9 +200,44 @@ The plan is `targets/weather-signal/products/bootstrap/plan.md`. In short:
   prefix from the repo and `docs/install.md` alone. Its row counts are compared with dev's, and the
   copy is torn down after.
 
-## Where it stands (2026-11-18)
+### Teardown and the acceptance test (2026-11-19)
 
-- **Foundation and UI:** converged and running on dev, with the dashboard and the App.
-- **Agent:** built, not yet verified or reviewed.
-- **Next:** the backtest is building. Then come the History widening, the agent review, mechanical
-  recreation, the soak and the presentation.
+The plan above became one proof tool. `proof run --yes --out <dir>` does, in order, with a check
+after each step:
+
+- **Archive.** Exports every `dev_` table and volume file to `<dir>/archive`, and counts them.
+- **Teardown.** Pauses dev's schedules and unloads the agent, then runs `bundle destroy` on dev
+  with its `prevent_destroy` holds lifted for that one command (`--var dev_holds=false`), deletes
+  what the bundle doesn't own (the App, the Genie space), and recounts until no `dev_` object is
+  left. Nothing outside the `dev_` prefix is touched.
+- **Recreate.** Runs `bootstrap` from the repository and the local data folder: principals, bundle,
+  agent secret, seed, catch-up, pipeline, model, score, App, Genie space and the LaunchAgent.
+- **Verify.** `proof verify` and, after the next agent hour, `proof verify-agent`.
+
+A pointer file under `~/.local/state/weather-signal/` makes a stopped run resumable and refuses a
+second fresh one; a destroy that deleted nothing closes the run and prints the command to resume.
+
+The acceptance test passed on 2026-11-19: from `main`, dev was destroyed with no residue, rebuilt
+in one `bootstrap`, and both `verify` and `verify-agent` passed
+(`evidence/2026-11-19/proof-2/`). Run 1 had stopped at the destroy on dev's holds and run 2's
+verify mis-graded two checks; both were fixed before the passing rerun.
+
+## Where it stands (2026-11-20, 6:15 am MST)
+
+- **Deployed and proven.** Dev is the bootstrap's rebuild of 2026-11-19 from `main`, the only
+  branch: ingest, score, snapshot and the agent run every hour; the App, dashboard and Genie answer.
+  CI on GitHub is green.
+- **Presentation.** Architecture, demo script, deck content and sourced claims are merged
+  (`presentation/`, five Editor rounds), and the visual deck is built.
+- **Result, measured on dev.** From 2007, observed inputs older than 14 days dropped: 2,988 calls
+  hit 51.3% against 52.2% for always buying (random band 49.3% to 52.5%); real forecasts, 331
+  calls, 51.7% against 52.7%. Hit rate only; no returns or costs.
+- **Open.**
+  - The backtest has no staleness limit on observed inputs; a fix is building.
+  - Dev's normals fell back to 1991 to 2006 because the seed lacked 1978 to 1990. The local
+    fetch still lacks ERA5 for 1986, 2011 and 2012. When it lands, `bootstrap` reruns for the
+    1961 to 1990 normals and 2008 to 2013, the backtest is re-measured and the metro study is
+    rerun on WMT.
+  - Databricks stops the App's compute about 6 hours after each start (three runs, no stop in
+    the audit log); a fourth run is being watched before a restarter is built.
+  - The small known issues in `docs/known-issues.md` are being fixed in one lane.
