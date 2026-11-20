@@ -7,8 +7,9 @@ import pandas as pd
 from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
-from weather_signal import check_report, config, transform
+from weather_signal import config, transform
 from weather_signal.ingest import price_bars
+from weather_signal.signal import checks
 
 conf = spark.conf  # the pipeline runtime provides `spark`
 CATALOG = conf.get("weather_signal.catalog")
@@ -117,7 +118,7 @@ def forecast_fill_quarantine():
 
 
 @dlt.table(name=fq("daily", "forecast_fill_summary"))
-@dlt.expect("fill_one_metro", f"n_metros < {check_report.FILL_ALERT_METROS}")
+@dlt.expect("fill_one_metro", f"n_metros < {checks.FILL_ALERT_METROS}")
 def forecast_fill_summary():
     return transform.fill_summary(spark.read.table(fq("daily", "forecast_fill_quarantine")))
 

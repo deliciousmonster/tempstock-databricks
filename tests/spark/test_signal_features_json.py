@@ -13,11 +13,12 @@ import pandas as pd
 from tests.conftest import utc
 from tests.spark.test_ui_views import _base, _rows, world  # noqa: F401
 from tests.unit.tables import prices_at_close
-from weather_signal import asof, score
+from weather_signal import asof
 from weather_signal.catalog import setup
 from weather_signal.config import PRIMARY, Names
-from weather_signal.features import Features, Tables, build
-from weather_signal.model import AlwaysHold, Signal, SignalInput
+from weather_signal.signal import score
+from weather_signal.signal.features import Features, Tables, build
+from weather_signal.signal.model import AlwaysHold, Signal, SignalInput
 
 AS_OF = utc(2026, 11, 19, 6, 30)
 N = Names("workspace", "dev_")

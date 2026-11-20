@@ -12,9 +12,9 @@ from ws_ui import measure
 
 from tests.conftest import utc
 from tests.unit.tables import observed_until, prices_at_close
-from weather_signal import signal_backtest
 from weather_signal.config import PRIMARY
-from weather_signal.model import ThresholdModel
+from weather_signal.signal import backtest
+from weather_signal.signal.model import ThresholdModel
 
 RUN = "h0:threshold_wf:1"
 ACTION = {"b": "buy", "s": "sell", "h": "hold"}
@@ -125,9 +125,9 @@ def test_sessions_held_on_a_frozen_observation_are_days_not_trades(cal):
     days = cal.between(date(2008, 1, 2), date(2008, 1, 31))
     prices = prices_at_close(cal, days[0] - timedelta(days=40), days[-1])
     obs = observed_until(date(2007, 12, 1), date(2007, 12, 27), 3.0)
-    inp = signal_backtest.Inputs(pd.DataFrame(columns=["target_date", "lead_days"]), prices, obs)
+    inp = backtest.Inputs(pd.DataFrame(columns=["target_date", "lead_days"]), prices, obs)
     model = ThresholdModel(1.0, 0.5, model_name="m", model_version="1")
-    rows = signal_backtest.rows(days, inp, cal, model, utc(2026, 11, 20, 12))
+    rows = backtest.rows(days, inp, cal, model, utc(2026, 11, 20, 12))
     px = prices[prices["ticker"] == PRIMARY].set_index("trade_date")["close"]
     for r in rows:
         r["close"] = float(px[r["target_date"]])

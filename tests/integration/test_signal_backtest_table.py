@@ -8,8 +8,9 @@ import pandas as pd
 
 from tests.conftest import SEED, utc
 from tests.unit.tables import prices_at_close
-from weather_signal import calendar, config, jobs, signal_backtest
-from weather_signal.model import AlwaysHold, ThresholdModel
+from weather_signal import calendar, config, jobs
+from weather_signal.signal import backtest
+from weather_signal.signal.model import AlwaysHold, ThresholdModel
 
 
 def _rows(model, now):
@@ -18,7 +19,7 @@ def _rows(model, now):
     prices = prices_at_close(cal, days[0] - timedelta(days=40), days[-1])
     fc = pd.DataFrame(columns=["target_date", "lead_days", "anomaly_c", "known_at"])
     obs = pd.DataFrame(columns=["date", "anomaly_c", "known_at"])
-    return signal_backtest.rows(days, signal_backtest.Inputs(fc, prices, obs), cal, model, now)
+    return backtest.rows(days, backtest.Inputs(fc, prices, obs), cal, model, now)
 
 
 def test_rerun_replaces_its_own_rows_only(spark, run_id):

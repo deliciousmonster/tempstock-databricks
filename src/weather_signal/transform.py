@@ -7,8 +7,13 @@ from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
 from weather_signal.asof import ERA5_BACKFILL_DELAY
-from weather_signal.index import MIN_FORECAST_WEIGHT, N_METROS, NORMALS_YEARS, expected_years
 from weather_signal.ingest.validate import SPLIT_GUARD
+from weather_signal.signal.temperature_index import (
+    MIN_FORECAST_WEIGHT,
+    N_METROS,
+    NORMALS_YEARS,
+    expected_years,
+)
 
 ENVELOPE_SCHEMA = T.StructType(
     [

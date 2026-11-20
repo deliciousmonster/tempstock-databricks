@@ -6,7 +6,7 @@ from datetime import date
 import pytest
 
 from tests.conftest import utc
-from weather_signal.model import (
+from weather_signal.signal.model import (
     FORECAST_FEATURE,
     PRICE_FEATURES,
     AlwaysHold,

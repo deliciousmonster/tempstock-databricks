@@ -8,8 +8,8 @@ import pytest
 from tests.unit import tables
 from weather_signal import asof
 from weather_signal.config import BENCHMARK_FIRST
-from weather_signal.features import Tables, build
-from weather_signal.model import SignalInput, freshness
+from weather_signal.signal.features import Tables, build
+from weather_signal.signal.model import SignalInput, freshness
 
 
 def _reasons(cal, day: date, drop: set[str]) -> tuple[dict, tuple[str, ...]]:

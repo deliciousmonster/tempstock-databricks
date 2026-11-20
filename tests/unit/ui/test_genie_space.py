@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from weather_signal import check_report
+from weather_signal.signal import checks
 from weather_signal.ui import views
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -38,4 +38,4 @@ def test_the_space_says_the_fill_shape_row_is_not_rows_checked():
     space = json.loads((ROOT / "aibi" / "weather_signal.genie.json").read_text(encoding="utf-8"))
     text = "".join(space["instructions"]["text_instructions"][0]["content"])
     assert "kind = 'fill_shape'" in text and "not rows checked" in text
-    assert f"last {check_report.FILL_ALERT_WINDOW.days} days" in text
+    assert f"last {checks.FILL_ALERT_WINDOW.days} days" in text

@@ -12,15 +12,16 @@ from typing import Any
 
 import pandas as pd
 
-from weather_signal import asof, check_report, config, score, signal_backtest
+from weather_signal import asof, config
 from weather_signal.calendar import load as load_calendar
 from weather_signal.catalog.ddl import signal_backtest as signal_backtest_ddl
 from weather_signal.catalog.ddl import specs
-from weather_signal.features import Tables
 from weather_signal.guard import check
 from weather_signal.guard.catalog import Catalog
 from weather_signal.guard.spark_catalog import SparkCatalog
-from weather_signal.model import AlwaysHold, BaseSignalModel, from_params
+from weather_signal.signal import backtest, checks, score
+from weather_signal.signal.features import Tables
+from weather_signal.signal.model import AlwaysHold, BaseSignalModel, from_params
 
 log = logging.getLogger(__name__)
 PRICE_DAYS = 40
@@ -153,12 +154,12 @@ def _epoch_known(df: Any) -> Any:
     return pdf
 
 
-def backtest_inputs(spark: Any, n: config.Names) -> signal_backtest.Inputs:
+def backtest_inputs(spark: Any, n: config.Names) -> backtest.Inputs:
     signals, daily = n.schema("signals"), n.schema("daily")
-    since = (signal_backtest.START - timedelta(days=40)).isoformat()
+    since = (backtest.START - timedelta(days=40)).isoformat()
     fc = spark.sql(
         "SELECT target_date, lead_days, anomaly_c, quarantined, unix_timestamp(known_at) AS known_s "
-        f"FROM {signals}.forecast_index WHERE lead_days = {signal_backtest.LEAD}"
+        f"FROM {signals}.forecast_index WHERE lead_days = {backtest.LEAD}"
     )
     px = spark.sql(
         "SELECT ticker, trade_date, close, unix_timestamp(known_at) AS known_s "
@@ -170,7 +171,7 @@ def backtest_inputs(spark: Any, n: config.Names) -> signal_backtest.Inputs:
         f"LEFT JOIN {signals}.normals m ON m.day_of_year = dayofyear(t.date) "
         f"WHERE t.date >= DATE'{since}'"
     )
-    return signal_backtest.Inputs(_epoch_known(fc), _epoch_known(px), _epoch_known(obs))
+    return backtest.Inputs(_epoch_known(fc), _epoch_known(px), _epoch_known(obs))
 
 
 def write_backtest(spark: Any, n: config.Names, rows: list[dict[str, Any]]) -> None:
@@ -189,33 +190,33 @@ def write_backtest(spark: Any, n: config.Names, rows: list[dict[str, Any]]) -> N
 
 def backtest_task(spark: Any, n: config.Names, now: datetime) -> int:
     inp = backtest_inputs(spark, n)
-    days = signal_backtest.sessions(inp.prices, now)
-    rows = signal_backtest.rows(days, inp, load_calendar(), None, now)
+    days = backtest.sessions(inp.prices, now)
+    rows = backtest.rows(days, inp, load_calendar(), None, now)
     if not rows:
         raise TaskFailed("no_signal_rows: no session to backtest")
-    s = signal_backtest.summary(rows)
+    s = backtest.summary(rows)
     log.info("backtest summary %s", s)
     try:
-        signal_backtest.check_missing(s)
-    except signal_backtest.TooManyMissing as e:
+        backtest.check_missing(s)
+    except backtest.TooManyMissing as e:
         raise TaskFailed(f"backtest_missing_input: {e}") from e
     write_backtest(spark, n, rows)
     return len(rows)
 
 
-def metrics(spark: Any, n: config.Names, today: date) -> list[check_report.Finding]:
+def metrics(spark: Any, n: config.Names, today: date) -> list[checks.Finding]:
     daily = n.schema("daily")
     cal = load_calendar()
-    out = check_report.calendar_end(today, cal.end)
+    out = checks.calendar_end(today, cal.end)
     d = spark.sql(
         f"SELECT coalesce(sum(disagreements), 0) AS n FROM (SELECT disagreements FROM "
         f"{daily}.prices_daily WHERE ticker = '{config.PRIMARY}' ORDER BY trade_date DESC LIMIT 30)"
     )
-    out += check_report.disagreements(int(d.first()["n"]))
+    out += checks.disagreements(int(d.first()["n"]))
     return out + fill_findings(spark, n, datetime.now(UTC))
 
 
-def fill_findings(spark: Any, n: config.Names, now: datetime) -> list[check_report.Finding]:
+def fill_findings(spark: Any, n: config.Names, now: datetime) -> list[checks.Finding]:
     """`forecast_filled` once per envelope: the envelopes reported are kept in `ops.fill_alerts`."""
     alerts = n.table("ops", "fill_alerts")
     spark.sql(f"CREATE TABLE IF NOT EXISTS {alerts} (path STRING, alerted_at TIMESTAMP)")
@@ -226,11 +227,11 @@ def fill_findings(spark: Any, n: config.Names, now: datetime) -> list[check_repo
         f"FROM {n.schema('daily')}.forecast_fill_summary"
     ).collect()
     rows = [r.asDict() | {"fetched_at": datetime.fromtimestamp(r["fetched_s"], UTC)} for r in s]
-    new = sorted({r["path"] for r in rows if check_report.forecast_filled([r], now, seen)})
+    new = sorted({r["path"] for r in rows if checks.forecast_filled([r], now, seen)})
     if new:
         df = spark.createDataFrame([(p, now) for p in new], "path string, alerted_at timestamp")
         df.write.mode("append").saveAsTable(alerts)
-    return check_report.forecast_filled(rows, now, seen)
+    return checks.forecast_filled(rows, now, seen)
 
 
 def _main(task: str, argv: Sequence[str] | None) -> int:
@@ -251,7 +252,7 @@ def _main(task: str, argv: Sequence[str] | None) -> int:
         findings = metrics(spark, n, now.date())
         for f in findings:
             log.info("check %s %s: %s", f.level, f.name, f.detail)
-        if check_report.verdict(findings) == "fail":
+        if checks.verdict(findings) == "fail":
             raise TaskFailed("check: " + "; ".join(f.name for f in findings if f.level == "fail"))
     return 0
 

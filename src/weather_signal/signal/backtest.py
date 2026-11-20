@@ -17,11 +17,12 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from weather_signal import asof, backtest_fit, score
+from weather_signal import asof
 from weather_signal.calendar import Calendar
 from weather_signal.config import PRIMARY
-from weather_signal.features import Features, Tables, build
-from weather_signal.model import (
+from weather_signal.signal import backtest_fit, score
+from weather_signal.signal.features import Features, Tables, build
+from weather_signal.signal.model import (
     FORECAST_FEATURE,
     BaseSignalModel,
     Signal,

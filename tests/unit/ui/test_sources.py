@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from weather_signal import check_report
+from weather_signal.signal import checks
 from weather_signal.ui import sources
 
 NOW = datetime(2026, 11, 18, 12, 0)
@@ -102,8 +102,8 @@ def test_without_the_quarantine_shape_nothing_is_called_weather():
 
 
 def test_the_label_names_the_fill_bar_the_checks_use(monkeypatch):
-    """Break r2 S3: the bar is check_report.FILL_ALERT_METROS, not a literal."""
-    monkeypatch.setattr(check_report, "FILL_ALERT_METROS", 7)
+    """Break r2 S3: the bar is checks.FILL_ALERT_METROS, not a literal."""
+    monkeypatch.setattr(checks, "FILL_ALERT_METROS", 7)
     [r] = [r for r in sources.strip(_fill(3, 1, 1), NOW) if r["name"] == "forecast_fill_check"]
     assert "7-metro fill bar" in r["label"] and "5-metro" not in r["label"]
 
@@ -141,11 +141,11 @@ def test_the_fill_check_is_called_weather_only_when_the_fill_check_ran_clean(sum
 def test_with_no_recent_quarantined_file_older_runs_rest_on_the_summary():
     """Break r3 S3: one old multi-cell file kept the check red; the shape covers the alert window."""
     [r] = [r for r in sources.strip(_fill(3, 0, 0), NOW) if r["name"] == "forecast_fill_check"]
-    days = check_report.FILL_ALERT_WINDOW.days
+    days = checks.FILL_ALERT_WINDOW.days
     assert r["counted"] and f"no file quarantined in the last {days} days" in r["label"]
 
 
 def test_the_worst_file_label_names_the_window():
     [r] = [r for r in sources.strip(_fill(6, 6, 1), NOW) if r["name"] == "forecast_fill_check"]
-    days = check_report.FILL_ALERT_WINDOW.days
+    days = checks.FILL_ALERT_WINDOW.days
     assert not r["counted"] and r["label"].startswith(f"worst file in the last {days} days: ")

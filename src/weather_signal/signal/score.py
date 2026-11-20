@@ -12,8 +12,8 @@ from typing import Any
 from weather_signal import asof
 from weather_signal.calendar import Calendar
 from weather_signal.config import PRIMARY
-from weather_signal.features import Features, Tables, build
-from weather_signal.model import HORIZON_CAP, BaseSignalModel, Signal, SignalInput
+from weather_signal.signal.features import Features, Tables, build
+from weather_signal.signal.model import HORIZON_CAP, BaseSignalModel, Signal, SignalInput
 
 
 class DuplicateKey(AssertionError):

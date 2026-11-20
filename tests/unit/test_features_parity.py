@@ -10,9 +10,10 @@ import pytest
 
 from tests.conftest import utc
 from tests.unit import tables
-from weather_signal import asof, score
-from weather_signal.features import Tables, build
-from weather_signal.model import AlwaysHold, SignalInput, freshness
+from weather_signal import asof
+from weather_signal.signal import score
+from weather_signal.signal.features import Tables, build
+from weather_signal.signal.model import AlwaysHold, SignalInput, freshness
 
 D = date(2026, 12, 2)  # a Wednesday
 

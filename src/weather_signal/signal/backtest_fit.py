@@ -13,7 +13,7 @@ from datetime import date, datetime
 import pandas as pd
 
 from weather_signal.config import PRIMARY
-from weather_signal.model import ThresholdModel
+from weather_signal.signal.model import ThresholdModel
 
 NAME, VERSION = "threshold_wf", "1"
 GRID_C = (0.5, 1.0, 1.5, 2.0, 3.0)

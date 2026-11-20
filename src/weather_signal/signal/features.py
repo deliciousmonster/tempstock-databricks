@@ -11,7 +11,7 @@ import pandas as pd
 from weather_signal import asof
 from weather_signal.calendar import Calendar
 from weather_signal.config import BENCHMARK_FIRST, PRIMARY, TICKERS, key
-from weather_signal.model import FORECAST_FEATURE, NO_NORMAL, QUARANTINED
+from weather_signal.signal.model import FORECAST_FEATURE, NO_NORMAL, QUARANTINED
 
 NAN = math.nan
 

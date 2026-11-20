@@ -6,13 +6,13 @@ import ast
 import re
 from pathlib import Path
 
-from weather_signal import signal_backtest
+from weather_signal.signal import backtest
 
 ROOT = Path(__file__).resolve().parents[3]
 
 
 def model_codes() -> set[str]:
-    tree = ast.parse((ROOT / "src/weather_signal/model.py").read_text(encoding="utf-8"))
+    tree = ast.parse((ROOT / "src/weather_signal/signal/model.py").read_text(encoding="utf-8"))
     fns = [
         n
         for n in tree.body
@@ -37,7 +37,7 @@ def page_phrases() -> dict[str, str]:
 
 def test_the_backtest_stale_reason_has_a_phrase():
     """Break r1 S3: a `stale_input` hold read as the raw code."""
-    assert page_phrases()[signal_backtest.STALE_INPUT] == "observed weather over 14 days old"
+    assert page_phrases()[backtest.STALE_INPUT] == "observed weather over 14 days old"
 
 
 def test_every_model_reason_has_a_phrase():

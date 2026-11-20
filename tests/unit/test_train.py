@@ -6,9 +6,10 @@ from datetime import UTC, date, datetime, timedelta
 import pandas as pd
 import pytest
 
-from weather_signal import config, signal_backtest, train
+from weather_signal import config
 from weather_signal.calendar import Calendar, Session
-from weather_signal.model import ThresholdModel
+from weather_signal.signal import backtest, train
+from weather_signal.signal.model import ThresholdModel
 
 
 class Reg:
@@ -66,7 +67,7 @@ def history(closes, observed, anomaly=0.0):
     )
     vals = [anomaly + (-2.0, 0.0, 3.0)[i % 3] for i in range(len(observed))]
     obs = pd.DataFrame({"date": list(observed), "anomaly_c": vals})
-    return signal_backtest.Inputs(None, prices, obs)
+    return backtest.Inputs(None, prices, obs)
 
 
 def test_the_split_is_the_middle_session_with_both_a_close_and_an_index():

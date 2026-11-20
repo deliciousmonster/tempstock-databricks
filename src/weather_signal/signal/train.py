@@ -16,10 +16,11 @@ from typing import Any, Protocol
 
 from mlflow.pyfunc import PythonModel
 
-from weather_signal import backtest_fit, config, signal_backtest
+from weather_signal import config
 from weather_signal.calendar import Calendar
 from weather_signal.calendar import load as load_calendar
-from weather_signal.model import FORECAST_FEATURE, SignalInput, ThresholdModel, from_params
+from weather_signal.signal import backtest, backtest_fit
+from weather_signal.signal.model import FORECAST_FEATURE, SignalInput, ThresholdModel, from_params
 
 log = logging.getLogger(__name__)
 # Any instant: the threshold rule's action does not depend on when it is asked.
@@ -65,7 +66,7 @@ def require_complete(prices: Any, cal: Calendar, as_of: datetime) -> None:
         )
 
 
-def both(inp: signal_backtest.Inputs) -> list[date]:
+def both(inp: backtest.Inputs) -> list[date]:
     """The primary's sessions with a close and an observed index that day."""
     px = inp.prices.loc[inp.prices["ticker"] == config.PRIMARY, "trade_date"]
     wx = inp.observed["date"]  # an index row, normal or not: the split `index.normals` uses
@@ -76,7 +77,7 @@ def _day(d: Any) -> date:
     return d.date() if isinstance(d, datetime) or hasattr(d, "to_pydatetime") else d
 
 
-def split_as_of(inp: signal_backtest.Inputs) -> datetime:
+def split_as_of(inp: backtest.Inputs) -> datetime:
     """Midnight UTC of the middle session: training sees labels known before it, evaluation after."""
     days = both(inp)
     if len(days) < 2:
@@ -84,10 +85,10 @@ def split_as_of(inp: signal_backtest.Inputs) -> datetime:
     return datetime.combine(days[len(days) // 2], time(0), UTC)
 
 
-def fit(inp: signal_backtest.Inputs, cal: Calendar, as_of: datetime) -> ThresholdModel:
+def fit(inp: backtest.Inputs, cal: Calendar, as_of: datetime) -> ThresholdModel:
     require_complete(inp.prices, cal, as_of)
-    days = signal_backtest.sessions(inp.prices, as_of)
-    return backtest_fit.fit(signal_backtest.examples(days, inp, cal), as_of)
+    days = backtest.sessions(inp.prices, as_of)
+    return backtest_fit.fit(backtest.examples(days, inp, cal), as_of)
 
 
 def actions(m: ThresholdModel, values: Sequence[float]) -> list[str]:
@@ -95,7 +96,7 @@ def actions(m: ThresholdModel, values: Sequence[float]) -> list[str]:
     return [m.decide(SignalInput(t, t.date(), 0, {FORECAST_FEATURE: v}, t)).action for v in values]
 
 
-def train(inp: signal_backtest.Inputs, cal: Calendar, reg: Registry, name: str) -> str:
+def train(inp: backtest.Inputs, cal: Calendar, reg: Registry, name: str) -> str:
     """'unchanged' when the champion's compared tags equal the fit's, else the new version."""
     as_of = split_as_of(inp)
     days = both(inp)

@@ -5,7 +5,7 @@ from datetime import date
 import pytest
 
 from tests.conftest import utc
-from weather_signal import score
+from weather_signal.signal import score
 
 
 def _row(t):

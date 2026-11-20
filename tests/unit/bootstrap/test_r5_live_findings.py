@@ -3,7 +3,6 @@
 import sys
 import types
 
-from weather_signal import train  # noqa: F401  (imports the real mlflow before the fake goes in)
 from weather_signal.bootstrap import command, genie, phases, preflight, scope
 from weather_signal.bootstrap.cli import Result
 

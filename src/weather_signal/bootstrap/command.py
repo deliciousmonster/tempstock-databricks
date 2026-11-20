@@ -83,7 +83,7 @@ def _run(a: argparse.Namespace, ctx: Ctx) -> int:
 
 
 def _baseline(a: argparse.Namespace, ctx: Ctx) -> int:
-    from weather_signal import train
+    from weather_signal.signal import train
 
     name = ctx.scope.names.table("signals", train.MODEL)
 
@@ -186,7 +186,7 @@ def uc_client(profile: str) -> Any:
 
 
 def champion_tags(s: scope.Scope) -> Mapping[str, str] | None:
-    from weather_signal import train
+    from weather_signal.signal import train
 
     try:
         mv = uc_client(s.profile).get_model_version_by_alias(

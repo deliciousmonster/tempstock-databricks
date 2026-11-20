@@ -6,11 +6,11 @@ is what `setup` runs. JSON fields are read with `get_json_object`, which local S
 
 from __future__ import annotations
 
-from weather_signal import check_report
 from weather_signal.catalog.ddl import BACKTEST_VIEW as BACKTEST_VIEW
 from weather_signal.catalog.ddl import backtest_view
 from weather_signal.config import PRIMARY, Names
-from weather_signal.model import STOCK_RET_5D
+from weather_signal.signal import checks
+from weather_signal.signal.model import STOCK_RET_5D
 
 VIEWS = (
     "v_ui_calls",
@@ -115,7 +115,7 @@ def _agent_runs(n: Names) -> str:
 
 def _sources(n: Names) -> str:
     signals, daily, raw, ops = (n.schema(s) for s in ("signals", "daily", "raw", "ops"))
-    window = check_report.FILL_ALERT_WINDOW.days
+    window = checks.FILL_ALERT_WINDOW.days
     return f"""
 WITH env AS (
   SELECT source, max(fetched_at) AS last_fetched_at,

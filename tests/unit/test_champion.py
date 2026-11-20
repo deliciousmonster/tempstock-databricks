@@ -3,7 +3,7 @@
 import pytest
 
 from weather_signal import config, jobs
-from weather_signal.model import AlwaysHold
+from weather_signal.signal.model import AlwaysHold
 
 N = config.Names("workspace", "dev_")
 

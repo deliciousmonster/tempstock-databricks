@@ -5,7 +5,8 @@ from datetime import date, timedelta
 import pandas as pd
 import pytest
 
-from weather_signal import index, transform
+from weather_signal import transform
+from weather_signal.signal import temperature_index
 
 
 def test_index_drops_partial_days(spark, metros):
@@ -44,7 +45,9 @@ def test_normals_need_every_window_year_and_agree_with_pandas(spark):
     rows += [(_doy(y, 366), float(y % 5)) for y in leap]
     df = spark.createDataFrame(rows, "date date, index_c double")
     got = {r["day_of_year"]: r["normal_c"] for r in transform.normals(df).collect()}
-    want = index.normals(pd.DataFrame(rows, columns=["date", "index_c"])).set_index("day_of_year")
+    want = temperature_index.normals(pd.DataFrame(rows, columns=["date", "index_c"])).set_index(
+        "day_of_year"
+    )
     assert got[101] is None and pd.isna(want.loc[101, "normal_c"])
     for doy in (100, 366):
         assert got[doy] == pytest.approx(want.loc[doy, "normal_c"]), doy
@@ -71,7 +74,9 @@ def test_normals_without_the_window_come_from_the_training_half_and_agree_with_p
     df = spark.createDataFrame(rows, "date date, index_c double")
     got = {r["day_of_year"]: r for r in transform.normals(df, _closes(spark, closes)).collect()}
     pdf = pd.DataFrame(rows, columns=["date", "index_c"])
-    want = index.normals(pdf, pd.Series(pd.to_datetime(closes))).set_index("day_of_year")
+    want = temperature_index.normals(pdf, pd.Series(pd.to_datetime(closes))).set_index(
+        "day_of_year"
+    )
     assert {r["period"] for r in got.values()} == {"2000-2005 (training half)"}
     assert want["period"].unique().tolist() == ["2000-2005 (training half)"]
     for doy in (100, 200):

@@ -7,8 +7,8 @@ import pytest
 
 from tests.conftest import utc
 from tests.unit.guard_world import RECS, SIG, SPECS, rec_row, world
-from weather_signal import check_report as cr
 from weather_signal.guard import check, repair
+from weather_signal.signal import checks as cr
 
 AS_OF = utc(2026, 12, 2, 12, 30)
 

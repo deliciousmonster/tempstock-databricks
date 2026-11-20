@@ -6,7 +6,7 @@ from collections.abc import Iterable, Mapping
 from datetime import datetime, timedelta
 from typing import Any
 
-from weather_signal import check_report
+from weather_signal.signal import checks
 
 # Keyed by the foundation's own `source` strings (ingest/job.py, backfill.py, history.py).
 CADENCE: dict[str, timedelta | None] = {
@@ -50,7 +50,7 @@ def _counted_label(name: str, rows: list[Mapping[str, Any]]) -> tuple[bool, str]
     if COUNTED[name] not in _clean_checks(rows) or shape is None or shape.get("n") is None:
         return None
     cells, metros = int(shape["n"]), int(shape.get("n_bad") or 0)
-    days, bar = check_report.FILL_ALERT_WINDOW.days, check_report.FILL_ALERT_METROS
+    days, bar = checks.FILL_ALERT_WINDOW.days, checks.FILL_ALERT_METROS
     if cells > 1:
         noun = "metro" if metros == 1 else "metros"
         return (

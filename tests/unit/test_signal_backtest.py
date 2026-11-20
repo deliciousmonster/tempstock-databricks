@@ -12,9 +12,10 @@ import pytest
 
 from tests.conftest import utc
 from tests.unit.tables import prices_at_close
-from weather_signal import asof, backtest_fit, signal_backtest
+from weather_signal import asof
 from weather_signal.catalog.ddl import BACKTEST_COLUMNS
-from weather_signal.model import AlwaysHold, ThresholdModel
+from weather_signal.signal import backtest, backtest_fit
+from weather_signal.signal.model import AlwaysHold, ThresholdModel
 
 DAY = date(2015, 3, 10)
 AS_OF = asof.backtest_as_of(DAY)
@@ -24,7 +25,7 @@ MODEL = ThresholdModel(1.0, 0.5, model_name="m", model_version="7")
 
 def _forecast(*cells: tuple[float, datetime]) -> pd.DataFrame:
     cols = ["target_date", "lead_days", "anomaly_c", "known_at", "quarantined"]
-    return pd.DataFrame([(DAY, signal_backtest.LEAD, a, k, False) for a, k in cells], columns=cols)
+    return pd.DataFrame([(DAY, backtest.LEAD, a, k, False) for a, k in cells], columns=cols)
 
 
 def _observed(*days: tuple[date, float]) -> pd.DataFrame:
@@ -33,13 +34,13 @@ def _observed(*days: tuple[date, float]) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["date", "anomaly_c", "known_at"])
 
 
-def _inputs(cal, forecast: pd.DataFrame, observed: pd.DataFrame) -> signal_backtest.Inputs:
+def _inputs(cal, forecast: pd.DataFrame, observed: pd.DataFrame) -> backtest.Inputs:
     prices = prices_at_close(cal, DAY - timedelta(days=40), DAY + timedelta(days=10))
-    return signal_backtest.Inputs(forecast, prices, observed)
+    return backtest.Inputs(forecast, prices, observed)
 
 
 def _row(cal, forecast, observed, model=MODEL):
-    return signal_backtest.rows([DAY], _inputs(cal, forecast, observed), cal, model, NOW)[0]
+    return backtest.rows([DAY], _inputs(cal, forecast, observed), cal, model, NOW)[0]
 
 
 def test_a_forecast_known_after_the_decision_is_not_used(cal):
@@ -91,7 +92,7 @@ def test_the_summary_counts_each_kind_and_each_missing_input(cal):
         _row(cal, _forecast(), obs),
         _row(cal, _forecast(), _observed()),
     ]
-    got = signal_backtest.summary(rows)
+    got = backtest.summary(rows)
     assert got == {
         "rows": 3,
         "forecast": 1,
@@ -102,9 +103,9 @@ def test_the_summary_counts_each_kind_and_each_missing_input(cal):
         "stale_input": 0,
         "newest_stale": 0,
     }
-    with pytest.raises(signal_backtest.TooManyMissing, match="2 of 3"):
-        signal_backtest.check_missing(got)
-    signal_backtest.check_missing(got | {"rows": 1000})
+    with pytest.raises(backtest.TooManyMissing, match="2 of 3"):
+        backtest.check_missing(got)
+    backtest.check_missing(got | {"rows": 1000})
 
 
 @pytest.mark.parametrize(
@@ -127,18 +128,18 @@ def test_the_rule_compares_whole_days_to_the_limit(age, stale):
 
 def test_a_stale_observation_teaches_the_fit_nothing(cal):
     inp = _inputs(cal, _forecast(), _observed((DAY - timedelta(days=15), -3.0)))
-    assert signal_backtest.examples([DAY], inp, cal) == []
+    assert backtest.examples([DAY], inp, cal) == []
     fresh = _inputs(cal, _forecast(), _observed((DAY - timedelta(days=14), -3.0)))
-    assert [e.value for e in signal_backtest.examples([DAY], fresh, cal)] == [-3.0]
+    assert [e.value for e in backtest.examples([DAY], fresh, cal)] == [-3.0]
 
 
 def test_a_past_stale_gap_is_counted_but_does_not_fail_the_run(cal):
     stale = _observed((DAY - timedelta(days=15), 3.0))
     rows = [_row(cal, _forecast(), stale), _row(cal, _forecast(), _observed())]
-    got = signal_backtest.summary(rows)
+    got = backtest.summary(rows)
     assert (got["observed"], got["stale_input"], got["no_input"]) == (1, 1, 1)
     assert got["newest_stale"] == 0
-    signal_backtest.check_missing(got | {"rows": 100})
+    backtest.check_missing(got | {"rows": 100})
 
 
 @pytest.mark.parametrize("age", [15, 400])
@@ -146,10 +147,10 @@ def test_a_dead_observed_feed_fails_the_run(cal, age):
     """Break r1 S1: ERA5 cut to one old row once passed as a run of holds; an empty table failed."""
     fresh = _row(cal, _forecast(), _observed((DAY - timedelta(days=8), 3.0)))
     dead = _row(cal, _forecast(), _observed((DAY - timedelta(days=age), 3.0)))
-    got = signal_backtest.summary([fresh] * 999 + [dead])
+    got = backtest.summary([fresh] * 999 + [dead])
     assert (got["stale_input"], got["newest_stale"]) == (1, 1)
-    with pytest.raises(signal_backtest.TooManyMissing, match="newest session"):
-        signal_backtest.check_missing(got)
+    with pytest.raises(backtest.TooManyMissing, match="newest session"):
+        backtest.check_missing(got)
 
 
 def test_a_visible_forecast_wins_over_the_observed(cal):
@@ -162,17 +163,17 @@ def test_a_visible_forecast_wins_over_the_observed(cal):
 
 
 def test_start_is_the_seventh_session_of_1991(cal):
-    assert cal.between(date(1991, 1, 1), date(1991, 1, 31))[6] == signal_backtest.START
-    assert signal_backtest.START == date(1991, 1, 10)
+    assert cal.between(date(1991, 1, 1), date(1991, 1, 31))[6] == backtest.START
+    assert backtest.START == date(1991, 1, 10)
 
 
 def test_the_session_before_start_holds_for_stale_prices_and_start_does_not(cal):
     """wmt-switch lane2 review r1 S4: START is the first session with a five-day return."""
     prices = prices_at_close(cal, date(1991, 1, 2), date(1991, 1, 20))
-    days = [date(1991, 1, 9), signal_backtest.START]
+    days = [date(1991, 1, 9), backtest.START]
     obs = _observed((date(1990, 12, 30), 3.0), (date(1991, 1, 1), 3.0))
-    inp = signal_backtest.Inputs(_forecast().iloc[0:0], prices, obs)
-    before, start = signal_backtest.rows(days, inp, cal, MODEL, NOW)
+    inp = backtest.Inputs(_forecast().iloc[0:0], prices, obs)
+    before, start = backtest.rows(days, inp, cal, MODEL, NOW)
     assert before["action"] == "hold" and "stale_prices" in before["reasons"]
     assert "stale_prices" not in start["reasons"] and start["action"] == "buy"
 
@@ -180,7 +181,7 @@ def test_the_session_before_start_holds_for_stale_prices_and_start_does_not(cal)
 def test_sessions_start_at_start_and_stop_before_now(cal):
     prices = prices_at_close(cal, date(1990, 12, 1), date(1991, 1, 20))
     now = datetime.combine(date(1991, 1, 15), time(21), tzinfo=asof.UTC)
-    assert signal_backtest.sessions(prices, now) == [
+    assert backtest.sessions(prices, now) == [
         date(1991, 1, 10),
         date(1991, 1, 11),
         date(1991, 1, 14),
@@ -192,7 +193,7 @@ def test_sessions_and_labels_read_the_primary_only(cal):
     other = prices[prices["ticker"] == "SPY"].head(1).assign(trade_date=date(1991, 1, 19))
     with_other = pd.concat([prices, other])
     now = datetime.combine(date(1991, 1, 25), time(21), tzinfo=asof.UTC)
-    assert date(1991, 1, 19) not in signal_backtest.sessions(with_other, now)
+    assert date(1991, 1, 19) not in backtest.sessions(with_other, now)
     wmt = prices[prices["ticker"] == "WMT"].sort_values("trade_date")
     ret, _ = backtest_fit.labels(with_other)[date(1991, 1, 10)]
     c = dict(zip(wmt["trade_date"], wmt["close"], strict=True))
@@ -201,7 +202,7 @@ def test_sessions_and_labels_read_the_primary_only(cal):
 
 def test_rows_carry_the_primary_ticker(cal):
     r = _row(cal, _forecast((3.0, AS_OF - timedelta(hours=1))), _observed())
-    assert r["ticker"] == "WMT" and signal_backtest.run_id(MODEL) == "h0:m:7"
+    assert r["ticker"] == "WMT" and backtest.run_id(MODEL) == "h0:m:7"
 
 
 def test_row_matches_the_table_columns_in_order(cal):
@@ -244,12 +245,12 @@ def _walk_world(cal, last_2014_ret: float):
         ]
     )
     obs = _observed(*[(date(2014, 8, 1) + timedelta(days=i), 2.0) for i in range(200)])
-    return days, signal_backtest.Inputs(_forecast(), prices, obs)
+    return days, backtest.Inputs(_forecast(), prices, obs)
 
 
 def test_the_first_year_holds_and_the_next_trades_on_what_it_learned(cal):
     days, inp = _walk_world(cal, 0.01)
-    out = signal_backtest.rows(days, inp, cal, None, NOW)
+    out = backtest.rows(days, inp, cal, None, NOW)
     by_year = {y: {r["action"] for r in out if r["target_date"].year == y} for y in (2014, 2015)}
     assert by_year == {2014: {"hold"}, 2015: {"buy"}}
     assert {r["backtest_run_id"] for r in out} == {"h0:threshold_wf:1"}
@@ -260,7 +261,7 @@ def test_a_label_known_after_the_refit_does_not_steer_it(cal):
     # 2014-12-31's label is the close of 2015-01-02, known at 22:00, after that day's 21:30 refit;
     # counted, its -99 % would turn the fit to sell.
     days, inp = _walk_world(cal, -0.99)
-    out = signal_backtest.rows(days, inp, cal, None, NOW)
+    out = backtest.rows(days, inp, cal, None, NOW)
     assert {r["action"] for r in out if r["target_date"].year == 2015} == {"buy"}
 
 

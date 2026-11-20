@@ -41,7 +41,7 @@ weather-signal-ui-snapshot = "weather_signal.ui.snapshot_job:main"
 # Needs the `mcp` extra: pip install 'weather-signal[mcp]'.
 weather-signal-mcp = "weather_signal.ui.mcp_server:main"
 weather-signal-backtest = "weather_signal.jobs:backtest_main"
-weather-signal-train = "weather_signal.train:main"
+weather-signal-train = "weather_signal.signal.train:main"
 
 [dependency-groups]
 dev = [

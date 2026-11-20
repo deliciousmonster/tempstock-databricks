@@ -104,7 +104,7 @@ def backtest_calls(sql: Sql, scope: Scope, cutoff: date) -> dict[str, Any]:
 def write(
     sql: Sql, scope: Scope, cutoff: date, champion: Mapping[str, str] | None
 ) -> dict[str, Any]:
-    from weather_signal import train
+    from weather_signal.signal import train
 
     return {
         "format": FORMAT,

@@ -8,10 +8,11 @@ from datetime import date, timedelta
 
 from tests.conftest import utc
 from tests.unit.tables import prices_at_close
-from weather_signal import asof, jobs, signal_backtest
+from weather_signal import asof, jobs
 from weather_signal.catalog.ddl import BACKTEST_COLUMNS, backtest_view
 from weather_signal.config import Names
-from weather_signal.model import ThresholdModel
+from weather_signal.signal import backtest
+from weather_signal.signal.model import ThresholdModel
 
 N = Names("workspace", "dev_")
 LAST_ERA5 = date(2007, 12, 27)
@@ -72,7 +73,7 @@ def test_a_frozen_observation_holds_past_the_limit_in_the_view(spark, cal):
     _frozen_world(spark, cal, days)
     inp = jobs.backtest_inputs(_Local(spark), N)
     model = ThresholdModel(1.0, 0.5, model_name="m", model_version="1")
-    rows = signal_backtest.rows(days, inp, cal, model, utc(2026, 11, 20, 12))
+    rows = backtest.rows(days, inp, cal, model, utc(2026, 11, 20, 12))
     schema = BACKTEST_COLUMNS.replace(" NOT NULL", "")
     cols = [c.split()[0] for c in schema.split(", ")]
     _view(spark, "signals__signal_backtest", [tuple(r[c] for c in cols) for r in rows], schema)
