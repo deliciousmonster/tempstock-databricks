@@ -10,8 +10,9 @@ CI (`.github/workflows/ci.yml`, on push and pull requests to `main`) runs `ruff 
 `mypy src` and the offline suite (`tests/unit tests/contract tests/spark tests/app tests/process`)
 with no secret and no workspace. It installs without the `agent` extra, since `crewkit` is a private
 git dependency, so the agent's layers skip there; `tests/ui` needs the Mac's Chrome and runs locally.
-`tests/` holds `unit`, `contract` (recorded payloads), `spark` (local Spark 4) and `integration`
-(the `dev` target over Databricks Connect serverless).
+`tests/` holds `unit`, `contract` (recorded payloads), `spark` (local Spark 4, which needs a JDK; CI
+uses Temurin 17), `app`, `process`, `ui` and `integration` (the `dev` target over Databricks Connect
+serverless).
 
 ## Bundle targets
 
@@ -25,9 +26,9 @@ at :30 each hour.
 
 ## Commands
 
-    uv sync --extra agent                        # without it the agent's layers skip
+    uv sync                                      # what CI runs; add --extra agent (needs the private crewkit) for the agent's layers
     uv run ruff check . && uv run ruff format --check . && uv run mypy
-    uv run --extra agent pytest -q tests/unit tests/contract tests/spark tests/app tests/ui tests/process
+    uv run pytest -q tests/unit tests/contract tests/spark tests/app tests/ui tests/process    # --extra agent adds the agent's tests
     databricks bundle validate -t dev --profile weather-signal --var warehouse_id=<id>
     uv run weather-signal bootstrap --profile weather-signal --target dev --only preflight
     UV_PROJECT_ENVIRONMENT=.venv-connect uv sync --no-default-groups --group dev --group connect

@@ -27,9 +27,10 @@ The schema names say what each layer holds; the tier is the Databricks conventio
 
 | Tier | Schema | Holds |
 |---|---|---|
-| Bronze | `raw` | raw API responses as received, plus the ledger volume |
+| Bronze | `raw` | raw API responses as received (`raw_envelopes`), plus the volumes, the ledger among them |
 | Silver | `daily` | observed weather, forecasts, prices, sessions and metros |
 | Gold | `signals`, `app` | normals, index, signal, backtest, recommendations and agent runs, plus the `v_ui_*` views and `fn_ui_*` functions the App, dashboard and Genie read |
+| Platform | `ops` | the pipeline's event log and the fill alerts; not a tier |
 
 ## Invariant
 
@@ -98,12 +99,6 @@ each job-owned table's id, state and history before and after every score.
   chunk lands with `flag = interior_null` when it holds nulls, since a hole in history does not fill
   on refetch and daily drops null points. Measured: the 2021-03-24 chunk has no lead 2 at 00:00, runs
   before the archive start.
-- **The backfill ledger is the local file.** Every Mac call is written there before it is sent, one
-  attempt per call, so a retry waits for a later pass and its pacing; each chunk's outcome follows as
-  a line of cost 0, and a chunk last `invalid` or `failed` goes after the fresh ones. One sender at a
-  time holds a `flock` on `om-ledger.jsonl.lock`. Landed envelopes are not re-read, and
-  `X-RateLimit-Remaining` is not consulted. Measured: the header cost equals the formula on both chunk
-  shapes (391.07 and 50). The steady jobs still retry inside one envelope, which counts once.
 - **Backfilled ERA5 days are known at date + 8 d.** `daily.era5_first_seen` takes, per day, the
   earliest of a steady envelope's fetch and a backfill chunk's (slot `a..b`) date + 8 d, the
   midnight built in UTC whatever the session zone. Previous Runs history needs no rule of its own:
@@ -163,9 +158,9 @@ The unscheduled `backtest` job scores every primary session in `daily.prices_dai
 `signal_backtest.START`, 1991-01-10 (the seventh session of 1991, the first with a five-day return),
 at horizon 0 and writes `signals.signal_backtest`: the `signal` columns (`ticker` among them) plus `backtest_run_id`
 (`h0:<model>:<version>`), `input_kind` and `created_at`. A rerun replaces its run id's rows in one
-commit and leaves other run ids; `signals.signal` is not touched. No code sets `stock_signal@champion`,
-so the live model on dev is AlwaysHold, which would hold every session; the backtest therefore
-scores an explicit model, `threshold_wf` version 1 (`backtest_fit`): a ThresholdModel refit at the
+commit and leaves other run ids; `signals.signal` is not touched. The live model is
+`stock_signal@champion`, which the train job registers; the backtest scores an explicit model
+instead, `threshold_wf` version 1 (`backtest_fit`): a ThresholdModel refit at the
 first session of each calendar year, choosing the sign (+1 or -1) and threshold (0.5, 1, 1.5, 2 or
 3 °C) whose trades earned the most next-session return over every earlier session whose next close
 was known at that refit, with at least 30 trades; with no such pair it holds (on WMT, 2013 had 179 buys, 49 sells and 24 holds, counted before the
@@ -200,8 +195,10 @@ its SELECT grant is in the App bundle with the other `v_ui_*` grants, and it is 
 `VIEWS`, so the agent SQL gate, Genie and the snapshot don't see it. On dev the backtest job runs
 as the runner, as prod's jobs do, so the runner's MODIFY on the table is exercised there.
 
-The 1961-1990 normals end before the first scored session, so no session compares against a mean
-that used its own or later years. Not fixed, stated: the observed value is the
+The design calls for 1961-1990 normals, which end before the first scored session, so no session
+would compare against a mean that used its own or later years. The dev set measured here has normals
+from 1991 to 2006 (the seed lacked 1978 to 1990), so anomalies in those years do use scored years;
+a rerun waits on the local fetch. Not fixed, stated: the observed value is the
 latest revision `weather_observed_daily` holds, not the value as first seen; ERA5 revisions are
 small, unmeasured here. The fit pools observed and forecast sessions as one feature, though they
 are different signals. Archived forecasts start 2021-03-24 on dev and cover only the cells the
@@ -229,8 +226,7 @@ buy or sell against the next session's close, always buying, and the same buys a
 days (exact mean and variance, normal band), for the whole run and for forecast and observed inputs
 apart. A reused run id cannot carry an earlier stock's figures.
 
-Not done here: the schema rename to `raw`, `daily`, `signals` and `app` (bootstrap), the agent's
-prompt and tools, and any look at whether WMT has an edge.
+Not done here: the agent's prompt and tools, and any look at whether WMT has an edge.
 
 ## Measured on the `dev` target
 
@@ -260,8 +256,7 @@ workspace's scheduler, retries and audit, and nothing depends on the Mac.
   that profile exists; the agent's refusal with `check` unable to read is not exercised.
 - `weather-signal lead-boundary` and `weather-signal av-lag` (stage 3 measurements) are not built.
 - The `check` task's metrics cover the calendar's end and price disagreements; the Yahoo, forecast
-  timing, `stale_prices`, Alpha Vantage outage and lineage checks exist in `check_report` but are not
-  yet fed from tables.
+  timing, `stale_prices`, Alpha Vantage outage and lineage checks are not built.
 - Nothing here measures `P`, ERA5 first-seen lags or the Alpha Vantage serving lag: stage 3.
 
 - A filled first sighting is permanent. `forecast_hourly` keeps each key's first sighting, so when
@@ -275,11 +270,5 @@ workspace's scheduler, retries and audit, and nothing depends on the Mac.
 
 Follow-ups recorded from break rounds 2 and 3, not fixed here:
 
-- Landed chunks are not rechecked by the round-2 validators; a read-only `backfill --verify` would
-  say whether the chain landed any body they now reject.
 - The validators check `time`'s first and last value and its length, not each value, so swapped or
-  duplicated dates pass, as do string or huge values in a column; nothing tests the retry order.
-- Rollback: an 8265e9e build takes no lock and cannot read the new `history.json` (restore the file
-  first).
-- A torn line in `om-ledger.jsonl` or `history.json` raises `JSONDecodeError` on every pass; the hourly
-  Yahoo summary keeps the first pass's file within an hour; `RepairRefused` prints under a traceback.
+  duplicated dates pass, as do string or huge values in a column.

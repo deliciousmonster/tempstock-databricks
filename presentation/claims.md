@@ -65,7 +65,7 @@ Evidence added for this write-up, all in `agents/evidence/2026-11-20/presentatio
 | 48 | Screenshots of the three pages exist | demo | `agents/evidence/2026-11-19/app-check/*.jpg` | measured |
 | 49 | Newest outlook reads "awaiting guard check" by design; snapshot at :15 shows the previous hour | demo | `docs/known-issues.md` (UI, data and Genie) | read |
 | 50 | The Mac hosts the agent to use the owner's subscription; the hour runs only while the Mac is on; one host; logs outside workspace audit; the hosted alternative costs per token | architecture, deck 3, 9, 10 | `docs/design.md:218-232` | read |
-| 50a | Bootstrap creates the agent principal's OAuth secret; the agent profile signs in as the agent | deck 10 | `docs/operations.md` (The agent); `agents/evidence/2026-11-19/proof-2/verify.md` (agent secret profile). `docs/design.md:231` ("does not exist yet") is stale | measured |
+| 50a | Bootstrap creates the agent principal's OAuth secret; the agent profile signs in as the agent | deck 10 | `docs/operations.md` (The agent); `agents/evidence/2026-11-19/proof-2/verify.md` (agent secret profile). | measured |
 | 50b | Only a failed gateway pre-check goes direct, recorded as `direct_fallback` | deck 6 | `docs/agent.md:9-11,73-75` | read |
 | 50c | `stock_signal@champion` is registered by the train job; the evaluation table `recommendations_eval` doesn't exist, so `run_eval.py` refuses; MLflow traces are kept; no downgrade exercised in the proof evidence | deck 6 | `docs/agent.md:79,89-92`; `agents/evidence/2026-11-19/proof-2/verify-agent.md:11` | read |
 | 50d | Observed value is ERA5's latest revision; the fit pools observed and forecast inputs as one feature | deck 4 notes | `docs/design.md:182-185` | read |
