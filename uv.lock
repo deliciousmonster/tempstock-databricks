@@ -244,8 +244,8 @@ wheels = [
 
 [[package]]
 name = "crewkit"
-version = "0.16.1"
-source = { git = "https://github.com/deliciousmonster/crewkit.git?tag=v0.16.1#5ce8e005708e6dfae7bc77357e8f91e76bc6f108" }
+version = "0.16.2"
+source = { git = "https://github.com/deliciousmonster/crewkit.git?tag=v0.16.2#cb24ffdb1569b4d524f5d7c8a6f9e50946b93033" }
 dependencies = [
     { name = "pyyaml" },
 ]
@@ -1518,7 +1518,7 @@ requires-dist = [
     { name = "anthropic", marker = "extra == 'agent'", specifier = ">=0.40" },
     { name = "anyio", marker = "extra == 'agent'", specifier = ">=4" },
     { name = "claude-agent-sdk", marker = "extra == 'agent'", specifier = "==0.2.183" },
-    { name = "crewkit", extras = ["agent-sdk", "databricks"], marker = "extra == 'agent'", git = "https://github.com/deliciousmonster/crewkit.git?tag=v0.16.1" },
+    { name = "crewkit", extras = ["agent-sdk", "databricks"], marker = "extra == 'agent'", git = "https://github.com/deliciousmonster/crewkit.git?tag=v0.16.2" },
     { name = "databricks-sdk", specifier = ">=0.60" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=1.2" },
     { name = "mlflow-skinny", specifier = ">=3.14" },

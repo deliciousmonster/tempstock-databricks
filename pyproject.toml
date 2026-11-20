@@ -19,7 +19,7 @@ dependencies = [
 [project.optional-dependencies]
 # The hourly agent on the Mac; the jobs' wheel environment never installs it.
 agent = [
-    "crewkit[agent-sdk,databricks]>=0.16.1",
+    "crewkit[agent-sdk,databricks]>=0.16.2",
     "claude-agent-sdk==0.2.183",
     "anyio>=4",
     # mlflow.anthropic.autolog() imports it; the agent makes no direct API call.
@@ -67,7 +67,7 @@ default-groups = ["dev", "spark", "app"]
 conflicts = [[{ group = "spark" }, { group = "connect" }]]
 
 [tool.uv.sources]
-crewkit = { git = "https://github.com/deliciousmonster/crewkit.git", tag = "v0.16.1" }
+crewkit = { git = "https://github.com/deliciousmonster/crewkit.git", tag = "v0.16.2" }
 
 [build-system]
 requires = ["hatchling>=1.27"]
