@@ -369,3 +369,8 @@ Decisions the owner must make, each with my recommendation:
 12. **Names.** `INTAKE.md` and the `interviews/` folder keep their names, with the guide saying what each is. (Recommended.) A rename costs every citation.
 
 What this rests on. Read: crewkit's `workspace.py`, `migrate.py` (top and function list), README, CHANGELOG; developercrew's skill, `INDEX.md`, `lead.md`, `layout.yaml`, workspace templates, `playbook.md`, `products.md`, and the tasks named above; employmentcrew's skill, templates and `interview.md`; the four `agents/` trees by listing and sampling the files named; the shared-brief draft by headings and section sizes. Not read: crewkit's tests, most of the Workato and Yeti `state.md` and journals, `shared-paths.md`, the bodies of employment's other flows. Nothing here was run, and every size and count is from `ls`, `wc` and `awk`, on 2026-11-20.
+
+## Corrections from the Workato Lead (2026-11-20, after approval)
+
+- § 5.2: the four phase 2 lanes listed (ops-integrity, cli-hardening, steps-correctness, dashboard-fixes) merged this morning. The live lanes are proof-coldstart (in its scratch proof) and project-lifecycle (queued). "After its current lanes" means after those two and the backend deploy that follows.
+- § 5.2: Workato's survey questions exist, quoted with their answers in its agents/state/decisions.md and in full in its session transcript. Its interview.md is built from those; only 2026-11-18 entries with no quote are marked Reconstructed. Workato's Lead moves its own folder once the crewkit tag is sent.
