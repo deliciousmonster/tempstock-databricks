@@ -138,12 +138,16 @@ def judge(rationales: list[str]) -> list[bool]:
     return out
 
 
-def main(argv: list[str] | None = None) -> int:
+def _args(argv: list[str] | None) -> argparse.Namespace:
     p = argparse.ArgumentParser()
     p.add_argument("--runs", type=int, default=3)
     p.add_argument("--judge", action="store_true")
     p.add_argument("--previous", help="the first evaluation's verdict.json, for a whole rerun")
-    a = p.parse_args(argv)
+    return p.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    a = _args(argv)
     from weather_signal import connect
 
     spark = connect.session("weather-signal")  # pins the process zone to UTC first
