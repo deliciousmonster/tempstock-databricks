@@ -150,3 +150,8 @@ ui fast-forwarded to 0e87f7d (agent waits for the score verify up to :55/900 s) 
 - 2026-11-19 (Lead): proof-verify merged. app serving reads apps logs (Apps front door answers /healthz itself, measured); verify-agent grades the first run whose hour has signal rows. Break 0 must-fix; known: crash without a shutdown line, recommendation join by hour not run id, has_signal SQL untested against a fake.
 
 - 2026-11-19 (Lead): polish merged: CI (GitHub Actions, offline suite without the agent extra, ruff, mypy), proof archives untracked and ignored (151 files restored on disk after merge), docs/known-issues.md, presets.pipelines_development replaces the deprecated pipeline flag (validate/plan diff only that key), module map and agent hosting tradeoff in docs/design.md. Review 0 must-fix. Owner: leave the 46d8cbe session line.
+
+## 2026-11-20 (Lead): presentation merged
+
+- presentation (stage 9 content) merged at a73743a: presentation/architecture.md, demo-script.md, deck.md, claims.md. Editor rounds r1-r5, r5 0 must-fix; Lead reran each new measurement (identical output) and the gates (pass).
+- Found by the cold read, measured: dev normals are 1991-2006 (seed lacked 1978-1990), overlapping scored sessions; the backtest has no staleness limit on observed inputs (1,369 buys 2008-2013 on a frozen 2007-12-27 reading). Deck uses stale calls (lag > 14 days) dropped and a traded-days baseline: 2007-on 51.3% vs always-buy 52.2% (band 49.3-52.5%); whole run's only lift, 0.4 points, is 1991-2006. Backtest code fix (staleness limit) and the normals rerun are open.
