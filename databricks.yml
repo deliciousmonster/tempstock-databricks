@@ -120,17 +120,22 @@ targets:
     variables: {schema_prefix: "", app_prefix: ""}
     workspace:
       root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/prod
-    run_as:
-      service_principal_name: ${var.runner}
     permissions:
       - user_name: ${var.owner}
         level: CAN_MANAGE
       - service_principal_name: ${var.runner}
         level: CAN_VIEW
     resources:
+      # run_as per job and pipeline, not on the target: an App refuses a target-level run_as.
       jobs:
+        ingest: {run_as: {service_principal_name: "${var.runner}"}}
+        score: {run_as: {service_principal_name: "${var.runner}"}}
+        backtest: {run_as: {service_principal_name: "${var.runner}"}}
+        ui_snapshot: {run_as: {service_principal_name: "${var.runner}"}}
         # Registering a version and moving @champion are the model owner's acts, so train runs as them.
         train: {run_as: {user_name: "${var.owner}"}}
+      pipelines:
+        weather_signal: {run_as: {service_principal_name: "${var.runner}"}}
       schemas:
         raw: {lifecycle: {prevent_destroy: true}}
         daily: {lifecycle: {prevent_destroy: true}}

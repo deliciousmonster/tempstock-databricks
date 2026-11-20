@@ -75,7 +75,12 @@ def test_validates_against_the_saved_schema(bundle, target):
 def test_prod_run_as_permissions_and_health(bundle):
     prod = bundle["targets"]["prod"]
     assert prod["mode"] == "production"
-    assert prod["run_as"] == {"service_principal_name": "${var.runner}"}
+    assert "run_as" not in prod  # an App refuses it; each job and the pipeline set their own
+    runner = {"service_principal_name": "${var.runner}"}
+    for key in ("ingest", "score", "backtest", "ui_snapshot"):
+        assert prod["resources"]["jobs"][key]["run_as"] == runner, key
+    assert prod["resources"]["pipelines"]["weather_signal"]["run_as"] == runner
+    assert set(prod["resources"]["jobs"]) == set(bundle["resources"]["jobs"])
     assert prod["permissions"]
     for job in bundle["resources"]["jobs"].values():
         assert job["health"]["rules"][0]["metric"] == "RUN_DURATION_SECONDS"
@@ -103,7 +108,11 @@ def test_prod_trains_as_the_model_owner_and_scores_as_the_runner(bundle):
     """A version and @champion need the model's owner (UC); the runner holds EXECUTE only."""
     jobs = _effective(bundle, "prod")["resources"]["jobs"]
     assert jobs["train"]["run_as"] == {"user_name": "${var.owner}"}
-    assert "run_as" not in jobs["score"] and "run_as" not in jobs["ingest"]
+    assert (
+        jobs["score"]["run_as"]
+        == jobs["ingest"]["run_as"]
+        == {"service_principal_name": "${var.runner}"}
+    )
     assert all("run_as" not in _effective(bundle, t)["resources"]["jobs"]["train"]
                for t in ("dev", "scratch"))  # fmt: skip
 

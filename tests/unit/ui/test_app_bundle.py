@@ -1,4 +1,4 @@
-"""The App in the main bundle: dev and scratch only, no run_as there, the warehouse and the volume."""
+"""The App in the main bundle on every target, no target-level run_as, the warehouse and the volume."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
-APP_TARGETS = ("dev", "scratch")
+APP_TARGETS = ("dev", "scratch", "prod")
 APP_FILE = "resources/weather_signal_ui.app.yml"
 
 
@@ -21,11 +21,12 @@ def app(target: str) -> dict:
     return load(APP_FILE)["targets"][target]["resources"]["apps"]["ui_app"]
 
 
-def test_only_the_targets_without_run_as_carry_the_app():
+def test_every_target_carries_the_app_and_none_sets_a_target_run_as():
+    """An App refuses a target-level run_as, so prod sets run_as per job and pipeline."""
     assert set(load(APP_FILE)["targets"]) == set(APP_TARGETS)
     targets = load("databricks.yml")["targets"]
+    assert set(targets) == set(APP_TARGETS)
     assert all("run_as" not in targets[t] for t in APP_TARGETS)
-    assert "run_as" in targets["prod"]
     assert not (ROOT / "app" / "databricks.yml").exists()
 
 
@@ -35,8 +36,9 @@ def test_app_name_is_valid(prefix):
     assert re.fullmatch(r"[a-z0-9-]{2,30}", name), name
 
 
-def test_scratch_is_the_same_app_as_dev():
-    assert app("scratch") == app("dev")
+@pytest.mark.parametrize("target", ["scratch", "prod"])
+def test_every_target_deploys_the_same_app_as_dev(target):
+    assert app(target) == app("dev")
 
 
 def test_resources_are_the_warehouse_and_the_volume_read_only():

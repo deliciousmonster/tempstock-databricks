@@ -200,9 +200,6 @@ def app_done(ctx: Ctx) -> State:
     if ctx.skip_app:
         ctx.say("app: skipped (--skip-app); the project is not complete without it")
         return State.DONE
-    if ctx.scope.target == "prod":
-        ctx.say("app: none on prod; an App refuses the target's run_as")
-        return State.DONE
     app = ctx.app()
     if app is None:
         raise Unknown(f"App {ctx.scope.app_name} is missing after the bundle phase")

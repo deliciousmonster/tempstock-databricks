@@ -150,6 +150,16 @@ def test_skip_app_never_asks_the_app(ctx, ws):
     assert phases.drive(ctx, only("app")) == 0
 
 
+def test_prod_checks_its_app_like_every_target(ctx, ws):
+    """prod sets run_as per job, so it carries the App and the phase may not skip it."""
+    from weather_signal.bootstrap import scope
+
+    ctx.scope = scope.build("p", "prod", None, "workspace")
+    ws.broken.add("apps get")
+    assert phases.drive(ctx, only("app")) == 1
+    assert not any("none on prod" in line for line in ctx.lines)
+
+
 def test_a_champion_of_another_fit_is_retrained(ctx, ws):
     ctx.champion_tags = lambda s: {"train_as_of": "2020-01-01T00:00:00Z", "fit": "threshold_wf v0"}
     assert phases.drive(ctx, only("train")) == 1  # the fake's run changes nothing

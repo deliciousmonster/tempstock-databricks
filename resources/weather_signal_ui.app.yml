@@ -1,4 +1,4 @@
-# The App and its grants, for the targets that carry one; prod has run_as, which an App refuses.
+# The App and its grants on every target; each target restates the grant variables with the App's.
 # Its view grants are made by `setup`: the views do not exist at a fresh land's first deploy.
 
 targets:
@@ -35,5 +35,8 @@ targets:
               # A ${resources.} reference is the App's dependency edge on the volume; a var-built name is none.
               uc_securable: {securable_full_name: "${resources.volumes.ui.catalog_name}.${resources.volumes.ui.schema_name}.${resources.volumes.ui.name}", securable_type: VOLUME, permission: READ_VOLUME}
   scratch:
+    variables: *app_grants
+    resources: *app
+  prod:
     variables: *app_grants
     resources: *app
