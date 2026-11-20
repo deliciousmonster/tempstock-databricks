@@ -76,7 +76,7 @@ each job-owned table's id, state and history before and after every score.
   landing key all use that per-ticker start. `validate.history` requires every session from the first
   one on or after the start, each with a close, refuses a bar before the start or on a non-session
   day, and refuses a close-to-close move of 40% or more, the pipeline's own split guard, so a bad
-  body is refused at landing. `seed/sessions.csv` starts 1990.
+  body is refused at landing. `src/weather_signal/seed/sessions.csv` starts 1990.
 - **Normals are the 1961 to 1990 mean, every year present (wmt-switch).** `signals.normals` keeps
   `n_years`, the distinct years averaged per day of year, and leaves `normal_c` null unless every
   window year that has the day contributes: 30 for days 1 to 365, the 7 leap years 1964 to 1988 for

@@ -38,9 +38,8 @@ choice.
   PASS (`evidence/2026-11-19/proof-2`). Clean run from an empty workspace in about 32 minutes
   (`evidence/2026-11-19/clean-run-2`). The App serves Outlook, History and Agent runs
   (`evidence/2026-11-19/app-check`).
-- Free Edition workspace. Databricks stopped the App's compute once (2026-11-19); the recovery is in
-  `docs/known-issues.md`. A watcher run (D) predicted another stop between 9:09 and 9:35 am MST today;
-  its result is not recorded here.
+- Free Edition workspace. Databricks stopped the App's compute on 2026-11-19 and again on 2026-11-20;
+  the recovery is in `docs/known-issues.md`.
 - `prod` has never been deployed. It validates only.
 
 ## Data
@@ -53,12 +52,15 @@ and the 2008 to 2013 span was still landing. After the fetch ends: rerun bootstr
 
 ## Open
 
-- Lanes running from `main` (`01df602`): `restructure-docs` (this record, the README),
-  `restructure-bundle` (resources split, `aibi/`, pipelines under `src/`, notebooks deleted, schemas
-  into `tests/fixtures`), `restructure-python` (dead fetch code, LICENSE), `known-issues` (catch-up
-  settling, quarantine fsync and UTF-8, hand-run pointer, verify crash-after-startup, `has_signal`
-  fake test, Genie update of an existing space, `app.js` null guard).
-- After the lanes: Lead rerun, break review, merge, dev deploy, backtest rerun.
+- Merged to `main` (`e021d9b`): `known-issues`, `restructure-bundle` (resources one file per resource,
+  `run_as` per job so `prod` validates with the App, `aibi/`, the pipeline under `src/`, notebooks
+  deleted) and `restructure-python` (dead fetch path, LICENSE). Open: `restructure-docs` (this record,
+  the README) and `known-issues-2` (Genie trash of a foreign space and other follow-ups).
+- Next: python phase 2 (package layout), then the proof rerun from `main`, dev deploy, backtest rerun.
+- The 2026-11-20 stop came at 8:48 am MST, 4 minutes after the SQL warehouse hit Free Edition's daily
+  limit; the stops are most likely that limit, not a 6 h cap (inference). It resets at 00:00 UTC.
+- Planned, owner's yes pending: open the repository as a workspace Git folder, pulled to `main` after
+  each push; deploys stay with bootstrap.
 - Visual deck: built from `presentation/deck.md` as a private Slides artifact (11 slides with speaker
   notes), not previewed. The owner reviews it, retakes the App screenshots and rehearses two Genie
   questions before the recorded walkthrough.
@@ -78,5 +80,5 @@ and the 2008 to 2013 span was still landing. After the fetch ends: rerun bootstr
 | Proof (teardown and reprovision of dev) | PASS 2026-11-19 | rerun after the normals fetch |
 | Backtest staleness | Merged `34a7969` | deploy to dev, rerun the backtest |
 | Presentation | Merged `a73743a`; claims in `presentation/claims.md` | visual deck review |
-| Repository layout | Three `restructure-*` lanes open | merge, then README layout check |
+| Repository layout | Bundle and python lanes merged; docs lane open | merge, then proof rerun |
 | Cost | $0 beyond the Claude plan (Free Edition, free Open-Meteo, free Alpha Vantage) | none |

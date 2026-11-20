@@ -45,13 +45,13 @@ Evidence added for this write-up, all in `agents/evidence/2026-11-20/presentatio
 | 29 | 50 US metros | architecture | `agents/evidence/2026-11-19/proof-2/verify.md` (`dev_daily.metros` 50 rows) | measured |
 | 30 | Open-Meteo ERA5 and forecasts; Alpha Vantage daily bars for WMT, SPY, XLP; Yahoo histories from 1991 | architecture | `docs/design.md:190-202`; `docs/operations.md` (Commands) | read |
 | 31 | Schemas `raw`, `daily`, `signals`, `app`; `v_ui_*` views and `fn_ui_*` functions | architecture | `resources/catalog.yml`; `docs/operations.md` (The UI, the App and the MCP server) | read |
-| 32 | Dashboard and Genie read the same six `v_ui_*` views; the App also reads `v_ui_backtest`, which Genie can't see | architecture, deck 3, demo | `genie/space.json:33-52`; `docs/design.md:176-180`; `docs/operations.md` (The UI) | read |
+| 32 | Dashboard and Genie read the same six `v_ui_*` views; the App also reads `v_ui_backtest`, which Genie can't see | architecture, deck 3, demo | `aibi/weather_signal.genie.json:33-52`; `docs/design.md:176-180`; `docs/operations.md` (The UI) | read |
 | 33 | App pages: Outlook, History, Agent runs; a call page shows rationale, hold reason, forecast known-at and trace | demo | `app/static/index.html:13`; `app/static/app.js:140-158` | read |
-| 34 | Dashboard pages Sources, Outlook, History, How calls firmed, Agent and integrity | demo | `dashboards/weather_signal.lvdash.json` (page display names) | read |
-| 35 | "Guard inputs as read (no verified claim ...)" caption | demo | `dashboards/weather_signal.lvdash.json` | read |
+| 34 | Dashboard pages Sources, Outlook, History, How calls firmed, Agent and integrity | demo | `aibi/weather_signal.lvdash.json` (page display names) | read |
+| 35 | "Guard inputs as read (no verified claim ...)" caption | demo | `aibi/weather_signal.lvdash.json` | read |
 | 36 | Genie answered "next seven days" calls and they matched the outlook | demo | `agents/journal/2026-11-20.md` (the 2026-11-19 9:10 pm line) | measured (2026-11-19) |
-| 37 | "What is the outlook?" and "Which agent runs failed in the last 48 hours" exist as an example query and a sample question | demo | `genie/space.json:5-10`, `:76-92` | read; not recorded as run |
-| 38 | Genie instructions: signal is not a call; never say a call is verified | demo | `genie/space.json:56-61` | read |
+| 37 | "What is the outlook?" and "Which agent runs failed in the last 48 hours" exist as an example query and a sample question | demo | `aibi/weather_signal.genie.json:5-10`, `:76-92` | read; not recorded as run |
+| 38 | Genie instructions: signal is not a call; never say a call is verified | demo | `aibi/weather_signal.genie.json:56-61` | read |
 | 39 | Proof: every `dev_` schema, job, App and Genie space destroyed and rebuilt by one bootstrap from the repository and local data (principals reused), `verify` PASS and `verify-agent` PASS | demo, deck 8 | `agents/evidence/2026-11-19/proof-2/verify.md`, `verify-agent.md` | measured |
 | 40 | 20 tables, 5 jobs (3 scheduled `UNPAUSED`), App RUNNING, agent profile, first score run SUCCESS | demo | `agents/evidence/2026-11-19/proof-2/verify.md` | measured |
 | 41 | Agent run graded: 7 recommendations for 7 signal rows, 0 downgrades | demo, deck 6 | `agents/evidence/2026-11-19/proof-2/verify-agent.md:10-11` | measured |
@@ -69,7 +69,7 @@ Evidence added for this write-up, all in `agents/evidence/2026-11-20/presentatio
 | 50b | Only a failed gateway pre-check goes direct, recorded as `direct_fallback` | deck 6 | `docs/agent.md:9-11,73-75` | read |
 | 50c | `stock_signal@champion` is registered by the train job; the evaluation table `recommendations_eval` doesn't exist, so `run_eval.py` refuses; MLflow traces are kept; no downgrade exercised in the proof evidence | deck 6 | `docs/agent.md:79,89-92`; `agents/evidence/2026-11-19/proof-2/verify-agent.md:11` | read |
 | 50d | Observed value is ERA5's latest revision; the fit pools observed and forecast inputs as one feature | deck 4 notes | `docs/design.md:182-185` | read |
-| 50e | Open-Meteo data is CC BY 4.0 | deck 3 | `genie/space.json:57` | read |
+| 50e | Open-Meteo data is CC BY 4.0 | deck 3 | `aibi/weather_signal.genie.json:57` | read |
 | 51 | 2008 to 2013 ERA5 span still being fetched locally | demo, deck 9 | `agents/state/state.md` (Data); `agents/evidence/2026-11-19/app-check/report.md:12` | measured then; may have changed |
 | 52 | Expected, not measured: a client engagement swaps data, hosts the agent in the workspace, reruns the proof in their workspace | deck 10 | none; a proposal | expected |
 

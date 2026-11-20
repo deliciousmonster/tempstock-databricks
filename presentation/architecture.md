@@ -47,7 +47,7 @@ flowchart LR
 
 ## Walk through
 
-**Sources.** Open-Meteo supplies ERA5 observed temperature and archived forecasts for 50 US metros. Alpha Vantage supplies daily bars for WMT, SPY and XLP, and Yahoo histories from 1991 seed the volume. Ingest lands each response once in `raw`, validated and as received. Medallion tiers: `raw` is bronze, `daily` silver, and `signals` plus `app` gold (the `v_ui_*` views and `fn_ui_*` functions the App, dashboard and Genie read). The names say what each layer holds; the tier is the Databricks convention.
+**Sources.** Open-Meteo supplies ERA5 observed temperature and archived forecasts for 50 US metros. Alpha Vantage, the official keyed API, supplies the daily bars for WMT, SPY and XLP and drives the live hourly price. Yahoo is a one-time full-history backfill per ticker at catch-up, archived as received in bronze. Ingest lands each response once in `raw`, validated and as received. Medallion tiers: `raw` is bronze, `daily` silver, and `signals` plus `app` gold (the `v_ui_*` views and `fn_ui_*` functions the App, dashboard and Genie read). The names say what each layer holds; the tier is the Databricks convention.
 
 **Time.** Each value carries `known_at`, the moment it became knowable. `asof.visible` is the one function that decides what a decision at a given `as_of` may see, so a backtest and a live call read the same way.
 

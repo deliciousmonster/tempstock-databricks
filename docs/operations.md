@@ -54,7 +54,7 @@ The inputs:
 - `--profile`: the `~/.databrickscfg` profile `auth login` wrote. Bootstrap acts as that user, who
   must be a workspace admin to create the two service principals and the agent's secret.
 - `--target`: `dev` (prefix `dev_`), `scratch` with `--schema-prefix tN_` (a throwaway copy that
-  `--destroy --yes` removes), or `prod` (no prefix, no App).
+  `--destroy --yes` removes), or `prod` (no prefix; it validates and has never been deployed).
 - `--seed-from`: the data folder; bootstrap seeds the raw volume from it and fetches only the
   catch-up after it.
 - The Alpha Vantage key file: a free key from https://www.alphavantage.co/support/#api-key, read
@@ -219,13 +219,14 @@ Exit codes: 0 pass, 1 a check failed or a probe did not answer, 2 refused before
 ## The UI, the App and the MCP server
 
 `setup` also creates the `app.v_ui_*` views and `app.fn_ui_*` functions every UI surface reads
-(`src/weather_signal/ui/views.py`). `resources/ui.yml` adds the `ui` volume and the AI/BI dashboard
-`ui_dashboard`, whose datasets read only `v_ui_*`, unqualified, with catalog and schema from the
+(`src/weather_signal/ui/views.py`). `resources/catalog.yml` holds the `ui` volume and `resources/weather_signal.dashboard.yml` the AI/BI
+dashboard `ui_dashboard` (`aibi/weather_signal.lvdash.json`), whose datasets read only `v_ui_*`, unqualified, with catalog and schema from the
 target.
 
 The `ui_snapshot` job writes `/Volumes/<catalog>/<prefix>signals/ui/snapshot.json` at :15 each hour
 (paused until bootstrap's `live` phase); the App in `app/` serves it. The App is declared in the main bundle
-(`resources/app.yml`) for `dev` and `scratch`, the targets without `run_as`, which an App refuses:
+(`resources/weather_signal_ui.app.yml`) for `dev`, `scratch` and `prod`; `run_as` is set per job and
+pipeline, not on the target, because an App refuses a target-level `run_as`:
 
 ```sh
 databricks bundle deploy -t dev --var warehouse_id=<id>
@@ -234,13 +235,13 @@ databricks bundle run -t dev --var warehouse_id=<id> ui_app
 
 Grants on the main bundle's schemas and volumes replace whatever else is there, so the App
 principal's `USE_SCHEMA` on `signals` and `app` and `READ_VOLUME` on `ui` sit in the complex variables
-`signals_grants`, `app_grants` and `ui_volume_grants`, which `resources/app.yml` sets per App target by reference to
+`signals_grants`, `app_grants` and `ui_volume_grants`, which `resources/weather_signal_ui.app.yml` sets per target by reference to
 `${resources.apps.ui_app.service_principal_client_id}`; no principal id is pinned. Their default
-lists the runner alone, which is what `prod` gets until it carries an App. The App's `SELECT` on the
+in `databricks.yml` lists the runner alone. The App's `SELECT` on the
 `v_ui_*` views is granted by `setup`, since the views do not exist at a fresh land's first deploy.
 The Genie space is not a bundle resource: Genie refuses a space over views that do not exist,
 and the first deploy comes before them. Bootstrap's `genie` phase creates it from
-`genie/space.json` after `setup`, titled `<prefix>weather-signal`, and `--destroy` trashes it.
+`aibi/weather_signal.genie.json` after `setup`, titled `<prefix>weather-signal`, and `--destroy` trashes it.
 
 `weather-signal --schema-prefix dev_ ui-export --out <dir>` downloads that snapshot within 60 s,
 refuses it unless its sha256 checks, and writes `index.html`, `static/` and `snapshot.js`; the

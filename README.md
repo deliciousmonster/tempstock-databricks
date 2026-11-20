@@ -25,7 +25,7 @@ command, from this repository plus a local data folder; the proof has its own co
 
 ## Architecture
 
-    Open-Meteo, Yahoo, Alpha Vantage -> raw -> daily -> signals -> app
+    Open-Meteo, Alpha Vantage, Yahoo -> raw -> daily -> signals -> app
                                        (volume)  (pipeline: bronze through the index; jobs: signal and later)
 
 | Tier | Schema | Holds |
@@ -37,6 +37,9 @@ command, from this repository plus a local data folder; the proof has its own co
 
 The schema names say what each layer holds, and the tier is the Databricks convention.
 
+- Sources: Open-Meteo for weather. Alpha Vantage, the official keyed API, drives the live hourly
+  price. Yahoo is a one-time full-history backfill per ticker at catch-up, archived as received in
+  bronze.
 - A Lakeflow Declarative Pipeline builds `raw_envelopes`, silver and the normals and index in gold,
   with expectations on sha, HTTP status, bounds and price order. Jobs write `signal`; a guard checks
   each job-owned table's id, state and history before and after every score.
@@ -53,6 +56,9 @@ The schema names say what each layer holds, and the tier is the Databricks conve
 - Schedules: ingest at :05, App snapshot at :15 and score at :30 (UTC cron); the agent at :40 on the
   Mac's clock.
 
+Planned, pending the owner's yes, not done: open the repository in the workspace as a Git folder and
+pull it to `main` after each push. Deploys stay with bootstrap.
+
 The design and what it does not cover: [docs/design.md](docs/design.md). The agent:
 [docs/agent.md](docs/agent.md). One page on the parts: [presentation/architecture.md](presentation/architecture.md).
 
@@ -60,16 +66,17 @@ The design and what it does not cover: [docs/design.md](docs/design.md). The age
 
 | Path | Holds |
 |---|---|
-| `src/weather_signal/` | the wheel: ingest, the as-of rule, features, model, score, guard, setup, bootstrap and its proof, the agent and the UI's server code |
-| `src/weather_signal_etl/` | the declarative pipeline, wiring only |
-| `databricks.yml`, `resources/` | the bundle: variables and targets, then one file per job, pipeline, dashboard, App and the catalog objects |
+| `src/weather_signal/` | the wheel: ingest, the as-of rule, features, model, score, guard, setup, bootstrap and its proof, the agent (and its `evaluate`), the UI's server code, and the seed CSVs as package data |
+| `src/weather_signal_etl/` | the declarative pipeline, `transformations/pipeline.py`, wiring only |
+| `databricks.yml`, `resources/` | the bundle: variables and targets, then one file per job, pipeline, dashboard and App, and `catalog.yml` for the schemas, volumes and model |
 | `aibi/` | the AI/BI dashboard and the Genie space definitions |
 | `app/` | the Databricks App that serves the hourly snapshot |
-| `scripts/` | builders for the metro and session tables |
-| `tests/` | `unit`, `contract` (recorded payloads), `spark` (local Spark 4), `app`, `process`, `ui` (Chrome on the Mac), `integration` (the `dev` target) |
+| `scripts/` | `build_metros.py` and `build_sessions.py`, which build the seed CSVs |
+| `tests/` | `unit`, `contract` (recorded payloads), `spark` (local Spark 4), `app`, `process`, `ui` (Chrome on the Mac), `integration` (the `dev` target), `fixtures` |
 | `docs/` | design, agent, operations, known issues |
 | `presentation/` | the deck outline, demo script and the sourced claims |
 | `agents/` | the developer crew's record of how this was built; start at [agents/history.md](agents/history.md) |
+| `.github/`, `LICENSE` | the CI workflow; MIT |
 
 ## Quickstart
 
