@@ -22,6 +22,30 @@ differ from this section, this section holds.
   repository with no agent reasoning, every step checked, safe to rerun, and leaving nothing
   behind. Recreate is `weather-signal bootstrap`; teardown and the acceptance test are the proof
   tool (`python -m weather_signal.bootstrap.proof`), described below.
+- **The local archive.** `~/Developer/tempstock/data` holds the deep history once, so a deploy
+  takes minutes, not quota days against rate-limited APIs. It is `raw/` (one gzipped envelope per
+  API response: ERA5 normals years and index spans, Previous Runs, Yahoo WMT, SPY and XLP closes,
+  Alpha Vantage), `manifest.json` (sha256 per file) and `README.md`. It is the source of truth.
+  This session is its only writer: first by `agents/tools/archive-bronze.py`, an export of dev's
+  raw volume (2026-11-18), and since then by the local fetch (`tempstock-fetch ... send` in
+  `data/fetch`, run by `run-daily.sh`), which lands the missing ERA5 years paced by Open-Meteo's
+  quota day. On 2026-11-20 at 6 am MST, ERA5 1961 to 2026 is on disk except 1986, 2011 and 2012
+  (measured). An export command in the CLI (`weather-signal archive export`) is planned, not
+  built. Workato reads only `raw/` and `manifest.json`, writes only under `data/workato/`, and
+  reads none of this side's derived tables.
+- **Provisioning from it, and the catch-up.** `bootstrap --seed-from ~/Developer/tempstock/data`
+  runs `seed`, which copies the archive's envelopes into the raw volume before any ingest (and
+  restores the Alpha Vantage ledger), then `catchup`, one ingest run with `catch_up=true`. That
+  run reads the newest landed slot per source and fetches the gap to now: ERA5 to today minus 8
+  days and Previous Runs to today minus 2 (UTC), in backfill's chunks under 2,000 weighted
+  Open-Meteo units a run; each stale ticker's full Yahoo history. Writes are put-if-absent by
+  key, so an archive file is never replaced by a fetched one and a rerun is safe. The daily
+  ERA5-hour ingest runs the same catch-up, so a gap larger than one budget closes over the next
+  days. Then come the pipeline, the model fit and the first score, and the schedules unpause.
+  What proves it ran: the ingest run's `catch_up` report in its log, a failed range fails the job
+  (`CatchUpFailed`), and `proof verify` checks row counts and freshness. Measured on the
+  2026-11-19 proof: seed uploaded 91 of 91 archive files, and the whole `bootstrap`, seed and
+  catch-up included, took 34 min 45 s (21:04:36 to 21:39:21 UTC).
 - **Presentation.** The demo leads with its result, measured: on real forecasts, and from 2007 once
   stale inputs are dropped, the calls did no better than always buying. The point is the method.
 
