@@ -21,7 +21,7 @@ from weather_signal import config
 from weather_signal.calendar import Calendar
 from weather_signal.http import Transport
 from weather_signal.ingest import backfill, history, job
-from weather_signal.ingest.files import Outcome, Presence
+from weather_signal.ingest.files import Outcome, Presence, Unreadable
 from weather_signal.ingest.om_ledger import Ledger
 
 log = logging.getLogger(__name__)
@@ -148,23 +148,28 @@ def _prices(
     vol: Volume, n: config.Names, transport: Transport, cal: Calendar, now: datetime,
     tickers: tuple[str, ...], rep: Report,
 ) -> None:  # fmt: skip
-    """A full history for each ticker whose newest one ends before the last closed session."""
+    """A full history for each ticker whose newest one ends before the last closed session.
+    A volume that cannot be read fails that ticker alone."""
     due = cal.latest_closed_before(now)
     attempt = history.attempt_for(vol, n, transport, cal, now)
     for t in tickers:
-        end = newest(vol, n.raw, "yahoo", t)
-        rep.ends[f"yahoo {t}"] = str(end)
-        if end is not None and end >= due:
-            continue
-        rep.planned += 1
-        got, why = attempt(t)
-        if got == "valid":
-            rep.landed += 1
-        elif got == "settling" and unsettled_sessions(vol, n, t, end, due) <= SETTLE_SESSIONS:
-            rep.settling.append(f"yahoo {t}: {why}")
-        else:
+        try:
+            end = newest(vol, n.raw, "yahoo", t)
+            rep.ends[f"yahoo {t}"] = str(end)
+            if end is not None and end >= due:
+                continue
+            rep.planned += 1
+            got, why = attempt(t)
+            if got == "valid":
+                rep.landed += 1
+            elif got == "settling" and unsettled_sessions(vol, n, t, end, due) <= SETTLE_SESSIONS:
+                rep.settling.append(f"yahoo {t}: {why}")
+            else:
+                rep.failed += 1
+                rep.left.append(f"yahoo {t}: {why}" + (f"; landed through {end}" if end else ""))
+        except Unreadable as err:
             rep.failed += 1
-            rep.left.append(f"yahoo {t}: {why}" + (f"; landed through {end}" if end else ""))
+            rep.left.append(f"yahoo {t}: {err} not readable")
 
 
 def unsettled_sessions(
@@ -174,5 +179,15 @@ def unsettled_sessions(
     A stale seed counts one; a feed that never settles counts one more each session."""
     root = f"{n.ledger}/settling/yahoo/{ticker}"
     vol.put_if_absent(f"{root}/{due}", f"{due}\n".encode())
-    seen = [date.fromisoformat(name) for name, is_dir in vol.list(root) if not is_dir]
-    return sum(end is None or d > end for d in seen)
+    return sum(end is None or d > end for d in _marks(vol, root))
+
+
+def _marks(vol: Volume, root: str) -> list[date]:
+    """The sessions marked under `root`; a name that is not a date is not a mark."""
+    out = []
+    for name, is_dir in vol.list(root):
+        try:
+            out += [] if is_dir else [date.fromisoformat(name)]
+        except ValueError:
+            continue
+    return out

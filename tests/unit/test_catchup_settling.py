@@ -9,9 +9,12 @@ from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
 
+from tests.unit.fakes import FakeStore
 from tests.unit.test_catchup import N, seeded
+from weather_signal import config
 from weather_signal.http import RawResponse
 from weather_signal.ingest import catchup, history, job, validate
+from weather_signal.ingest.files import Unreadable
 
 FETCHED = datetime(2026, 11, 19, 1, 5, tzinfo=UTC)
 
@@ -108,15 +111,15 @@ def test_a_stale_seed_with_an_unsettled_newest_close_is_settling_not_a_failure(m
     assert any("SPY" in x for x in rep.settling)
 
 
-def _daily_settling(monkeypatch, cal, days):
+def _daily_settling(monkeypatch, cal, days, s=None):
     """One catch-up a day at 01:05 UTC from 2026-11-24 against a feed whose newest close never
-    settles; the reports in order, on one volume."""
+    settles; the reports in order, on one volume (`s`, given the seeded files)."""
     monkeypatch.setattr(
         history, "attempt_for", lambda *a: lambda t: ("settling", "newest session not settled")
     )
     monkeypatch.setattr(catchup.backfill, "fetch_checked", lambda c, t, r: None)
-    s = seeded()
-    s.files = {k: v for k, v in s.files.items() if "/open-meteo-" not in k}
+    s = FakeStore() if s is None else s
+    s.files = {k: v for k, v in seeded().files.items() if "/open-meteo-" not in k}
     start = datetime(2026, 11, 24, 1, 5, tzinfo=UTC)
     out = []
     for d in range(days):
@@ -147,6 +150,30 @@ def test_a_landing_resets_the_count(cal):
     for due in (date(2026, 11, 18), date(2026, 11, 19), date(2026, 11, 20)):
         catchup.unsettled_sessions(s, N, "SPY", date(2026, 11, 17), due)
     assert catchup.unsettled_sessions(s, N, "SPY", date(2026, 11, 20), date(2026, 11, 23)) == 1
+
+
+def test_an_unreadable_settling_folder_fails_its_ticker_and_the_rest_still_run(monkeypatch, cal):
+    """Break r2 B2: one list that raised Unreadable ended the pass before the later tickers."""
+
+    class Flaky(FakeStore):
+        def list(self, path):
+            if path.endswith("/settling/yahoo/SPY"):
+                raise Unreadable(path)
+            return super().list(path)
+
+    (rep,) = _daily_settling(monkeypatch, cal, 1, Flaky())
+    assert [x for x in rep.left if "SPY" in x] == [
+        f"yahoo SPY: {N.ledger}/settling/yahoo/SPY not readable"
+    ]
+    assert {f"yahoo {t}" for t in config.TICKERS} <= set(rep.ends)
+    assert len(rep.left) + len(rep.settling) == len(config.TICKERS)
+
+
+def test_a_stray_file_in_a_settling_folder_is_not_a_mark():
+    """Break r2 B2: a name that is not a date raised ValueError out of the count."""
+    s = seeded()
+    s.files[f"{N.ledger}/settling/yahoo/SPY/.notes"] = b"x"
+    assert catchup.unsettled_sessions(s, N, "SPY", date(2026, 11, 17), date(2026, 11, 23)) == 1
 
 
 class _AtEra5Hour(datetime):
