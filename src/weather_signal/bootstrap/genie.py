@@ -108,17 +108,24 @@ def _post(ctx: Ctx, argv: list[str], body: dict[str, Any]) -> Result:
         )
 
 
-def current(ctx: Ctx, sid: str) -> bool:
-    """The space's instructions are the repo's genie/space.json ones."""
+def _space(ctx: Ctx, sid: str) -> tuple[str, Any]:
+    """The space's description and its serialized instructions, from get-space."""
     argv = ["databricks", "genie", "get-space", sid, "--include-serialized-space"]
     r = ctx.run([*argv, "--profile", ctx.scope.profile, "-o", "json"])
     if r.rc != 0:
         raise Unknown(f"genie get-space {sid}: exit {r.rc}: {r.tail(3)}")
     try:
-        theirs = json.loads(json.loads(r.out)["serialized_space"]).get("instructions")
+        doc = json.loads(r.out)
+        return str(doc.get("description") or ""), json.loads(doc["serialized_space"]).get(
+            "instructions"
+        )
     except (json.JSONDecodeError, KeyError, TypeError, AttributeError) as err:
         raise Unknown(f"genie get-space {sid}: no serialized space in its output") from err
-    return bool(theirs == json.loads(_ours(ctx)).get("instructions"))
+
+
+def current(ctx: Ctx, sid: str) -> bool:
+    """The space's instructions are the repo's genie/space.json ones."""
+    return bool(_space(ctx, sid)[1] == json.loads(_ours(ctx)).get("instructions"))
 
 
 def done(ctx: Ctx) -> bool:
@@ -128,11 +135,17 @@ def done(ctx: Ctx) -> bool:
 
 def ensure(ctx: Ctx) -> None:
     """Create the space, or replace an existing one's serialized space when its instructions
-    are not the repo's."""
+    are not the repo's. Only a space carrying DESCRIPTION, which create sets, is replaced."""
     ids = found(ctx)
     if not ids:
         create(ctx)
-    for sid in (s for s in ids if not current(ctx, s)):
+    for sid in ids:
+        described, instructions = _space(ctx, sid)
+        if instructions == json.loads(_ours(ctx)).get("instructions"):
+            continue
+        if described != DESCRIPTION:
+            raise Stop(1, f"genie: space {sid} is titled {title(ctx)} but bootstrap did not make "
+                          "it (another description); left as it is. Trash it to have one made")  # fmt: skip
         r = _post(
             ctx, ["databricks", "genie", "update-space", sid], {"serialized_space": _ours(ctx)}
         )

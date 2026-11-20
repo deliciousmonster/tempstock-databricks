@@ -101,3 +101,11 @@ def test_a_refused_update_names_the_cli_error(ctx, ws):
     ws.rc["genie update-space"] = Result(1, "", "Error: PERMISSION_DENIED\n")
     assert phases.drive(ctx, only("genie")) == 1
     assert "update-space g-1 failed" in ctx.lines[-1] and "PERMISSION_DENIED" in ctx.lines[-1]
+
+
+def test_a_same_titled_space_bootstrap_did_not_make_is_never_replaced(ctx, ws):
+    """Break r1 S3: a title match alone once let update-space replace another's space."""
+    _stale(ws)
+    ws.spaces[0]["description"] = "someone else's space"
+    assert phases.drive(ctx, only("genie")) == 1
+    assert ws.writes() == [] and "bootstrap did not make" in ctx.lines[-1]

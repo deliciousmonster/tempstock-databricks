@@ -64,7 +64,14 @@ class Workspace:
             "active_deployment": {"status": {"state": "SUCCEEDED"}},
         }
         live = genie.serialized(REPO, "workspace.dev_app")  # as get-space returns it (measured)
-        self.spaces = [{"space_id": "g-1", "title": "dev_weather-signal", "serialized_space": live}]
+        self.spaces = [
+            {
+                "space_id": "g-1",
+                "title": "dev_weather-signal",
+                "description": genie.DESCRIPTION,
+                "serialized_space": live,
+            }
+        ]
         self.updated: list[tuple[str, dict[str, Any]]] = []
         self.created: list[dict[str, Any]] = []
         self.pending: list[dict[str, Any]] = []
@@ -117,7 +124,7 @@ class Workspace:
         self.created.append(body)
         sid = f"g-{len(self.spaces) + 1}"
         self.pending.append(
-            {"space_id": sid, **{k: body[k] for k in ("title", "serialized_space")}}
+            {"space_id": sid, **{k: body[k] for k in ("title", "description", "serialized_space")}}
         )
         return ok({"space_id": sid})
 
