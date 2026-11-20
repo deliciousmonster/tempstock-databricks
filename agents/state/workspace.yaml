@@ -20,6 +20,10 @@ vcs:
   base:
   decided: "2026-11-17: owner chose 'git init, commit locally' (no remote, no push); 2026-11-18: owner 'push this to github as tempstock-databricks, private, deliciousmonster'; 2026-11-18: owner 'you are also allowed to commit and push going forward'"
 
+# Where a repository named by org/repo is cloned, as <clone_root>/<org>/<repo>. Left empty,
+# $DEVELOPERCREW_CLONE_ROOT, else ~/src.
+clone_root: ~/Developer/repositories
+
 # What the crew's roles may do here, when it differs from tools.yaml; the guard hooks read it on every
 # call. grant and revoke map a role (engineer covers each engineer-<language>; "*" is every role) to
 # capability names; never adds rules no agent runs here, and subagents.never rules only a subagent meets;
