@@ -45,3 +45,11 @@ the gate, est_price and intraday bars.
   (a test pins that). A failed fetch logs and skips.
 - Dashboard: hourly closes for recent sessions with buy, sell and hold markers, est_price beside each
   call, and a table of recent calls.
+
+## As built on Workato (2a4d9e5, merged, not deployed; received 2026-11-20)
+
+- Gate P&L is on raw WMT simple returns, close t+1 to close t+2 (Workato app/steps/pattern_fit.py:233).
+- move = mean_gross - pos * 0.001; est_price = close * (1 + move) ** sessions.
+- no_edge_after_costs when a buy's move is <= 0 or a sell's is >= 0.
+- Design: /Users/jrepp/Developer/tempstock/workato/app/DESIGN.md and its
+  agents/evidence/2026-11-20/intraday/plan.md.
