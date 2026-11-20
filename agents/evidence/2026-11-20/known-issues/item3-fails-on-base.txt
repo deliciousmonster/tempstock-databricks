@@ -1,0 +1,5 @@
+p = Proof(ctx=Ctx(scope=Scope(profile='p', target='dev', prefix='dev_', catalog='workspace'), run=<function _wire.<locals>...>, stream=<function _bootstrap_fails.<locals>.failed at 0x10b7b5080>, paused=True, destroying=True, bootstrapping=True)
+        """deploy-hardening r5 S1: the proof's bootstrap failed, the printed one exited 0 by hand, and
+E        +      where PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-1574/test_a_hand_run_bootstrap_with0/state/proof-dev-dev_.json') = <function pointer at 0x10b6eeb60>(Proof(ctx=Ctx(scope=Scope(profile='p', target='dev', prefix='dev_', catalog='workspace'), run=<function _wire.<locals>...>, stream=<function _bootstrap_fails.<locals>.failed at 0x10b7b5080>, paused=True, destroying=True, bootstrapping=True))
+FAILED tests/unit/bootstrap/test_proof_r5.py::test_a_hand_run_bootstrap_with_the_runs_ledger_frees_the_next_fresh_run
+1 failed, 18 passed in 0.20s

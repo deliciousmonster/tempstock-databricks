@@ -1,0 +1,8 @@
+>       assert rep.failed == 0 and rep.left == []
+E        +  where 1 = Report(ends={'open-meteo-era5': 'None', 'open-meteo-previous-runs': 'None', 'yahoo WMT': 'None', 'yahoo SPY': '2026-11...nded through 2026-11-17'], settling=['yahoo WMT: newest session not settled', 'yahoo XLP: newest session not settled']).failed
+FAILED tests/unit/test_catchup_settling.py::test_a_stale_seed_with_an_unsettled_newest_close_is_settling_not_a_failure
+FAILED tests/unit/test_catchup_settling.py::test_settling_ages_from_the_due_close_by_five_days[due0-now0-False]
+FAILED tests/unit/test_catchup_settling.py::test_settling_ages_from_the_due_close_by_five_days[due1-now1-False]
+FAILED tests/unit/test_catchup_settling.py::test_settling_ages_from_the_due_close_by_five_days[due2-now2-False]
+FAILED tests/unit/test_catchup_settling.py::test_settling_ages_from_the_due_close_by_five_days[due3-now3-True]
+5 failed, 8 passed, 1 warning in 12.39s

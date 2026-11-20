@@ -1,0 +1,16 @@
+base main, SQL as is:
+2 passed in 10.11s
+mutant: s/s.as_of IS NOT NULL AS has_signal/s.as_of IS NULL AS has_signal/
+2 failed in 8.96s
+mutant: s/ AND r.written_at >= run.started_at//
+2 passed in 9.01s
+mutant: s/(SELECT DISTINCT as_of FROM/(SELECT as_of FROM/
+2 passed in 9.11s
+ src/weather_signal/bootstrap/proof_verify.py |  2 +-
+ tests/unit/agent/test_replay_refused.py      | 23 +++++++++++++
+ tests/unit/bootstrap/test_proof_r5.py        | 49 ++++++++++++++++++++++++++++
+ tests/unit/test_catchup_settling.py          | 25 +++++++-------
+ 4 files changed, 85 insertions(+), 14 deletions(-)
+mutant: s/"AND r.written_at >= run.started_at"/""/
+1 failed, 1 passed in 10.09s
+note: the DISTINCT mutant only duplicates graded rows; graded_run takes the first, so it is not observable

@@ -1,0 +1,8 @@
+______ test_a_failed_quarantine_append_keeps_the_line_in_the_refused_file ______
+tmp_path = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-1570/test_a_failed_quarantine_appen0')
+    def test_a_failed_quarantine_append_keeps_the_line_in_the_refused_file(tmp_path):
+        """The rewrite once dropped the bad line before its .bad append, so a failed append lost it."""
+E        +    where read_bytes = PosixPath('/private/var/folders/dn/_4g755cj621f5rrntnfrh7z00000gp/T/pytest-of-jrepp/pytest-1570/test_a_failed_quarantine_appen0/runs-refused.jsonl').read_bytes
+FAILED tests/unit/agent/test_replay_refused.py::test_a_failed_quarantine_append_keeps_the_line_in_the_refused_file
+FAILED tests/unit/agent/test_replay_refused.py::test_a_line_with_invalid_utf8_is_quarantined_verbatim
+2 failed, 8 passed in 0.58s

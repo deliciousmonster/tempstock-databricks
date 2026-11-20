@@ -1,0 +1,4 @@
+FAILED tests/unit/bootstrap/test_app_log_crash.py::test_a_crash_after_startup_fails_the_app_log_check[traceback]
+FAILED tests/unit/bootstrap/test_app_log_crash.py::test_a_crash_after_startup_fails_the_app_log_check[exit-code]
+FAILED tests/unit/bootstrap/test_app_log_crash.py::test_a_crash_after_startup_fails_the_app_log_check[exit-status]
+3 failed, 2 passed in 0.05s
