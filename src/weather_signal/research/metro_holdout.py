@@ -9,7 +9,7 @@ from typing import Any
 
 import numpy as np
 
-from weather_signal.analysis.metro_search import circular_shift, shift_offsets
+from weather_signal.research.metro_search import circular_shift, shift_offsets
 
 
 def freeze(picks: list[dict[str, Any]], path: Path) -> str:

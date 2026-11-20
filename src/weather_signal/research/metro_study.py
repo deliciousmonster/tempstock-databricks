@@ -1,7 +1,7 @@
 """The metro study in three stages. `extract` reads dev over Databricks Connect into training and
 holdout files; `search` reads only the training files and freezes its picks; `holdout` tests them.
 
-    python -m weather_signal.analysis.metro_study {extract,search,holdout} --out DIR
+    python -m weather_signal.research.metro_study {extract,search,holdout} --out DIR
 """
 
 from __future__ import annotations
@@ -16,8 +16,9 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from weather_signal.analysis import metro_holdout as mh
-from weather_signal.analysis.metro_data import (
+from weather_signal.config import HISTORY_START, TICKERS
+from weather_signal.research import metro_holdout as mh
+from weather_signal.research.metro_data import (
     LAGS,
     TARGETS,
     Panel,
@@ -26,14 +27,13 @@ from weather_signal.analysis.metro_data import (
     normals_before,
     panel,
 )
-from weather_signal.analysis.metro_search import (
+from weather_signal.research.metro_search import (
     LassoCV,
     Search,
     SubsetScorer,
     null_search,
     null_share,
 )
-from weather_signal.config import HISTORY_START, TICKERS
 
 log = logging.getLogger(__name__)
 # Fixed before any WMT data was read: the search starts at the last benchmark's first session.

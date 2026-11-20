@@ -8,9 +8,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from weather_signal.analysis import metro_holdout as mh
-from weather_signal.analysis import metro_search as ms
-from weather_signal.analysis.metro_data import (
+from weather_signal.research import metro_holdout as mh
+from weather_signal.research import metro_search as ms
+from weather_signal.research.metro_data import (
     anomalies,
     day_of_year,
     forward_targets,

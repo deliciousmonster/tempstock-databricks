@@ -7,7 +7,7 @@ from itertools import combinations
 
 import numpy as np
 
-from weather_signal.analysis.metro_data import KINDS, LAGS, Panel
+from weather_signal.research.metro_data import KINDS, LAGS, Panel
 
 MIN_SHIFT = 30
 

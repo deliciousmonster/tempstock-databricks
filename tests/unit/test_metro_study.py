@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from weather_signal.analysis import metro_study as m
+from weather_signal.research import metro_study as m
 
 CODES = ["35620", "33100", "32820", "41860", "14460"]
 
@@ -62,7 +62,7 @@ def test_holdout_refuses_picks_edited_after_freezing(study):
 
 
 def test_targets_and_windows_follow_the_stock_switch():
-    from weather_signal.analysis import metro_data as md
+    from weather_signal.research import metro_data as md
 
     assert md.TARGETS == (
         "stock_1d",

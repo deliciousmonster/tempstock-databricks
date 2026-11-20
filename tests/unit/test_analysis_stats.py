@@ -3,7 +3,7 @@
 import numpy as np
 import pandas as pd
 
-from weather_signal.analysis import stats
+from weather_signal.research import stats
 
 
 def test_planted_relationship_found():
