@@ -13,6 +13,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from weather_signal import config
 from weather_signal.bootstrap.checkout import linked_main
 from weather_signal.bootstrap.cli import Runner, Stop, Unknown, call_json, not_found
 from weather_signal.bootstrap.scope import Scope
@@ -65,6 +66,8 @@ class Ctx:
     pause: str = "PAUSED"  # every schedule's status in a deploy; the live phase sets UNPAUSED
     was_live: bool | None = None  # prod's deployed schedules, read once before any deploy
     platform: str = sys.platform
+    git_folder_url: str = config.GIT_FOLDER_URL
+    git_folder_branch: str = config.GIT_FOLDER_BRANCH
     # Bootstrap's own local records: the lock, a held live intent, a just-created Genie space.
     linked_main: Callable[[Path], Path | None] = linked_main
     state_dir: Path = field(default_factory=lambda: Path.home() / ".local/state/weather-signal")

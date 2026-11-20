@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Literal
 
 from weather_signal import config
-from weather_signal.bootstrap import agent, genie, plan, preflight, schedules, seed
+from weather_signal.bootstrap import agent, genie, gitfolder, plan, preflight, schedules, seed
 from weather_signal.bootstrap.cli import Stop, Unknown
 from weather_signal.bootstrap.context import Ctx
 
@@ -281,6 +281,7 @@ PHASES = (
     Phase("refresh", "checked", refresh_done, refresh_run),
     Phase("agent", "checked", lambda ctx: _is(agent.done(ctx)), agent.run),
     Phase("live", "checked", live_done, live_run),
+    Phase("gitfolder", "checked", lambda ctx: _is(gitfolder.done(ctx)), gitfolder.run),
 )
 
 

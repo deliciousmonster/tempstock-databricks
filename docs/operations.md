@@ -125,7 +125,13 @@ shows: `setup` and `refresh` open a Spark session, and preflight stops with exit
 command when `databricks.connect` is missing. `--write-baseline <file> --cutoff
 <date>` and `--compare <file>` record and check row counts and digests. Exit codes: 0 done, 1 a
 phase failed or a probe did not answer, 2 an owner step is missing or the scope is refused, 75 a
-lock is held or Apps hit the free daily limit. The design is in
+lock is held or Apps hit the free daily limit. The last phase, `gitfolder`, creates or updates
+a workspace Git folder of `config.GIT_FOLDER_URL` at `/Workspace/Users/<you>/<repo name>` and
+checks it out to `config.GIT_FOLDER_BRANCH` (`main`) at the remote's head (`git ls-remote`); no
+GitHub Git credential for the deploying user, or a remote that does not answer, prints `gitfolder:
+skipped: <reason>` and bootstrap goes on, while anything else at that path, or a Git folder of
+another URL, stops the phase and is left as it is. The folder is user content, not a bundle
+resource: `--destroy` and the proof leave it alone. The design is in
 `agents/targets/weather-signal/products/bootstrap/spec.md`.
 
 ## Teardown and reprovision (dev)

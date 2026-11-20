@@ -55,8 +55,10 @@ The pipeline builds bronze through the index; jobs write `signal` and what follo
 - Schedules: ingest at :05, App snapshot at :15 and score at :30 (UTC cron); the agent at :40 on the
   Mac's clock.
 
-Planned, not built: open the repository in the workspace as a Git folder and
-pull it to `main` after each push. Deploys stay with bootstrap.
+Bootstrap's last phase keeps a workspace Git folder of the repository at
+`/Workspace/Users/<you>/<repo>` on `main`, cloned with your own GitHub credential; the URL and
+branch are `GIT_FOLDER_URL` and `GIT_FOLDER_BRANCH` in `src/weather_signal/config.py`. It is for
+reading the code in the workspace: deploys stay with bootstrap, and no destroy removes it.
 
 The design and what it doesn't cover: [docs/design.md](docs/design.md). The agent:
 [docs/agent.md](docs/agent.md). One page on the parts: [presentation/architecture.md](presentation/architecture.md).

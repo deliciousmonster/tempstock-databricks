@@ -18,6 +18,9 @@ HISTORY_START = date(1991, 1, 1)
 BENCHMARK_FIRST = {"SPY": date(1993, 1, 29), "XLP": date(1998, 12, 22)}
 SECRET_SCOPE = "weather-signal"
 SECRET_KEY = "alphavantage-api-key"
+# The workspace Git folder bootstrap keeps on GIT_FOLDER_BRANCH; a new remote changes this line only.
+GIT_FOLDER_URL = "https://github.com/deliciousmonster/tempstock-databricks.git"
+GIT_FOLDER_BRANCH = "main"
 
 
 def key(ticker: str) -> str:

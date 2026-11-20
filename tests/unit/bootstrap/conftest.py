@@ -31,7 +31,15 @@ WRITES = (
     ("service-principal-secrets-proxy", "create"),
     ("service-principal-secrets-proxy", "delete"),
     ("-m", "weather_signal.agent"),
+    ("repos", "create"),
+    ("repos", "update"),
 )
+HEAD = "c0ffee" * 6 + "c0ff"
+# The Git folder as `repos get` returns it, on main at the remote's head.
+FOLDER = {
+    "object_type": "REPO", "id": 77, "url": config.GIT_FOLDER_URL,
+    "branch": config.GIT_FOLDER_BRANCH, "head_commit_id": HEAD,
+}  # fmt: skip
 # dev's space as get-space returns it: the repo's serialized space, key for key (measured).
 SPACE = {
     "space_id": "g-1",
@@ -86,6 +94,9 @@ class Workspace:
         self.gui = True  # launchctl sees gui/<uid>: false from an ssh session
         self.straggler = 0  # pgrep calls that still find an agent process after the bootout
         self.jobs: dict[str, str] = {}  # deployed job name -> its schedule's pause_status
+        self.git_credentials = [{"credential_id": 1, "git_provider": "gitHubOAuth"}]
+        self.remote_head: str | None = HEAD  # None: git ls-remote does not answer
+        self.git_folder: dict[str, Any] | None = dict(FOLDER)  # what sits at the folder's path
 
     def writes(self) -> list[list[str]]:
         return [c for c in self.calls if tuple(c[1:3]) in WRITES]
@@ -108,6 +119,8 @@ class Workspace:
             return ok(hit[0]) if hit else Result(1, "", "Error: Space does not exist.\n")
         if a[0] in ("launchctl", "pgrep"):
             return self._launchctl(a)
+        if a[0] == "env" or verb.startswith("repos ") or verb == "workspace get-status":
+            return self._git(verb, a)
         if verb == "current-user me" and a[a.index("--profile") + 1] == "weather-signal-agent":
             return self._answer("agent me", a)
         return self._answer(verb, a)
@@ -126,6 +139,24 @@ class Workspace:
             {"space_id": sid, **{k: body[k] for k in ("title", "description", "serialized_space")}}
         )
         return ok({"space_id": sid})
+
+    def _git(self, verb: str, a: list[str]) -> Result:
+        """git ls-remote, the path's status and the Repos API, over `git_folder`."""
+        f = self.git_folder
+        if a[0] == "env":
+            ok_ = self.remote_head is not None
+            return Result(0, f"{self.remote_head}\t{a[-1]}\n", "") if ok_ else Result(128, "", "")
+        if verb == "workspace get-status":
+            if f is None:
+                return Result(1, "", f"Error: Path ({a[3]}) doesn't exist.\n")
+            return ok({"object_type": f["object_type"], "object_id": f.get("id", 5), "path": a[3]})
+        if verb == "repos create":
+            self.git_folder = f = {"object_type": "REPO", "id": 78, "url": a[3], "branch": "dev"}
+            f["head_commit_id"] = "old"
+            return ok({"id": 78, "url": a[3], "branch": "dev"})
+        if verb == "repos update" and f is not None:
+            f["branch"], f["head_commit_id"] = a[a.index("--branch") + 1], self.remote_head
+        return ok({k: v for k, v in (f or {}).items() if k != "object_type"})
 
     def _jobs(self, name: str) -> Result:
         st = self.jobs.get(name)
@@ -170,6 +201,7 @@ class Workspace:
             "service-principals list": self.principals,
             "secrets list-secrets": self.secrets,
             "bundle plan": self.plan,
+            "git-credentials list": self.git_credentials,
         }
         if verb == "genie list-spaces":
             # A new space lists after `list_lag` more list calls, as the API does after a create.
