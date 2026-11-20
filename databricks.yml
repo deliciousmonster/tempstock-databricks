@@ -43,7 +43,11 @@ artifacts:
   weather_signal:
     type: whl
     build: uv build --wheel
-    path: .
+
+# Cost attribution on every job and pipeline.
+presets:
+  tags:
+    project: weather-signal
 
 workspace:
   root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
@@ -73,6 +77,8 @@ targets:
         # The backtest writes nothing live, so dev runs it as the runner and exercises its MODIFY.
         backtest: {run_as: {service_principal_name: "${var.runner}"}}
     permissions:
+      - user_name: ${var.owner}
+        level: CAN_MANAGE
       # The runner reads the wheel under the bundle root when a job runs as it.
       - service_principal_name: ${var.runner}
         level: CAN_VIEW
@@ -87,6 +93,8 @@ targets:
     variables:
       secret_scope: weather-signal-${var.schema_prefix}
     permissions:
+      - user_name: ${var.owner}
+        level: CAN_MANAGE
       - service_principal_name: ${var.runner}
         level: CAN_VIEW
 
@@ -115,5 +123,4 @@ targets:
       volumes:
         raw_files: {lifecycle: {prevent_destroy: true}}
         ledger: {lifecycle: {prevent_destroy: true}}
-        seed: {lifecycle: {prevent_destroy: true}}
         ui: {lifecycle: {prevent_destroy: true}}

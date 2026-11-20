@@ -16,11 +16,11 @@ resources:
     signals:
       catalog_name: ${var.catalog}
       name: ${var.schema_prefix}signals
-      grants: ${var.signals_grants}  # resources/ui.yml: the runner's, plus the App's once it exists
+      grants: ${var.signals_grants}  # the runner's, plus the App's on a target that has one
     app:
       catalog_name: ${var.catalog}
       name: ${var.schema_prefix}app
-      grants: ${var.app_grants}  # resources/ui.yml, like signals
+      grants: ${var.app_grants}  # like signals
     ops:
       catalog_name: ${var.catalog}
       name: ${var.schema_prefix}ops
@@ -44,13 +44,6 @@ resources:
       grants:
         - principal: ${var.runner}
           privileges: [READ_VOLUME, WRITE_VOLUME]
-    seed:
-      catalog_name: ${var.catalog}
-      schema_name: ${resources.schemas.raw.name}
-      name: seed
-      grants:
-        - principal: ${var.runner}
-          privileges: [READ_VOLUME]
 
   registered_models:
     stock_signal:
@@ -64,7 +57,5 @@ resources:
 
   secret_scopes:
     alphavantage:
+      # The runner's READ comes from the target's CAN_VIEW, which the CLI maps onto the scope.
       name: ${var.secret_scope}
-      permissions:
-        - service_principal_name: ${var.runner}
-          level: READ

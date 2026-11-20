@@ -701,8 +701,7 @@
             "weather_signal.catalog": "workspace",
             "weather_signal.p_hours": "30",
             "weather_signal.raw": "/Volumes/workspace/t9_raw/raw",
-            "weather_signal.schema_prefix": "t9_",
-            "weather_signal.seed": "/Volumes/workspace/t9_raw/seed"
+            "weather_signal.schema_prefix": "t9_"
           },
           "continuous": false,
           "deployment": {
@@ -1163,49 +1162,6 @@
         },
         "vars": {
           "full_name": "${resources.volumes.raw_files.id}"
-        }
-      }
-    },
-    "resources.volumes.seed": {
-      "depends_on": [
-        {
-          "node": "resources.schemas.raw",
-          "label": "${resources.schemas.raw.name}"
-        }
-      ],
-      "action": "create",
-      "new_state": {
-        "value": {
-          "catalog_name": "workspace",
-          "name": "seed",
-          "schema_name": "t9_raw",
-          "volume_type": "MANAGED"
-        }
-      }
-    },
-    "resources.volumes.seed.grants": {
-      "depends_on": [
-        {
-          "node": "resources.volumes.seed",
-          "label": "${resources.volumes.seed.id}"
-        }
-      ],
-      "action": "create",
-      "new_state": {
-        "value": {
-          "securable_type": "volume",
-          "full_name": "",
-          "__embed__": [
-            {
-              "principal": "sp-0",
-              "privileges": [
-                "READ_VOLUME"
-              ]
-            }
-          ]
-        },
-        "vars": {
-          "full_name": "${resources.volumes.seed.id}"
         }
       }
     },

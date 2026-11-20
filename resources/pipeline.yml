@@ -6,8 +6,6 @@ resources:
       catalog: ${var.catalog}
       schema: ${resources.schemas.daily.name}
       serverless: true
-      continuous: false
-      channel: CURRENT
       root_path: ../pipelines
       libraries:
         - file:
@@ -20,7 +18,6 @@ resources:
         weather_signal.schema_prefix: ${var.schema_prefix}
         weather_signal.p_hours: ${var.p_hours}
         weather_signal.raw: /Volumes/${var.catalog}/${resources.schemas.raw.name}/raw
-        weather_signal.seed: /Volumes/${var.catalog}/${resources.schemas.raw.name}/seed
       event_log:
         catalog: ${var.catalog}
         schema: ${resources.schemas.ops.name}

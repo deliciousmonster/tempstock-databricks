@@ -122,7 +122,7 @@ def test_job_principal_grants(bundle):
     g = _runner_grants(bundle)
     for s in ("raw", "daily", "signals"):
         assert {"CREATE_TABLE", "CREATE_MATERIALIZED_VIEW"} <= g[("schemas", s)]
-    assert g[("volumes", "seed")] == {"READ_VOLUME"}
+    assert g[("volumes", "raw_files")] == {"READ_VOLUME", "WRITE_VOLUME"}
     assert g[("registered_models", "stock_signal")] == {"EXECUTE"}
     assert not any("MODIFY" in v for (k, s), v in g.items() if s == "signals")
     sql = grants(Names("workspace", ""), RUNNER, AGENT)
@@ -158,7 +158,7 @@ def test_prod_prevent_destroy_on_schemas_and_volumes(bundle):
     prod = bundle["targets"]["prod"]["resources"]
     for kind, keys in (
         ("schemas", ("raw", "daily", "signals", "app", "ops")),
-        ("volumes", ("raw_files", "ledger", "seed")),
+        ("volumes", ("raw_files", "ledger", "ui")),
     ):
         for k in keys:
             assert prod[kind][k]["lifecycle"]["prevent_destroy"] is True, (kind, k)
@@ -198,11 +198,31 @@ def test_dev_runs_the_backtest_as_the_runner_so_its_grants_are_exercised(bundle)
     assert "run_as" not in dev["resources"]["jobs"]["score"]
 
 
-@pytest.mark.parametrize("target", ["dev", "prod"])
+@pytest.mark.parametrize("target", ["dev", "scratch", "prod"])
 def test_the_runner_may_read_the_bundle_root_where_it_runs(bundle, target):
     # A job run as the runner installs the wheel from the bundle root; without this it cannot read it.
     perms = _effective(bundle, target)["permissions"]
     assert {"service_principal_name": "${var.runner}", "level": "CAN_VIEW"} in perms
+    # The deploying owner is named, so validate warns of no grant the bundle leaves unstated.
+    assert {"user_name": "${var.owner}", "level": "CAN_MANAGE"} in perms
+
+
+def test_the_secret_scope_takes_its_grants_from_the_target():
+    """The runner's CAN_VIEW becomes READ on the scope; an explicit READ is the duplicate validate
+    warns of."""
+    bundle = yaml.safe_load((ROOT / "resources/catalog.yml").read_text(encoding="utf-8"))
+    assert "permissions" not in bundle["resources"]["secret_scopes"]["alphavantage"]
+
+
+def test_no_volume_or_setting_names_a_seed_the_pipeline_never_reads(bundle):
+    """The seed CSVs ship in the wheel; a `seed` volume or `weather_signal.seed` key is dead."""
+    assert "seed" not in bundle["resources"]["volumes"]
+    conf = bundle["resources"]["pipelines"]["weather_signal"]["configuration"]
+    assert not any(k.endswith(".seed") for k in conf)
+
+
+def test_every_job_and_pipeline_is_tagged_with_the_project(bundle):
+    assert bundle["presets"]["tags"] == {"project": "weather-signal"}
 
 
 def test_the_ingest_job_takes_catch_up_as_a_job_parameter_off_by_default(bundle):
