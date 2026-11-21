@@ -1,5 +1,5 @@
 ---
-status: in-review
+status: approved
 requirements_rev: 1
 ---
 # Design
@@ -199,3 +199,4 @@ Where `state/decisions.md` overrides the retired PLAN.md:
 
 | Rev | Date | Approver | Kind | Words | Hash |
 |---|---|---|---|---|---|
+| 1 | 2026-11-21 | owner | approved | "Approve (Recommended), survey 2026-11-21 MST" | 3538f1950144 |
