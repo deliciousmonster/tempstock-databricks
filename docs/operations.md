@@ -269,6 +269,33 @@ Exit codes: 0 pass, 1 a check failed or a probe did not answer, 2 refused before
 `verify*.md` stay tracked. Keep the folder until the run's bootstrap has exited 0, since
 `--ledger-from` and `--resume` read it.
 
+## Exporting a deployment's landings
+
+`weather-signal archive export --profile weather-signal --out <new folder>` copies dev's raw and
+ledger volumes to a local folder in the data folder's layout, so what a workspace landed can seed a
+later rebuild:
+
+    <out>/raw/<source>/yyyy/mm/dd/hh/<key>.json.gz
+    <out>/ledger/<file>.jsonl
+    <out>/manifest.json   # files[]: path, bytes, sha256 (and source for raw/)
+
+It uses the proof's archive read: every listed file is read back at its listed size or the export
+stops, a missing raw or ledger volume stops it, and no file is overwritten. The manifest is written
+last, so a stopped export leaves no manifest. It only reads the workspace. `bootstrap --seed-from
+<out>` verifies and seeds from that folder, and `--ledger-from <out>/ledger` restores its ledger.
+
+- The scope is `dev_` unless `--target prod` is given (`--target prod` reads `workspace.raw`).
+  Scratch, any other target and any prefix that is not the target's own, including a top-level
+  `--schema-prefix`, exit 2 before anything is read.
+- `--out` must be a new or empty folder, and its `raw/` may not be
+  `~/Developer/tempstock/data/raw`, lie inside it or contain it, after symlinks are resolved: the
+  local fetcher is the only writer there (REQ-018). A different folder inside the data folder, such
+  as `~/Developer/tempstock/data/exports/dev`, is allowed. Both refusals exit 2 with nothing read.
+- It copies every file, including those the data folder already holds; the export is a copy of
+  workspace data and stays out of git.
+
+Exit codes: 0 exported, 1 a read failed or a volume is absent, 2 refused before any read.
+
 ## The UI, the App and the MCP server
 
 `setup` also creates the `app.v_ui_*` views and `app.fn_ui_*` functions every UI surface reads

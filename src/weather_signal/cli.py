@@ -12,6 +12,7 @@ from pathlib import Path
 from weather_signal import config
 from weather_signal.catalog import setup
 from weather_signal.catalog.ddl import TableSpec, specs
+from weather_signal.deploy import archive_export
 from weather_signal.deploy import command as bootstrap_command
 from weather_signal.guard import repair
 from weather_signal.guard.catalog import Catalog
@@ -140,6 +141,7 @@ def parser() -> argparse.ArgumentParser:
     s.set_defaults(fn=cmd_setup)
     _guard_parser(sub.add_parser("guard"))
     bootstrap_command.add_parser(sub)
+    archive_export.add_parser(sub)
     _ui_export_parser(
         sub.add_parser("ui-export", help="the pages and the latest snapshot, for file://")
     )

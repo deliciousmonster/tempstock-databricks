@@ -8,9 +8,10 @@ import json
 import os
 import plistlib
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol
 
 from weather_signal.agent import launchd
 from weather_signal.deploy import proof_checks as pc
@@ -18,6 +19,7 @@ from weather_signal.deploy import proof_verify, schedules
 from weather_signal.deploy.cli import Stop, Unknown, not_found
 
 if TYPE_CHECKING:
+    from weather_signal.deploy.context import Ctx
     from weather_signal.deploy.proof import Proof
 
 DRAIN_WAIT_S, DRAIN_EVERY_S = 1800.0, 30.0
@@ -25,6 +27,15 @@ AGENT_EXIT_WAIT_S, AGENT_EXIT_EVERY_S = 120.0, 5.0  # launchd's ExitTimeOut is 1
 LAUNCHCTL_NO_SERVICE = 113
 # The signals tables the score job, the backtest and the agent write; the pipeline's are rebuilt.
 TABLES = ("signal", "recommendations", "agent_runs", "recommendations_eval", "signal_backtest")
+
+
+class Reads(Protocol):
+    """What reading a volume needs: the proof, or `archive export`'s own source."""
+
+    @property
+    def ctx(self) -> Ctx: ...
+    @property
+    def read(self) -> Callable[[str], bytes | None]: ...
 
 
 @dataclass
@@ -122,7 +133,7 @@ def _agent_process(p: Proof) -> bool:
     return r.rc == 0
 
 
-def _exists(p: Proof, volume: str) -> bool:
+def _exists(p: Reads, volume: str) -> bool:
     name = ".".join(volume.removeprefix("/Volumes/").split("/")[:3])
     r = p.ctx.run(["databricks", "volumes", "read", name, "--profile", p.ctx.scope.profile])
     if not_found(r):
@@ -132,7 +143,7 @@ def _exists(p: Proof, volume: str) -> bool:
     return True
 
 
-def _read(p: Proof, volume: str, path: str, size: int) -> bytes:
+def _read(p: Reads, volume: str, path: str, size: int) -> bytes:
     try:
         data = p.read(f"{volume}/{path}")
     except Exception as err:
@@ -146,17 +157,33 @@ def _read(p: Proof, volume: str, path: str, size: int) -> bytes:
 def lost(p: Proof, deployed: bool) -> dict[str, tuple[str, dict[str, bytes]]]:
     """Per volume, (its path, the files a destroy would lose with their bytes): raw files the data
     folder lacks or holds with other bytes, and every ledger file. A deployed volume must exist."""
-    raw, ledger = p.ctx.scope.raw_volume, p.ctx.scope.names.ledger
+    return volumes(p, {"raw": p.seed_from / "raw", "ledger": None}, must_exist=deployed)
+
+
+def volumes(
+    p: Reads, local: dict[str, Path | None], *, must_exist: bool
+) -> dict[str, tuple[str, dict[str, bytes]]]:
+    """Per volume named in `local` (raw, ledger), its path and the files `local` lacks or holds
+    with other bytes, each read back at its listed size; None compares nothing, so every file."""
+    paths = {"raw": p.ctx.scope.raw_volume, "ledger": p.ctx.scope.names.ledger}
     out: dict[str, tuple[str, dict[str, bytes]]] = {}
-    for name, volume, local in (("raw", raw, p.seed_from / "raw"), ("ledger", ledger, None)):
+    for name, here in local.items():
+        volume = paths[name]
         if not _exists(p, volume):
-            if deployed:
-                raise Stop(1, f"archive: {volume} does not exist, yet the dev state deploys it")
+            if must_exist:
+                raise Stop(1, f"archive: {volume} does not exist, yet the scope deploys it")
             out[name] = (volume, {})
             continue
         have = {k: _read(p, volume, k, n) for k, n in p.ctx.list_volume(volume).items()}
-        out[name] = (volume, {k: have[k] for k in pc.volume_only(have, local)})
+        out[name] = (volume, {k: have[k] for k in pc.volume_only(have, here)})
     return out
+
+
+def copy(dest: Path, name: str, volume: str, files: dict[str, bytes]) -> str:
+    """Write each file below `dest`, never over one; the line the operator reads."""
+    for path, data in files.items():
+        put(dest / path, data)
+    return f"{name}: {len(files)} files archived from {volume}, bytes checked"
 
 
 def put(dest: Path, data: bytes) -> None:
@@ -182,10 +209,8 @@ def archive(p: Proof, deployed: bool) -> tuple[Archived, list[str]]:
     """Copy each volume-only file and each signals table into `out/archive/`; else Stop."""
     got, lines = Archived(), []
     for name, (volume, files) in lost(p, deployed).items():
-        for path, data in files.items():
-            put(p.out / "archive" / name / path, data)
+        lines.append(copy(p.out / "archive" / name, name, volume, files))
         got.files[name] = files
-        lines.append(f"{name}: {len(files)} files archived from {volume}, bytes checked")
     for t in TABLES:
         table = p.ctx.scope.names.table("signals", t)
         if _count(p, table) is None:
