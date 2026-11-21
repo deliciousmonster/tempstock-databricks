@@ -72,6 +72,7 @@ src/weather_signal/cli.py
 src/weather_signal/config.py
 src/weather_signal/deploy/__init__.py
 src/weather_signal/deploy/agent.py
+src/weather_signal/deploy/archive_export.py
 src/weather_signal/deploy/artifacts.py
 src/weather_signal/deploy/baseline.py
 src/weather_signal/deploy/checkout.py
@@ -306,6 +307,7 @@ tests/unit/deploy/fixtures/plan-scratch.json
 tests/unit/deploy/proof_world.py
 tests/unit/deploy/test_agent_phase.py
 tests/unit/deploy/test_app_log_crash.py
+tests/unit/deploy/test_archive_export.py
 tests/unit/deploy/test_artifacts_prune.py
 tests/unit/deploy/test_baseline.py
 tests/unit/deploy/test_bootstrap_resume.py

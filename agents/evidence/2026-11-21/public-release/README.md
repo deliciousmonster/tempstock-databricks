@@ -65,3 +65,10 @@ The term hits are the owner's call, not a defect found: term 4 alone covers 310 
 - The public `claims.md` no longer points to evidence, so REQ-028 ("every claim names its run") holds only in the private repository.
 - `docs/` and the README still describe `~/Developer/tempstock/data` and the private fetch; they are `~/` paths, not leaks, but the data folder is not in the tree.
 - The scratch staging folder does not survive a reboot; `stage.py` rebuilds it from the branch.
+
+## Rebuild 2026-11-21 after the owner's rulings
+
+- Rulings: the product name may appear; terms 3, 5 and 11 (parent folder, a counterparty, a company the README names) are reworded; the public repository is `deliciousmonster/tempstock-databricks`; no `agents/` path or citation anywhere.
+- `stage.py` now also rewords those terms, drops `tests/unit/test_claude_harness.py` and the README and `docs/operations.md` text on the private `crew/` harness, fixes the crewkit "private" lines (public, v0.16.2 to v0.17.1), and writes `.crewkit-allow`. The test data-folder default and example names changed in the staged copy only.
+- Tree commit e0ec39a (restaged from main 7f88543, metro result in the deck), 411 files; scan: `scan-output.txt`. `agents/` paths and references: 0 and 0.
+- Remaining term 3 hits: 3 lines (README badge, `pyproject.toml` Repository, `GIT_FOLDER_URL`), which ruling 2 requires to carry the repository name. `.crewkit-allow` cannot allow a term hit.

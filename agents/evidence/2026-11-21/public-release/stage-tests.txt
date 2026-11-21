@@ -1,2 +1,2 @@
-staged tree, uv run --extra agent pytest -q tests/unit tests/contract tests/spark tests/app tests/process (no tests/ui: it drives the Mac's Chrome)
-1507 passed, 9 warnings in 376.10s (0:06:16)
+staged tree at 7f88543, e0ec39a, uv run --extra agent pytest -q tests/unit tests/contract tests/spark tests/app tests/process (no tests/ui)
+1524 passed, 9 warnings in 334.48s (0:05:34)
