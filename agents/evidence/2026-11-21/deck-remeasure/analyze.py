@@ -13,13 +13,16 @@ from weather_signal.signal import gate  # noqa: E402
 from ws_ui import measure  # noqa: E402
 
 d = json.loads((HERE / "outputs.json").read_text(encoding="utf-8"))
-cols = d["rows"]["columns"]
-rows = [dict(zip(cols, r, strict=True)) for r in d["rows"]["rows"]]
-for r in rows:
-    r["close"] = float(r["close"]) if r["close"] is not None else None
-    r["lag"] = int(r["lag"]) if r["lag"] is not None else None
-    r["ret"] = float(r["ret"]) if r["ret"] is not None else None
-    r["pos"] = int(r["pos"]) if r["pos"] is not None else 0
+TYPES = {"close": float, "lag": int, "ret": float, "pos": int}
+
+
+def typed(raw: dict) -> dict:
+    out = {k: (TYPES[k](v) if k in TYPES and v is not None else v) for k, v in raw.items()}
+    out["pos"] = out["pos"] or 0
+    return out
+
+
+rows = [typed(dict(zip(d["rows"]["columns"], r, strict=True))) for r in d["rows"]["rows"]]
 rows.sort(key=lambda r: r["target_date"])
 print("rows", len(rows), "run", Counter(r["backtest_run_id"] for r in rows))
 print("actions", Counter((r["input_kind"], r["action"]) for r in rows))
