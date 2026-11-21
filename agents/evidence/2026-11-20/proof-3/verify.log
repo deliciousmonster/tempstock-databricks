@@ -1,0 +1,5 @@
+I1120 21:05:50.808497 75296469 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+I1120 21:48:42.978238 76218883 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+I1120 21:49:21.744748 76220774 ev_poll_posix.cc:588] FD from fork parent still in poll list: fd(10, generation: 1)
+proof: verify: FAIL, report agents/evidence/2026-11-20/proof-3/verify.md
+exit=1

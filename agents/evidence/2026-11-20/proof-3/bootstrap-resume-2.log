@@ -1,0 +1,12 @@
+preflight: catalog workspace (the metastore's default)
+archive: alphavantage: 1 files
+archive: open-meteo-era5: 67 files, 1961-01-01..2026-11-10
+archive: open-meteo-previous-runs: 149 files, 2021-03-24..2024-01-09, 2024-01-24..2026-11-19
+archive: yahoo: 1 files, 2013-06-27..2026-11-17
+archive: no price history for WMT, XLP; prices start when it lands
+preflight: done
+principals: done
+bundle: done
+secret: done
+seed: stopped: /Volumes/workspace/dev_raw/raw/open-meteo-previous-runs/2022/11/30/00/10bbf76b88d31883fec8bd067e93aee5825e6b809d061f70e935941bb588a861.json.gz holds 157703 bytes, the archive 157708; nothing overwritten. Remove it with `databricks fs rm dbfs:/Volumes/workspace/dev_raw/raw/open-meteo-previous-runs/2022/11/30/00/10bbf76b88d31883fec8bd067e93aee5825e6b809d061f70e935941bb588a861.json.gz`, then rerun.
+exit=1

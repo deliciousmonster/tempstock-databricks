@@ -1,0 +1,88 @@
+{
+  "logs": "INFO:weather_signal.ingest.catchup:catch-up hole open-meteo-previous-runs 2024-01-10..2024-01-23\nWARNING:weather_signal.ingest.backfill:backfill open-meteo-previous-runs 2024-01-10..2024-01-23 unavailable at source: temperature_2m_previous_day6 null at every location\nINFO:weather_signal.jobs.ingest:ingest {\"previous_runs\": \"created\", \"era5\": \"created\", \"alphavantage\": {\"ticker\": \"WMT\", \"carried\": false, \"outcome\": \"landed\"}, \"catch_up\": {\"ends\": {\"open-meteo-era5\": \"2026-11-20\", \"open-meteo-previous-runs\": \"2026-11-20\", \"yahoo WMT\": \"None\", \"yahoo SPY\": \"2026-11-17\", \"yahoo XLP\": \"None\"}, \"holes\": [\"open-meteo-previous-runs 2024-01-10..2024-01-23\"], \"planned\": 4, \"landed\": 3, \"failed\": 0, \"deferred\": 0, \"left\": [], \"settling\": [], \"unavailable\": [\"open-meteo-previous-runs 2024-01-10..2024-01-23: temperature_2m_previous_day6 null at every location (marked 2026-11-21, rechecked 0 of 3, last 2026-11-21)\"]}}\n",
+  "logs_truncated": false,
+  "metadata": {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795231596376,
+    "execution_duration": 234000,
+    "job_id": 475787190595902,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up",
+        "value": "true"
+      }
+    ],
+    "job_run_id": 522639768908938,
+    "number_in_job": 265116391982158,
+    "original_attempt_run_id": 265116391982158,
+    "run_id": 265116391982158,
+    "run_name": "ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/475787190595902/run/265116391982158",
+    "run_type": "JOB_RUN",
+    "setup_duration": 125000,
+    "start_time": 1795231236412,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "tasks": [
+      {
+        "attempt_number": 0,
+        "cleanup_duration": 0,
+        "effective_performance_target": "STANDARD",
+        "end_time": 1795231596376,
+        "environment_key": "default",
+        "execution_duration": 234000,
+        "python_wheel_task": {
+          "entry_point": "weather-signal-ingest",
+          "package_name": "weather_signal",
+          "parameters": [
+            "--catalog",
+            "workspace",
+            "--schema-prefix",
+            "dev_",
+            "--secret-scope",
+            "weather-signal-dev",
+            "--p-hours",
+            "30",
+            "--catch-up",
+            "{{job.parameters.catch_up}}"
+          ]
+        },
+        "run_id": 265116391982158,
+        "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/475787190595902/run/265116391982158",
+        "setup_duration": 125000,
+        "start_time": 1795231236412,
+        "state": {
+          "life_cycle_state": "TERMINATED",
+          "result_state": "SUCCESS",
+          "state_message": "",
+          "user_cancelled_or_timedout": false
+        },
+        "status": {
+          "state": "TERMINATED",
+          "termination_details": {
+            "code": "SUCCESS",
+            "message": "",
+            "type": "SUCCESS"
+          }
+        },
+        "task_key": "ingest"
+      }
+    ],
+    "trigger": "ONE_TIME"
+  }
+}
