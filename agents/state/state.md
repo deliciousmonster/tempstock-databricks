@@ -1,77 +1,75 @@
 # State
 
-Current truth as of 2026-11-20, under 8 KB. Status lines before this rewrite are in
-`journal/2026-11-20.md`; the owner's rulings are in `state/decisions.md`; what the crew did, stage by
-stage, and where the retired record lives is in `history.md`.
+Current truth as of 2026-11-21 6 am MST, under 8 KB. Earlier status lines are in
+`journal/2026-11-20.md` and `journal/2026-11-21.md`; the owner's rulings and each merge are in
+`state/decisions.md`; what the crew did, stage by stage, is in `history.md`.
 
 Workspace set up 2026-11-17; account deliciousmonster; local git, `main` is the only branch (lanes
-are worktrees under `.worktrees/`, from and into `main`).
+are worktrees under `.claude/worktrees/`, from and into `main`).
 
 ## Goal
 
-A Databricks demo for the owner's Lovelytics application: an agentic app making hourly buy/sell/hold
-calls on WMT (Walmart) from a population-weighted US temperature index, against SPY and XLP, with the
-crew's record, an API, a UI and a presentation. Product track, target `targets/weather-signal/`. The
-brief is `brief.md`, the requirements `requirements.md`, the design `design/index.md`; the retired
-plan is `archive/pre-sdlc/targets/weather-signal/PLAN.md`.
+A Databricks demo making hourly buy/sell/hold calls on WMT (Walmart) from a population-weighted US
+temperature index, against SPY and XLP, with the crew's record, an API, a UI and a presentation. It
+is a platform comparison beside the Workato build of the same mission (REQ-046), not a job
+application. Product track. The brief is `brief.md`, the requirements `requirements.md` (46 REQs,
+not yet adopted), the design `design/index.md`.
+
+The owner's objective, 2026-11-20: provisioning from scratch, with only raw data, backfilling, then
+generating the model, fetching the forecast, generating the calls, and showing the UI.
 
 Agent runtime: Claude Agent SDK on the Mac under launchd at :40, on the Claude subscription
-(`CREW_LLM_BACKEND=plan`), through the workspace AI Gateway, `crewkit` owning the subscription-or-key
-choice.
+(`CREW_LLM_BACKEND=plan`), through the workspace AI Gateway.
 
 ## Product
 
-- Symbol and range: WMT traded from 1991-01-01; SPY (from 1993-01-29) and XLP (from 1998-12-22) as
-  benchmarks. Schemas `raw`, `daily`, `signals`, `app`, plus `ops`.
-- Normals: the design is 1961 to 1990. The dev set measured 1991 to 2006 (the seed lacked 1978 to
-  1990), so its anomalies in that span use normals from scored years. A rerun waits on the local
-  fetch.
-- Backtest: `h0:threshold_wf:1`, hit rate only, no returns or costs. No edge over always-buy; the
-  figures and their sources are `presentation/claims.md`.
-- `backtest-stale` merged at `34a7969` (an observed input older than 14 days holds as
-  `stale_input`; a stale newest session fails the run). Not yet deployed to dev; the next train run
-  will likely register a new model version.
-- Suite at `34a7969`: 1,266 passed, gates pass (Lead rerun).
+- WMT traded from 1991-01-01; SPY and XLP as benchmarks. Schemas `raw`, `daily`, `signals`, `app`,
+  `ops`.
+- Normals 1961 to 1990, all 366 days (measured on dev, proof-3).
+- Champion gate: backtest P&L net of 0.001 per position day against 200 year-block shuffles; train
+  sets `@champion` only on a pass, and score holds every call `no_champion` otherwise. The gate
+  fails: walk -4.48 net against a shuffle p95 of -2.03; always-buy -3.95 net; hit rate 50.03%
+  against 50.24% (`presentation/claims.md`, `evidence/2026-11-21/deck-remeasure/`).
+- Intraday WMT bars are shown in the App and dashboard, display only.
 
 ## Deployed
 
-- Dev set built from empty by one `bootstrap` and proved on 2026-11-19: `verify` and `verify-agent`
-  PASS (`evidence/2026-11-19/proof-2`). Clean run from an empty workspace in about 32 minutes
-  (`evidence/2026-11-19/clean-run-2`). The App serves Outlook, History and Agent runs
-  (`evidence/2026-11-19/app-check`).
-- Free Edition workspace. Databricks stopped the App's compute on 2026-11-19 and again on 2026-11-20;
-  the recovery is in `docs/known-issues.md`.
-- `prod` has never been deployed. It validates only.
+- Dev rebuilt from empty on 2026-11-20 (`evidence/2026-11-20/proof-3/`): verify 37 of 38. The App
+  served 6 calls for 6 of 6 targets (5 `no_champion`, 1 `horizon_unavailable`); the one fail read
+  the first attempt's record. It took four resumes, each a bootstrap bug now fixed on main.
+- App: https://dev-weather-signal-ui-7474649871717555.aws.databricksapps.com, running on schedule.
+- Free Edition's daily limit resets at 00:00 UTC (5 pm MST); a full proof uses most of a day.
+- `prod` has never been deployed.
 
 ## Data
 
-The local fetcher stays outside the repo, in `~/Developer/tempstock/data/fetch` (owner ruling,
-2026-11-20); its output is `~/Developer/tempstock/data/raw` with a `manifest.json`, and bootstrap seeds
-the raw volume from it. At 6 am MST today ERA5 1961 to 2026 was on disk except 1986, 2011 and 2012,
-and the 2008 to 2013 span was still landing. After the fetch ends: rerun bootstrap for the 1961 to
-1990 normals, re-measure the deck's numbers, rerun the metro study on WMT.
+`~/Developer/tempstock/data` (local git, no remote) at `eac126b`: ERA5 1961-01-01 to 2026-11-10 with
+no gaps, Previous Runs 2021-03-24 to 2026-11-19 except 2024-01-10..23 (null at source, marked
+unavailable on dev), WMT, SPY and XLP; rows-format merged. The local fetch has ended.
 
-## Open
+## Next
 
-- Merged to `main` (`e021d9b`): `known-issues`, `restructure-bundle` (resources one file per resource,
-  `run_as` per job so `prod` validates with the App, `aibi/`, the pipeline under `src/`, notebooks
-  deleted) and `restructure-python` (dead fetch path, LICENSE). Open: `restructure-docs` (this record,
-  the README) and `known-issues-2` (Genie trash of a foreign space and other follow-ups).
-- Next: python phase 2 (package layout), then the proof rerun from `main`, dev deploy, backtest rerun.
-- The 2026-11-20 stop came at 8:48 am MST, 4 minutes after the SQL warehouse hit Free Edition's daily
-  limit; the stops are most likely that limit, not a 6 h cap (inference). It resets at 00:00 UTC.
-- Planned, owner's yes pending: open the repository as a workspace Git folder, pulled to `main` after
-  each push; deploys stay with bootstrap.
-- Visual deck: built from `presentation/deck.md` as a private Slides artifact (11 slides with speaker
-  notes), not previewed. The owner reviews it, retakes the App screenshots and rehearses two Genie
-  questions before the recorded walkthrough.
-- Owner calls: the crewkit bump, and making `crewkit` public so CI runs the agent layers (the Lead
-  scans its tree and history for secrets first).
-- Delivery harness (plan stage 8), the crewkit evaluation, a 48 h soak count from 2026-11-19 2:39 pm
-  MST, the MCP recording and any publish (the owner's word).
-- Owner's word held on `46d8cbe`: it carries a `Claude-Session` trailer against the no-trailer rule;
-  rewriting would force-push `main`, so it stays.
+1. One-pass teardown and rebuild after 5 pm MST 2026-11-21, from main, expecting verify 38 of 38.
+2. Sweep of stale figures in README and docs (lane running).
+3. Should-fixes queued: catch-up mark files (corrupt or racing, bad `last_checked`), proof record
+   rotation on a crash, a killed `finish` leaving no record.
+4. Slides artifact rebuilt from `presentation/deck.md`; the owner retakes App screenshots.
+5. developercrew: `workspace migrate --sdlc` pointed at agents/ plans agents/agents/.
+6. SDLC rollout: employmentcrew last; Workato copies the shared files; yeti's Lead runs its own.
+7. Public release lane: synthetic fixtures, redacted deck, repo name, GIT_FOLDER_URL.
+
+## Owner's word pending
+
+- "adopted" on `requirements.md`.
+- The workspace Git folder: GitHub access for the Databricks link, and the yes.
+- Mareas `brief.md` "ready".
+- crewkit public; any publish.
 
 ## Tasks
 
 Work is tracked by TASK id in `development.md`; this file carries no status table.
+
+## SDLC
+
+sdlc project: requirements; next: G1, the owner approves requirements.md, and the Lead records it
+with `sdlc approve requirements`.
