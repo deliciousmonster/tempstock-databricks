@@ -111,6 +111,7 @@ def check(c: Chunk, body: bytes) -> validate.Verdict:
 class Report:
     invalid: int = 0
     failed: int = 0
+    unavailable: str = ""  # the reason, when the body was well-formed and empty at source
 
 
 def fetch_checked(
@@ -125,6 +126,10 @@ def fetch_checked(
         rep.failed += 1
         return None
     v = check(c, resp.body)
+    if not v.ok and v.flag == validate.UNAVAILABLE:
+        log.warning("backfill %s %s unavailable at source: %s", c.source, c.slot, v.reason)
+        rep.unavailable = v.reason
+        return None
     if not v.ok:
         log.warning("backfill %s %s not landed: %s", c.source, c.slot, v.reason)
         rep.invalid += 1

@@ -126,6 +126,19 @@ def verify(p: Proof, wait_s: float = 75 * 60) -> int:
     return _write(p, "verify", "dev proof: verify", checks, notes)
 
 
+def bootstrap_failed(p: Proof, rc: int, resume: str) -> int:
+    """The verify report for a bootstrap that exited non-zero: its phases and the way back, no poll."""
+    rec, log = _bootstrap_record(p)
+    checks = [pc.phases_check(log, rc, [x.name for x in phases.PHASES])]
+    notes = [
+        f"bootstrap exited {rc} at {rec.get('ended')}; verify skipped, dev is not built",
+        f"to finish: {resume}",
+    ]
+    _write(p, "verify", "dev proof: verify", checks, notes)
+    p.say(f"bootstrap: exit {rc}; verify skipped. To finish: {resume}")
+    return rc
+
+
 def _agent_sql(p: Proof, since: datetime) -> tuple[Any, list[str], list[Any], list[Any]]:
     n = p.ctx.scope.names
     runs_t, signal_t = n.table("signals", "agent_runs"), n.table("signals", "signal")

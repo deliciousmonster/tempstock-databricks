@@ -323,7 +323,10 @@ def _locked(p: Proof, fd: int, resume: bool) -> int:
         if p.paused or p.destroying:
             p.say(f"stopped ({type(err).__name__}); dev is left part-way. To finish: {way_back(p)}")
         raise
-    p.say(f"bootstrap: exit {rc}" + ("" if rc == 0 else f"; to finish: {way_back(p)}"))
+    if rc != 0:
+        # Verify polls tables a failed bootstrap never built; report the stop instead.
+        return proof_verify.bootstrap_failed(p, rc, way_back(p))
+    p.say("bootstrap: exit 0")
     return proof_verify.verify(p)
 
 

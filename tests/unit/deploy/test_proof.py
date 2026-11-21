@@ -130,6 +130,29 @@ def test_a_full_run_archives_destroys_dev_bootstraps_and_passes(p, ws):
     assert ws.streamed[0][0] == str(p.main / ".venv-connect/bin/weather-signal")
 
 
+def test_a_failed_bootstrap_ends_the_run_with_its_report_and_the_way_back(p, ws, monkeypatch):
+    """proof-3: bootstrap exited 1 at catchup and verify then polled tables never built."""
+    polled = []
+    monkeypatch.setattr(proof_verify, "verify", lambda *a, **k: polled.append(a) or 0)
+
+    def stream(argv, log, fd=None):
+        ws.streamed.append(argv)
+        lines = ["preflight: done", "seed: ran", "catchup: stopped: bundle run ingest failed"]
+        log.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return 1
+
+    p.stream = stream
+    assert proof.run(p) == 1
+    assert polled == []
+    report = json.loads((p.out / "verify.json").read_text(encoding="utf-8"))
+    assert report["verdict"] == "FAIL"
+    (check,) = report["checks"]
+    assert not check["ok"] and "catchup: stopped" in check["detail"]
+    way = " ".join(proof.bootstrap_argv(p))
+    assert f"to finish: {way}" in report["notes"]
+    assert any(f"To finish: {way}" in x for x in p.ctx.lines)
+
+
 def test_an_archive_size_mismatch_stops_before_the_destroy(p, ws):
     p.read = lambda path: b"x"
     with pytest.raises(proof.Stop, match="nothing destroyed"):

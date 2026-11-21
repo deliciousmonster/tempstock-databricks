@@ -19,7 +19,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any, Protocol
 
 from weather_signal import config
-from weather_signal.ingest import backfill, hourly, yahoo_history
+from weather_signal.ingest import backfill, hourly, unavailable, yahoo_history
 from weather_signal.ingest.fetch import Transport
 from weather_signal.ingest.files import Outcome, Presence, Unreadable
 from weather_signal.ingest.om_budget import Ledger
@@ -134,16 +134,24 @@ def _slots(vol: Volume, leaf: str, ticker: str | None) -> Iterator[str]:
 
 
 def weather_plan(
-    ends: dict[str, date | None], today: date, filling: list[backfill.Chunk] | None = None
+    ends: dict[str, date | None],
+    today: date,
+    filling: list[backfill.Chunk] | None = None,
+    skip: frozenset[tuple[str, str]] = frozenset(),
 ) -> list[backfill.Chunk]:
-    """The chunks after each source's newest end, oldest first, then `filling`, cut to `BUDGET`."""
+    """The chunks after each source's newest end, oldest first, then `filling`, cut to `BUDGET`;
+    a chunk whose (source, slot) is in `skip` is left out."""
     out, spent = [], 0.0
-    for c in weather_gap(ends, today) + (filling or []):
+    for c in _open(weather_gap(ends, today) + (filling or []), skip):
         if spent + c.cost > BUDGET:
             break
         out.append(c)
         spent += c.cost
     return out
+
+
+def _open(work: list[backfill.Chunk], skip: frozenset[tuple[str, str]]) -> list[backfill.Chunk]:
+    return [c for c in work if (c.source, c.slot) not in skip]
 
 
 def weather_gap(ends: dict[str, date | None], today: date) -> list[backfill.Chunk]:
@@ -170,6 +178,7 @@ class Report:
     deferred: int = 0  # chunks past the budget; the next 03:05 run starts from them
     left: list[str] = field(default_factory=list)
     settling: list[str] = field(default_factory=list)  # newest close not settled: no failure
+    unavailable: list[str] = field(default_factory=list)  # well-formed, empty at source: no failure
 
 
 def run(
@@ -187,13 +196,18 @@ def run(
     rep.ends = {s: str(e) for s, e in ends.items()}
     filling = holes(vol, n.raw, ends)
     rep.holes = [f"{c.source} {c.slot}" for c in filling]
-    work = weather_plan(ends, now.date(), filling)
+    marked, skip = _marked(vol, n, now.date(), rep)
+    work = weather_plan(ends, now.date(), filling, skip)
     rep.planned = len(work)
-    rep.deferred = len(weather_gap(ends, now.date())) + len(filling) - len(work)
+    rep.deferred = len(_open(weather_gap(ends, now.date()) + filling, skip)) - len(work)
     driver = backfill.Driver(Ledger(), clock, sleep)
 
     def one(c: backfill.Chunk) -> bool:
-        got = backfill.fetch_checked(c, transport, backfill.Report())
+        r, prior = backfill.Report(), marked.get((c.source, c.slot))
+        got = backfill.fetch_checked(c, transport, r)
+        if got is None and r.unavailable:
+            _mark(vol, n, (c.source, c.slot, r.unavailable), prior, now.date(), rep)
+            return False
         if got is None:
             rep.failed += 1
             return False
@@ -202,11 +216,37 @@ def run(
         put = hourly.land(vol, n.raw, c.source, endpoint, params, c.slot, slot_time, *got)
         log.info("catch-up %s %s %s", c.source, c.slot, put)
         rep.landed += put == "created"
+        if put == "created" and prior is not None:
+            unavailable.clear(vol, n.ledger, prior)
         return put == "created"
 
     driver.run(work, lambda c: vol.exists(backfill.landing(n.raw, c)) == "present", one)
     _prices(vol, n, transport, cal, now, tickers, rep)
     return rep
+
+
+def _marked(
+    vol: Volume, n: config.Names, today: date, rep: Report
+) -> tuple[dict[tuple[str, str], unavailable.Mark], frozenset[tuple[str, str]]]:
+    """The ledger's unavailable marks, and the spans among them not yet due a recheck."""
+    marked = unavailable.marks(vol, n.ledger, backfill.SOURCES)
+    skip = frozenset(k for k, m in marked.items() if not m.due(today))
+    rep.unavailable = [marked[k].describe() for k in sorted(skip)]
+    return marked, skip
+
+
+def _mark(
+    vol: Volume, n: config.Names, found: tuple[str, str, str], prior: unavailable.Mark | None,
+    today: date, rep: Report,
+) -> None:  # fmt: skip
+    """Record a span empty at source in the ledger; a mark that cannot be written is a failure."""
+    try:
+        rep.unavailable.append(unavailable.record(vol, n.ledger, prior, found, today).describe())
+    except unavailable.Unwritten as err:
+        rep.failed += 1
+        rep.left.append(
+            f"{found[0]} {found[1]}: {found[2]}; its unavailable mark {err} not written"
+        )
 
 
 def _prices(

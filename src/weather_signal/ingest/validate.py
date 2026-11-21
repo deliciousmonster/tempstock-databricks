@@ -30,6 +30,8 @@ class Verdict:
 
 OK = Verdict(True)
 SETTLING = "settling"
+# Well-formed, but the source holds no value for a whole column of the span.
+UNAVAILABLE = "unavailable_at_source"
 
 
 def parse_json(body: bytes) -> Any:
@@ -115,7 +117,7 @@ def previous_runs_backfill(body: bytes, *, start: date, end: date, n: int = N_LO
         return Verdict(False, "a location with no temperature_2m at all")
     for col in PREVIOUS_RUNS_COLS[1:]:
         if all(x is None for loc in locs for x in loc["hourly"][col]):
-            return Verdict(False, f"{col} null at every location")
+            return Verdict(False, f"{col} null at every location", flag=UNAVAILABLE)
     cols = [loc["hourly"][c] for loc in locs for c in PREVIOUS_RUNS_COLS]
     return Verdict(True, flag="interior_null") if any(None in c for c in cols) else OK
 
