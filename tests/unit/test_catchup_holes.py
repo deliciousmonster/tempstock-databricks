@@ -2,6 +2,8 @@
 
 from datetime import UTC, date, datetime, timedelta
 
+import pytest
+
 from tests.unit.fakes import FakeStore
 from tests.unit.test_catchup import N, faked, put
 from tests.unit.test_train import cal_of
@@ -100,3 +102,24 @@ def test_a_hole_whose_landing_does_not_answer_fails_the_run(monkeypatch):
     fetched, tried, rep = run(s, monkeypatch)
     assert len(fetched) == 3 and rep.landed == 2 and rep.failed == 1
     assert rep.left == [f"{ERA5} 1986-01-01..1986-12-31: landing did not answer"]
+
+
+@pytest.mark.parametrize(("head", "landed", "failed"), [("present", 3, 0), ("unknown", 2, 1)])
+def test_a_landing_that_lost_its_reply_is_checked_once(monkeypatch, head, landed, failed):
+    s = holed()
+    path = backfill.landing(N.raw, backfill.Chunk(ERA5, date(1986, 1, 1), date(1986, 12, 31), 3))
+    real, heads = s.put_if_absent, []
+
+    def lost_reply(p, data):
+        got = real(p, data)
+        if p != path:
+            return got
+        if head == "unknown":
+            s.unknown_heads.add(path)
+        return "unknown"
+
+    monkeypatch.setattr(s, "put_if_absent", lost_reply)
+    monkeypatch.setattr(s, "exists", lambda p, e=s.exists: heads.append(p) or e(p))
+    fetched, tried, rep = run(s, monkeypatch)
+    assert (rep.landed, rep.failed) == (landed, failed) and len(fetched) == 3
+    assert heads.count(path) == 2  # the driver's skip probe, then the one check after the put

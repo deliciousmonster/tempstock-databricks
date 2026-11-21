@@ -227,6 +227,8 @@ def _landed(
 ) -> bool:  # fmt: skip
     """Count one chunk's landing; one that did not answer is a failure, the span may be missing."""
     log.info("catch-up %s %s %s", c.source, c.slot, put)
+    if put == "unknown" and vol.exists(backfill.landing(n.raw, c)) == "present":
+        put = "created"  # the put landed and lost its reply
     if put == "unknown":
         rep.failed += 1
         rep.left.append(f"{c.source} {c.slot}: landing did not answer")

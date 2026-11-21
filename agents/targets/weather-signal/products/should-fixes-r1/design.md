@@ -13,11 +13,16 @@ listed below, and two guard tests that pass on both.
    `test_a_mark_an_overlapping_run_wrote_first_is_kept_as_success[False|True]`.
 2. A `last_checked` that does not parse makes the mark due now (`Mark.due`); a mark whose fields
    have the wrong type (a string `rechecks`, a null date) is not a mark, so the span is refetched and
-   its mark rewritten by fix 1. Tests: `test_a_mark_whose_last_check_does_not_parse_is_due_now[*]`,
+   its mark rewritten by fix 1. Tests: `test_a_mark_whose_last_check_does_not_parse_or_is_in_the_future_is_due_now[*]`,
    `test_a_mark_with_a_field_of_the_wrong_type_is_not_a_mark`.
 3. A hole or tail chunk whose landing answers `unknown` counts in `failed` and names itself in
    `left`. Test: `test_a_hole_whose_landing_does_not_answer_fails_the_run` (`test_catchup_holes.py`).
    `exists` still counts as neither: another writer landed the same key.
+
+Round 2 (break review of 64ad523, `scratchpad/should-fixes-review-r1.md`): a `last_checked` in the
+future is due now (`test_a_mark_whose_last_check_does_not_parse_or_is_in_the_future_is_due_now[2999-01-01]`); an `unknown` landing is checked
+once with `exists`, present counts as landed, absent or unknown as failed
+(`test_a_landing_that_lost_its_reply_is_checked_once[*]`).
 
 Not fixed: review r1 should-fix 3 (an all-null column from a transient glitch is marked and skipped
 for 7 days, surfaced only in the ingest report). By design of that change.
@@ -35,12 +40,13 @@ for 7 days, surfaced only in the ingest report). By design of that change.
 ## Old upload folders (`src/weather_signal/deploy/artifacts.py`, called from `phases.bundle_run`)
 
 6. After `bundle deploy` exits 0, `artifacts.prune` lists
-   `/Workspace/Users/<me>/.bundle/weather-signal/<dev|prod|scratch-tN_>/artifacts` and deletes each
-   direct child folder whose name is a tag (12 hex, or `manual`) other than this deploy's. The root
-   is built only for dev with prefix `dev_`, prod with an empty prefix, and scratch with a `tN_`
-   prefix; a user name with `/` is refused. It deletes nothing when the deploy's tag is not a
-   digest, the listing does not answer or is not JSON, or the listing lacks this deploy's own
-   folder. A failed prune never fails the phase; it says one line. Left alone: the pre-tag
+   `/Workspace/Users/<me>/.bundle/weather-signal/<dev|scratch-tN_>/artifacts` and deletes each
+   direct child folder whose name is a tag (12 hex, or `manual`), keeping this deploy's and the
+   newest other by `modified_at`, which a run started before the deploy may still install from.
+   Prod is never pruned (round 2). The root is built only for dev with prefix `dev_` and scratch
+   with a `tN_` prefix; a user name with `/` is refused. It deletes nothing when the deploy's tag is
+   not a digest, the listing does not answer or is not JSON, a tag folder has no integer
+   `modified_at`, or the listing lacks this deploy's own folder. A failed prune never fails the phase; it says one line. Left alone: the pre-tag
    `artifacts/.internal`, files, and any other name. The listing compares paths with and without
    the `/Workspace` prefix, since which form the API returns was not measured. Tests:
    `tests/unit/deploy/test_artifacts_prune.py` on the fake world (`conftest.Workspace.artifacts`).

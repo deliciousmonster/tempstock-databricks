@@ -36,7 +36,8 @@ class Mark:
             waited = today - date.fromisoformat(self.last_checked)
         except ValueError:
             waited = RECHECK_AFTER  # a date that does not parse is due now, not a crash
-        return self.rechecks < RECHECKS and waited >= RECHECK_AFTER
+        future = waited < timedelta(0)  # a skewed or hand-edited date would skip the span for good
+        return self.rechecks < RECHECKS and (future or waited >= RECHECK_AFTER)
 
     def describe(self) -> str:
         final = "; unavailable for good" if self.rechecks >= RECHECKS else ""

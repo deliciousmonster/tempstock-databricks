@@ -159,11 +159,11 @@ def test_a_mark_an_overlapping_run_wrote_first_is_kept_as_success(monkeypatch, p
     assert mark_of(s) == theirs
 
 
-@pytest.mark.parametrize("bad", [{"last_checked": "2026-12-3x"}, {"last_checked": "x" * 40}])
-def test_a_mark_whose_last_check_does_not_parse_is_due_now(monkeypatch, bad):
+@pytest.mark.parametrize("last", ["2026-12-3x", "x" * 40, "2999-01-01"])
+def test_a_mark_whose_last_check_does_not_parse_or_is_in_the_future_is_due_now(monkeypatch, last):
     s = seeded()
     run(monkeypatch, s)
-    s.files[MARK] = json.dumps({**mark_of(s), **bad}).encode()
+    s.files[MARK] = json.dumps({**mark_of(s), "last_checked": last}).encode()
     rep, sent = run(monkeypatch, s, now=NOW + timedelta(days=1))
     assert len(sent) == 1 and rep.failed == 0
     assert mark_of(s)["last_checked"] == "2027-01-01" and mark_of(s)["rechecks"] == 1
