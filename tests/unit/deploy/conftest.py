@@ -33,6 +33,7 @@ WRITES = (
     ("-m", "weather_signal.agent"),
     ("repos", "create"),
     ("repos", "update"),
+    ("workspace", "delete"),
 )
 HEAD = "c0ffee" * 6 + "c0ff"
 # The Git folder as `repos get` returns it, on main at the remote's head.
@@ -97,6 +98,7 @@ class Workspace:
         self.git_credentials = [{"credential_id": 1, "git_provider": "gitHubOAuth"}]
         self.remote_head: str | None = HEAD  # None: git ls-remote does not answer
         self.git_folder: dict[str, Any] | None = dict(FOLDER)  # what sits at the folder's path
+        self.artifacts: dict[str, str] | None = None  # workspace path -> its object_type
 
     def writes(self) -> list[list[str]]:
         return [c for c in self.calls if tuple(c[1:3]) in WRITES]
@@ -219,6 +221,8 @@ class Workspace:
             return ok([{"name": t} for t in self.tables.get(schema, [])])
         if verb == "apps get":
             return ok(self.app) if self.app else Result(1, "", "Error: App does not exist.\n")
+        if verb in ("workspace list", "workspace delete") and self.artifacts is not None:
+            return self._artifacts(verb, a)
         if verb == "workspace export":
             return (
                 Result(0, self.metadata, "")
@@ -226,6 +230,18 @@ class Workspace:
                 else Result(1, "", f"Error: Path ({a[3]}) doesn't exist.\n")
             )
         return Result(0, "{}", "")
+
+    def _artifacts(self, verb: str, a: list[str]) -> Result:
+        """`workspace list` of a folder's direct children, and a recursive `workspace delete`."""
+        held = self.artifacts or {}
+        if verb == "workspace delete":
+            self.artifacts = {k: v for k, v in held.items() if not k.startswith(a[3] + "/")}
+            self.artifacts.pop(a[3], None)
+            return ok({})
+        bare = a[3].removeprefix("/Workspace")  # the API may answer without that prefix
+        kids = [{"path": k, "object_type": v} for k, v in held.items()
+                if k.rsplit("/", 1)[0].removeprefix("/Workspace") == bare]  # fmt: skip
+        return ok(kids) if kids else Result(1, "", f"Error: Path ({a[3]}) doesn't exist.\n")
 
 
 def agent_installed(c: Ctx) -> None:

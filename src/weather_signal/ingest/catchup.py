@@ -214,15 +214,26 @@ def run(
         endpoint, params = backfill.request(c)
         slot_time = datetime.combine(c.start, datetime.min.time(), tzinfo=UTC)
         put = hourly.land(vol, n.raw, c.source, endpoint, params, c.slot, slot_time, *got)
-        log.info("catch-up %s %s %s", c.source, c.slot, put)
-        rep.landed += put == "created"
-        if put == "created" and prior is not None:
-            unavailable.clear(vol, n.ledger, prior)
-        return put == "created"
+        return _landed(vol, n, c, put, prior, rep)
 
     driver.run(work, lambda c: vol.exists(backfill.landing(n.raw, c)) == "present", one)
     _prices(vol, n, transport, cal, now, tickers, rep)
     return rep
+
+
+def _landed(
+    vol: Volume, n: config.Names, c: backfill.Chunk, put: Outcome,
+    prior: unavailable.Mark | None, rep: Report,
+) -> bool:  # fmt: skip
+    """Count one chunk's landing; one that did not answer is a failure, the span may be missing."""
+    log.info("catch-up %s %s %s", c.source, c.slot, put)
+    if put == "unknown":
+        rep.failed += 1
+        rep.left.append(f"{c.source} {c.slot}: landing did not answer")
+    rep.landed += put == "created"
+    if put == "created" and prior is not None:
+        unavailable.clear(vol, n.ledger, prior)
+    return put == "created"
 
 
 def _marked(

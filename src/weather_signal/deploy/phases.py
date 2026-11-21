@@ -11,7 +11,17 @@ from pathlib import Path
 from typing import Literal
 
 from weather_signal import config
-from weather_signal.deploy import agent, genie, gitfolder, plan, preflight, schedules, seed, wheel
+from weather_signal.deploy import (
+    agent,
+    artifacts,
+    genie,
+    gitfolder,
+    plan,
+    preflight,
+    schedules,
+    seed,
+    wheel,
+)
 from weather_signal.deploy.cli import Stop, Unknown
 from weather_signal.deploy.context import Ctx
 from weather_signal.ingest.files import Unreadable
@@ -118,6 +128,8 @@ def bundle_run(ctx: Ctx) -> None:
     r = ctx.run(ctx.bundle("deploy"))
     if r.rc != 0:
         raise Stop(1, f"bundle deploy failed (exit {r.rc}):\n{r.tail()}")
+    for line in artifacts.prune(ctx):
+        ctx.say(line)
 
 
 def secret_scope(ctx: Ctx) -> str:

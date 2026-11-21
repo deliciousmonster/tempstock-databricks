@@ -176,7 +176,8 @@ def _set_aside(p: Proof) -> None:
     n = 1
     while (p.out / f"bootstrap-{n}.json").exists():
         n += 1
-    for ext in ("json", "log"):
+    # The log goes first: a stop between the two renames leaves bootstrap.json to finish the pair.
+    for ext in ("log", "json"):
         if (p.out / f"bootstrap.{ext}").exists():
             (p.out / f"bootstrap.{ext}").rename(p.out / f"bootstrap-{n}.{ext}")
 
@@ -184,10 +185,11 @@ def _set_aside(p: Proof) -> None:
 def bootstrap(p: Proof, fd: int) -> int:
     _set_aside(p)
     argv = bootstrap_argv(p)
-    began = p.ctx.now()
+    doc: dict[str, Any] = {"argv": argv, "rc": None, "began": p.ctx.now().isoformat()}
+    p.write("bootstrap.json", json.dumps({**doc, "ended": None}, indent=1) + "\n")
     rc = p.stream(argv, p.out / "bootstrap.log", fd)
     record.bootstrap_ended(p, rc)
-    doc = {"argv": argv, "rc": rc, "began": began.isoformat(), "ended": p.ctx.now().isoformat()}
+    doc |= {"rc": rc, "ended": p.ctx.now().isoformat()}
     p.write("bootstrap.json", json.dumps(doc, indent=1) + "\n")
     return rc
 

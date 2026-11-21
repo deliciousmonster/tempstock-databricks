@@ -29,6 +29,9 @@ def _bootstrap_record(p: Proof) -> tuple[dict[str, Any], str]:
         log = (p.out / "bootstrap.log").read_text(encoding="utf-8")
     except (OSError, ValueError) as err:
         raise Unknown(f"no bootstrap record in {p.out}: {type(err).__name__}") from err
+    if doc.get("rc") is None:
+        raise Unknown(f"the bootstrap in {p.out} began {doc.get('began')} and recorded no exit: "
+                      "it was stopped or is still running")  # fmt: skip
     return doc, log
 
 

@@ -12,6 +12,8 @@ from dataclasses import asdict, dataclass, replace
 from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
+from weather_signal.ingest.files import Unreadable
+
 if TYPE_CHECKING:
     from weather_signal.ingest.catchup import Volume
 
@@ -30,7 +32,10 @@ class Mark:
 
     def due(self, today: date) -> bool:
         """A recheck is owed: fewer than RECHECKS so far and RECHECK_AFTER since the last check."""
-        waited = today - date.fromisoformat(self.last_checked)
+        try:
+            waited = today - date.fromisoformat(self.last_checked)
+        except ValueError:
+            waited = RECHECK_AFTER  # a date that does not parse is due now, not a crash
         return self.rechecks < RECHECKS and waited >= RECHECK_AFTER
 
     def describe(self) -> str:
@@ -55,14 +60,22 @@ def marks(vol: Volume, ledger: str, sources: tuple[str, ...]) -> dict[tuple[str,
     for source in sources:
         root = _root(ledger, source)
         for name, is_dir in vol.list(root):
-            data = None if is_dir else vol.read(f"{root}/{name}")
-            try:
-                m = Mark(**json.loads(data)) if data is not None else None
-            except (TypeError, ValueError):
-                continue
+            m = None if is_dir else _parse(vol.read(f"{root}/{name}"))
             if m is not None:
                 out[(m.source, m.slot)] = m
     return out
+
+
+def _parse(data: bytes | None) -> Mark | None:
+    """The mark `data` holds; None when it does not parse or a field has the wrong type."""
+    try:
+        m = Mark(**json.loads(data)) if data is not None else None
+    except (TypeError, ValueError):
+        return None
+    if m is None or not isinstance(m.rechecks, int) or isinstance(m.rechecks, bool):
+        return None
+    texts = (m.source, m.slot, m.reason, m.marked, m.last_checked)
+    return m if all(isinstance(x, str) for x in texts) else None
 
 
 def record(
@@ -79,7 +92,24 @@ def record(
     path = f"{_root(ledger, source)}/{slot}.json"
     if prior is not None and not vol.delete(path):
         raise Unwritten(path)
-    if vol.put_if_absent(path, json.dumps(asdict(m)).encode()) != "created":
+    got = vol.put_if_absent(path, json.dumps(asdict(m)).encode())
+    if got == "exists":
+        return _settle(vol, path, m)
+    if got != "created":
+        raise Unwritten(path)
+    return m
+
+
+def _settle(vol: Volume, path: str, m: Mark) -> Mark:
+    """A mark was already at `path`: an overlapping run's, kept as written, or one that does not
+    parse, replaced by `m`."""
+    try:
+        there = _parse(vol.read(path))
+    except Unreadable as err:
+        raise Unwritten(path) from err
+    if there is not None and (there.source, there.slot) == (m.source, m.slot):
+        return there
+    if not vol.delete(path) or vol.put_if_absent(path, json.dumps(asdict(m)).encode()) != "created":
         raise Unwritten(path)
     return m
 

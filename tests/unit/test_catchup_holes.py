@@ -91,3 +91,12 @@ def test_a_steady_hour_holds_the_day_before_its_folder():
     s = FakeStore()
     s.files[f"{N.raw}/{PREV}/2026/11/17/21/k.json.gz"] = b"never read"
     assert catchup.spans(s, N.raw, PREV) == [(date(2026, 11, 16), date(2026, 11, 16))]
+
+
+def test_a_hole_whose_landing_does_not_answer_fails_the_run(monkeypatch):
+    s = holed()
+    era5_1986 = backfill.Chunk(ERA5, date(1986, 1, 1), date(1986, 12, 31), 3)
+    s.unknown_puts.add(backfill.landing(N.raw, era5_1986))
+    fetched, tried, rep = run(s, monkeypatch)
+    assert len(fetched) == 3 and rep.landed == 2 and rep.failed == 1
+    assert rep.left == [f"{ERA5} 1986-01-01..1986-12-31: landing did not answer"]

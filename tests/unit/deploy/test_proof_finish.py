@@ -4,6 +4,8 @@ the signal table before the score run it waits for had written it."""
 import json
 from datetime import timedelta
 
+import pytest
+
 from tests.unit.deploy.proof_world import ENDED, _run, _stream, verified
 from weather_signal.deploy import phases, proof, proof_verify
 from weather_signal.deploy import proof_checks as pc
@@ -15,10 +17,9 @@ FIRST = ENDED - timedelta(hours=3)  # the first attempt, before the score runs i
 STOPPED = ["preflight: done", "seed: ran", "catchup: stopped: bundle run ingest failed (exit 1):"]
 
 
-def _failed_then_finished(p, ws):
-    """Run 1's bootstrap stops at catchup; `finish` bootstraps again, hours later, to the end."""
-    clock = {"at": FIRST}
-    p.ctx.now = lambda: clock["at"]
+def _first_attempt_failed(p, ws):
+    """Run 1's bootstrap stops at catchup."""
+    p.ctx.now = lambda: FIRST
 
     def failed(argv, log, fd=None):
         _stream(ws, argv, log, STOPPED)
@@ -26,9 +27,19 @@ def _failed_then_finished(p, ws):
 
     p.stream = failed
     assert proof.main([*RUN, str(p.out)], make=lambda a: p) == 1
-    clock["at"] = ENDED
+
+
+def _finish(p, ws):
+    """`finish` bootstraps again, to the end."""
     p.stream = lambda argv, log, fd=None: _stream(ws, argv, log)
     return proof.main([*FINISH, str(p.out)], make=lambda a: p)
+
+
+def _failed_then_finished(p, ws):
+    """Run 1's bootstrap stops at catchup; `finish` bootstraps again, hours later, to the end."""
+    _first_attempt_failed(p, ws)
+    p.ctx.now = lambda: ENDED
+    return _finish(p, ws)
 
 
 def _load(p, name):
@@ -106,3 +117,46 @@ def test_an_empty_signal_table_after_the_score_run_fails_verify(p, ws):
     rc, checks = verified(p, ws, after=lambda: ws.rows.update({SIGNAL: []}))
     assert rc == 1 and not checks[f"table {SIGNAL}"]["ok"]
     assert checks["first scheduled score run"]["ok"]
+
+
+# A finish stopped part-way keeps every attempt's record (proof-finish review r1).
+
+
+def test_a_stop_between_the_set_aside_renames_keeps_the_first_attempts_log(p, ws, monkeypatch):
+    _first_attempt_failed(p, ws)
+    real = type(p.out).rename
+
+    def stopped_after_one(self, target):
+        real(self, target)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(type(p.out), "rename", stopped_after_one)
+    with pytest.raises(KeyboardInterrupt):
+        proof.main([*FINISH, str(p.out)], make=lambda a: p)
+    monkeypatch.undo()
+    assert _finish(p, ws) == 0
+    assert "catchup: stopped" in (p.out / "bootstrap-1.log").read_text(encoding="utf-8")
+    assert _load(p, "bootstrap-1.json")["rc"] == 1
+    assert sorted(x.name for x in p.out.glob("bootstrap*")) == [
+        "bootstrap-1.json", "bootstrap-1.log", "bootstrap.json", "bootstrap.log",
+    ]  # fmt: skip
+
+
+def test_a_finish_killed_during_its_bootstrap_leaves_a_started_record(p, ws):
+    _first_attempt_failed(p, ws)
+
+    def killed(argv, log, fd=None):
+        log.write_text("preflight: done\n", encoding="utf-8")
+        raise KeyboardInterrupt
+
+    p.stream = killed
+    with pytest.raises(KeyboardInterrupt):
+        proof.main([*FINISH, str(p.out)], make=lambda a: p)
+    rec = _load(p, "bootstrap.json")
+    assert rec["rc"] is None and rec["ended"] is None and rec["began"] == FIRST.isoformat()
+    assert proof.main(["verify", "--profile", "p", "--seed-from", "x", "--out", str(p.out)],
+                      make=lambda a: p) == 1  # fmt: skip
+    assert "recorded no exit" in "\n".join(p.ctx.lines)
+    assert _finish(p, ws) == 0
+    assert _load(p, "bootstrap-2.json")["rc"] is None
+    assert (p.out / "bootstrap-2.log").read_text(encoding="utf-8") == "preflight: done\n"

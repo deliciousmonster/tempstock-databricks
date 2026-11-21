@@ -124,3 +124,54 @@ def test_a_mark_that_does_not_parse_is_ignored():
     s = FakeStore()
     s.files[MARK] = b"{not json"
     assert unavailable.marks(s, N.ledger, (PREV,)) == {}
+
+
+def test_a_mark_that_does_not_parse_is_rewritten_not_failed_every_run(monkeypatch):
+    s = seeded()
+    s.files[MARK] = b"{not json"
+    rep, sent = run(monkeypatch, s)
+    assert len(sent) == 1 and rep.failed == 0 and rep.left == []
+    assert mark_of(s)["last_checked"] == "2026-12-31" and mark_of(s)["rechecks"] == 0
+    rep, sent = run(monkeypatch, s, now=NOW + timedelta(days=1))
+    assert len(sent) == 0 and rep.failed == 0
+
+
+@pytest.mark.parametrize("prior", [False, True])
+def test_a_mark_an_overlapping_run_wrote_first_is_kept_as_success(monkeypatch, prior):
+    s = seeded()
+    if prior:  # a recheck: this run deletes the old mark, the other run's lands before its put
+        run(monkeypatch, s)
+        s.files[MARK] = json.dumps({**mark_of(s), "last_checked": "2026-12-01"}).encode()
+    theirs = {
+        "source": PREV, "slot": HOLE.slot, "reason": "x", "marked": "2026-12-30",
+        "last_checked": "2026-12-30", "rechecks": 1,
+    }  # fmt: skip
+    real = s.put_if_absent
+
+    def racing(path, data):
+        if path == MARK:
+            s.files[MARK] = json.dumps(theirs).encode()
+        return real(path, data)
+
+    monkeypatch.setattr(s, "put_if_absent", racing)
+    rep, sent = run(monkeypatch, s)
+    assert len(sent) == 1 and rep.failed == 0 and rep.left == []
+    assert mark_of(s) == theirs
+
+
+@pytest.mark.parametrize("bad", [{"last_checked": "2026-12-3x"}, {"last_checked": "x" * 40}])
+def test_a_mark_whose_last_check_does_not_parse_is_due_now(monkeypatch, bad):
+    s = seeded()
+    run(monkeypatch, s)
+    s.files[MARK] = json.dumps({**mark_of(s), **bad}).encode()
+    rep, sent = run(monkeypatch, s, now=NOW + timedelta(days=1))
+    assert len(sent) == 1 and rep.failed == 0
+    assert mark_of(s)["last_checked"] == "2027-01-01" and mark_of(s)["rechecks"] == 1
+
+
+def test_a_mark_with_a_field_of_the_wrong_type_is_not_a_mark():
+    s = FakeStore()
+    doc = {"source": PREV, "slot": HOLE.slot, "reason": "x", "marked": "2026-12-30",
+           "last_checked": None, "rechecks": "2"}  # fmt: skip
+    s.files[MARK] = json.dumps(doc).encode()
+    assert unavailable.marks(s, N.ledger, (PREV,)) == {}
