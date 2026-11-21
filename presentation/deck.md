@@ -10,7 +10,7 @@ Eleven slides. Each has a headline written as a claim, up to five bullets and sp
 - Personal, non-commercial demo; not investment advice
 - Jaxon, for the Lovelytics forward-deployed engineer role
 
-Speaker notes: Open with the result, as measured: calls made from real forecasts did no better than always buying, and once calls on stale observed weather are dropped, nothing from 2007 on did either; the whole run's only lift, 0.4 points, comes from 1991 to 2006, the years the normals were drawn from. Hit rate is all that was measured; no returns or costs were. Everything after is how that was found and why the method can be trusted.
+Speaker notes: Open with the result, as measured: the champion gate fails. After a 0.001 cost on every position day, the walk's calls from 1991 lose 4.48 on a unit stake, worse than 163 of 200 shuffles of its own positions, and buying every day does better gross and net. No slice beats always buying on hit rate, real forecasts included. So no model is promoted and every call holds. Everything after is how that was found and why the method can be trusted.
 
 ## 2. The problem
 
@@ -48,15 +48,15 @@ Speaker notes: A backtest that peeks at a value before it existed produces a fla
 
 ## 5. The signal and the result
 
-**Headline: From 2007, with stale inputs dropped, calls hit 51.3% against 52.2% for always buying; on real forecasts, 51.7% against 52.7%**
+**Headline: After costs the calls lose 4.48 since 1991, below the 95th percentile of their own shuffles, so the gate fails and nothing is promoted**
 
-- 2007 to 2026, no overlap with the normals, observed inputs older than 14 days dropped: 2,988 calls hit 51.3%; always-buy 52.2%; 95% random band 49.3% to 52.5%, taken over the sessions with a fresh input
-- Real forecasts, 331 calls: 51.7% against 52.7% always-buy
-- The backtest has no staleness limit on observed inputs, so 1,369 calls from 2008 to 2013 were buys on a frozen 2007-12-27 reading; those are excluded
-- The dev set used 1991 to 2006 normals, years the whole run also scores; a rerun on 1961 to 1990 normals is pending
-- Hit rate only: no returns and no costs measured
+- 1991 to 2026, 9,030 sessions, 4,876 trades: net P&L -4.48 (gross +0.39) against a shuffle 95th percentile of -2.03; 163 of 200 shuffles do at least as well
+- Buying every session makes +5.08 gross, -3.95 net at the same cost per day: ahead of the walk either way
+- Hit rate 50.0% against 50.2% always-buy, inside the 95% random band of 48.1% to 50.7%
+- Real forecasts, 1,251 calls from 2021: 52.4% against 53.9% always-buy; net -0.73 against a p95 of +0.08 over those sessions
+- Normals are 1961 to 1990, before the first scored session; every observed input is 8 days old, none stale
 
-Speaker notes: Say the normals peek plainly. The design calls for 1961 to 1990 normals, which end before the first scored session. The dev set measured here fell back to 1991 to 2006 because 1978 to 1990 had not landed, so anomalies in 1991 to 2006 use a mean from scored years. That is why the slide leads with 2007 on, which has no overlap. The caption is the App's measure of the whole run as stored: 50.7% against 50.2%, above the random band. It includes the 1,369 buys from 2008 to 2013 you can see as one solid run of dots, all made on a single 2007 reading while the ERA5 gap is fetched. With the frozen buys dropped and always-buy and the random band taken over the days the model traded with a fresh input, it reads 50.2% against 49.8% over 5,598 calls and 7,651 days, band 47.6% to 50.1%, and that 0.4 points is all before 2007, in the years the normals overlap. The 1991 to 2006 slice shows 48.8% against 47.6% over 2,609 calls, inside its band (about 6% of random placements reach it, a normal approximation); 2007 on shows no lift. Observed-input calls normally trade on an anomaly 8 days old, the ERA5 lag by design (7,258 of 8,641 calls; the rest are 14 calls at 11 to 30 days across holiday gaps and the 1,369 frozen buys), because no archived forecast was visible for them. WMT is the second stock tried, after a null on CDW (51.1% vs 53.3%), and an earlier metro study on CDW found no metro that survived a 2021 to 2026 holdout (smallest Holm p 0.58); it has not been rerun on WMT. The calls on the Outlook come from `@champion`, one fit on 1991 to 2006. History measures `threshold_wf`, the same threshold model refit each January. They are not one model, and this slide's numbers are the second.
+Speaker notes: The gate is the test. Each position is held on WMT's return from close t+1 to close t+2 and pays 0.001 when it isn't flat; the gate shuffles each calendar year's block of positions 200 times and passes only above the 95th percentile and above zero. The walk is below both, and below the shuffles' median of -3.40, so where the calls fell did no better than a shuffle of the same calls. Both sides are too thin to pay the cost: buy days average 0.032% gross, sell days 0.064%, against 0.1%. From 2007 the walk is -1.77 against a p95 of -1.26, and 1991 to 2006 hits 47.2% against 47.6%; no slice shows lift. The App's caption is a hit rate against the next close, the old label; on the label the model learns it barely moves (50.0% against 50.2%). The earlier deck's lift came from the dev set before the rebuild: normals drawn from the scored years and 1,369 buys on one frozen 2007 reading. Both are gone, and so is the lift. WMT is the second stock tried, after a null on CDW (51.1% vs 53.3%), and an earlier metro study on CDW found no metro that survived a 2021 to 2026 holdout (smallest Holm p 0.58); it has not been rerun on WMT. With the gate failed there is no `@champion`, so the Outlook holds every target with `no_champion`; History shows `threshold_wf` v2, the threshold model refit each January.
 
 ## 6. The agent
 
@@ -68,7 +68,7 @@ Speaker notes: Say the normals peek plainly. The design calls for 1961 to 1990 n
 - launchd runs the hour at :40 on my Mac, isolated from my Claude Code setup
 - Evaluation of the rationale isn't built; MLflow traces are kept per call
 
-Speaker notes: In the proof run the agent wrote 7 recommendations for 7 signal rows, 0 downgrades. A downgrade hasn't been exercised in the evidence shown here; say so if asked. The model is `stock_signal@champion`, registered in Unity Catalog by the train job. `python -m weather_signal.agent.evaluate` refuses without the evaluation table, which doesn't exist yet. Databricks documents the subscription provider service for a developer running `ug claude`; this unattended use works as measured and isn't documented.
+Speaker notes: In the proof run the agent wrote 7 recommendations for 7 signal rows, 0 downgrades; on the rebuilt dev it has written 55 for 55 over 9 runs, all `ok`, 0 downgrades. A downgrade hasn't been exercised in the evidence shown here; say so if asked. The model would be `stock_signal@champion`, which the train job registers in Unity Catalog only when the gate passes; it failed, so today every call the agent explains is a hold. `python -m weather_signal.agent.evaluate` refuses without the evaluation table, which doesn't exist yet. Databricks documents the subscription provider service for a developer running `ug claude`; this unattended use works as measured and isn't documented.
 
 ## 7. The guard and the failure modes
 
@@ -90,7 +90,7 @@ Speaker notes: A visible, named hold beats a quiet wrong number. The agent waits
 - The first proof run stopped at destroy on the bundle's `prevent_destroy`; the second run's verify mis-graded two checks; both were fixed and the checks rerun
 - CI on GitHub runs lint, types and the offline suite with no secret; the latest main run is green
 
-Speaker notes: The proof is what a client cares about: the system can be handed over. The principals were reused, not recreated. Name the limits: CI skips the agent's layers because their dependency is private, and `tests/ui` needs the Mac's Chrome.
+Speaker notes: The proof is what a client cares about: the system can be handed over. The principals were reused, not recreated. A third proof rebuilt dev from empty on 2026-11-20 with the complete ERA5 history; its verify passed 37 of 38 checks, and the one fail read the first attempt's record instead of the resumes', since fixed and not yet rerun. Name the limits: CI skips the agent's layers because their dependency is private, and `tests/ui` needs the Mac's Chrome.
 
 ## 9. What is not finished
 
@@ -98,7 +98,7 @@ Speaker notes: The proof is what a client cares about: the system can be handed 
 
 - Databricks stopped the App's compute once, on 2026-11-19 ("workspace or account status"); `databricks apps start` brings it back
 - The agent is one host on a Mac; a lost disk stops it until it's reinstalled
-- The metro study hasn't been rerun on WMT, the normals rerun is pending, and the 2008 to 2013 ERA5 span was still being fetched (the backtest has no staleness limit on observed inputs, so that gap shows up as frozen buys)
+- The metro study hasn't been rerun on WMT, and the App's hit rate still scores the old label (close t to t+1) while the model and the gate use close t+1 to t+2
 - Known issues, each with a workaround, are in `docs/known-issues.md`
 
 Speaker notes: Everything here is also in the repository.
@@ -118,7 +118,7 @@ Speaker notes: These are proposals, expected rather than measured. The hosted ag
 
 **Headline: The method is the part to trust, and the repository shows it**
 
-- Result first: calls from forecasts did no better than always buying, nor did anything from 2007 once stale inputs were dropped; no costs were measured
+- Result first: after costs the calls lose money and do no better than shuffles of themselves, so the gate held every call
 - A decision split a risk team can audit
 - A deployment that rebuilds from the repository and a data folder
 
