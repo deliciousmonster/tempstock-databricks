@@ -1,0 +1,31 @@
+== commit
+commits: 04020ee4d511106fa4b17aacdc0e6aca1e9e4752 deliciousmonster <2762604+deliciousmonster@users.noreply.github.com> | committer deliciousmonster <2762604+deliciousmonster@users.noreply.github.com>
+commit count: 1
+== denylist (terms file never printed; hits by term line number)
+structural hits (paths, emails): 0
+   2 term 11
+  12 term 3
+ 310 term 4
+  10 term 5
+== secret patterns
+secret-pattern hits above (none listed = none)
+alphavantage key file value: files 0, in history 0
+== absolute home paths (excluding /Workspace/Users)
+tests/fixtures/bundle-schema.json:7758:                      "description": "destination needs to be provided.
+tests/fixtures/bundle-schema.json:8445:                      "description": "destination needs to be provided.
+tests/unit/agent/test_launchd_plist.py:19:        home=Path("/Users/someone"),
+== workspace host and org ids
+tests/unit/deploy/conftest.py:51:HOST = "https://example.cloud.databricks.com"
+== emails outside example/noreply
+tests/fixtures/bundle-schema.json:17779:user@vendor.com
+tests/fixtures/bundle-schema.json:17779:alerts@system.io
+tests/fixtures/bundle-schema.json:17779:noreply@company.com
+tests/unit/deploy/test_pipeline_done.py:27:n@dlt.table
+== names
+== excluded paths present?
+none
+== credit
+README.md:1
+app/static/index.html:1
+app/ws_ui/main.py:1
+presentation/deck.md:1

@@ -67,7 +67,7 @@ Status is read from `state/state.md`, `history.md` and `state/decisions.md`, the
 | TASK-035 | Bootstrap rerun for the 1961 to 1990 normals | REQ-008, REQ-015 | Lead, DevOps | done | main | - | evidence/2026-11-20/proof-3/verify.md |
 | TASK-036 | Re-measure the backtest on v2 and update the claims and deck | REQ-007, REQ-028 | Editor | done | main | - | evidence/2026-11-21/deck-remeasure |
 | TASK-037 | Rerun the metro study on WMT | REQ-014 | Engineer (Python) | doing | main | - | - |
-| TASK-038 | Public release: stage the code-only tree, synthetic fixtures, redacted deck, scan, one commit | REQ-026, REQ-027, REQ-036 | Release manager | doing | public release | - | - |
+| TASK-038 | Public release: stage the code-only tree, synthetic fixtures, redacted deck, scan, one commit | REQ-026, REQ-027, REQ-036 | Release manager | staged | `public-release` (not merged; nothing pushed or published) | - | evidence/2026-11-21/public-release |
 | TASK-039 | Visual deck: owner review, App screenshots retaken, two Genie questions rehearsed, recorded walkthrough | REQ-028, REQ-038 | owner, Editor | review | presentation | - | - |
 | TASK-040 | Create the workspace Git folder on the next deploy | REQ-035 | Lead | todo | main | - | - |
 | TASK-041 | `weather-signal archive export` in the CLI | REQ-018 | Engineer (Python) | doing | - | - | - |
@@ -102,12 +102,12 @@ Databricks' checks only. Workato's are in its own `development.md`.
 | REQ-023 | rows format and `est_price` agreed with Workato before the build | pass | evidence/2026-11-20/parity/workato-definitions.md |
 | REQ-024 | ledger shows at most 24 calls a day | not run | - |
 | REQ-025 | one branch; the proof ran from `main` | pass | history.md |
-| REQ-026 | credit in README and App; release scan | open: TASK-038 | - |
-| REQ-027 | no secret in argv, lines or files; release scan | open: TASK-038 | targets/weather-signal/products/deploy-ready/review-break-r1.md |
+| REQ-026 | credit in README and App; release scan | staged: credit read in README, App, deck; no price row in the staged tree; publish is the owner's | evidence/2026-11-21/public-release/README.md |
+| REQ-027 | no secret in argv, lines or files; release scan | staged: pattern scan and the key file's value found nothing in the staged tree | targets/weather-signal/products/deploy-ready/review-break-r1.md |
 | REQ-029 | Free Edition; no paid resource | pass | state/decisions.md |
 | REQ-030 | `verify-agent`; gateway relayed call | pass | targets/weather-signal/products/gateway-probe/findings.md |
 | REQ-034 | `bundle validate` on dev, prod and scratch | pass | evidence/2026-11-20/restructure-bundle/validate.txt |
-| REQ-036 | public tree scan and file list | open: TASK-038 | - |
+| REQ-036 | public tree scan and file list | staged: 409 files, one commit; the term list hits 334 lines, an owner ruling | evidence/2026-11-21/public-release/README.md |
 | REQ-039 to REQ-042 | Workato's checks | in Workato's `development.md` | - |
 
 ## Blocked and dropped

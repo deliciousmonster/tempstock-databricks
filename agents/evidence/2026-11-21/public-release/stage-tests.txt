@@ -1,0 +1,2 @@
+staged tree, uv run --extra agent pytest -q tests/unit tests/contract tests/spark tests/app tests/process (no tests/ui: it drives the Mac's Chrome)
+1507 passed, 9 warnings in 376.10s (0:06:16)

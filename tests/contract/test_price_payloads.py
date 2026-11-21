@@ -1,8 +1,7 @@
 """Yahoo daily and Alpha Vantage compact payloads parse to the same columns and the same closes.
 
-Both WMT bodies come from dev's raw volume: `av-wmt-compact.json` as received 2026-11-20T14:08Z
-(body_sha256 d558cd3c...), and `yahoo-wmt-recent.json` the last 60 sessions of the 1991 to
-2026-11-19 history fetched 2026-11-19T21:16Z (body_sha256 134efac4...), every array cut alike.
+The fixtures are synthetic: the recorded dates and document shapes, with seeded random-walk prices
+(`tests/fixtures/synthetic_prices.py`). Both WMT bodies share their closes on the overlapping dates.
 """
 
 from datetime import date
@@ -60,8 +59,8 @@ def test_from_envelope_keeps_every_bar_for_the_bounds():
 
 
 def test_yahoo_wmt_reads_the_unadjusted_close_from_1991():
-    # Trimmed from the recorded probe (evidence/2026-11-18/wmt-switch, sha256 da50c750...).
+    # Synthetic bars on the recorded dates and shape.
     bars = {b.trade_date: b.close for b in pb.yahoo("WMT", fixture_json("yahoo-wmt-daily.json"))}
-    assert min(bars) == date(1991, 1, 2) and bars[date(1991, 1, 2)] == pytest.approx(2.5)
-    assert bars[date(2024, 2, 26)] == pytest.approx(59.60, abs=0.005)
+    assert min(bars) == date(1991, 1, 2) and bars[date(1991, 1, 2)] == pytest.approx(2.98)
+    assert bars[date(2024, 2, 26)] == pytest.approx(59.78, abs=0.005)
     assert date(1999, 4, 19) in bars and len(bars) == 42

@@ -57,7 +57,7 @@ def test_rate_note_and_html_rejected(cal):
     assert not validate.prices(fixture_bytes("stooq-pow.html"), utc(2026, 11, 17, 20), cal).ok
 
 
-def test_real_price_bodies_land(cal):
+def test_price_bodies_land(cal):
     for name, at in (
         ("av-spy-compact.json", utc(2026, 11, 17, 20, 28)),
         ("av-wmt-compact.json", utc(2026, 11, 20, 14, 8)),
