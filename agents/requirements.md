@@ -1,7 +1,8 @@
 ---
-status: in-review
+status: approved
 rev: 1
 shared_with: ~/Developer/tempstock/workato/agents/requirements.md
+signed_reqs: REQ-001=4b149a13b42e REQ-002=7249c701f48d REQ-003=5c2c3f04eac7 REQ-004=1b5be3dcb008 REQ-005=b5e3d78d2047 REQ-006=2ff6f8273016 REQ-007=8efdbf2869c3 REQ-008=954d2c285980 REQ-009=d2a878f8e6f8 REQ-010=159c2879305c REQ-011=e6632a6e0cda REQ-012=1199996d598c REQ-013=b9ea5b9ec00a REQ-014=fddbdb229ce8 REQ-015=efc84df057fe REQ-016=20d51f616bf8 REQ-017=f00820f3c932 REQ-018=33aedf3819c2 REQ-019=f8f6ae0d216f REQ-020=abbf6c399117 REQ-021=d191ac1fbb9a REQ-022=509c84e9e667 REQ-023=e195c521e979 REQ-024=f0726b845606 REQ-025=21efa68cfa8c REQ-026=daae594145cc REQ-027=90328bae5200 REQ-028=d7b756b0f7dd REQ-029=69a5e5a5fefd REQ-030=7cee91de60d6 REQ-031=cdc72ecd2f32 REQ-032=17950cd8bb3a REQ-033=6278b9712da9 REQ-034=87cda2132b0c REQ-035=d673fd682c3c REQ-036=7b9ded0fa4ba REQ-037=f1689e7d7fbe REQ-038=a5381f3f2881 REQ-039=0fa4194cc19c REQ-040=22553f726b71 REQ-041=8c7a0346890f REQ-042=1f6b56cd62e5 REQ-043=625bf0aa8114 REQ-044=494481785910 REQ-045=f84cf66cda84 REQ-046=64109509eb5f *=e3b0c44298fc
 ---
 # Requirements
 
@@ -282,7 +283,7 @@ that names `wk verify` or `proof verify` claims only the checks that tool prints
   push up the historical data. the app still needs to fetch historical data from the last archive
   record to current, so that job needs to stay- it just needs to execute after the data load");
   Workato, 2026-11-19 ("...The app will then backfill historical data from the data's last date to
-  current, then run its pattern algorithm, then run its projection.")
+  current, then run its pattern algorithm, then run its projection."); owner, 2026-11-21 ("Bootstrapping both apps uses the data archive. From then on, the apps need to be independent and self sufficient.")
 - Priority: must
 - Success: after a recreate, each source is fresh to its bound; a failed range fails the job.
 - Acceptance: Databricks: the catch-up run's report in the bootstrap log and `proof verify`'s
@@ -307,7 +308,8 @@ that names `wk verify` or `proof verify` claims only the checks that tool prints
   repositories. Each repository keeps its own jobs that fetch live prices and weather.
 - Source: owner, 2026-11-19 ("the code moves into the data folder, so that this repo is solely about
   the project itself..."); owner, 2026-11-20 ("do not move the fetcher... it's plumbing that we'd not
-  have to use with a real customer- their data would already be accessible.")
+  have to use with a real customer- their data would already be accessible."); owner, 2026-11-21 ("Bootstrapping both apps uses the data archive. From then on, the apps need to be independent and self sufficient."),
+  which allows each app's own catch-up, Workato's Yahoo price history included
 - Priority: should
 - Success: no local history-fetch command in either repository. Workato's app fetches from Yahoo
   the price history its archive push lacks, inside `ws_backfill` and `ws_prices_history`.
@@ -357,6 +359,9 @@ that names `wk verify` or `proof verify` claims only the checks that tool prints
 - Priority: must
 - Success: each fetch change has a message to the other Lead dated before its merge.
 - Acceptance: the change's record in each repository's `decisions.md` or journal names the message.
+  Workato's notice of 2026-11-21: its app fetches from Yahoo by itself (`ws_prices_history`,
+  `ws_backfill`, and 60m WMT bars in `ws_prices_intraday`) and never touches the archive or the
+  fetcher's quota.
 - Applies: both
 
 ### REQ-024 The Alpha Vantage budget
@@ -520,7 +525,7 @@ that names `wk verify` or `proof verify` claims only the checks that tool prints
 - Priority: should
 - Success: crewkit is public, and each build pins a public tag.
 - Acceptance: crewkit is public at v0.16.2 or later. Databricks' `pyproject.toml` pins tag v0.16.2.
-  Workato: open; no crewkit pin is in `app/pyproject.toml` or elsewhere in its tree.
+  Workato pins the same tag, v0.16.2 (Workato Lead, 2026-11-21); not yet in its tree.
 - Applies: both
 
 ### REQ-038 The visual deck and the walkthrough
@@ -608,10 +613,12 @@ that names `wk verify` or `proof verify` claims only the checks that tool prints
 - Applies: workato
 
 ### REQ-045 The project lifecycle
-- Statement: `wk` finds or creates the project named in `provision.json` (TempStock Demo for the live
-  app; a proof names its own throwaway project), the guard protects it by name, `wk teardown
-  --project` sits behind owner approval, and a proof runs from an empty workspace.
-- Source: owner, 2026-11-20, in Workato's `decisions.md` ("yes, queue it after the cold-start lane")
+- Statement: `wk` finds or creates the project named in `provision.json` (TempStock Demo), the guard
+  protects it by name, `wk teardown --project` sits behind owner approval, and a proof runs from an
+  empty workspace. Only a proof run with no TempStock project in the workspace counts, not one in a
+  throwaway project.
+- Source: owner, 2026-11-20, in Workato's `decisions.md` ("yes, queue it after the cold-start lane");
+  owner, 2026-11-21, relayed by the Workato Lead and confirmed in the Databricks session
 - Priority: should
 - Success: a proof from an empty workspace creates the project and passes.
 - Acceptance: a passing `wk proof` of the project-lifecycle lane from an empty workspace, merged to
@@ -652,9 +659,6 @@ No requirement is `assumed`; each cites a ruling or the brief.
   Workato session and relayed; Databricks' `decisions.md` holds the ruling, not the survey.
 - REQ-039 to REQ-045 cite Workato's record; paths in their Acceptance are relative to Workato's
   root.
-- REQ-017 and REQ-019: Workato's app fetches the price history its archive push lacks from Yahoo,
-  which departs from the 2026-11-19 ruling that "the app does not fetch deep history itself". The
-  owner has not ruled on that departure.
 - REQ-015: the owner chose on 2026-11-18 a final acceptance on a second Free Edition workspace from
   `docs/install.md` alone ("Prefixes now, 2nd later (Recommended)"). The 2026-11-19 proof ran on dev
   from `main` instead. Whether the second-workspace run is still wanted is open.
@@ -672,3 +676,4 @@ Unsigned. The owner reads this file and signs it with `Kind: adopted`.
 
 | Rev | Date | Approver | Kind | Words | Hash |
 |---|---|---|---|---|---|
+| 1 | 2026-11-21 | owner | adopted | "Approve (Recommended), survey 2026-11-21 MST" | f2040ab6166e |
