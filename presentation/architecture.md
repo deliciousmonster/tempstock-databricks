@@ -17,7 +17,7 @@ flowchart LR
     APP[app<br/>v_ui_* views<br/>fn_ui_* functions]
   end
 
-  SCORE[score job :30<br/>@champion threshold model<br/>append-only guard]
+  SCORE[score job :30<br/>threshold model, held with no_champion<br/>append-only guard]
   AGENT[Agent on the Mac<br/>launchd :40<br/>Databricks Connect]
   GW[AI Gateway<br/>Claude]
 
@@ -53,7 +53,7 @@ flowchart LR
 
 **Pipeline.** A Lakeflow pipeline builds `daily` with expectations. When a forecast column repeats its lead-0 values, that metro's rows go to a quarantine table and the signal holds; the pipeline doesn't halt.
 
-**Score.** The `score` job runs at :30 and writes one signal row for today and each of the next six days. The model is deterministic and versioned per row, and the table is `appendOnly`. The live model is the registered `@champion`, one fit on 1991 to 2006; the History backtest measures `threshold_wf`, the same threshold model refit each January. A guard reads each job-owned table's id, state and history before and after every score.
+**Score.** The `score` job runs at :30 and writes one signal row for today and each of the next six days. The model is deterministic and versioned per row, and the table is `appendOnly`. The live model is `stock_signal@champion`, which the train job registers only when the walk's gate passes. On dev the gate failed, no alias is set and every target holds as `no_champion` (claims.md rows 6e, 6i, 50c). The History backtest measures `threshold_wf` v2, the same threshold model refit each January (row 7). A guard reads each job-owned table's id, state and history before and after every score.
 
 **Agent.** At :40 a launchd job on the owner's Mac opens a Databricks Connect session and waits until the guard has verified the hour. It then asks Claude through the AI Gateway, which logs each call in the workspace. Claude reads three UC functions and returns a rationale and, at most, a downgrade to hold. A `MERGE` sourced from the signal table writes the action, so the agent's code never names one. The Mac lets the agent use the owner's Claude subscription; the hour runs only while the Mac is on, and `docs/design.md` describes the hosted alternative.
 
