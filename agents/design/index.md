@@ -26,7 +26,7 @@ structure.
 | Serving: `v_ui_*` views, the App, the dashboard, Genie, the MCP server | `products/ui/plan.md`; `products/ui-data-fixes/design.md`; `docs/design.md` (Intraday) | REQ-005, REQ-006, REQ-013, REQ-033 |
 | Deploy: `bootstrap`, its phases, the teardown-and-reprovision proof | `docs/operations.md` (Bootstrap; Teardown and reprovision); `products/bootstrap/spec.md`; `products/deploy-hardening/design.md` | REQ-015, REQ-016, REQ-017, REQ-025, REQ-035 |
 | Archive and rows format (shared) | [contracts.md](contracts.md) | REQ-018, REQ-019, REQ-021, REQ-022, REQ-023 |
-| Presentation | `presentation/` (`architecture.md`, `demo-script.md`, `deck.md`, `claims.md`) | REQ-028, REQ-038 |
+| Presentation | `presentation/` (`architecture.md`, `demo-script.md`, `deck.md`, `claims.md`); `presentation/claims.md` frames both builds as platform comparisons | REQ-028, REQ-038, REQ-046 |
 | Public release | none yet; the ruling is REQ-036 | REQ-026, REQ-027, REQ-036 |
 | Workato build | Workato's `agents/design/` | REQ-039, REQ-040, REQ-041, REQ-042, REQ-043, REQ-044, REQ-045 |
 
@@ -141,6 +141,7 @@ As it ran, then what is left. Task ids are in `../development.md`.
 | REQ-037 | crewkit public and pinned | `pyproject.toml` |
 | REQ-038 | owner's word on the deck; the recording | presentation evidence |
 | REQ-039 to REQ-045 | Workato's `wk verify` and `wk proof` | Workato's repository |
+| REQ-046 | a read of `brief.md`, `requirements.md` and `presentation/` finds application framing only inside the quoted request | the requirements and presentation |
 
 ## Example functions
 

@@ -60,20 +60,20 @@ Status is read from `state/state.md`, `history.md` and `state/decisions.md`, the
 | TASK-028 | Bootstrap's last phase keeps a workspace Git folder on `main` | REQ-035 | Engineer (Python) | done | gitfolder | - | evidence/2026-11-20/restructure-python-2/notes.md |
 | TASK-029 | Champion fix, gate and `est_price` (merged `67a3c0c`) | REQ-010, REQ-011, REQ-012 | Engineer (Python) | done | champion-gate | - | evidence/2026-11-20/champion-gate |
 | TASK-030 | Intraday WMT bars, display only (merged `547e72d`) | REQ-013 | Engineer (Python) | done | intraday | - | evidence/2026-11-20/intraday |
-| TASK-031 | The rows converter and format, schema 1; merges into `data/fetch` when the ERA5 fetch ends | REQ-021, REQ-023 | Engineer (Python) | blocked | rows format (`data/fetch`) | - | - |
-| TASK-032 | Deploy `main` to dev (setup, backtest, train), then the proof rerun from `main` after the 5 pm MST limit reset | REQ-001, REQ-009, REQ-010, REQ-011, REQ-012, REQ-013, REQ-015 | Lead, DevOps | todo | main | - | - |
-| TASK-033 | The ERA5 fetch lands 1986, 2011 and 2012 | REQ-008, REQ-018 | fetcher (`run-daily.sh`) | doing | `data/fetch` | - | - |
-| TASK-034 | Yahoo full history once for WMT, SPY and XLP; drop CDW and XLK; regenerate the data README | REQ-022 | Lead | blocked | `data/fetch` | - | - |
-| TASK-035 | Bootstrap rerun for the 1961 to 1990 normals | REQ-008, REQ-015 | Lead, DevOps | blocked | main | - | - |
-| TASK-036 | Re-measure the backtest on v2 and update the claims and deck | REQ-007, REQ-028 | Editor | blocked | main | - | - |
-| TASK-037 | Rerun the metro study on WMT | REQ-014 | Engineer (Python) | blocked | main | - | - |
-| TASK-038 | Public release: stage the code-only tree, synthetic fixtures, redacted deck, scan, one commit | REQ-026, REQ-027, REQ-036 | Release manager | todo | public release | - | - |
+| TASK-031 | The rows converter and format, schema 1; merges into `data/fetch` when the ERA5 fetch ends | REQ-021, REQ-023 | Engineer (Python) | done | rows format (`data/fetch`) | - | evidence/2026-11-21/data-complete/notes.md |
+| TASK-032 | Deploy `main` to dev (setup, backtest, train), then the proof rerun from `main` after the 5 pm MST limit reset | REQ-001, REQ-009, REQ-010, REQ-011, REQ-012, REQ-013, REQ-015 | Lead, DevOps | done | main | - | evidence/2026-11-20/proof-3 |
+| TASK-033 | The ERA5 fetch lands 1986, 2011 and 2012 | REQ-008, REQ-018 | fetcher (`run-daily.sh`) | done | `data/fetch` | - | evidence/2026-11-21/data-complete/notes.md |
+| TASK-034 | Yahoo full history once for WMT, SPY and XLP; drop CDW and XLK; regenerate the data README | REQ-022 | Lead | done | `data/fetch` | - | evidence/2026-11-21/data-complete/notes.md |
+| TASK-035 | Bootstrap rerun for the 1961 to 1990 normals | REQ-008, REQ-015 | Lead, DevOps | done | main | - | evidence/2026-11-20/proof-3/verify.md |
+| TASK-036 | Re-measure the backtest on v2 and update the claims and deck | REQ-007, REQ-028 | Editor | done | main | - | evidence/2026-11-21/deck-remeasure |
+| TASK-037 | Rerun the metro study on WMT | REQ-014 | Engineer (Python) | doing | main | - | - |
+| TASK-038 | Public release: stage the code-only tree, synthetic fixtures, redacted deck, scan, one commit | REQ-026, REQ-027, REQ-036 | Release manager | doing | public release | - | - |
 | TASK-039 | Visual deck: owner review, App screenshots retaken, two Genie questions rehearsed, recorded walkthrough | REQ-028, REQ-038 | owner, Editor | review | presentation | - | - |
 | TASK-040 | Create the workspace Git folder on the next deploy | REQ-035 | Lead | todo | main | - | - |
-| TASK-041 | `weather-signal archive export` in the CLI | REQ-018 | Engineer (Python) | todo | - | - | - |
+| TASK-041 | `weather-signal archive export` in the CLI | REQ-018 | Engineer (Python) | doing | - | - | - |
 | TASK-042 | A 48 h soak count from 2026-11-19 2:39 pm MST | REQ-001 | Soak operator | todo | - | - | - |
 | TASK-043 | A recorded Claude Code MCP session | REQ-033 | Lead | todo | - | - | - |
-| TASK-044 | Delivery harness: the crew rendered into `.claude/` (the retired plan's stage 8) | REQ-037 | Lead | todo | - | - | - |
+| TASK-044 | Delivery harness: the crew rendered into `.claude/` (the retired plan's stage 8) | REQ-037 | Lead | doing | - | - | - |
 | TASK-045 | Workato's build, tracked in Workato's `development.md` | REQ-039, REQ-040, REQ-041, REQ-042, REQ-043, REQ-044, REQ-045 | Workato Lead | doing | tempstock-workato | - | - |
 
 ## Acceptance
