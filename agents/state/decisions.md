@@ -202,3 +202,4 @@ ui fast-forwarded to 0e87f7d (agent waits for the score verify up to :55/900 s) 
 - 2026-11-21 2 pm MST: owner, survey: "Approve (Recommended)" for design (G2, approved); "Scan and flip if clean" for crewkit public; "Yes, I'll grant access (Recommended)" for the workspace Git folder; "tempstock-databricks" as the public release repository name.
 - 2026-11-21: merged TASK-044 delivery harness (5e32124) and TASK-041 archive export (6b20646); suites 1548 and 1553+rerun clean, gates pass.
 - 2026-11-21: merged TASK-038 public-release staging (cfc1eb7): synthetic price fixtures and the release evidence; nothing pushed to any public repo.
+- 2026-11-21 2:30 pm MST: owner, survey: "Rename private to -private (Recommended)": rename this repo to tempstock-databricks-private, create public tempstock-databricks with the single release commit; "Allow the product name only": the product name may appear publicly, the other three flagged terms are redacted before publish.
