@@ -1,0 +1,13 @@
+schema dev_app
+schema dev_daily
+schema dev_ops
+schema dev_raw
+schema dev_signals
+app dev-weather-signal-ui
+job dev_weather-signal-score
+job dev_weather-signal-backtest
+job dev_weather-signal-ui-snapshot
+job dev_weather-signal-ingest
+job dev_weather-signal-train
+pipeline dev_weather-signal
+genie space dev_weather-signal 01f1e45f2d24116fa7680d047e76fa89

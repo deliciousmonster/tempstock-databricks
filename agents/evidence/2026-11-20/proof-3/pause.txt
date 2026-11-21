@@ -1,0 +1,6 @@
+dev_weather-signal-ingest (752601768853154) PAUSED
+dev_weather-signal-score (625906468421677) PAUSED
+dev_weather-signal-ui-snapshot (887698098723533) PAUSED
+no active dev runs after 120 s
+agent: unloaded (plist kept); bootstrap's agent phase loads it again
+agent: no agent process after 0 s
