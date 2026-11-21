@@ -70,10 +70,10 @@ Status is read from `state/state.md`, `history.md` and `state/decisions.md`, the
 | TASK-038 | Public release: stage the code-only tree, synthetic fixtures, redacted deck, scan, one commit | REQ-026, REQ-027, REQ-036 | Release manager | staged | `public-release` (not merged; nothing pushed or published) | - | evidence/2026-11-21/public-release |
 | TASK-039 | Visual deck: owner review, App screenshots retaken, two Genie questions rehearsed, recorded walkthrough | REQ-028, REQ-038 | owner, Editor | review | presentation | - | - |
 | TASK-040 | Create the workspace Git folder on the next deploy | REQ-035 | Lead | todo | main | - | - |
-| TASK-041 | `weather-signal archive export` in the CLI | REQ-018 | Engineer (Python) | doing | - | - | - |
+| TASK-041 | `weather-signal archive export` in the CLI | REQ-018 | Engineer (Python) | done | main | - | evidence/2026-11-21/data-complete/notes.md |
 | TASK-042 | A 48 h soak count from 2026-11-19 2:39 pm MST | REQ-001 | Soak operator | todo | - | - | - |
 | TASK-043 | A recorded Claude Code MCP session | REQ-033 | Lead | todo | - | - | - |
-| TASK-044 | Delivery harness: the crew rendered into `.claude/` (the retired plan's stage 8) | REQ-037 | Lead | doing | - | - | - |
+| TASK-044 | Delivery harness: the crew rendered into `.claude/` (the retired plan's stage 8) | REQ-037 | Lead | done | main | - | docs/operations.md |
 | TASK-045 | Workato's build, tracked in Workato's `development.md` | REQ-039, REQ-040, REQ-041, REQ-042, REQ-043, REQ-044, REQ-045 | Workato Lead | doing | tempstock-workato | - | - |
 
 ## Acceptance
