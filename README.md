@@ -11,14 +11,12 @@ Yahoo response is committed here and the tests use synthetic bodies.
 
 ## Result
 
-The calls did no better than buying every day. Over run `h0:threshold_wf:1`, once calls on stale
-inputs are dropped, the hit rate is 50.2% over 5,598 calls against 49.8% for always-buy over the
-7,651 sessions with a fresh input. That 0.4 points edges above the 95% band of random placement
-(47.6% to 50.1%), but it sits entirely in 1991 to 2006, where the dev set's normals include scored
-years; that is the likely cause, untested until the 1961 to 1990 normals are rerun. From 2007 on the
-calls hit 51.3% and always-buy hits 52.2%, inside the band (49.3% to 52.5%). Measured on the dev
-workspace, hit rate only; there are no returns and no costs. Each figure and the file behind it is in
-[presentation/claims.md](presentation/claims.md).
+The calls did no better than buying every day. Over run `h0:threshold_wf:2`, the hit rate sits inside
+the 95% band of random placement and 0.2 points under always-buy. The champion gate scores the walk
+on net profit and loss at a 0.001 cost per position day, and it fails: the walk's net is below both
+zero and the 95th percentile of year-block shuffles of its own positions. Measured on the dev
+workspace on 2026-11-21, against ERA5 normals for 1961 to 1990. The figures, the file behind each
+and what it does not show are in [presentation/claims.md](presentation/claims.md), rows 3 to 7 and 6i.
 
 The demo is the machinery around a model that says so. Every value carries the moment it became
 knowable, and one function decides what a decision may see. An agent can downgrade a call to hold but
@@ -48,7 +46,8 @@ The pipeline builds bronze through the index; jobs write `signal` and what follo
   with expectations on sha, HTTP status, bounds and price order. Jobs write `signal`; a guard checks
   each job-owned table's id, state and history before and after every score.
 - `signals.signal` is deterministic and versioned per row; it and `recommendations` are append-only.
-  The trained model is a registered MLflow model, `signals.stock_signal@champion`.
+  The trained model is a registered MLflow model; the train job sets `signals.stock_signal@champion`
+  only when the champion gate passes, and score holds every call with `no_champion` otherwise.
 - Claude reads three narrow tools and explains the call; it may downgrade it to hold, and the database
   writes the action. The agent runs hourly on a Mac under launchd, through the workspace AI Gateway,
   on a Claude subscription rather than per-token billing.

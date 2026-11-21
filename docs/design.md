@@ -190,8 +190,9 @@ neither was known, and the row holds as `no_input`; an observed day with no norm
 leap year is day 366, which the normals leave null) holds as `no_normal`. An observed day more than
 14 days before the session (`asof.MAX_OBSERVED_AGE`, `asof.observed_stale`) holds as `stale_input`,
 keeping its anomaly and `observed_date` in `features`, and takes no part in the yearly fit
-(backtest-stale, 2026-11-20): before it, ERA5 not yet loaded for 2008 to 2013 left every session
-from 2008-01-28 to 2013-07-03 buying on the 2007-12-27 anomaly, up to 2,015 days old. An observed
+(backtest-stale, 2026-11-20): before it, a gap in the ERA5 load left sessions buying on an
+anomaly up to 2,015 days old. ERA5 is now complete on dev and no observed call is stale
+(`presentation/claims.md` rows 51 and 6f). An observed
 call normally lags 8 days and up to 14 over holidays, so the limit holds none of those. The live
 frame reads only the fitted-lead forecast for its own target, never an observed day, so it has no
 such input to age. The task logs the rows by kind and by those three reasons, and fails without
@@ -208,10 +209,8 @@ its SELECT grant is in the App bundle with the other `v_ui_*` grants, and it is 
 `VIEWS`, so the agent SQL gate, Genie and the snapshot don't see it. On dev the backtest job runs
 as the runner, as prod's jobs do, so the runner's MODIFY on the table is exercised there.
 
-The design calls for 1961-1990 normals, which end before the first scored session, so no session
-would compare against a mean that used its own or later years. The dev set measured here has normals
-from 1991 to 2006 (the seed lacked 1978 to 1990), so anomalies in those years do use scored years;
-a rerun waits on the local fetch. Not fixed, stated: the observed value is the
+The normals are 1961-1990, which end before the first scored session, so no session compares
+against a mean that used its own or later years (`presentation/claims.md` row 25). Not fixed, stated: the observed value is the
 latest revision `weather_observed_daily` holds, not the value as first seen; ERA5 revisions are
 small, unmeasured here. The fit pools observed and forecast sessions as one feature, though they
 are different signals. Archived forecasts start 2021-03-24 on dev and cover only the cells the

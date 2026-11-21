@@ -40,7 +40,7 @@ structure.
 3. The declarative pipeline turns envelopes into `daily` (observed weather, forecasts, prices,
    sessions, metros, intraday bars) and `signals` (normals, the temperature index), with
    expectations on the sha, status, bounds and price order.
-4. The score job (:30) runs the guard, scores with `signals.stock_signal@champion`, writes
+4. The score job (:30) runs the guard, scores with `signals.stock_signal@champion` when it exists, writes
    `signals.signal` (action, reason code, `est_price` and its basis) and runs the checks. With no
    champion, or a target outside the champion's window, every call holds with `no_champion`.
 5. The agent (Mac, launchd, :40) reads three narrow tools, explains each call through the AI Gateway
