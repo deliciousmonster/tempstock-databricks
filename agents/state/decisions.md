@@ -205,3 +205,4 @@ ui fast-forwarded to 0e87f7d (agent waits for the score verify up to :55/900 s) 
 - 2026-11-21 2:30 pm MST: owner, survey: "Rename private to -private (Recommended)": rename this repo to tempstock-databricks-private, create public tempstock-databricks with the single release commit; "Allow the product name only": the product name may appear publicly, the other three flagged terms are redacted before publish.
 - 2026-11-21 2:35 pm MST: owner: "Remove the agents folder before pushing the new public repo".
 - 2026-11-21: merged TASK-037 metro study on WMT: no metro or combination survives holdout (smallest Holm p 0.47).
+- 2026-11-21 3:20 pm MST: owner, survey: "Accept those 3 lines (Recommended)": publish as deliciousmonster/tempstock-databricks; the private term appears only as the repo URL.
