@@ -36,7 +36,7 @@ version when the gate's figures have moved.
     uv run pytest -q tests/ui                    # needs the Mac's Chrome; CI skips it
     databricks bundle validate -t dev --profile weather-signal --var warehouse_id=<id>
     uv run weather-signal bootstrap --profile weather-signal --target dev --only preflight
-    UV_PROJECT_ENVIRONMENT=.venv-connect uv sync --no-default-groups --group dev --group connect
+    UV_PROJECT_ENVIRONMENT=.venv-connect uv sync --no-default-groups --group dev --group connect --extra agent
     UV_PROJECT_ENVIRONMENT=.venv-connect uv run --no-sync pytest -q tests/integration
     uv run weather-signal --schema-prefix dev_ setup --runner <app-id> --agent <app-id>
     uv run weather-signal guard status
@@ -61,7 +61,9 @@ The inputs:
 - `--target`: `dev` (prefix `dev_`), `scratch` with `--schema-prefix tN_` (a throwaway copy that
   `--destroy --yes` removes), or `prod` (no prefix; it validates and has never been deployed).
 - `--seed-from`: the data folder; bootstrap seeds the raw volume from it and fetches only the
-  catch-up after it.
+  catch-up after it. A raw file already landed at an archive file's path, at another size, is
+  kept with a `seed: kept` line when both are whole envelopes of the request the file's name
+  encodes (one request fetched at two moments); anything else at that path stops the seed.
 - The Alpha Vantage key file: a free key from https://www.alphavantage.co/support/#api-key, read
   from the clipboard so it never reaches shell history (or saved into the file with an editor).
   It goes to the workspace's secret scope over stdin.
@@ -73,6 +75,11 @@ which cannot share a venv with local PySpark, and the agent's LaunchAgent runs t
 Run it from the main checkout: on `dev`, and on `prod` with `--live`, preflight stops with exit 2
 in a linked git worktree, since the LaunchAgent would keep that worktree's Python
 after the worktree is removed. Each phase prints one line.
+
+The wheel uploads below `artifacts/<wheel_tag>/`, a digest of `pyproject.toml` and
+`src/weather_signal` that bootstrap passes as `--var wheel_tag=`, so a code-only change is a
+changed library path in the bundle plan and the `bundle` phase redeploys it; a plain
+`databricks bundle deploy` uses the tag `manual`.
 
 Schedules. When the bundle plan shows any change, the `bundle` phase deploys every schedule
 `PAUSED`, so no job runs against a half-built set, and the last phase, `live`, redeploys with
@@ -132,8 +139,9 @@ phase failed or a probe did not answer, 2 an owner step is missing or the scope 
 lock is held or Apps hit the free daily limit. The last phase, `gitfolder`, creates or updates
 a workspace Git folder of `config.GIT_FOLDER_URL` at `/Workspace/Users/<you>/<repo name>` and
 checks it out to `config.GIT_FOLDER_BRANCH` (`main`) at the remote's head (`git ls-remote`); no
-GitHub Git credential for the deploying user, or a remote that does not answer, prints `gitfolder:
-skipped: <reason>` and bootstrap goes on, while anything else at that path, or a Git folder of
+GitHub Git credential for the deploying user, a credential whose GitHub link has no access to the
+repository (`repos create` or `repos update` saying so), or a remote that does not answer, prints
+`gitfolder: skipped: <reason>` and bootstrap goes on, while anything else at that path, or a Git folder of
 another URL, stops the phase and is left as it is. The folder is user content, not a bundle
 resource: `--destroy` and the proof leave it alone. The design is in
 `agents/targets/weather-signal/products/bootstrap/spec.md`.

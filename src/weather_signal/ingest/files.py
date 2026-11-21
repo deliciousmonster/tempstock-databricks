@@ -25,6 +25,12 @@ class Store(Protocol):
     def exists(self, path: str) -> Presence: ...
 
 
+class ReadStore(Store, Protocol):
+    """A Store that also reads a file back: None when absent, `Unreadable` on anything else."""
+
+    def read(self, path: str) -> bytes | None: ...
+
+
 class HttpClient(Protocol):
     def put(
         self, url: str, data: bytes, headers: Mapping[str, str], timeout: tuple[float, float]

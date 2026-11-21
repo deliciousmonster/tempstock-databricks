@@ -1,8 +1,9 @@
 """Phase gitfolder: the repository as a workspace Git folder in the deploying user's home, on a branch.
 
 The folder is user content, not a bundle resource: no destroy or proof removes it, and this phase
-never deletes one. No Git credential, or a URL or branch the remote does not answer, skips the
-phase with its reason; a path holding something else, or a Git folder of another URL, stops it.
+never deletes one. No Git credential, a credential whose GitHub link cannot reach the repository, or
+a URL or branch the remote does not answer, skips the phase with its reason; a path holding
+something else, or a Git folder of another URL, stops it.
 """
 
 from __future__ import annotations
@@ -15,6 +16,8 @@ from weather_signal.deploy.cli import Stop, Unknown, not_found
 from weather_signal.deploy.context import Ctx
 
 PROVIDER = "gitHub"
+# The Repos API's answer when the credential's GitHub link is not granted the repository.
+NO_ACCESS = "the link to your github account does not have access"
 
 
 @dataclass(frozen=True)
@@ -42,6 +45,8 @@ def _call(ctx: Ctx, argv: list[str], *, write: bool = False) -> Any:
     what = " ".join(argv[1:3])
     if r.rc != 0:
         msg = f"{what}: exit {r.rc}: {r.tail(3)}"
+        if write and NO_ACCESS in (r.out + r.err).lower():
+            raise NoAccess(what)
         raise Stop(1, msg) if write else Unknown(msg)
     try:
         return json.loads(r.out or "null")
@@ -49,8 +54,14 @@ def _call(ctx: Ctx, argv: list[str], *, write: bool = False) -> Any:
         raise Unknown(f"{what}: output is not JSON") from err
 
 
+class NoAccess(Exception):
+    """A write the credential's GitHub link is not granted; the phase skips, as with no credential."""
+
+
 def skip_reason(ctx: Ctx) -> str | None:
-    """Why the phase cannot run here: the deploying user has no GitHub credential."""
+    """Why the phase cannot run here: no GitHub credential, or one a write found without access."""
+    if ctx.git_folder_skip:
+        return ctx.git_folder_skip
     creds = ctx.cli("git-credentials", "list") or []
     if any(str(c.get("git_provider", "")).lower().startswith("github") for c in creds):
         return None
@@ -109,7 +120,16 @@ def done(ctx: Ctx) -> bool:
 
 
 def run(ctx: Ctx) -> None:
-    """Create the folder when the path is free, then check it out to the branch's head."""
+    """Create the folder when the path is free, then check it out; no access skips the phase."""
+    try:
+        _ensure(ctx)
+    except NoAccess as err:
+        ctx.git_folder_skip = (
+            f"{err} says the GitHub account's link has no access to {ctx.git_folder_url}"
+        )
+
+
+def _ensure(ctx: Ctx) -> None:
     f = folder(ctx)
     repo_id = f.repo_id
     if not repo_id:

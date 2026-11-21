@@ -10,18 +10,21 @@ from __future__ import annotations
 import json
 import time
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 
 from tests.conftest import fixture_bytes
 from tests.integration.conftest import PROFILE
 from weather_signal import config
+from weather_signal.deploy import wheel
 from weather_signal.ingest import envelope
 from weather_signal.ingest.fetch import RawResponse
 from weather_signal.ingest.files import Files
 from weather_signal.jobs.score import metrics
 
 ROOT = "/Workspace/Users/{user}/.bundle/weather-signal/dev"
+WHEEL = "weather_signal-0.1.0-py3-none-any.whl"
 SCHEMAS = ("raw", "daily", "signals", "ops")
 
 
@@ -93,7 +96,8 @@ def _pipeline(ws, spark, run_id: str, raw: str, prefix: str) -> str:
             )
         ],
         environment=sp.PipelinesEnvironment(
-            [f"{root}/artifacts/.internal/weather_signal-0.1.0-py3-none-any.whl"]
+            # dev's wheel as bootstrap deployed it from this tree
+            [f"{root}/artifacts/{wheel.tag(Path(__file__).parents[2])}/.internal/{WHEEL}"]
         ),
         configuration={
             "weather_signal.catalog": "workspace",

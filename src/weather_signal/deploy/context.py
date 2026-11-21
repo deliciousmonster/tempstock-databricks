@@ -14,11 +14,12 @@ from pathlib import Path
 from typing import Any
 
 from weather_signal import config
+from weather_signal.deploy import wheel
 from weather_signal.deploy.checkout import linked_main
 from weather_signal.deploy.cli import Runner, Stop, Unknown, call_json, not_found
 from weather_signal.deploy.scope import Scope
 from weather_signal.deploy.seed import Entry, ListVolume
-from weather_signal.ingest.files import Store
+from weather_signal.ingest.files import ReadStore
 
 Sql = Callable[[str], list[dict[str, Any]]]
 Setup = Callable[[Scope, str, str, str], None]
@@ -38,7 +39,7 @@ class Ctx:
     scope: Scope
     run: Runner
     sql: Sql
-    store: Store
+    store: ReadStore
     list_volume: ListVolume
     setup: Setup
     champion_tags: Tags
@@ -63,11 +64,13 @@ class Ctx:
             os.environ.get("DATABRICKS_CONFIG_FILE", Path.home() / ".databrickscfg")
         )
     )
+    wheel_tag: str = ""  # wheel.tag(repo), read on the first bundle command
     pause: str = "PAUSED"  # every schedule's status in a deploy; the live phase sets UNPAUSED
     was_live: bool | None = None  # prod's deployed schedules, read once before any deploy
     platform: str = sys.platform
     git_folder_url: str = config.GIT_FOLDER_URL
     git_folder_branch: str = config.GIT_FOLDER_BRANCH
+    git_folder_skip: str = ""  # set when a Repos write found the GitHub link without access
     # Bootstrap's own local records: the lock, a held live intent, a just-created Genie space.
     linked_main: Callable[[Path], Path | None] = linked_main
     state_dir: Path = field(default_factory=lambda: Path.home() / ".local/state/weather-signal")
@@ -76,6 +79,7 @@ class Ctx:
     principals: dict[str, str] = field(default_factory=dict)
     seed: list[Entry] = field(default_factory=list)
     seed_skipped: Counter[str] = field(default_factory=Counter)
+    seed_kept: set[str] = field(default_factory=set)  # landed copies of the same request, kept
 
     def goes_live(self) -> bool:
         """dev always (the owner's "start it"); prod only with --live; scratch never."""
@@ -85,9 +89,11 @@ class Ctx:
         return call_json(self.run, ["databricks", *args, "--profile", self.scope.profile])
 
     def bundle(self, verb: str, *args: str) -> list[str]:
+        self.wheel_tag = self.wheel_tag or wheel.tag(self.repo)
         return [
             "databricks", "bundle", verb, *args,
             *self.scope.bundle_args(self.warehouse_id, self.pause),
+            "--var", f"wheel_tag={self.wheel_tag}",
         ]  # fmt: skip
 
     def bundle_run(self, key: str, *extra: str) -> None:

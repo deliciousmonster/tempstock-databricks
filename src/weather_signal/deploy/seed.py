@@ -18,6 +18,7 @@ from typing import Any
 
 from weather_signal import config
 from weather_signal.deploy.cli import Stop, Unknown
+from weather_signal.ingest import envelope
 from weather_signal.ingest.files import Store
 
 PRICE_SOURCES = ("yahoo", "alphavantage")
@@ -155,17 +156,45 @@ def skipped_line(skipped: Counter[str]) -> str:
     return f"{sum(skipped.values())} price envelopes for tickers outside config skipped: {names}"
 
 
-def missing(want: Iterable[Entry], have: Mapping[str, int], volume: str) -> list[Entry]:
-    """Entries absent from the volume; one present at another size is Stop(1), nothing overwritten."""
+def _request_key(path: str, data: bytes | None) -> str | None:
+    """The landing key an envelope's own request recomputes to, when it is whole and from `path`'s
+    source; None for anything else."""
+    try:
+        env = envelope.decode(data or b"")
+        req = env["request"]
+        key = envelope.landing_key(env["source"], req["endpoint"], req["params"], env["slot"])
+        body_ok = hashlib.sha256(env["body_text"].encode()).hexdigest() == env["body_sha256"]
+    except (OSError, EOFError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+    return key if body_ok and env["source"] == path.split("/", 1)[0] else None
+
+
+def same_request(path: str, archived: bytes, landed: bytes | None) -> bool:
+    """Both copies are whole envelopes of the request the name's key encodes: one request fetched
+    at two moments, whose bodies may differ by a byte."""
+    key = path.rsplit("/", 1)[-1].removesuffix(".json.gz")
+    return _request_key(path, archived) == key == _request_key(path, landed)
+
+
+def missing(
+    want: Iterable[Entry],
+    have: Mapping[str, int],
+    volume: str,
+    *,
+    same: Callable[[Entry], bool] = lambda e: False,
+) -> list[Entry]:
+    """Entries absent from the volume. One present at another size is kept when `same` says it is
+    the same request, else Stop(1); nothing is overwritten either way."""
     out = []
     for e in want:
         size = have.get(e.path)
         if size is None:
             out.append(e)
-        elif size != e.size:
+        elif size != e.size and not same(e):
             raise Stop(
                 1,
-                f"{volume}/{e.path} holds {size} bytes, the archive {e.size}; nothing overwritten. "
+                f"{volume}/{e.path} holds {size} bytes, the archive {e.size}, and is not a copy of "
+                "the same request; nothing overwritten. "
                 f"Remove it with `databricks fs rm dbfs:{volume}/{e.path}`, then rerun.",
             )
     return out

@@ -35,6 +35,9 @@ variables:
   dev_holds:
     description: dev's prevent_destroy holds; only the proof's destroy passes false, after its archive.
     default: true
+  wheel_tag:
+    description: Names the wheel's upload folder; bootstrap passes a digest of the wheel's sources.
+    default: manual
   p_hours:
     description: Forecast publication delay P in whole hours (provisional 30 until 72 envelopes are measured).
     default: "30"
@@ -68,6 +71,8 @@ presets:
 
 workspace:
   root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+  # A code change is a new library path, so the plan sees it and serverless installs it afresh.
+  artifact_path: ${workspace.root_path}/artifacts/${var.wheel_tag}
 
 targets:
   dev:

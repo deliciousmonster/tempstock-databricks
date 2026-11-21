@@ -14,6 +14,7 @@ from weather_signal import config
 from weather_signal.deploy import agent, genie, gitfolder, plan, preflight, schedules, seed
 from weather_signal.deploy.cli import Stop, Unknown
 from weather_signal.deploy.context import Ctx
+from weather_signal.ingest.files import Unreadable
 
 PRINCIPALS = {"runner": "weather-signal-runner", "agent": "weather-signal-agent"}
 ENTITLEMENTS = ("workspace-access", "databricks-sql-access")
@@ -139,10 +140,27 @@ def secret_run(ctx: Ctx) -> None:
 
 
 def seed_done(ctx: Ctx) -> State:
-    raw = ctx.seed_from is None or not seed.missing(
-        ctx.seed, ctx.list_volume(ctx.scope.raw_volume), ctx.scope.raw_volume
-    )
+    raw = ctx.seed_from is None or not _raw_todo(ctx, ctx.seed_from)
     return _is(raw and not _ledger_todo(ctx))
+
+
+def _raw_todo(ctx: Ctx, root: Path) -> list[seed.Entry]:
+    """Archive files the raw volume lacks; a landed copy of the same request is kept and said."""
+    vol = ctx.scope.raw_volume
+
+    def same(e: seed.Entry) -> bool:
+        try:
+            landed = ctx.store.read(f"{vol}/{e.path}")
+        except Unreadable as err:
+            raise Unknown(f"reading {vol}/{e.path} back") from err
+        if not seed.same_request(e.path, (root / "raw" / e.path).read_bytes(), landed):
+            return False
+        if e.path not in ctx.seed_kept:
+            ctx.seed_kept.add(e.path)
+            ctx.say(f"seed: kept {vol}/{e.path}: landed copy of the same request, another fetch")
+        return True
+
+    return seed.missing(ctx.seed, ctx.list_volume(vol), vol, same=same)
 
 
 def _ledger_todo(ctx: Ctx) -> list[str]:
@@ -159,7 +177,7 @@ def seed_run(ctx: Ctx) -> None:
         ctx.say(f"seed: restored {n} ledger files from {ctx.ledger_from}, before any ingest claims")
     if ctx.seed_from is None:
         return
-    todo = seed.missing(ctx.seed, ctx.list_volume(ctx.scope.raw_volume), ctx.scope.raw_volume)
+    todo = _raw_todo(ctx, ctx.seed_from)
     n = seed.upload(ctx.seed_from, todo, ctx.store, ctx.scope.raw_volume)
     ledger = (
         "the ledger volume starts empty (the archive holds raw files only)"
