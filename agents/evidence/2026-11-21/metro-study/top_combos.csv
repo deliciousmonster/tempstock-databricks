@@ -1,0 +1,21 @@
+metros,size,lag,target,corr
+Phoenix + San Diego + San Francisco,3,0,xs_spy_5d,-0.07768097071518967
+San Diego + San Francisco,2,0,xs_spy_5d,-0.0771119136298397
+Los Angeles + Phoenix + San Francisco,3,0,xs_spy_5d,-0.07249090482674499
+Phoenix + San Francisco,2,0,xs_spy_5d,-0.07190264978237615
+Charlotte + Phoenix + San Diego,3,0,xs_xlp_5d,-0.07163038188124336
+Boston + Miami,2,2,stock_5d,0.0712084449094948
+Phoenix + Riverside + San Francisco,3,0,xs_spy_5d,-0.07114292832142764
+Hartford + Miami,2,2,stock_5d,0.07097543821322733
+Phoenix + Portland + San Francisco,3,0,xs_spy_5d,-0.07010003295272495
+Boston + Detroit + Miami,3,2,stock_5d,0.06994739778646404
+Phoenix + Portland + San Diego,3,0,xs_spy_5d,-0.06980465609984116
+Charlotte + Los Angeles + Phoenix,3,0,xs_xlp_5d,-0.06961496864380645
+Phoenix + Raleigh + San Diego,3,0,xs_xlp_5d,-0.0695373978823642
+Phoenix + San Diego,2,0,xs_spy_5d,-0.0695100687006558
+Riverside + San Diego + San Francisco,3,0,xs_spy_5d,-0.06914423070753582
+Detroit + Hartford + Miami,3,2,stock_5d,0.06871006120487402
+Portland + San Diego + San Francisco,3,0,xs_spy_5d,-0.06864418279139785
+Charlotte + Phoenix + Riverside,3,0,xs_xlp_5d,-0.0686401032540106
+Phoenix + San Francisco + Seattle,3,0,xs_spy_5d,-0.06854137171825102
+Riverside + San Francisco,2,0,xs_spy_5d,-0.06851493656580493

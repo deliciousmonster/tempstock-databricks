@@ -1,0 +1,54 @@
+[
+ {
+  "name": "s1_weather_coverage",
+  "statement_id": "01f1e5eb-dbc5-1140-bfee-364810afda1d",
+  "rows": 1,
+  "seconds": 11.5,
+  "sql": "SELECT count(DISTINCT cbsa_code) AS metros, count(*) AS rows, min(date) AS first, max(date) AS last, count(DISTINCT date) AS days, sum(CASE WHEN t_mean IS NULL THEN 1 ELSE 0 END) AS null_t_mean, sum(CASE WHEN date < DATE'1991-01-01' THEN 1 ELSE 0 END) AS rows_before_1991 FROM workspace.dev_daily.weather_observed_daily",
+  "n": 1
+ },
+ {
+  "name": "s2_prices_coverage",
+  "statement_id": "01f1e5eb-e262-1d00-9345-f0edcb574939",
+  "rows": 3,
+  "seconds": 2.4,
+  "sql": "SELECT ticker, count(*) AS rows, min(trade_date) AS first, max(trade_date) AS last, sum(CASE WHEN close IS NULL THEN 1 ELSE 0 END) AS null_close FROM workspace.dev_daily.prices_daily WHERE ticker IN ('WMT', 'SPY', 'XLP') GROUP BY ticker ORDER BY ticker",
+  "n": 2
+ },
+ {
+  "name": "s3_normals_period",
+  "statement_id": "01f1e5eb-e3ca-1454-bcca-383631de7141",
+  "rows": 1,
+  "seconds": 2.0,
+  "sql": "SELECT period, count(DISTINCT day_of_year) AS days, count(DISTINCT CASE WHEN normal_c IS NOT NULL THEN day_of_year END) AS valued FROM workspace.dev_signals.normals GROUP BY period",
+  "n": 3
+ },
+ {
+  "n": 4,
+  "name": "s4_weather_extract",
+  "statement_id": "01f1e5eb-e4f2-1ed0-bf1c-128da2dba0c1",
+  "rows": 1203000,
+  "sql": "SELECT cbsa_code, date, t_mean FROM workspace.dev_daily.weather_observed_daily",
+  "kept": false,
+  "note": "finished on the warehouse (query history: 1,203,000 rows); the first runner read chunk 0's header as data and crashed casting t_mean, so nothing was kept"
+ },
+ {
+  "name": "s4_weather_extract",
+  "statement_id": "01f1e5ec-0b81-19b5-9d71-0bdc8cca50be",
+  "rows": 1203000,
+  "seconds": 16.6,
+  "sql": "SELECT cbsa_code, date, t_mean FROM workspace.dev_daily.weather_observed_daily",
+  "n": 5,
+  "kept": true,
+  "note": "the first download failed with IncompleteRead; the result was re-read by statement id with fresh links, no new statement, and the row count checked against the manifest"
+ },
+ {
+  "name": "s5_prices_extract",
+  "statement_id": "01f1e5ec-61c6-1096-bb2f-f6faf05142c8",
+  "rows": 24572,
+  "seconds": 3.7,
+  "sql": "SELECT ticker, trade_date, close FROM workspace.dev_daily.prices_daily WHERE ticker IN ('WMT', 'SPY', 'XLP')",
+  "n": 6,
+  "kept": true
+ }
+]
