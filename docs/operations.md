@@ -76,10 +76,12 @@ Run it from the main checkout: on `dev`, and on `prod` with `--live`, preflight 
 in a linked git worktree, since the LaunchAgent would keep that worktree's Python
 after the worktree is removed. Each phase prints one line.
 
-The wheel uploads below `artifacts/<wheel_tag>/`, a digest of `pyproject.toml` and
-`src/weather_signal` that bootstrap passes as `--var wheel_tag=`, so a code-only change is a
-changed library path in the bundle plan and the `bundle` phase redeploys it; a plain
-`databricks bundle deploy` uses the tag `manual`.
+The wheel uploads below `artifacts/<wheel_tag>/`, a digest of `pyproject.toml`, `src/`, `app/`
+and `aibi/` that bootstrap passes as `--var wheel_tag=`, so a code-only change is a changed
+library path in the bundle plan and the `bundle` phase redeploys it; a plain
+`databricks bundle deploy` uses the tag `manual`. The `app` phase redeploys the App when `app/`
+differs from the digest in `~/.local/state/weather-signal/app-<target>-<prefix>.digest`, which
+it writes after each good `bundle run ui_app`; a machine without that file redeploys once.
 
 Schedules. When the bundle plan shows any change, the `bundle` phase deploys every schedule
 `PAUSED`, so no job runs against a half-built set, and the last phase, `live`, redeploys with

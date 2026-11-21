@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Literal
 
 from weather_signal import config
-from weather_signal.deploy import agent, genie, gitfolder, plan, preflight, schedules, seed
+from weather_signal.deploy import agent, genie, gitfolder, plan, preflight, schedules, seed, wheel
 from weather_signal.deploy.cli import Stop, Unknown
 from weather_signal.deploy.context import Ctx
 from weather_signal.ingest.files import Unreadable
@@ -222,7 +222,19 @@ def app_done(ctx: Ctx) -> State:
     if app is None:
         raise Unknown(f"App {ctx.scope.app_name} is missing after the bundle phase")
     state = ((app.get("active_deployment") or {}).get("status") or {}).get("state")
-    return _is(state == "SUCCEEDED")
+    if state != "SUCCEEDED":
+        return State.NOT_DONE
+    stamp = _app_stamp(ctx)
+    deployed = stamp.read_text(encoding="utf-8").strip() if stamp.is_file() else ""
+    if deployed != wheel.digest(ctx.repo, wheel.APP):
+        ctx.say("app: app/ differs from what this machine last deployed; redeploying")
+        return State.NOT_DONE
+    return State.DONE
+
+
+def _app_stamp(ctx: Ctx) -> Path:
+    """The digest of app/ at this machine's last good `bundle run ui_app`; none: redeploy once."""
+    return ctx.state_dir / f"app-{ctx.scope.target}-{ctx.scope.prefix}.digest"
 
 
 def app_run(ctx: Ctx) -> None:
@@ -231,6 +243,9 @@ def app_run(ctx: Ctx) -> None:
         raise Stop(75, "Free Edition stopped Apps for today; rerun after 00:30 UTC")
     if r.rc != 0:
         raise Stop(1, f"bundle run ui_app failed (exit {r.rc}):\n{r.tail()}")
+    stamp = _app_stamp(ctx)
+    stamp.parent.mkdir(parents=True, exist_ok=True)
+    stamp.write_text(wheel.digest(ctx.repo, wheel.APP) + "\n", encoding="utf-8")
 
 
 def train_done(ctx: Ctx) -> State:

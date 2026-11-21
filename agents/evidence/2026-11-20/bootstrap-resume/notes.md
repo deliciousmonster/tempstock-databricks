@@ -12,7 +12,12 @@ change and `bundle: done` skipped the deploy. Community reports say serverless c
 environment built from a wheel at an unchanged path (read, not measured here).
 
 - `deploy/wheel.py`: `tag(repo)`, the first 12 hex of a sha256 over `pyproject.toml` and every
-  file under `src/weather_signal` (hatch's `packages`), skipping `__pycache__` and `.pyc`.
+  file under `src/` (the wheel and the pipeline's synced files), `app/` and `aibi/`. It skips
+  `__pycache__`, `.pyc` and `.DS_Store`, matched on the path below the repo root (review r1).
+- The `app` phase: an App whose deployment SUCCEEDED still redeploys when `app/`'s digest
+  differs from `<state_dir>/app-<target>-<prefix>.digest`. `app_run` writes that stamp after a
+  good `bundle run ui_app`. With no stamp (another machine, or the first run after this change),
+  the App redeploys once. That costs a deployment against Free Edition's daily App limit, not data.
 - `Ctx.bundle` passes `--var wheel_tag=<tag>` on every bundle command, computed once per run.
 - `databricks.yml`: a `wheel_tag` variable (default `manual`) and
   `workspace.artifact_path: ${workspace.root_path}/artifacts/${var.wheel_tag}`.
@@ -44,6 +49,8 @@ it back. The file is kept with a `seed: kept <path>` line, once per path, only w
 - carry a `body_sha256` that matches their `body_text`.
 
 Anything else at the path still stops the seed with the remove line, and nothing is overwritten.
+That includes a bit-flipped gzip, whose `zlib.error` is now caught (review r1). A valid envelope
+with a 500 status or an empty body is still kept; the pipeline's body check screens it downstream.
 A read-back that does not answer is Unknown. Measured: all 220 files in
 `~/Developer/tempstock/data/raw` recompute to their names. Not run against the dev volume.
 
@@ -61,3 +68,10 @@ holds for one run; the next run tries again.
 the code-only redeploy, the kept landed copy, and the create skip. The four that pass on base:
 the tag unit test, the same-code control, and the two stop cases whose message base already holds.
 `tests/integration/test_pipeline_dev.py` now names the tagged wheel path (not run; it's live).
+
+Review r1 added 6 tests to the file: the tag over each shipped tree (3 cases), the skip rule
+under a `x__pycache__/c.pyc` root with `.DS_Store`, the App edit redeploy, and the bit-flipped
+gzip. All 6 fail on ae5b690 and the 13 earlier ones pass there. That control ran with a shim:
+`APP` and `digest` (returning the old `tag`) appended to ae5b690's `wheel.py` so the shared
+conftest imports. The deploy conftest now stamps the App as deployed, so a done workspace stays
+done.

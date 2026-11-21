@@ -9,6 +9,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import zlib
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
@@ -164,7 +165,7 @@ def _request_key(path: str, data: bytes | None) -> str | None:
         req = env["request"]
         key = envelope.landing_key(env["source"], req["endpoint"], req["params"], env["slot"])
         body_ok = hashlib.sha256(env["body_text"].encode()).hexdigest() == env["body_sha256"]
-    except (OSError, EOFError, ValueError, KeyError, TypeError, AttributeError):
+    except (OSError, EOFError, zlib.error, ValueError, KeyError, TypeError, AttributeError):
         return None
     return key if body_ok and env["source"] == path.split("/", 1)[0] else None
 

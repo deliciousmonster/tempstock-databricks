@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from tests.unit.deploy.conftest import app_deployed
 from weather_signal.deploy import phases, seed, wheel
 from weather_signal.deploy.cli import Result
 from weather_signal.ingest import envelope
@@ -40,6 +41,32 @@ def test_the_tag_follows_the_wheels_sources_and_nothing_else(tmp_path):
     (t / "src" / "weather_signal" / "__pycache__").mkdir()
     (t / "src" / "weather_signal" / "__pycache__" / "mod.cpython-312.pyc").write_bytes(b"\0")
     (t / "README.md").write_text("docs", encoding="utf-8")
+    assert wheel.tag(t) == first
+    (t / "src" / "weather_signal" / "mod.py").write_text("X = 2\n", encoding="utf-8")
+    assert wheel.tag(t) != first
+
+
+@pytest.mark.parametrize(
+    "rel",
+    [
+        "src/weather_signal_etl/transformations/pipeline.py",
+        "app/ws_ui/main.py",
+        "aibi/weather_signal.lvdash.json",
+    ],
+)
+def test_the_tag_follows_every_tree_the_bundle_ships(tmp_path, rel):
+    t = tree(tmp_path)
+    (t / rel).parent.mkdir(parents=True, exist_ok=True)
+    (t / rel).write_text("one\n", encoding="utf-8")
+    first = wheel.tag(t)
+    (t / rel).write_text("two\n", encoding="utf-8")
+    assert wheel.tag(t) != first
+
+
+def test_the_skip_rule_reads_paths_below_the_tree_not_above_it(tmp_path):
+    t = tree(tmp_path / "x__pycache__" / "c.pyc")
+    first = wheel.tag(t)
+    (t / "src" / "weather_signal" / ".DS_Store").write_bytes(b"\0\1")
     assert wheel.tag(t) == first
     (t / "src" / "weather_signal" / "mod.py").write_text("X = 2\n", encoding="utf-8")
     assert wheel.tag(t) != first
@@ -91,6 +118,19 @@ def test_the_same_code_does_not_redeploy(ctx, ws, tmp_path):
     ctx.run = run = Deployed(ws, wheel.tag(ctx.repo))
     assert phases.drive(ctx, only("bundle")) == 0
     assert run.deploys == 0 and ctx.lines == ["bundle: done"]
+
+
+def test_an_app_edit_redeploys_the_app_once(ctx, ws, tmp_path):
+    ctx.repo = tree(tmp_path / "repo")
+    (ctx.repo / "app").mkdir()
+    (ctx.repo / "app" / "main.py").write_text("v = 1\n", encoding="utf-8")
+    app_deployed(ctx)
+    (ctx.repo / "app" / "main.py").write_text("v = 2\n", encoding="utf-8")
+    assert phases.drive(ctx, only("app")) == 0
+    assert [a[1:4] for a in ws.writes()] == [["bundle", "run", "ui_app"]]
+    ctx.lines.clear()
+    assert phases.drive(ctx, only("app")) == 0
+    assert ctx.lines == ["app: done"] and len(ws.writes()) == 1
 
 
 # --- the seed and a landed copy of the same request
@@ -155,6 +195,15 @@ def test_a_different_file_at_the_path_still_stops_and_is_left(ctx, archived, oth
     assert phases.drive(ctx, only("seed")) == 1
     assert ctx.store.files[f"{VOL}/{path}"] == other and ctx.store.puts == []
     assert "is not a copy of the same request" in ctx.lines[-1]
+
+
+def test_a_bit_flipped_landed_gzip_stops_with_the_remove_line(ctx, archived):
+    flipped = bytearray(landed(PARAMS, b'{"hourly":[1.25]}' * 40)[1])
+    for i in range(20, 60):
+        flipped[i] ^= 0xFF
+    path = archived(bytes(flipped))
+    assert phases.drive(ctx, only("seed")) == 1
+    assert f"databricks fs rm dbfs:{VOL}/{path}" in ctx.lines[-1] and ctx.store.puts == []
 
 
 def test_a_landed_copy_with_a_broken_body_hash_still_stops(ctx, archived):

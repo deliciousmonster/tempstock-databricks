@@ -13,7 +13,7 @@ import pytest
 from tests.unit.fakes import FakeStore
 from weather_signal import config
 from weather_signal.agent import launchd
-from weather_signal.deploy import genie, phases, scope
+from weather_signal.deploy import genie, phases, scope, wheel
 from weather_signal.deploy.cli import Result
 from weather_signal.deploy.context import Ctx
 
@@ -245,6 +245,13 @@ def agent_installed(c: Ctx) -> None:
     )  # fmt: skip
 
 
+def app_deployed(c: Ctx) -> None:
+    """The App's last good deployment on this machine was of this tree's app/."""
+    c.state_dir.mkdir(parents=True, exist_ok=True)
+    stamp = c.state_dir / f"app-{c.scope.target}-{c.scope.prefix}.digest"
+    stamp.write_text(wheel.digest(c.repo, wheel.APP) + "\n", encoding="utf-8")
+
+
 @pytest.fixture
 def ws() -> Workspace:
     return Workspace()
@@ -278,6 +285,7 @@ def ctx(ws: Workspace, tmp_path: Path) -> Ctx:
     c.home, c.cfg_file, c.python = tmp_path / "home", tmp_path / "databrickscfg", "/venv/bin/python"
     c.platform = "darwin"
     c.state_dir, c.linked_main = tmp_path / "state", lambda repo: None
+    app_deployed(c)
     agent_installed(c)
     c.setups = []  # type: ignore[attr-defined]
     c.lines = []  # type: ignore[attr-defined]
