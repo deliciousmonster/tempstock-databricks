@@ -1,0 +1,71 @@
+# The repository's own crew. `uv run --extra agent python crew/render.py` renders it into
+# .claude/agents/ and .claude/skills/; tests/unit/test_claude_harness.py fails when that is stale.
+
+prefix: ws-
+
+roles:
+  data_engineer:
+    description: >
+      Use for ingest, the declarative pipeline, the bundle under resources/ and databricks.yml,
+      the catalog and grants, and a deploy to the dev target.
+    tier: deep
+    prompt: roles/data_engineer.md
+    claude_code:
+      flows: [deploy]
+  quant_analyst:
+    description: >
+      Use for the index, features, the threshold model, the backtest, the champion gate and the
+      research scripts; every figure comes from a run it names.
+    tier: deep
+    prompt: roles/quant_analyst.md
+  agent_engineer:
+    description: >
+      Use for the hourly agent that explains each call and may soften it to hold: its tools, its
+      prompt, its process supervision and its tests.
+    tier: deep
+    prompt: roles/agent_engineer.md
+  app_engineer:
+    description: >
+      Use for the Databricks App, the snapshot and export, the MCP server, the AI/BI dashboard and
+      the Genie space.
+    tier: deep
+    prompt: roles/app_engineer.md
+  reviewer:
+    description: >
+      Use to review a branch before it merges: reruns the offline suite, lint and typecheck, reads
+      the diff, and tries to break it. Edits nothing.
+    tier: deep
+    prompt: roles/reviewer.md
+    claude_code:
+      flows: [check]
+  presenter:
+    description: >
+      Use for the README, docs/, the deck outline and the demo script; every claim cites a row in
+      presentation/claims.md or a run.
+    tier: standard
+    prompt: roles/presenter.md
+    claude_code:
+      flows: [demo]
+
+skills:
+  check:
+    description: >
+      Run the offline suite, lint and typecheck exactly as CI does, with no workspace and no
+      secret, and report what failed.
+  deploy:
+    description: >
+      Validate and deploy the bundle to the dev target with a profile the user names; never prod.
+  demo:
+    description: >
+      Walk the nine-minute demo script against the dev workspace and the repository's evidence.
+
+# Every agent carries these, after its own prompt.
+rules:
+  - Work on a branch in a worktree under `.claude/worktrees/`, cut from `main`, which is the only long-lived branch.
+  - Stage files by path. Never `git add -A`, `git add .` or `git commit -a`.
+  - Pushing, opening a pull request, merging, and any deploy or bootstrap with `--target prod` are the user's acts; stop and hand them back.
+  - Live Databricks calls go only to the `dev` target, under the `--profile` the user names.
+  - No secret in a command line, a log or a file in the repository; the Alpha Vantage key is read from `~/.config/alphavantage/API_KEY` at the point of use.
+  - A fix comes with a test that fails on `main` and passes on the branch.
+  - A code comment runs at most two lines.
+  - Report what ran and what it showed, and keep what was measured apart from what was only read.

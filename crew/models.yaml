@@ -1,0 +1,15 @@
+# Model tiers, in crewkit's shape. Claude Code takes an alias in an agent's `model:`, so a clone
+# signed in to any Claude plan resolves it.
+
+tiers:
+  deep: Design, review and anything that changes what a call or a deploy does.
+  standard: Procedure with a known shape, such as a demo walk or a docs pass.
+
+providers:
+  anthropic:
+    deep: opus
+    standard: sonnet
+
+runtimes:
+  claude_code:
+    provider: anthropic

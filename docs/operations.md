@@ -14,6 +14,31 @@ git dependency, so the agent's layers skip there; `tests/ui` needs the Mac's Chr
 uses Temurin 17), `app`, `process`, `ui` and `integration` (the `dev` target over Databricks Connect
 serverless).
 
+## The crew in Claude Code
+
+Open the repository in Claude Code and its crew is there, with nothing else installed: six agents
+in `.claude/agents/` (`ws-data-engineer`, `ws-quant-analyst`, `ws-agent-engineer`,
+`ws-app-engineer`, `ws-reviewer`, `ws-presenter`) and three skills in `.claude/skills/`. `/check`
+runs CI's lint, typecheck and offline suite; `/deploy` validates and deploys the bundle to `dev`
+with a profile you name, and never touches `prod`; `/demo` walks `presentation/demo-script.md`
+against `presentation/claims.md`. `/agents` lists the agents; ask for one by name ("have
+ws-reviewer review this branch") or let Claude pick one by its description. Each agent's `tools:`
+line is its role's capabilities in `crew/tools.yaml`, and its prompt ends with the rules every
+agent keeps.
+
+The source is `crew/`: `crew.yaml` (roles, skills, the shared rules), `tools.yaml`, `models.yaml`,
+and `roles/` and `skills/` for the prompts. The files under `.claude/agents/` and `.claude/skills/`
+are generated; edit `crew/` and render with crewkit's helpers, which the `agent` extra installs:
+
+    uv run --extra agent python crew/render.py           # rewrites .claude/agents/ and .claude/skills/
+    uv run --extra agent python crew/render.py --check   # writes nothing; exits 1 when stale
+
+The render runs crewkit's lint first and refuses a skill that asks a role for a tool it does not
+hold. `tests/unit/test_claude_harness.py` fails when the rendered tree is missing a file, differs
+from its render or holds a file the renderer did not write, and when `.claude/worktrees/` (the
+agents' lanes) stops being ignored. It needs crewkit, so it skips where the `agent` extra is not
+installed, CI included. The render leaves `.claude/hooks/` and `.claude/worktrees/` alone.
+
 ## Bundle targets
 
 `dev` prefixes every schema and job with `dev_` and runs the pipeline in development

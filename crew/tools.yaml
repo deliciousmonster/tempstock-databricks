@@ -1,0 +1,31 @@
+# Capabilities, who holds each, and the Claude Code tools each binds. crewkit.agents.tool_names
+# reads this; an agent file's `tools:` line is the union of its role's capabilities.
+
+capabilities:
+  read-local:
+    summary: Read and search the repository.
+    outbound: false
+    roles: [data_engineer, quant_analyst, agent_engineer, app_engineer, reviewer, presenter]
+    claude_code:
+      tools: [Read, Grep, Glob]
+
+  write-local:
+    summary: Create and edit files in the agent's own worktree.
+    outbound: false
+    roles: [data_engineer, quant_analyst, agent_engineer, app_engineer, presenter]
+    claude_code:
+      tools: [Edit, Write]
+
+  shell:
+    summary: Run the project's tests, linters, the CLI and the databricks CLI against dev.
+    outbound: false
+    roles: [data_engineer, quant_analyst, agent_engineer, app_engineer, reviewer, presenter]
+    claude_code:
+      tools: [Bash]
+
+  web-read:
+    summary: Read public documentation, such as Databricks' and Open-Meteo's.
+    outbound: false
+    roles: [data_engineer, agent_engineer, app_engineer, reviewer]
+    claude_code:
+      tools: [WebFetch, WebSearch]

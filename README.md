@@ -80,7 +80,8 @@ The design and what it doesn't cover: [docs/design.md](docs/design.md). The agen
 | `docs/` | design, agent, operations, known issues |
 | `presentation/` | the deck outline, demo script and the sourced claims |
 | `agents/` | the developer crew's record of how this was built; start at [agents/history.md](agents/history.md) |
-| `.github/`, `.claude/`, `LICENSE` | the CI workflow; the `PreToolUse` SQL gate for `execute_sql` ([docs/operations.md](docs/operations.md)); MIT |
+| `crew/`, `.claude/` | the repository's crew in crewkit's YAML, and its render: agents and skills for Claude Code, plus the `PreToolUse` SQL gate for `execute_sql` ([docs/operations.md](docs/operations.md#the-crew-in-claude-code)) |
+| `.github/`, `LICENSE` | the CI workflow; MIT |
 
 ## Quickstart
 

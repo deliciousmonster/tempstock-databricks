@@ -15,6 +15,8 @@ coverage.xml
 
 # one repo, code at the root (agents/tools/fold-repo.sh)
 /.worktrees/
+# Agent lanes. The rest of .claude/ is tracked: hooks/, and agents/ and skills/ from crew/render.py.
+/.claude/worktrees/
 /retired/
 build/
 
