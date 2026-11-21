@@ -1,8 +1,8 @@
 """The dev teardown-and-reprovision proof: archive, destroy dev_ only, bootstrap from empty, verify.
 
 `plan` reads and writes nothing in the workspace or this machine's state; `run --yes` holds
-bootstrap's dev lock throughout and hands it to the bootstrap it starts; `verify` and
-`verify-agent` only read. Each step writes its report under `--out`, which a run never reuses.
+bootstrap's dev lock throughout and hands it to the bootstrap it starts; `finish` bootstraps a
+run's dev again under the same lock; `verify` and `verify-agent` only read. Each step writes its report under `--out`, which a run never reuses.
 """
 
 from __future__ import annotations
@@ -271,15 +271,21 @@ def _signals_raise() -> Iterator[None]:
 
 def way_back(p: Proof) -> str:
     """The one command that finishes what a stopped run left: during the destroy, this run resumed;
-    once the archive is complete (and from the bootstrap on), bootstrap with its ledger, which it
-    restores only where absent; before that, a bare bootstrap to unpause dev and load the agent."""
+    from the bootstrap on, `finish`, which bootstraps again and keeps the record; once the archive
+    is complete, bootstrap with its ledger, which it restores only where absent; before that, a
+    bare bootstrap to unpause dev and load the agent."""
     s = p.ctx.scope
     if p.destroying and not p.bootstrapping:
         return (
             f"{p.python} -m weather_signal.deploy.proof run --yes --resume --profile "
             f"{s.profile} --seed-from {p.seed_from} --out {p.out}"
         )
-    if p.bootstrapping or (p.out / record.MANIFEST).is_file():
+    if p.bootstrapping:
+        return (
+            f"{p.python} -m weather_signal.deploy.proof finish --profile {s.profile} "
+            f"--seed-from {p.seed_from} --out {p.out}"
+        )
+    if (p.out / record.MANIFEST).is_file():
         return " ".join(bootstrap_argv(p))
     exe = Path(p.python).parent / "weather-signal"
     return f"{exe} bootstrap --profile {s.profile} --target dev"
@@ -302,8 +308,9 @@ def _locked(p: Proof, fd: int, resume: bool) -> int:
     if resume and state is not None and (bad := record.may_finish_destroy(p, left)):
         # Resume destroys only what is left of the destroy this run began; a dev deployed
         # again may hold claims its archive lacks.
+        way = way_back(replace(p, bootstrapping=record.bootstrap_began_in(p.out)))
         raise Stop(2, f"dev is deployed (bundle state present), so {p.out} cannot be resumed: "
-                      f"{'; '.join(bad)}. To finish: {' '.join(bootstrap_argv(p))}")  # fmt: skip
+                      f"{'; '.join(bad)}. To finish: {way}")  # fmt: skip
     if not resume and state is None:
         raise Stop(2, "dev has no deployed state, so there is no ledger left to archive; rerun with "
                       "--resume and the --out of the run that destroyed it")  # fmt: skip
@@ -318,10 +325,35 @@ def _locked(p: Proof, fd: int, resume: bool) -> int:
             record.destroyed(p)
         p.bootstrapping = True
         record.bootstrap_began(p)
-        rc = bootstrap(p, fd)
     except BaseException as err:  # Ctrl-C, SIGTERM, SIGHUP and a probe that does not answer
         if p.paused or p.destroying:
             p.say(f"stopped ({type(err).__name__}); dev is left part-way. To finish: {way_back(p)}")
+        raise
+    return _bootstrap_then_verify(p, fd)
+
+
+def finish(p: Proof) -> int:
+    """Bootstrap again for a run whose bootstrap began, under bootstrap's lock. The earlier
+    attempt's record stays as `bootstrap-<n>.*`; `bootstrap.*` and verify are this attempt's."""
+    bad = refusals(p) + record.resume_refusals(p) + _pending_refusal(p)
+    if not record.bootstrap_began_in(p.out):
+        bad.append(f"{p.out} records no bootstrap; finish it with run --yes --resume")
+    if bad:
+        raise Stop(2, "; ".join(bad))
+    p.destroying = p.bootstrapping = True
+    s = p.ctx.scope
+    try:
+        with lock.held(lock.path(p.ctx.state_dir, s.target, s.prefix)) as fd, _signals_raise():
+            return _bootstrap_then_verify(p, fd)
+    except Busy as err:
+        raise Stop(75, f"{err}; nothing bootstrapped") from err
+
+
+def _bootstrap_then_verify(p: Proof, fd: int) -> int:
+    try:
+        rc = bootstrap(p, fd)
+    except BaseException as err:
+        p.say(f"stopped ({type(err).__name__}); dev is left part-way. To finish: {way_back(p)}")
         raise
     if rc != 0:
         # Verify polls tables a failed bootstrap never built; report the stop instead.
@@ -392,7 +424,7 @@ def real_proof(a: argparse.Namespace) -> Proof:
 
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m weather_signal.deploy.proof")
-    p.add_argument("step", choices=["plan", "run", "verify", "verify-agent"])
+    p.add_argument("step", choices=["plan", "run", "finish", "verify", "verify-agent"])
     p.add_argument("--profile", required=True)
     p.add_argument("--seed-from", type=Path, required=True, help="the data folder")
     p.add_argument("--out", type=Path, required=True, help="the evidence folder for this proof")
@@ -414,6 +446,7 @@ def main(
     steps: dict[str, Callable[[Proof], int]] = {
         "plan": plan,
         "run": lambda q: run(q, a.resume),
+        "finish": finish,
         "verify": lambda q: proof_verify.verify(q, wait_s=a.wait_min * 60),
         "verify-agent": lambda q: proof_verify.verify_agent(q, a.since),
     }

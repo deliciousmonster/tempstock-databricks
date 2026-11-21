@@ -32,10 +32,10 @@ def _bootstrap_record(p: Proof) -> tuple[dict[str, Any], str]:
     return doc, log
 
 
-def _counts(p: Proof) -> dict[str, int | None]:
+def _counts(p: Proof, tables: set[tuple[str, str]]) -> dict[str, int | None]:
     s = p.ctx.scope
     out: dict[str, int | None] = {}
-    for schema, table in sorted(phases.pipeline_tables(p.ctx.repo) | set(SETUP_TABLES)):
+    for schema, table in sorted(tables):
         name = s.names.table(schema, table)
         try:
             rows = p.ctx.sql(f"SELECT count(*) AS n FROM {name}")
@@ -112,7 +112,9 @@ def _score_run(p: Proof, job: list[dict[str, Any]], after: datetime, wait_s: flo
 def verify(p: Proof, wait_s: float = 75 * 60) -> int:
     rec, log = _bootstrap_record(p)
     checks = [pc.phases_check(log, int(rec["rc"]), [x.name for x in phases.PHASES])]
-    checks += [*pc.table_checks(_counts(p)), *pc.guarded("normals period", lambda: _normals(p))]
+    built = phases.pipeline_tables(p.ctx.repo) | set(SETUP_TABLES)
+    checks += pc.table_checks(_counts(p, built))
+    checks += pc.guarded("normals period", lambda: _normals(p))
     jobs = jobs_by_name(p)
     checks += pc.job_checks(
         jobs, [f"{p.ctx.scope.prefix}{n}" for n in schedules.scheduled_jobs(p.ctx.repo)]
@@ -121,6 +123,7 @@ def verify(p: Proof, wait_s: float = 75 * 60) -> int:
     ended = datetime.fromisoformat(rec["ended"])
     score = jobs.get(f"{p.ctx.scope.prefix}weather-signal-score", [])
     checks += pc.guarded("first scheduled score run", lambda: [_score_run(p, score, ended, wait_s)])
+    checks += pc.table_checks(_counts(p, {("signals", pc.SCORED)}))
     checks += proof_outlook.checks(p, datetime.fromisoformat(rec["began"]), wait_s)
     notes = [f"bootstrap ended {rec['ended']}", f"verified {p.ctx.now().isoformat()}"]
     return _write(p, "verify", "dev proof: verify", checks, notes)

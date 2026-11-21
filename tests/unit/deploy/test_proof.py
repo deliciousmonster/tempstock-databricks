@@ -148,7 +148,8 @@ def test_a_failed_bootstrap_ends_the_run_with_its_report_and_the_way_back(p, ws,
     assert report["verdict"] == "FAIL"
     (check,) = report["checks"]
     assert not check["ok"] and "catchup: stopped" in check["detail"]
-    way = " ".join(proof.bootstrap_argv(p))
+    way = f"{p.python} -m weather_signal.deploy.proof finish --profile p --seed-from {p.seed_from}"
+    way += f" --out {p.out}"
     assert f"to finish: {way}" in report["notes"]
     assert any(f"To finish: {way}" in x for x in p.ctx.lines)
 

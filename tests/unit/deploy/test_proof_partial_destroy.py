@@ -73,7 +73,7 @@ def test_a_fresh_run_after_a_failed_destroy_is_refused_and_names_the_resume(p, w
     assert len(_destroys(ws)) == 1
 
 
-def test_a_fresh_run_after_a_failed_bootstrap_names_that_bootstrap_with_its_ledger(p, ws, tmp_path):
+def test_a_fresh_run_after_a_failed_bootstrap_names_finish_for_that_run(p, ws, tmp_path):
     def failed(argv, log, fd=None):
         _stream(ws, argv, log)
         ws.state = _state()
@@ -85,7 +85,8 @@ def test_a_fresh_run_after_a_failed_bootstrap_names_that_bootstrap_with_its_ledg
     p.out = tmp_path / "out2"
     with pytest.raises(proof.Stop, match="began a destroy") as err:
         proof.run(p)
-    assert _ledger_from(str(err.value), out1) and "--resume" not in str(err.value)
+    assert f"proof finish --profile p --seed-from {p.seed_from} --out {out1}" in str(err.value)
+    assert "--resume" not in str(err.value)
 
 
 def test_a_bootstrap_that_exits_0_frees_the_next_fresh_run(p, ws, tmp_path):

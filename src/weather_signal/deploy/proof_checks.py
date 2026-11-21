@@ -33,7 +33,8 @@ MAY_BE_EMPTY = (
     "forecast_fill_check",
     "prices_intraday",
 )
-LIVE_TABLES = ("signal", "recommendations", "agent_runs")  # filled by the schedule and the agent
+LIVE_TABLES = ("recommendations", "agent_runs")  # filled by the agent; verify-agent judges them
+SCORED = "signal"  # filled by the scheduled score run, so counted after verify waits for it
 
 
 @dataclass(frozen=True)

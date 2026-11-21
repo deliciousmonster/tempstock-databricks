@@ -199,9 +199,15 @@ then the same command with `run --yes` in place of `plan`, and after the next :4
   prints the one command that finishes. Before the archive is complete it is
   `<main>/.venv-connect/bin/weather-signal bootstrap --profile weather-signal --target dev`, whose
   live phase unpauses every schedule and whose agent phase loads the agent. Once the archive is
-  complete, and again once the bootstrap has started, it is that bootstrap with `--ledger-from
-  $OUT/archive/ledger` (restore is put-if-absent, so a rerun claims nothing twice). While the destroy
-  is under way it is `proof run --yes --resume ... --out <the same folder>`. The archive step writes
+  complete it is that bootstrap with `--ledger-from $OUT/archive/ledger` (restore is put-if-absent,
+  so a rerun claims nothing twice). While the destroy is under way it is `proof run --yes --resume
+  ... --out <the same folder>`. Once the bootstrap has started it is `proof finish --profile
+  weather-signal --seed-from <data> --out <the same folder>`, which takes the lock, runs that same
+  bootstrap again, keeps the earlier attempt as `bootstrap-<n>.json` and `.log`, writes this
+  attempt's as `bootstrap.json` and `.log`, then verifies; `verify` judges the phases and the score
+  run window by `bootstrap.json`, the last attempt. A bootstrap run by hand writes no record, so
+  verify still reads the attempt before it. `finish` refuses a folder whose bootstrap never began
+  and the same folders `--resume` refuses. The archive step writes
   `$OUT/run.json` (profile, prefix, data folder, every ledger file archived with its size); before
   `bundle destroy` it records the resource keys the destroy is for, and points at the folder from
   `~/.local/state/weather-signal/proof-dev-dev_.json` until a bootstrap exits 0. While that pointer
@@ -218,7 +224,8 @@ then the same command with `run --yes` in place of `plan`, and after the next :4
   score job and the agent write the live tables again from the next hour.
 - `verify` (run again on its own after a stop): every phase printed `done` or `ran` and the exit was
   0; every pipeline and `signals` table answers a count, each with rows except the quarantine tables
-  and the live `signal`, `recommendations` and `agent_runs`; every job exists once and the scheduled
+  and the agent's `recommendations` and `agent_runs`, which `verify-agent` judges; `signal` is
+  counted after the wait for the first scheduled score run and must hold rows; every job exists once and the scheduled
   ones are `UNPAUSED`; the App is RUNNING, ACTIVE and SUCCEEDED, and its log (`databricks apps logs
   --tail-lines 200`) shows the active deployment's `Application startup complete` with no shutdown
   after it. An HTTP probe can't stand in: the Apps front door answers `/healthz` itself. The agent

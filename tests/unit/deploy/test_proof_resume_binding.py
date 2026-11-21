@@ -44,12 +44,12 @@ def test_resume_after_a_failed_bootstrap_refuses_the_redeployed_dev(p, ws):
     assert [c for c in ws.calls[before:] if c[1:3] == ["jobs", "update"]] == []
 
 
-def test_a_failed_bootstrap_names_the_same_bootstrap_not_resume(p, ws):
+def test_a_failed_bootstrap_names_finish_for_the_same_run_not_resume(p, ws):
     said = _said(p)
     _failed_bootstrap(p, ws)
     line = next(x for x in said if "bootstrap: exit 1" in x)
     assert "--resume" not in line
-    assert f"--ledger-from {p.out / 'archive/ledger'}" in line
+    assert line.endswith(f"proof finish --profile p --seed-from {p.seed_from} --out {p.out}")
 
 
 def test_resume_with_the_folder_of_an_earlier_run_refuses_a_live_dev(p, ws):

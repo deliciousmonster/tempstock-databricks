@@ -116,7 +116,7 @@ As it ran, then what is left. Task ids are in `../development.md`.
 | REQ-012 | estimate tests fail on base | `tests/unit/test_estimate.py` |
 | REQ-013 | intraday tests; display-only pin | `tests/unit/test_intraday.py`, `tests/unit/test_intraday_display_only.py` |
 | REQ-014 | metro study report on WMT | `src/weather_signal/research/` |
-| REQ-015 | `proof run`, `verify`, `verify-agent` | `src/weather_signal/deploy/`; `tests/unit/deploy/` |
+| REQ-015 | `proof run`, `finish`, `verify`, `verify-agent` | `src/weather_signal/deploy/`; `tests/unit/deploy/` |
 | REQ-016 | bootstrap from a partial archive | `tests/unit/deploy/`; proof bootstrap log |
 | REQ-017 | catch-up report; `CatchUpFailed` on a failed range | `tests/unit/test_catchup.py` |
 | REQ-018 | manifest check over `raw/` | the fetcher's tests in `data/fetch` |
