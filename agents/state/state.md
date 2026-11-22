@@ -50,20 +50,15 @@ unavailable on dev), WMT, SPY and XLP; rows-format merged. The local fetch has e
 
 ## Next
 
-1. Slides artifact rebuilt from `presentation/deck.md`; the owner retakes App screenshots (TASK-039).
-2. The owner creates public `deliciousmonster/tempstock-databricks` from the staged commit `e0ec39a`
-   (`gh repo create` is on the crew's never-list); this repo is now `tempstock-databricks-private`.
-3. Git folder: the owner grants the Databricks GitHub link access, then `bootstrap` reruns gitfolder.
-4. Should-fix: a bare bootstrap after a recorded destroy leaves the proof record pending
-   (`state/findings.md`).
-5. Open: the 48 h soak count (TASK-042), the recorded MCP session (TASK-043).
+1. The owner reviews the deck (https://claude.ai/artifact/7gf16gsfT9FYdPM7843Hwy) and records the
+   walkthrough (REQ-038); screenshots retaken and Genie rehearsed on 2026-11-22.
+2. TASK-042: the 48 h soak count at 8:25 pm MST 2026-11-23 (timer armed); the 2026-11-22 morning
+   workspace stop falls inside it.
+3. Should-fixes in `state/findings.md`: bare bootstrap leaves the proof record pending; a read-only
+   principal for MCP sessions.
 
-## Owner's word pending
-
-- Creating the public repo (a command for the owner to run).
-- The Databricks GitHub link's access.
-- Deck review and the walkthrough recording (REQ-038).
-- Mareas `brief.md` "ready".
+Public repo: https://github.com/deliciousmonster/tempstock-databricks (one commit e0ec39a); this repo
+is `tempstock-databricks-private`. The workspace Git folder exists from the public repo.
 
 ## Tasks
 
