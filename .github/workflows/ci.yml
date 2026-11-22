@@ -26,8 +26,8 @@ jobs:
       - uses: astral-sh/setup-uv@v10.3.3
         with:
           version: "0.13.5"
-      # uv takes Python from .python-version. No `--extra agent`: crewkit is a private git
-      # dependency, so the agent's layers skip here (importorskip) and run on the Mac.
+      # uv takes Python from .python-version. No `--extra agent`: crewkit was private and is
+      # public now, so skipping is a choice; the agent's layers skip here (importorskip) and run on the Mac.
       - run: uv sync --locked
       - run: uv run --no-sync ruff check src app tests
       # The package and the App, as [tool.mypy] files lists them.

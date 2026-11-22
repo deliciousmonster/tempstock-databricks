@@ -66,7 +66,7 @@ Drop any question that hasn't answered in rehearsal on the day; two will do. Tal
 
 ## 6:45 to 8:00. The proof
 
-Show `verify.md` and `verify-agent.md` from the proof run of 2026-11-19. Every `dev_` schema, job, App and Genie space was destroyed and rebuilt by one bootstrap from the repository and the local data folder (the principals were reused). Then 20 tables, 5 jobs, the App, the agent profile, the LaunchAgent and the first scheduled score run were checked, and the first agent run after the rebuild wrote 7 recommendations for 7 signal rows with 0 downgrades (row 41). Proof-3 later rebuilt dev again: 55 recommendations for 55 signal rows over 9 runs, all `ok`, and verify passed 37 of 38 checks (rows 41, 42b).
+Show `verify.md` and `verify-agent.md` from the proof run of 2026-11-19. Every `dev_` schema, job, App and Genie space was destroyed and rebuilt by one bootstrap from the repository and the local data folder (the principals were reused). Then 20 tables, 5 jobs, the App, the agent profile, the LaunchAgent and the first scheduled score run were checked, and the first agent run after the rebuild wrote 7 recommendations for 7 signal rows with 0 downgrades (row 41). Proof-3 later rebuilt dev again (55 recommendations for 55 signal rows over 9 runs, all `ok`; verify 37 of 38, rows 41, 42b). Proof-4, the latest, rebuilt it from empty on 2026-11-21 in one 40-minute pass with no resumes: verify 38 of 38, the App served 6 calls and the dashboard ran 14 of 14 datasets (row 42c).
 
 Talking point: the repeatable part is the deliverable. A client engagement ends with someone else running this, so it has to come back from nothing but a repository and a data folder.
 

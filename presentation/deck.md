@@ -8,7 +8,7 @@ Eleven slides. Each has a headline written as a claim, up to five bullets and sp
 
 - weather-signal: buy, sell or hold on WMT from US temperature, on Databricks Free Edition
 - Personal, non-commercial demo; not investment advice
-- Jaxon, for the Lovelytics forward-deployed engineer role
+- One of two builds of the same mission, each on its own platform; this one is on Databricks
 
 Speaker notes: Open with the result, as measured: the champion gate fails. After a 0.001 cost on every position day, the walk's calls from 1991 lose 4.48 on a unit stake, worse than 163 of 200 shuffles of its own positions, and buying every day does better gross and net. No slice beats always buying on hit rate, real forecasts included. So no model is promoted and every call holds. Everything after is how that was found and why the method can be trusted.
 
@@ -86,11 +86,12 @@ Speaker notes: A visible, named hold beats a quiet wrong number. The agent waits
 **Headline: Dev was destroyed and rebuilt by one command, and verified**
 
 - `weather-signal bootstrap` builds principals, bundle, secret, seed, catch-up, model, App, Genie space and the LaunchAgent
-- The proof run destroyed every `dev_` schema, job, App and Genie space, rebuilt them from the repository and the local data folder, and passed `verify` and `verify-agent` on 2026-11-19
+- The latest proof (proof-4, 2026-11-21) destroyed dev at 6:44 pm MST and rebuilt it from empty in one bootstrap pass of 40 minutes with no resumes; `verify` passed 38 of 38 at 8:19 pm
+- It served 6 calls on the App, ran 14 of 14 dashboard datasets and holds 366 days of normals; the 2026-11-19 proof passed `verify` and `verify-agent` too
 - The first proof run stopped at destroy on the bundle's `prevent_destroy`; the second run's verify mis-graded two checks; both were fixed and the checks rerun
 - CI on GitHub runs lint, types and the offline suite with no secret; the latest main run is green
 
-Speaker notes: The proof is what a client cares about: the system can be handed over. The principals were reused, not recreated. A third proof rebuilt dev from empty on 2026-11-20 with the complete ERA5 history; its verify passed 37 of 38 checks, and the one fail read the first attempt's record instead of the resumes', since fixed and not yet rerun. Name the limits: CI skips the agent's layers because their dependency is private, and `tests/ui` needs the Mac's Chrome.
+Speaker notes: The proof is what a client cares about: the system can be handed over. The principals were reused, not recreated. Proof-3 (2026-11-20) rebuilt dev with the complete ERA5 history and passed 37 of 38; its one fail read the first attempt's record instead of the resumes', and proof-4 reran from empty with no resumes and passed 38 of 38 (row 42c). Name the limits: CI installs without the `agent` extra, so the agent's layers skip there; that began when `crewkit` was private, it is public now, and the skip is a choice not yet lifted. `tests/ui` needs the Mac's Chrome.
 
 ## 9. What is not finished
 

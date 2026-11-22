@@ -33,5 +33,6 @@ reviews of 2026-11-19 (`agents/state/decisions.md`) or the open items in `agents
 
 ## Repository
 
-- CI installs without the `agent` extra, because `crewkit` is a private git dependency and the job
-  holds no secret. The agent's layers skip there and run locally; see Tests and CI in `docs/operations.md`.
+- CI installs without the `agent` extra, because `crewkit` was a private git dependency and the job
+  holds no secret. It is public now (tags v0.16.2 to v0.17.1), so the skip is a choice that adding
+  `--extra agent` would lift; not tried. The agent's layers skip there and run locally; see Tests and CI in `docs/operations.md`.

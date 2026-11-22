@@ -20,9 +20,10 @@ and what it does not show are in [presentation/claims.md](presentation/claims.md
 
 The demo is the machinery around a model that says so. Every value carries the moment it became
 knowable, and one function decides what a decision may see. An agent can downgrade a call to hold but
-can't flip it. A proof run on 2026-11-19 destroyed the dev set and rebuilt it with one bootstrap
-command, from this repository plus a local data folder, reusing the principals; the proof has its own
-command.
+can't flip it. A proof run destroys the dev set and rebuilds it with one bootstrap
+command, from this repository plus a local data folder; the proof has its own command. The latest,
+proof-4 on 2026-11-21, rebuilt dev from empty in one pass of 40 minutes with no resumes, and `verify`
+passed 38 of 38 (claims row 42c). Proof-3 (2026-11-20) passed 37 of 38; the 2026-11-19 run reused the principals.
 
 ## Architecture
 
@@ -90,11 +91,11 @@ Offline, with no workspace and no secret. It needs `uv` and Java 17 (the local S
     uv sync
     uv run pytest -q -m "not integration and not live" tests/unit tests/contract tests/spark tests/app tests/process
 
-CI runs this after ruff and mypy. The agent's layer needs `crewkit`, a private package for now, so its tests skip.
+CI runs this after ruff and mypy. The agent's layer needs `crewkit`, which is public on GitHub; CI installs without the `agent` extra, so those tests skip there. The skip began when `crewkit` was private and is now a choice that can be lifted (not tried).
 
 ## Provisioning from a fresh clone
 
-Provisioning needs the agent layer, so it needs `crewkit` (private) and runs only for its author today.
+Provisioning needs the agent layer, so it needs `crewkit` (public on GitHub) and has been run only by its author.
 Prerequisites:
 
 - macOS: the `agent` phase installs a LaunchAgent and stops on any other system.

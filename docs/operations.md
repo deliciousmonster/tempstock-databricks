@@ -8,8 +8,9 @@ page has everything after it. Every cron is UTC.
 
 CI (`.github/workflows/ci.yml`, on push and pull requests to `main`) runs `ruff check src app tests`,
 `mypy src` and the offline suite (`tests/unit tests/contract tests/spark tests/app tests/process`)
-with no secret and no workspace. It installs without the `agent` extra, since `crewkit` is a private
-git dependency, so the agent's layers skip there; `tests/ui` needs the Mac's Chrome and runs locally.
+with no secret and no workspace. It installs without the `agent` extra, since `crewkit` was a private
+git dependency and the job holds no secret. It is public now, so the skip is a choice that adding the
+extra would lift (not tried); the agent's layers skip there; `tests/ui` needs the Mac's Chrome and runs locally.
 `tests/` holds `unit`, `contract` (recorded payloads), `spark` (local Spark 4, which needs a JDK; CI
 uses Temurin 17), `app`, `process`, `ui` and `integration` (the `dev` target over Databricks Connect
 serverless).
@@ -55,7 +56,7 @@ version when the gate's figures have moved.
 
 ## Commands
 
-    uv sync --locked                             # CI's install; add --extra agent (needs the private crewkit) for the agent's layers
+    uv sync --locked                             # CI's install; add --extra agent (crewkit, public on GitHub) for the agent's layers
     uv run ruff check . && uv run ruff format --check . && uv run mypy
     uv run pytest -q -m "not integration and not live" tests/unit tests/contract tests/spark tests/app tests/process
     uv run pytest -q tests/ui                    # needs the Mac's Chrome; CI skips it
