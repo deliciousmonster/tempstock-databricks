@@ -5,6 +5,7 @@ close, the run logged `failed 1` and ended SUCCESS, since a wheel task ignores `
 """
 
 import json
+import socket
 from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
@@ -70,14 +71,39 @@ def test_attempt_maps_a_settling_verdict_to_settling_and_lands_nothing(monkeypat
     assert s.files == before
 
 
+def _no_network(*a, **k):
+    raise AssertionError("a test reached for the network")
+
+
+@pytest.fixture(autouse=True)
+def _offline(monkeypatch):
+    monkeypatch.setattr(socket.socket, "connect", _no_network)
+    monkeypatch.setattr(socket, "create_connection", _no_network)
+
+
+class _AtHour(datetime):
+    hour_now = 1
+
+    @classmethod
+    def now(cls, tz=None):
+        return datetime(2026, 11, 19, cls.hour_now, 5, tzinfo=UTC)
+
+
+class _AtEra5Hour(_AtHour):
+    hour_now = hourly.ERA5_HOUR
+
+
 @pytest.fixture
 def ingest_main(monkeypatch):
-    """`weather-signal-ingest` with every workspace and network call replaced; the catch-up report is set per test."""
+    """`weather-signal-ingest` at 01:05 UTC with every workspace and network call replaced; the
+    catch-up report is set per test. The clock is pinned so the hour never picks ERA5_HOUR."""
     rep = catchup.Report()
+    monkeypatch.setattr(ingest_job, "datetime", _AtHour)
     monkeypatch.setattr(ingest_job.Files, "from_sdk", staticmethod(lambda *a: None))
-    monkeypatch.setattr(ingest_job, "RequestsTransport", lambda: None)
+    monkeypatch.setattr(ingest_job, "RequestsTransport", lambda: _no_network)
     monkeypatch.setattr(ingest_job, "load_calendar", lambda: None)
     monkeypatch.setattr(hourly, "weather_hour", lambda *a: "skipped")
+    monkeypatch.setattr(hourly, "era5_day", _no_network)
     monkeypatch.setattr(catchup, "run", lambda *a: rep)
     return rep
 
@@ -195,12 +221,6 @@ def test_a_settling_mark_that_was_not_written_fails_the_ticker(monkeypatch, cal)
     (rep,) = _daily_settling(monkeypatch, cal, 1, DeadWrites())
     assert rep.settling == [] and rep.failed == len(config.TICKERS)
     assert f"yahoo SPY: {N.ledger}/settling/yahoo/SPY/2026-11-23 not written" in rep.left
-
-
-class _AtEra5Hour(datetime):
-    @classmethod
-    def now(cls, tz=None):
-        return datetime(2026, 11, 19, hourly.ERA5_HOUR, 5, tzinfo=UTC)
 
 
 def test_a_failed_scheduled_era5_hour_catch_up_fails_the_run(monkeypatch, ingest_main):
