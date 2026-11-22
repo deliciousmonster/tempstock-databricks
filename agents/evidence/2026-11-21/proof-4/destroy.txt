@@ -1,0 +1,4 @@
+recount: nothing landed or changed since the archive
+bundle destroy: exit 0
+genie: trashed 01f1e55c49d719cc8d6ba1dfa2b60f03
+residue: none

@@ -75,6 +75,7 @@ Status is read from `state/state.md`, `history.md` and `state/decisions.md`, the
 | TASK-043 | A recorded Claude Code MCP session | REQ-033 | Lead | todo | - | - | - |
 | TASK-044 | Delivery harness: the crew rendered into `.claude/` (the retired plan's stage 8) | REQ-037 | Lead | done | main | - | evidence/2026-11-21/delivery-harness/notes.md |
 | TASK-046 | Platform-comparison framing read of the brief, requirements, README and presentation | REQ-046 | Lead | done | main | - | evidence/2026-11-21/framing-read/read.md |
+| TASK-047 | One-pass teardown and rebuild of dev from main (proof-4) | REQ-015, REQ-016, REQ-017, REQ-001, REQ-005, REQ-006 | Lead, DevOps | done | main | - | evidence/2026-11-21/proof-4/verify.md |
 | TASK-045 | Workato's build, tracked in Workato's `development.md` | REQ-039, REQ-040, REQ-041, REQ-042, REQ-043, REQ-044, REQ-045 | Workato Lead | doing | tempstock-workato | - | - |
 
 ## Acceptance

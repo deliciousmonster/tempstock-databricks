@@ -1,6 +1,6 @@
 # State
 
-Current truth as of 2026-11-21 6 am MST, under 8 KB. Earlier status lines are in
+Current truth as of 2026-11-21 8:30 pm MST, under 8 KB. Earlier status lines are in
 `journal/2026-11-20.md` and `journal/2026-11-21.md`; the owner's rulings and each merge are in
 `state/decisions.md`; what the crew did, stage by stage, is in `history.md`.
 
@@ -13,7 +13,7 @@ A Databricks demo making hourly buy/sell/hold calls on WMT (Walmart) from a popu
 temperature index, against SPY and XLP, with the crew's record, an API, a UI and a presentation. It
 is a platform comparison beside the Workato build of the same mission (REQ-046), not a job
 application. Product track. The brief is `brief.md`, the requirements `requirements.md` (46 REQs,
-not yet adopted), the design `design/index.md`.
+adopted G1), the design `design/index.md` (approved G2).
 
 The owner's objective, 2026-11-20: provisioning from scratch, with only raw data, backfilling, then
 generating the model, fetching the forecast, generating the calls, and showing the UI.
@@ -34,11 +34,12 @@ Agent runtime: Claude Agent SDK on the Mac under launchd at :40, on the Claude s
 
 ## Deployed
 
-- Dev rebuilt from empty on 2026-11-20 (`evidence/2026-11-20/proof-3/`): verify 37 of 38. The App
-  served 6 calls for 6 of 6 targets (5 `no_champion`, 1 `horizon_unavailable`); the one fail read
-  the first attempt's record. It took four resumes, each a bootstrap bug now fixed on main.
+- Dev torn down and rebuilt from empty in one pass on 2026-11-21, 6:44 to 8:19 pm MST
+  (`evidence/2026-11-21/proof-4/`): bootstrap 40 min with no resumes, verify 38 of 38. The App served
+  6 calls; the dashboard published 14 of 14 datasets; normals 366 days.
+- The Git folder phase skips: the Databricks GitHub link has no access to the public repo.
 - App: https://dev-weather-signal-ui-7474649871717555.aws.databricksapps.com, running on schedule.
-- Free Edition's daily limit resets at 00:00 UTC (5 pm MST); a full proof uses most of a day.
+- Free Edition's daily limit resets at 00:00 UTC (5 pm MST).
 - `prod` has never been deployed.
 
 ## Data
@@ -49,21 +50,20 @@ unavailable on dev), WMT, SPY and XLP; rows-format merged. The local fetch has e
 
 ## Next
 
-1. One-pass teardown and rebuild after 5 pm MST 2026-11-21, from main, expecting verify 38 of 38.
-2. Sweep of stale figures in README and docs (lane running).
-3. Should-fixes queued: catch-up mark files (corrupt or racing, bad `last_checked`), proof record
-   rotation on a crash, a killed `finish` leaving no record.
-4. Slides artifact rebuilt from `presentation/deck.md`; the owner retakes App screenshots.
-5. developercrew: `workspace migrate --sdlc` pointed at agents/ plans agents/agents/.
-6. SDLC rollout: employmentcrew last; Workato copies the shared files; yeti's Lead runs its own.
-7. Public release lane: synthetic fixtures, redacted deck, repo name, GIT_FOLDER_URL.
+1. Slides artifact rebuilt from `presentation/deck.md`; the owner retakes App screenshots (TASK-039).
+2. The owner creates public `deliciousmonster/tempstock-databricks` from the staged commit `e0ec39a`
+   (`gh repo create` is on the crew's never-list); this repo is now `tempstock-databricks-private`.
+3. Git folder: the owner grants the Databricks GitHub link access, then `bootstrap` reruns gitfolder.
+4. Should-fix: a bare bootstrap after a recorded destroy leaves the proof record pending
+   (`state/findings.md`).
+5. Open: the 48 h soak count (TASK-042), the recorded MCP session (TASK-043).
 
 ## Owner's word pending
 
-- "adopted" on `requirements.md`.
-- The workspace Git folder: GitHub access for the Databricks link, and the yes.
+- Creating the public repo (a command for the owner to run).
+- The Databricks GitHub link's access.
+- Deck review and the walkthrough recording (REQ-038).
 - Mareas `brief.md` "ready".
-- crewkit public; any publish.
 
 ## Tasks
 
@@ -71,5 +71,4 @@ Work is tracked by TASK id in `development.md`; this file carries no status tabl
 
 ## SDLC
 
-sdlc project: requirements; next: G1, the owner approves requirements.md, and the Lead records it
-with `sdlc approve requirements`.
+G1 adopted and G2 approved on 2026-11-21; stage development. G3 (acceptance) is next.

@@ -1,14 +1,14 @@
 {
  "verdict": "FAIL",
  "notes": [
-  "bootstrap ended 2026-11-21T01:14:04.863012+00:00",
-  "verified 2026-11-21T05:19:58.566211+00:00"
+  "bootstrap ended 2026-11-22T00:27:19.320285+00:00",
+  "verified 2026-11-22T01:20:33.263512+00:00"
  ],
  "checks": [
   {
    "name": "bootstrap phases",
-   "ok": false,
-   "detail": "exit 1; no line for catchup, pipeline, setup, genie, app, train, refresh, agent, live, gitfolder; catchup: stopped: bundle run ingest failed (exit 1):"
+   "ok": true,
+   "detail": "exit 0"
   },
   {
    "name": "table workspace.dev_daily.era5_first_seen",
@@ -18,12 +18,12 @@
   {
    "name": "table workspace.dev_daily.forecast_daily",
    "ok": true,
-   "detail": "714539 rows"
+   "detail": "714889 rows"
   },
   {
    "name": "table workspace.dev_daily.forecast_fill_check",
    "ok": true,
-   "detail": "53900 rows"
+   "detail": "60550 rows"
   },
   {
    "name": "table workspace.dev_daily.forecast_fill_quarantine",
@@ -38,7 +38,7 @@
   {
    "name": "table workspace.dev_daily.forecast_hourly",
    "ok": true,
-   "detail": "17158100 rows"
+   "detail": "17164750 rows"
   },
   {
    "name": "table workspace.dev_daily.forecast_quarantined_days",
@@ -63,7 +63,7 @@
   {
    "name": "table workspace.dev_daily.prices_raw",
    "ok": true,
-   "detail": "28241 rows"
+   "detail": "30141 rows"
   },
   {
    "name": "table workspace.dev_daily.sessions",
@@ -78,17 +78,17 @@
   {
    "name": "table workspace.dev_raw.raw_envelopes",
    "ok": true,
-   "detail": "230 rows"
+   "detail": "268 rows"
   },
   {
    "name": "table workspace.dev_signals.agent_runs",
    "ok": true,
-   "detail": "0 rows"
+   "detail": "21 rows"
   },
   {
    "name": "table workspace.dev_signals.forecast_index",
    "ok": true,
-   "detail": "14291 rows"
+   "detail": "14298 rows"
   },
   {
    "name": "table workspace.dev_signals.normals",
@@ -98,12 +98,7 @@
   {
    "name": "table workspace.dev_signals.recommendations",
    "ok": true,
-   "detail": "0 rows"
-  },
-  {
-   "name": "table workspace.dev_signals.signal",
-   "ok": true,
-   "detail": "0 rows"
+   "detail": "132 rows"
   },
   {
    "name": "table workspace.dev_signals.signal_backtest",
@@ -152,8 +147,8 @@
   },
   {
    "name": "app serving",
-   "ok": true,
-   "detail": "app log: deployment 01f1e55c8b7f1a9a954ef3db538219a6 startup complete (2026-11-21T03:35:19Z)"
+   "ok": false,
+   "detail": "app log: deployment 01f1e60b4d0f19f2ba45445730fe5729 shut down (2026-11-22T00:26:07Z)"
   },
   {
    "name": "agent secret profile",
@@ -168,7 +163,12 @@
   {
    "name": "first scheduled score run",
    "ok": true,
-   "detail": "run 271707267591390: TERMINATED SUCCESS"
+   "detail": "run 667404926134165: TERMINATED SUCCESS"
+  },
+  {
+   "name": "table workspace.dev_signals.signal",
+   "ok": true,
+   "detail": "145 rows"
   },
   {
    "name": "dashboard",
@@ -178,12 +178,12 @@
   {
    "name": "forecast for the current targets",
    "ok": true,
-   "detail": "newest forecast envelope fetched 2026-11-21T04:07:38+00:00 (bootstrap began 2026-11-21T00:34:23+00:00); index rows for 5 of 5 targets"
+   "detail": "newest forecast envelope fetched 2026-11-22T00:08:40+00:00 (bootstrap began 2026-11-22T00:03:32+00:00); index rows for 5 of 5 targets"
   },
   {
    "name": "calls for today's targets",
    "ok": true,
-   "detail": "as_of 2026-11-21T04:30:00+00:00: 6 of 6 targets"
+   "detail": "as_of 2026-11-22T00:30:00+00:00: 6 of 6 targets"
   },
   {
    "name": "each call carries its reason",

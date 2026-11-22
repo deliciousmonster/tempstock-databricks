@@ -1,66 +1,40 @@
-I1120 17:34:23.305283 73042492 ev_poll_posix.cc:588] FD from fork parent still in poll list: fd(13, generation: 1)
 preflight: catalog workspace (the metastore's default)
 archive: alphavantage: 1 files
-archive: open-meteo-era5: 66 files, 1961-01-01..1985-12-31, 1987-01-01..2026-11-10
-archive: open-meteo-previous-runs: 106 files, 2021-03-24..2022-11-29, 2022-12-14..2024-01-09, 2024-01-24..2024-05-28, 2024-06-12..2025-05-13
-archive: yahoo: 1 files, 2013-06-27..2026-11-17
-archive: no price history for WMT, XLP; prices start when it lands
+archive: open-meteo-era5: 67 files, 1961-01-01..2026-11-10
+archive: open-meteo-previous-runs: 149 files, 2021-03-24..2024-01-09, 2024-01-24..2026-11-19
+archive: yahoo: 4 files, 1991-01-01..2026-11-21
 preflight: done
 principals: done
-bundle: create resources.apps.ui_app
-bundle: create resources.apps.ui_app.permissions
-bundle: create resources.dashboards.ui_dashboard
-bundle: create resources.dashboards.ui_dashboard.permissions
-bundle: create resources.jobs.backtest
-bundle: create resources.jobs.backtest.permissions
-bundle: create resources.jobs.ingest
-bundle: create resources.jobs.ingest.permissions
-bundle: create resources.jobs.score
-bundle: create resources.jobs.score.permissions
-bundle: create resources.jobs.train
-bundle: create resources.jobs.train.permissions
-bundle: create resources.jobs.ui_snapshot
-bundle: create resources.jobs.ui_snapshot.permissions
-bundle: create resources.pipelines.weather_signal
-bundle: create resources.pipelines.weather_signal.permissions
-bundle: create resources.registered_models.stock_signal
-bundle: create resources.registered_models.stock_signal.grants
-bundle: create resources.schemas.app
-bundle: create resources.schemas.app.grants
-bundle: create resources.schemas.daily
-bundle: create resources.schemas.daily.grants
-bundle: create resources.schemas.ops
-bundle: create resources.schemas.ops.grants
-bundle: create resources.schemas.raw
-bundle: create resources.schemas.raw.grants
-bundle: create resources.schemas.signals
-bundle: create resources.schemas.signals.grants
-bundle: create resources.secret_scopes.alphavantage
-bundle: create resources.secret_scopes.alphavantage.permissions
-bundle: create resources.volumes.ledger
-bundle: create resources.volumes.ledger.grants
-bundle: create resources.volumes.raw_files
-bundle: create resources.volumes.raw_files.grants
-bundle: create resources.volumes.ui
-bundle: create resources.volumes.ui.grants
+bundle: update resources.jobs.backtest
+bundle: update resources.jobs.ingest
+bundle: update resources.jobs.score
+bundle: update resources.jobs.train
+bundle: update resources.jobs.ui_snapshot
+bundle: update resources.pipelines.weather_signal
 bundle: deploying paused; the live phase, or a rerun if a phase stops, unpauses
 bundle: ran
-secret: ran
-seed: restored 82 ledger files from agents/evidence/2026-11-20/proof-3/archive/ledger, before any ingest claims
-seed: uploaded 174 of 174 archive files; 2 price envelopes for tickers outside config skipped: CDW, XLK; the ledger restored above
-seed: ran
-catchup: stopped: bundle run ingest failed (exit 1):
-Error: Task ingest failed!
-Error:
-Error: Task ingest failed!
-Error:
-Error: failed to reach TERMINATED or SKIPPED, got INTERNAL_ERROR: Task ingest failed with message: Workload failed, see run output for details.
-stderr:
-[1;32m     67[0m log[38;5;241m.[39minfo([38;5;124m"[39m[38;5;124mingest [39m[38;5;132;01m%s[39;00m[38;5;124m"[39m, json[38;5;241m.[39mdumps(report))
-[1;32m     68[0m [38;5;28;01mif[39;00m code:
-[1;32m     69[0m     [38;5;66;03m# A wheel task ignores the return value; only a raise fails the run.[39;00m
-[0;32m---> 70[0m     [38;5;28;01mraise[39;00m CatchUpFailed([38;5;124mf[39m[38;5;124m"[39m[38;5;124mcatch-up: [39m[38;5;132;01m{[39;00mreport[[38;5;124m'[39m[38;5;124mcatch_up[39m[38;5;124m'[39m][[38;5;124m'[39m[38;5;124mfailed[39m[38;5;124m'[39m][38;5;132;01m}[39;00m[38;5;124m failed[39m[38;5;124m"[39m)
-[1;32m     71[0m [38;5;28;01mreturn[39;00m code
-
-[0;31mCatchUpFailed[0m: catch-up: 1 failed
-Error: failed to reach TERMINATED or SKIPPED, got INTERNAL_ERROR: Task ingest failed with message: Workload failed, see run output for details.
+secret: done
+seed: kept /Volumes/workspace/dev_raw/raw/yahoo/1991/01/01/00/8d378a3114a67dce78dd75a2364bd2a2bf001edd3462db5869f47fe39ab46027.json.gz: landed copy of the same request, another fetch
+seed: kept /Volumes/workspace/dev_raw/raw/yahoo/1993/01/29/00/86bfa47185d3aae848c0c3e95caa54425f3408e74b6e752e5daad975c877cb4b.json.gz: landed copy of the same request, another fetch
+seed: kept /Volumes/workspace/dev_raw/raw/yahoo/1998/12/22/00/f27fd4ae28ccbaf172a448e563dc3e68da04f74b26de99a038e519d9d6a65512.json.gz: landed copy of the same request, another fetch
+seed: done
+catchup: ran
+pipeline: done
+setup: ran
+genie: done
+app: ran
+2026/11/22 00:26:18 INFO mlflow.agent.hint: Load the `mlflow-trace-instrumentation` skill at /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/mlflow/assistant/skills/mlflow-trace-instrumentation/SKILL.md before writing any tracing code; it ships with this MLflow install. Set MLFLOW_DISABLE_AGENT_HINT=1 to silence this.
+/Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/mlflow/pyfunc/model.py:323: UserWarning: [31mType hint used in the model's predict function is not supported for MLflow's schema validation. Type hints must be wrapped in list[...] because MLflow assumes the predict method to take multiple input instances. Specify your type hint as `list[typing.Any]` for a valid signature. Remove the type hint to disable this warning. To enable validation for the input data, specify input example or model signature when logging the model. [0m
+  func_info = _get_func_info_if_type_hint_supported(predict_attr)
+train: done
+I1121 17:26:28.833710 81481331 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+refresh: done
+agent: done
+bundle: update resources.jobs.ingest
+bundle: update resources.jobs.score
+bundle: update resources.jobs.train
+bundle: update resources.jobs.ui_snapshot
+live: ran
+gitfolder: skipped: repos create says the GitHub account's link has no access to https://github.com/deliciousmonster/tempstock-databricks.git
+gitfolder: ran
+bootstrap: ledger from agents/evidence/2026-11-20/proof-3/archive/ledger restored; the proof run it names is closed

@@ -1,0 +1,43 @@
+preflight: catalog workspace (the metastore's default)
+archive: alphavantage: 1 files
+archive: open-meteo-era5: 67 files, 1961-01-01..2026-11-10
+archive: open-meteo-previous-runs: 149 files, 2021-03-24..2024-01-09, 2024-01-24..2026-11-19
+archive: yahoo: 4 files, 1991-01-01..2026-11-21
+preflight: done
+principals: done
+bundle: update resources.jobs.backtest
+bundle: update resources.jobs.ingest
+bundle: update resources.jobs.score
+bundle: update resources.jobs.train
+bundle: update resources.jobs.ui_snapshot
+bundle: update resources.pipelines.weather_signal
+bundle: deploying paused; the live phase, or a rerun if a phase stops, unpauses
+bundle: ran
+secret: done
+seed: kept /Volumes/workspace/dev_raw/raw/yahoo/1991/01/01/00/8d378a3114a67dce78dd75a2364bd2a2bf001edd3462db5869f47fe39ab46027.json.gz: landed copy of the same request, another fetch
+seed: kept /Volumes/workspace/dev_raw/raw/yahoo/1993/01/29/00/86bfa47185d3aae848c0c3e95caa54425f3408e74b6e752e5daad975c877cb4b.json.gz: landed copy of the same request, another fetch
+seed: kept /Volumes/workspace/dev_raw/raw/yahoo/1998/12/22/00/f27fd4ae28ccbaf172a448e563dc3e68da04f74b26de99a038e519d9d6a65512.json.gz: landed copy of the same request, another fetch
+seed: done
+catchup: ran
+pipeline: done
+setup: ran
+genie: done
+app: ran
+2026/11/22 00:26:18 INFO mlflow.agent.hint: Load the `mlflow-trace-instrumentation` skill at /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/mlflow/assistant/skills/mlflow-trace-instrumentation/SKILL.md before writing any tracing code; it ships with this MLflow install. Set MLFLOW_DISABLE_AGENT_HINT=1 to silence this.
+/Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/mlflow/pyfunc/model.py:323: UserWarning: [31mType hint used in the model's predict function is not supported for MLflow's schema validation. Type hints must be wrapped in list[...] because MLflow assumes the predict method to take multiple input instances. Specify your type hint as `list[typing.Any]` for a valid signature. Remove the type hint to disable this warning. To enable validation for the input data, specify input example or model signature when logging the model. [0m
+  func_info = _get_func_info_if_type_hint_supported(predict_attr)
+train: done
+I1121 17:26:28.833710 81481331 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+refresh: done
+agent: done
+bundle: update resources.jobs.ingest
+bundle: update resources.jobs.score
+bundle: update resources.jobs.train
+bundle: update resources.jobs.ui_snapshot
+live: ran
+gitfolder: skipped: repos create says the GitHub account's link has no access to https://github.com/deliciousmonster/tempstock-databricks.git
+gitfolder: ran
+bootstrap: ledger from agents/evidence/2026-11-20/proof-3/archive/ledger restored; the proof run it names is closed
+proof: bootstrap: exit 0
+I1121 17:49:12.257584 81481189 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+proof: verify: FAIL, report agents/evidence/2026-11-20/proof-3/verify.md
