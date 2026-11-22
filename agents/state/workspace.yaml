@@ -37,3 +37,8 @@ clone_root: ~/Developer/repositories
 #   subagents: {never: ["Bash(git push * main*)"]}
 #   gate: {command: "audit verify merge", hold: "HELD FOR GO"}
 #   decided:
+roles:
+  allow:
+    - acts: [repo-create]
+      words: "You can create the public repo"
+      date: 2026-11-22

@@ -208,3 +208,4 @@ ui fast-forwarded to 0e87f7d (agent waits for the score verify up to :55/900 s) 
 - 2026-11-21 3:20 pm MST: owner, survey: "Accept those 3 lines (Recommended)": publish as deliciousmonster/tempstock-databricks; the private term appears only as the repo URL.
 - 2026-11-21 8:19 pm MST: proof-4, one-pass teardown and rebuild of dev from main: bootstrap exit 0 with no resumes, verify 38 of 38 (evidence/2026-11-21/proof-4). proof-3 record closed with `proof finish` first (its re-verify failed app serving on a restart during the App phase).
 - 2026-11-21: merged the catch-up settling test fix: the ingest fixture pins the clock off the ERA5 hour and blocks sockets; it failed in the 03 UTC hour before.
+- 2026-11-22: owner: "You can create the public repo". Recorded as roles.allow repo-create in state/workspace.yaml; created public deliciousmonster/tempstock-databricks with the single commit e0ec39a.
