@@ -72,7 +72,7 @@ Status is read from `state/state.md`, `history.md` and `state/decisions.md`, the
 | TASK-040 | Create the workspace Git folder on the next deploy | REQ-035 | Lead | todo | main | - | - |
 | TASK-041 | `weather-signal archive export` in the CLI | REQ-018 | Engineer (Python) | done | main | - | evidence/2026-11-21/data-complete/notes.md |
 | TASK-042 | A 48 h soak count from 2026-11-19 2:39 pm MST | REQ-001 | Soak operator | todo | - | - | - |
-| TASK-043 | A recorded Claude Code MCP session | REQ-033 | Lead | todo | - | - | - |
+| TASK-043 | A recorded Claude Code MCP session | REQ-033 | Lead | done | main | - | evidence/2026-11-21/mcp-session |
 | TASK-044 | Delivery harness: the crew rendered into `.claude/` (the retired plan's stage 8) | REQ-037 | Lead | done | main | - | evidence/2026-11-21/delivery-harness/notes.md |
 | TASK-046 | Platform-comparison framing read of the brief, requirements, README and presentation | REQ-046 | Lead | done | main | - | evidence/2026-11-21/framing-read/read.md |
 | TASK-047 | One-pass teardown and rebuild of dev from main (proof-4) | REQ-015, REQ-016, REQ-017, REQ-001, REQ-005, REQ-006 | Lead, DevOps | done | main | - | evidence/2026-11-21/proof-4/verify.md |
