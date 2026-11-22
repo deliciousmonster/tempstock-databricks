@@ -67,9 +67,9 @@ Status is read from `state/state.md`, `history.md` and `state/decisions.md`, the
 | TASK-035 | Bootstrap rerun for the 1961 to 1990 normals | REQ-008, REQ-015 | Lead, DevOps | done | main | - | evidence/2026-11-20/proof-3/verify.md |
 | TASK-036 | Re-measure the backtest on v2 and update the claims and deck | REQ-007, REQ-028 | Editor | done | main | - | evidence/2026-11-21/deck-remeasure |
 | TASK-037 | Rerun the metro study on WMT | REQ-014 | Engineer (Python) | done | main | - | evidence/2026-11-21/metro-study/results.md |
-| TASK-038 | Public release: stage the code-only tree, synthetic fixtures, redacted deck, scan, one commit | REQ-026, REQ-027, REQ-036 | Release manager | review | `public-release` (not merged; nothing pushed or published) | - | evidence/2026-11-21/public-release |
+| TASK-038 | Public release: stage the code-only tree, synthetic fixtures, redacted deck, scan, one commit | REQ-026, REQ-027, REQ-036 | Release manager | done | `public-release` (not merged; nothing pushed or published) | - | evidence/2026-11-21/public-release |
 | TASK-039 | Visual deck: owner review, App screenshots retaken, two Genie questions rehearsed, recorded walkthrough | REQ-028, REQ-038 | owner, Editor | review | presentation | - | - |
-| TASK-040 | Create the workspace Git folder on the next deploy | REQ-035 | Lead | todo | main | - | - |
+| TASK-040 | Create the workspace Git folder on the next deploy | REQ-035 | Lead | done | main | - | evidence/2026-11-22/gitfolder/notes.md |
 | TASK-041 | `weather-signal archive export` in the CLI | REQ-018 | Engineer (Python) | done | main | - | evidence/2026-11-21/data-complete/notes.md |
 | TASK-042 | A 48 h soak count from 2026-11-19 2:39 pm MST | REQ-001 | Soak operator | todo | - | - | - |
 | TASK-043 | A recorded Claude Code MCP session | REQ-033 | Lead | done | main | - | evidence/2026-11-21/mcp-session |
