@@ -1,0 +1,5 @@
+{"mcpServers": {"databricks-sql": {
+  "type": "http",
+  "url": "https://<host>/ai-gateway/mcp-services/system.ai.dbsql",
+  "headersHelper": "<repo>/agents/evidence/2026-11-21/mcp-session/headers.sh"
+}}}

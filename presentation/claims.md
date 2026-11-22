@@ -77,6 +77,7 @@ Rows 3 to 7, 6i, 25, 29, 41, 50c and 51 were re-measured on 2026-11-21 against d
 | 50e | Open-Meteo data is CC BY 4.0 | deck 3 | `aibi/weather_signal.genie.json:57` | read |
 | 51 | ERA5 is complete on dev: `signals.temp_index_daily` runs 1961-01-01 to 2026-11-15, 24,060 days, none missing | demo, deck 9 | `agents/evidence/2026-11-21/deck-remeasure/``outputs.json` (`era5`) | measured 2026-11-21. No longer holds as "2008 to 2013 still being fetched" |
 | 52 | Expected, not measured: a client engagement swaps data, hosts the agent in the workspace, reruns the proof in their workspace | deck 10 | none; a proposal | expected |
+| 53 | Sonnet in Claude Code answers from the dev `v_ui_*` views through Databricks' managed MCP server `system.ai.dbsql`: four `SELECT`s, every outlook day shown `hold` (`no_champion`, last day `horizon_unavailable`), none called verified, and the gate `gate_pass` false at -4.4825 against p95 -2.0255 (row 6i). Ran as the owner behind `sql_gate.py` and a two-tool allowlist, not as the reader; the App holds no Claude credential | none yet (REQ-033) | `agents/evidence/2026-11-21/mcp-session/` (`README.md`, `transcript.jsonl`, `mcp.json`) | measured 2026-11-21; the credential line read from `app/` |
 
 ## Re-measured after champion-gate deployed
 

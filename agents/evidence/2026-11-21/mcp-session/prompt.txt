@@ -1,0 +1,16 @@
+You are reading the weather-signal project's dev data through the databricks-sql MCP server
+(Databricks' managed system.ai.dbsql). Read only: run plain SELECT statements over the views and
+table functions in workspace.dev_app (v_ui_outlook, v_ui_calls, v_ui_status, v_ui_index,
+v_ui_agent_runs, v_ui_sources and the fn_ui_* functions). A hook allows only one plain SELECT
+per call over those names, so learn the columns with SELECT * ... LIMIT. Never write, create or
+alter anything.
+
+Answer two questions from what the views return, quoting the values you read:
+
+1. What is the current WMT outlook, day by day, and what are the reasons given for each call
+   (shown action, the model's signal, any downgrade reason or rationale)? The model's signal is
+   not a call; say which action is shown.
+2. What did the backtest's champion gate decide, and on what numbers?
+
+Keep the answer under 300 words. If a call has not been checked by the guard, say so rather than
+calling it verified.

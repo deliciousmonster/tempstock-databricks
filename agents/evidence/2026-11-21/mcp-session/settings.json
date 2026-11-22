@@ -1,0 +1,2 @@
+{"hooks": {"PreToolUse": [{"matcher": "mcp__databricks-sql__execute_sql",
+  "hooks": [{"type": "command", "command": "<python> <repo>/.claude/hooks/sql_gate.py || { echo 'sql_gate did not run' >&2; exit 2; }"}]}]}}
