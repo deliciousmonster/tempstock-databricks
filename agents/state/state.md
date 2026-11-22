@@ -60,6 +60,11 @@ unavailable on dev), WMT, SPY and XLP; rows-format merged. The local fetch has e
 Public repo: https://github.com/deliciousmonster/tempstock-databricks (one commit e0ec39a); this repo
 is `tempstock-databricks-private`. The workspace Git folder exists from the public repo.
 
+## Owner's word pending
+
+- Deck review and the walkthrough recording (REQ-038).
+- Mareas `brief.md` "ready".
+
 ## Tasks
 
 Work is tracked by TASK id in `development.md`; this file carries no status table.
