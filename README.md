@@ -22,7 +22,7 @@ The demo is the machinery around a model that says so. Every value carries the m
 knowable, and one function decides what a decision may see. An agent can downgrade a call to hold but
 can't flip it. A proof run destroys the dev set and rebuilds it with one bootstrap
 command, from this repository plus a local data folder; the proof has its own command. The latest,
-proof-4 on 2026-11-21, rebuilt dev from empty in one pass of 40 minutes with no resumes, and `verify`
+proof-4 on 2026-11-21, rebuilt dev from empty in one pass of about 40 minutes with no resumes, and `verify`
 passed 38 of 38 (claims row 42c). Proof-3 (2026-11-20) passed 37 of 38; the 2026-11-19 run reused the principals.
 
 ## Architecture

@@ -86,7 +86,7 @@ Speaker notes: A visible, named hold beats a quiet wrong number. The agent waits
 **Headline: Dev was destroyed and rebuilt by one command, and verified**
 
 - `weather-signal bootstrap` builds principals, bundle, secret, seed, catch-up, model, App, Genie space and the LaunchAgent
-- The latest proof (proof-4, 2026-11-21) destroyed dev at 6:44 pm MST and rebuilt it from empty in one bootstrap pass of 40 minutes with no resumes; `verify` passed 38 of 38 at 8:19 pm
+- The latest proof (proof-4, 2026-11-21) destroyed dev at 6:44 pm MST and rebuilt it from empty in one bootstrap pass of about 40 minutes with no resumes; `verify` passed 38 of 38 at 8:19 pm
 - It served 6 calls on the App, ran 14 of 14 dashboard datasets and holds 366 days of normals; the 2026-11-19 proof passed `verify` and `verify-agent` too
 - The first proof run stopped at destroy on the bundle's `prevent_destroy`; the second run's verify mis-graded two checks; both were fixed and the checks rerun
 - CI on GitHub runs lint, types and the offline suite with no secret; the latest main run is green
