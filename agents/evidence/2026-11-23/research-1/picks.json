@@ -1,0 +1,30 @@
+[
+ {
+  "cost": 0.005,
+  "family": "C",
+  "ks": [
+   0.0,
+   0.25,
+   0.5,
+   1.0,
+   1.5
+  ],
+  "min_trades": 30,
+  "name": "C:weekly_level:WMT",
+  "round_trips": false
+ },
+ {
+  "cost": 0.001,
+  "family": "D",
+  "ks": [
+   0.0,
+   0.25,
+   0.5,
+   1.0,
+   1.5
+  ],
+  "min_trades": 8,
+  "name": "D:quarter_anom:pooled:WMT",
+  "round_trips": true
+ }
+]

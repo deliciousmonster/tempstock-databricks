@@ -1,0 +1,23 @@
+[
+ {
+  "ticker":"SPY",
+  "rows":"8512",
+  "first":"1993-01-29",
+  "last":"2026-11-20",
+  "null_close":"0"
+ },
+ {
+  "ticker":"WMT",
+  "rows":"9038",
+  "first":"1991-01-02",
+  "last":"2026-11-20",
+  "null_close":"0"
+ },
+ {
+  "ticker":"XLP",
+  "rows":"7022",
+  "first":"1998-12-22",
+  "last":"2026-11-20",
+  "null_close":"0"
+ }
+]

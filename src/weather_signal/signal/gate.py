@@ -66,18 +66,26 @@ def percentile(values: Sequence[float], q: float) -> float:
     return v[lo] + (v[hi] - v[lo]) * (at - lo)
 
 
+def block_orders(n_blocks: int, *, shuffles: int = SHUFFLES, seed: int = SEED) -> list[list[int]]:
+    """The gate's draws: `shuffles` orders of `n_blocks` year blocks from `random.Random(seed)`."""
+    rng = random.Random(seed)
+    out = []
+    for _ in range(shuffles):
+        order = list(range(n_blocks))
+        rng.shuffle(order)
+        out.append(order)
+    return out
+
+
 def shuffle_totals(
     days: Sequence[Day], *, shuffles: int = SHUFFLES, seed: int = SEED, cost: float = COST
 ) -> list[float]:
     """Net totals of `shuffles` permutations of the yearly position blocks over the same returns."""
-    rng = random.Random(seed)
     years = sorted({d.session.year for d in days})
     blocks = [[d.pos for d in days if d.session.year == y] for y in years]
     rets = [d.ret for d in days]
     totals = []
-    for _ in range(shuffles):
-        order = list(range(len(blocks)))
-        rng.shuffle(order)
+    for order in block_orders(len(blocks), shuffles=shuffles, seed=seed):
         pos = [p for j in order for p in blocks[j]]
         totals.append(sum(pnl(p, r, cost) for p, r in zip(pos, rets, strict=True)))
     return totals

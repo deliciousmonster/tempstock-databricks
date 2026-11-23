@@ -1,0 +1,4 @@
+2026-11-23 08:55:33,688 C best C:weekly_level:WMT net -4.3274 p95 -2.2524
+2026-11-23 08:55:34,870 D best D:quarter_anom:pooled:WMT net 0.0978 p95 0.2289
+2026-11-23 08:55:34,872 picks frozen, sha256 e0ff3d323c83f29cafa850073a754c45e8bbe77bc96121c0620b9e367f1eebd0
+uv run --extra agent python -m weather_signal.research.r1_study search --dir   3.24s user 0.06s system 96% cpu 3.410 total
