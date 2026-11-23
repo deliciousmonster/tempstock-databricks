@@ -1,7 +1,8 @@
 """`python -m weather_signal.agent run`: one hour, start to `os._exit`.
 
 Order: launch check, `started` line, deadline, late-start check, Connect and reads, crewkit `connect`
-(gateway, then direct only on a pre-check failure), Claude, MERGE per date, run row, exit.
+(gateway, then direct only on a pre-check failure), Claude, MERGE per date, run row, the dev App's
+restart check (hourly only), exit.
 """
 
 from __future__ import annotations
@@ -135,7 +136,27 @@ def main(argv: list[str] | None = None) -> NoReturn:
         runlog.append(h.log_path, {**h.base_row(), "outcome": "late_start", "route": "none"})
         log.info("late start for %s; the next :40 takes the next hour", as_of.isoformat())
         finish(0, deadline)
-    finish(_guarded(h), deadline)
+    finish(_hour_then_app(h), deadline)
+
+
+def _hour_then_app(h: Hour) -> int:
+    """The hour's exit code; an hourly run that writes then checks the dev App, which cannot change it."""
+    rc = _guarded(h)
+    if h.hourly and not h.args.dry_run:
+        _app_check(h)
+    return rc
+
+
+def _app_check(h: Hour) -> None:
+    """The dev App's restart, after the run row; whatever it meets is logged, never raised."""
+    try:
+        from weather_signal.agent import app_check
+        from weather_signal.config import Names
+
+        prefix, profile = Names.from_env().prefix, os.environ.get("WEATHER_SIGNAL_PROFILE", "")
+        app_check.run(prefix, profile, h.budget.elapsed())
+    except Exception as err:  # noqa: BLE001 - never the hour's failure
+        log.warning("app check failed: %s", error_text(err))
 
 
 def _guarded(h: Hour) -> int:

@@ -76,8 +76,16 @@ access-key act the owner names. When he does:
 5. One turn bounded by `min(cap, 1200 - E - pre - 75)`, `None` under 30 s of the hour left.
 6. One `MERGE` per date sourced from `signals.signal`; Python binds `downgrade`, the reason, the
    rationale and metadata, never an action.
-7. The run row to `runs.jsonl`, then `agent_runs`; the trace flushed in a bounded thread; then
-   `os._exit`.
+7. The run row to `runs.jsonl`, then `agent_runs`; the trace flushed in a bounded thread.
+8. On an hourly run (not `--as-of`, not `--dry-run`) with the `dev_` prefix, the dev App's restart
+   check (`app_check.py`), as the profile in `WEATHER_SIGNAL_PROFILE`. It reads
+   `dev-weather-signal-ui` through the SDK; compute `STOPPED` gets `apps.start`, then up to 300 s of
+   reads every 10 s for `ACTIVE`. An `ACTIVE` App with neither an active nor a pending deployment
+   (straight after the start, or found so at the top of a later hour) gets `apps.deploy` from the
+   newest deployment's `source_code_path`; neither the start nor the deploy is waited on past that.
+   It runs in a bounded thread that ends 60 s before the deadline, is skipped under 30 s, never
+   touches another target's App and writes one log line, whatever happens. A failure is that line
+   at WARNING; the hour's exit code and run row stand. Then `os._exit`.
 
 ## Departures from the plan, and what this does not fix
 
@@ -108,5 +116,11 @@ access-key act the owner names. When he does:
   MLflow's host from the first run.
 - The env window is process-wide: any thread alive during `connect` sees the reduced `os.environ`.
   The worker logs the thread names when the window opens; it does not prevent the exposure.
+- The App restart needs `CAN_MANAGE` on the App, and the deploy also needs read on the bundle's
+  `files/app`. The bundle grants the App only to the owner (`CAN_MANAGE`) and the runner, and the
+  bundle root only to the owner and the runner (`CAN_VIEW`), so under `weather-signal-agent`, which
+  bootstrap installs, every hour logs `app check failed ... PermissionDenied` and the App stays
+  stopped. Granting it is the owner's call; until then the recovery in `docs/known-issues.md` is by
+  hand.
 - A `CREW_LLM_ROUTE` left unset makes the first route `direct`, recorded as `direct`; only a
   gateway pre-check failure is `direct_fallback`, and `agent_runs` refuses one with no reason.
