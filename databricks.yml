@@ -98,6 +98,9 @@ targets:
       jobs:
         # The backtest writes nothing live, so dev runs it as the runner and exercises its MODIFY.
         backtest: {run_as: {service_principal_name: "${var.runner}"}}
+      apps:
+        # The hourly agent restarts the dev App when Databricks stops it (docs/agent.md, step 8).
+        ui_app: {permissions: [{service_principal_name: "${var.agent}", level: CAN_MANAGE}]}
     permissions:
       - user_name: ${var.owner}
         level: CAN_MANAGE

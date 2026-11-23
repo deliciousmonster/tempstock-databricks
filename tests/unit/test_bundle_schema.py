@@ -217,6 +217,19 @@ def test_the_runner_may_read_the_bundle_root_where_it_runs(bundle, target):
     assert {"user_name": "${var.owner}", "level": "CAN_MANAGE"} in perms
 
 
+def test_the_agent_manages_the_dev_app_and_nothing_else(bundle):
+    """CAN_MANAGE lets the hourly agent start and redeploy dev's App; no other target grants it."""
+    agent = {"service_principal_name": "${var.agent}", "level": "CAN_MANAGE"}
+    assert _effective(bundle, "dev")["resources"]["apps"]["ui_app"]["permissions"] == [agent]
+    for target in ("scratch", "prod"):
+        eff = _effective(bundle, target)
+        assert "permissions" not in eff["resources"]["apps"]["ui_app"], target
+    for target in ("dev", "scratch", "prod"):
+        # A target-level grant reaches every resource, the secret scope with the API key among them.
+        top = _effective(bundle, target)["permissions"]
+        assert not [p for p in top if p.get("service_principal_name") == "${var.agent}"], target
+
+
 def test_the_secret_scope_takes_its_grants_from_the_target():
     """The runner's CAN_VIEW becomes READ on the scope; an explicit READ is the duplicate validate
     warns of."""

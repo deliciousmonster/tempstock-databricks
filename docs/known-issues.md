@@ -25,9 +25,9 @@ reviews of 2026-11-19 (`agents/state/decisions.md`) or the open items in `agents
 - Databricks can stop the App's compute on its own ("stopped due to workspace or account status",
   seen 2026-11-19, 2026-11-22 twice, the last down about 17 h), and a restart can come up with no
   deployment. The jobs and the agent keep running. The hourly agent now starts the dev App and
-  redeploys it (step 8 in `docs/agent.md`), but only under an identity with `CAN_MANAGE` on the App;
-  `weather-signal-agent` has none from the bundle, so until the owner grants it the check logs
-  `PermissionDenied`. By hand: `databricks apps start dev-weather-signal-ui`, then
+  redeploys it (step 8 in `docs/agent.md`) as `weather-signal-agent`, which dev's bundle grants
+  `CAN_MANAGE` on the App from the next dev deploy; its read on `files/app` for a redeploy is
+  unverified. By hand: `databricks apps start dev-weather-signal-ui`, then
   `databricks apps deploy` from the bundle's `files/app` path if it reports nothing deployed.
 - The newest outlook reads "awaiting guard check" by design until the next hour's guard check; the
   App's snapshot runs at :15, so it shows the previous hour's calls.

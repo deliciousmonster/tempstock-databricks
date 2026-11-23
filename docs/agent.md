@@ -116,11 +116,13 @@ access-key act the owner names. When he does:
   MLflow's host from the first run.
 - The env window is process-wide: any thread alive during `connect` sees the reduced `os.environ`.
   The worker logs the thread names when the window opens; it does not prevent the exposure.
-- The App restart needs `CAN_MANAGE` on the App, and the deploy also needs read on the bundle's
-  `files/app`. The bundle grants the App only to the owner (`CAN_MANAGE`) and the runner, and the
-  bundle root only to the owner and the runner (`CAN_VIEW`), so under `weather-signal-agent`, which
-  bootstrap installs, every hour logs `app check failed ... PermissionDenied` and the App stays
-  stopped. Granting it is the owner's call; until then the recovery in `docs/known-issues.md` is by
-  hand.
+- The App restart needs `CAN_MANAGE` on the App. dev's target grants `weather-signal-agent`
+  (`${var.agent}`) `CAN_MANAGE` on `ui_app` (owner, 2026-11-23); scratch and prod grant it nothing,
+  and the bundle test pins that. The grant takes effect at the next dev deploy. Whether a deploy from
+  `files/app` also needs the caller to read the bundle root isn't documented or measured. The
+  bundle can grant that read only at target level, which reaches every resource and gives the
+  secret scope holding the Alpha Vantage key `READ`, so no such grant is made. A start alone
+  redeployed the last deployment on 2026-11-22; a redeploy refused for want of that read would be
+  logged and done by hand (`docs/known-issues.md`).
 - A `CREW_LLM_ROUTE` left unset makes the first route `direct`, recorded as `direct`; only a
   gateway pre-check failure is `direct_fallback`, and `agent_runs` refuses one with no reason.
