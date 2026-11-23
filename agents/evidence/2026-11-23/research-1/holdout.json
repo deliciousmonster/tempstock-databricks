@@ -1,0 +1,176 @@
+{
+ "holdout": {
+  "C": {
+   "family": "C",
+   "name": "C:weekly_level:WMT",
+   "rows": 411,
+   "n": 411,
+   "first": "2019-01-04",
+   "last": "2026-11-13",
+   "trades": 317,
+   "gross": 1.0368576277369153,
+   "net": -0.5481423722630846,
+   "p95": 0.21664855042887327,
+   "passed": false,
+   "percentile": 35.0,
+   "p": 0.6517412935323383,
+   "net_5bps_side": 0.9488576277369153,
+   "refits": [
+    {
+     "year": 2019,
+     "coef": 1.0,
+     "t": 0.8198682731389263,
+     "n_train": 1461
+    },
+    {
+     "year": 2020,
+     "coef": 1.0,
+     "t": 0.8171912922681092,
+     "n_train": 1513
+    },
+    {
+     "year": 2021,
+     "coef": 1.0,
+     "t": 0.8188841826523019,
+     "n_train": 1566
+    },
+    {
+     "year": 2022,
+     "coef": 1.0,
+     "t": 0.8195426570536333,
+     "n_train": 1618
+    },
+    {
+     "year": 2023,
+     "coef": 1.0,
+     "t": 0.8152931161147238,
+     "n_train": 1670
+    },
+    {
+     "year": 2024,
+     "coef": 1.0,
+     "t": 0.8188781530917687,
+     "n_train": 1722
+    },
+    {
+     "year": 2025,
+     "coef": 1.0,
+     "t": 0.8184399285746772,
+     "n_train": 1774
+    },
+    {
+     "year": 2026,
+     "coef": 1.0,
+     "t": 0.8185007341313938,
+     "n_train": 1826
+    }
+   ],
+   "hit": 0.5394321766561514,
+   "always_buy": 0.5615141955835962,
+   "random_band": [
+    0.5506782334384859,
+    0.5236593059936908,
+    0.5772870662460567
+   ]
+  },
+  "D": {
+   "family": "D",
+   "name": "D:quarter_anom:pooled:WMT",
+   "rows": 32,
+   "n": 32,
+   "first": "2019-02-15",
+   "last": "2026-11-18",
+   "trades": 24,
+   "gross": -0.24433643920634707,
+   "net": -0.2683364392063471,
+   "p95": 0.12595544064670705,
+   "passed": false,
+   "percentile": 12.0,
+   "p": 0.8805970149253731,
+   "net_5bps_side": -0.2683364392063471,
+   "refits": [
+    {
+     "year": 2019,
+     "coef": 1.0,
+     "t": 1.0784111347679968,
+     "n_train": 62
+    },
+    {
+     "year": 2020,
+     "coef": 1.0,
+     "t": 1.0499751485579718,
+     "n_train": 66
+    },
+    {
+     "year": 2021,
+     "coef": 1.0,
+     "t": 1.0355583295198363,
+     "n_train": 70
+    },
+    {
+     "year": 2022,
+     "coef": 1.0,
+     "t": 1.0327789188315197,
+     "n_train": 74
+    },
+    {
+     "year": 2023,
+     "coef": 1.0,
+     "t": 1.020866426165908,
+     "n_train": 78
+    },
+    {
+     "year": 2024,
+     "coef": 1.0,
+     "t": 1.0174008681933104,
+     "n_train": 82
+    },
+    {
+     "year": 2025,
+     "coef": 1.0,
+     "t": 1.0234384523409865,
+     "n_train": 86
+    },
+    {
+     "year": 2026,
+     "coef": 1.0,
+     "t": 1.0118984751945648,
+     "n_train": 90
+    }
+   ],
+   "hit": 0.4166666666666667,
+   "always_buy": 0.4166666666666667,
+   "random_band": [
+    0.41666666666666674,
+    0.4166666666666667,
+    0.4166666666666667
+   ]
+  }
+ },
+ "holm": {
+  "search:C:weekly_level:WMT": 1.0,
+  "search:C:weekly_change:WMT": 1.0,
+  "search:D:quarter_anom:pooled:WMT": 1.0,
+  "search:D:quarter_anom:Jan:WMT": 1.0,
+  "search:D:quarter_anom:Apr:WMT": 1.0,
+  "search:D:quarter_anom:Jul:WMT": 1.0,
+  "search:D:quarter_anom:Oct:WMT": 1.0,
+  "holdout:C:weekly_level:WMT": 1.0,
+  "holdout:D:quarter_anom:pooled:WMT": 1.0
+ },
+ "m": 9,
+ "verdict": {
+  "C": {
+   "holm_p": 1.0,
+   "survives": false
+  },
+  "D": {
+   "holm_p": 1.0,
+   "survives": false
+  }
+ },
+ "missing": [
+  "A",
+  "B"
+ ]
+}

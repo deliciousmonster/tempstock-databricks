@@ -66,12 +66,17 @@ def test_excess_subtracts_the_benchmark_over_the_same_closes() -> None:
 
 
 def test_quarter_window_and_earnings_row() -> None:
-    assert rd.quarter_window(pd.Timestamp("2019-02-19")) == (pd.Timestamp("2018-11-01"), pd.Timestamp("2019-01-31"))
+    assert rd.quarter_window(pd.Timestamp("2019-02-19")) == (
+        pd.Timestamp("2018-11-01"),
+        pd.Timestamp("2019-01-31"),
+    )
     c = _closes("2018-10-01", 120)
     f = pd.Series(1.0, index=pd.date_range("2018-01-01", "2019-06-30"))
     r, seasons = rd.earnings_rows(c, f, pd.DatetimeIndex(["2019-02-19", "2019-02-16"]))
     assert seasons.tolist() == ["Jan", "Jan"]
     sat = 1  # 2019-02-16 is a Saturday: the next session, Monday the 18th, closes the reaction
-    assert r.label_end[0] == np.datetime64("2019-02-18") and r.label_end[sat] == np.datetime64("2019-02-19")
+    assert r.label_end[0] == np.datetime64("2019-02-18") and r.label_end[sat] == np.datetime64(
+        "2019-02-19"
+    )
     assert r.date[1] == np.datetime64("2019-02-18")
     assert r.x.tolist() == [1.0, 1.0]

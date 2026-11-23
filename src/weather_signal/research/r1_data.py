@@ -21,7 +21,7 @@ WINDOW = 7
 def anomaly(index: pd.Series, normals: pd.Series) -> pd.Series:
     """Index minus the normal of its Spark day of year (1..366, no leap folding), as dev keys it."""
     s = index.sort_index()
-    norm = normals.reindex(s.index.day_of_year).to_numpy()
+    norm = normals.reindex(pd.DatetimeIndex(s.index).day_of_year).to_numpy()
     return pd.Series(s.to_numpy() - norm, index=s.index)
 
 
@@ -57,7 +57,7 @@ def daily_rows(closes: pd.Series, feat: pd.Series, kind: str) -> Rows:
     c = closes.dropna().sort_index()
     f = calendar(feat)
     base = f if kind == "level" else f.diff()
-    x = base.reindex(c.index - pd.Timedelta(days=1)).to_numpy()
+    x = base.reindex(pd.DatetimeIndex(c.index) - pd.Timedelta(days=1)).to_numpy()
     ret = (c.shift(-1) / c - 1).to_numpy()
     end = pd.DatetimeIndex(c.index.to_series().shift(-1).fillna(c.index[-1]))
     return _rows(pd.DatetimeIndex(c.index), x, ret, end)
@@ -67,7 +67,9 @@ def week_ends(sessions: pd.DatetimeIndex) -> pd.DatetimeIndex:
     """The last session of each ISO week."""
     s = pd.Series(sessions, index=sessions)
     iso = sessions.isocalendar()
-    return pd.DatetimeIndex(s.groupby([iso.year.to_numpy(), iso.week.to_numpy()]).max().sort_values())
+    return pd.DatetimeIndex(
+        s.groupby([iso.year.to_numpy(), iso.week.to_numpy()]).max().sort_values()
+    )
 
 
 def window_mean(feat: pd.Series, ends: pd.DatetimeIndex, lag_days: int = 0) -> np.ndarray:
@@ -109,7 +111,9 @@ def quarter_window(release: pd.Timestamp) -> tuple[pd.Timestamp, pd.Timestamp]:
     return start, end
 
 
-def earnings_rows(closes: pd.Series, anom: pd.Series, releases: pd.DatetimeIndex) -> tuple[Rows, np.ndarray]:
+def earnings_rows(
+    closes: pd.Series, anom: pd.Series, releases: pd.DatetimeIndex
+) -> tuple[Rows, np.ndarray]:
     """Per release R, decided at the close before R: x is the quarter's mean anomaly, ret is close
     before R to close of R (the next session if R is not one). Also each row's season label."""
     c = closes.dropna().sort_index()
@@ -117,7 +121,7 @@ def earnings_rows(closes: pd.Series, anom: pd.Series, releases: pd.DatetimeIndex
     f = calendar(anom)
     dates, xs, rets, ends, seasons = [], [], [], [], []
     for r in releases.sort_values():
-        i = days.searchsorted(r)
+        i = int(days.searchsorted(r))
         if i == 0 or i >= len(days):
             continue
         start, end = quarter_window(r)

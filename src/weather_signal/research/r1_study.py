@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -52,26 +53,33 @@ class Inputs:
 
 def load(d: Path) -> Inputs:
     data = d / "data"
-    idx = pd.read_csv(data / "s5_index_extract.csv.gz", parse_dates=["date"]).set_index("date")["index_c"]
+    idx = pd.read_csv(data / "s5_index_extract.csv.gz", parse_dates=["date"]).set_index("date")[
+        "index_c"
+    ]
     nm = pd.read_csv(data / "s2_normals.csv.gz").set_index("day_of_year")["normal_c"]
     fc = pd.read_csv(data / "s6_forecast6_extract.csv.gz", parse_dates=["target_date"])
     fc = fc[~fc["quarantined"].astype(str).str.lower().eq("true")]
     f6 = fc.set_index("target_date")["index_c"].astype(float)
     px = pd.read_csv(data / "s7_prices_extract.csv.gz", parse_dates=["trade_date"])
-    closes = {t: g.set_index("trade_date")["close"].astype(float).sort_index() for t, g in px.groupby("ticker")}
+    closes = {
+        str(t): g.set_index("trade_date")["close"].astype(float).sort_index()
+        for t, g in px.groupby("ticker")
+    }
     xlu = data / "xlu_closes.csv"
     if xlu.exists():
         x = pd.read_csv(xlu, parse_dates=["date"]).set_index("date")["close"].astype(float)
         closes["XLU"] = x.sort_index()
-    rel = pd.DatetimeIndex(pd.read_csv(data / "wmt_earnings_dates.csv", parse_dates=["release_date"])["release_date"])
+    rel = pd.DatetimeIndex(
+        pd.read_csv(data / "wmt_earnings_dates.csv", parse_dates=["release_date"])["release_date"]
+    )
     return Inputs(rd.anomaly(idx, nm), rd.surprise(idx, f6), closes, rel)
 
 
-def _daily(f: pd.Series, kind: str):  # noqa: ANN202
+def _daily(f: pd.Series, kind: str) -> Callable[[pd.Series], Rows]:
     return lambda c: rd.daily_rows(c, f, kind)
 
 
-def _weekly(f: pd.Series, kind: str):  # noqa: ANN202
+def _weekly(f: pd.Series, kind: str) -> Callable[[pd.Series], Rows]:
     return lambda c: rd.weekly_rows(c, f, kind)
 
 
@@ -87,8 +95,17 @@ def families(inp: Inputs) -> dict[str, list[Candidate]]:
                 for label, f in feats:
                     kind = "change" if label == "change" else "level"
                     rows = make(f, kind)
-                    cands.append(Candidate(f"{fam}:{freq}_{label}:XLU", rows(c["XLU"]), cost, MIN_DAILY))
-                    cands.append(Candidate(f"{fam}:{freq}_{label}:XLU-SPY", rd.excess(c["XLU"], c["SPY"], rows), cost, MIN_DAILY))
+                    cands.append(
+                        Candidate(f"{fam}:{freq}_{label}:XLU", rows(c["XLU"]), cost, MIN_DAILY)
+                    )
+                    cands.append(
+                        Candidate(
+                            f"{fam}:{freq}_{label}:XLU-SPY",
+                            rd.excess(c["XLU"], c["SPY"], rows),
+                            cost,
+                            MIN_DAILY,
+                        )
+                    )
             out[fam] = cands
     out["C"] = [
         Candidate(f"C:weekly_{k}:WMT", rd.weekly_rows(c["WMT"], inp.anom, k), WEEK_COST, MIN_DAILY)
@@ -134,7 +151,10 @@ def run_search(d: Path) -> dict[str, Any]:
     out: dict[str, Any] = {"families": {}, "missing": sorted({"A", "B"} - set(fams))}
     picks = []
     for fam, cands in fams.items():
-        wc = [Candidate(c.name, window(fam, c.rows), c.cost, c.min_trades, c.round_trips) for c in cands]
+        wc = [
+            Candidate(c.name, window(fam, c.rows), c.cost, c.min_trades, c.round_trips)
+            for c in cands
+        ]
         s = search(wc)
         recs = []
         for c in wc:
@@ -171,7 +191,10 @@ def _holdout(pk: dict[str, Any], cands: list[Candidate]) -> dict[str, Any]:
     w = walk(r, pk["ks"], pk["min_trades"])
     h = r.date >= HOLDOUT
     pos, ret, dates = w.pos[h], r.ret[h], r.date[h]
-    days = [gate.Day(pd.Timestamp(t).date(), int(p), float(x)) for t, p, x in zip(dates, pos, ret, strict=True)]
+    days = [
+        gate.Day(pd.Timestamp(t).date(), int(p), float(x))
+        for t, p, x in zip(dates, pos, ret, strict=True)
+    ]
     g = gate.judge(days, cost=pk["cost"])
     null = np.array(gate.shuffle_totals(days, cost=pk["cost"]))
     traded = pos != 0
@@ -195,7 +218,9 @@ def run_holdout(d: Path) -> dict[str, Any]:
     s = json.loads((d / "search.json").read_text(encoding="utf-8"))
     fams = families(load(d))
     hold = {pk["family"]: _holdout(pk, fams[pk["family"]]) for pk in picks}
-    tests = [(f"search:{c['name']}", c["p"]) for f in s["families"].values() for c in f["candidates"]]
+    tests = [
+        (f"search:{c['name']}", c["p"]) for f in s["families"].values() for c in f["candidates"]
+    ]
     tests += [(f"holdout:{h['name']}", h["p"]) for h in hold.values()]
     adj = dict(zip([t for t, _ in tests], mh.holm([p for _, p in tests]), strict=True))
     verdict = {}
@@ -207,7 +232,13 @@ def run_holdout(d: Path) -> dict[str, Any]:
             hp = adj[f"holdout:{hold[fam]['name']}"]
             ok = f["passed"] and hold[fam]["passed"] and hp < 0.05
         verdict[fam] = {"holm_p": hp, "survives": bool(ok)}
-    out = {"holdout": hold, "holm": adj, "m": len(tests), "verdict": verdict, "missing": s["missing"]}
+    out = {
+        "holdout": hold,
+        "holm": adj,
+        "m": len(tests),
+        "verdict": verdict,
+        "missing": s["missing"],
+    }
     (d / "holdout.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
     return out
 

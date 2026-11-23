@@ -19,7 +19,10 @@ def test_fit_matches_backtest_fit_on_its_grid(seed: int) -> None:
     x = rng.normal(0, 2, 400)
     ret = 0.002 * np.sign(x) * (seed % 2 * 2 - 1) + rng.normal(0, 0.01, 400)
     at = datetime(2020, 1, 1, tzinfo=UTC)
-    ex = [backtest_fit.Example(float(a), float(b), at - timedelta(days=1)) for a, b in zip(x, ret, strict=True)]
+    ex = [
+        backtest_fit.Example(float(a), float(b), at - timedelta(days=1))
+        for a, b in zip(x, ret, strict=True)
+    ]
     want = backtest_fit.fit(ex, at)
     coef, t = rw.fit_thresholds(x, ret, backtest_fit.GRID_C, backtest_fit.MIN_TRADES)
     assert (coef, t) == (want.coef, want.threshold)
@@ -64,11 +67,17 @@ def test_net_per_side_charges_changes_and_round_trips() -> None:
 
 
 def test_block_index_reorders_as_the_gate_shuffles() -> None:
-    days = [gate.Day(date(2000 + i // 7, 1, 1) + timedelta(days=i % 7), (-1) ** i, 0.001 * i) for i in range(35)]
+    days = [
+        gate.Day(date(2000 + i // 7, 1, 1) + timedelta(days=i % 7), (-1) ** i, 0.001 * i)
+        for i in range(35)
+    ]
     years = np.array([d.session.year for d in days])
     pos, ret = np.array([d.pos for d in days]), np.array([d.ret for d in days])
     ys = sorted(set(years.tolist()))
-    mine = [rw.net(pos[rw.block_index(years, ys, o)], ret, gate.COST) for o in gate.block_orders(len(ys))]
+    mine = [
+        rw.net(pos[rw.block_index(years, ys, o)], ret, gate.COST)
+        for o in gate.block_orders(len(ys))
+    ]
     assert mine == pytest.approx(gate.shuffle_totals(days))
 
 

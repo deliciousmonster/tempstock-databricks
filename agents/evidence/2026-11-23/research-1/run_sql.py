@@ -7,20 +7,23 @@ Adapted from agents/evidence/2026-11-21/metro-study/run_sql.py.
 
 from __future__ import annotations
 
-import http.client
-import io
+import importlib.util
 import json
 import sys
 import time
-import urllib.request
 from pathlib import Path
 
-import pandas as pd
 from databricks.sdk import WorkspaceClient
-from databricks.sdk.service.sql import Disposition, Format, StatementState
 
-WAREHOUSE = "5614ef5d495acf76"
 HERE = Path(__file__).resolve().parent
+# execute() and fetch() are the metro study's, loaded from its evidence file rather than copied.
+_SPEC = importlib.util.spec_from_file_location(
+    "metro_run_sql", HERE.parents[1] / "2026-11-21" / "metro-study" / "run_sql.py"
+)
+_m = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(_m)
+execute, fetch = _m.execute, _m.fetch
+WAREHOUSE = _m.WAREHOUSE  # 5614ef5d495acf76
 S, D = "workspace.dev_signals", "workspace.dev_daily"
 
 STATEMENTS = {
@@ -55,76 +58,35 @@ STATEMENTS = {
 EXTRACTS = {"s2_normals", "s5_index_extract", "s6_forecast6_extract", "s7_prices_extract"}
 
 
-def execute(w: WorkspaceClient, sql: str) -> str:
-    r = w.statement_execution.execute_statement(
-        statement=sql, warehouse_id=WAREHOUSE, wait_timeout="50s",
-        disposition=Disposition.EXTERNAL_LINKS, format=Format.CSV,
-    )  # fmt: skip
-    print(json.dumps({"executed": r.statement_id}), flush=True)
-    return r.statement_id
-
-
-def _download(w: WorkspaceClient, sid: str, index: int) -> tuple[bytes, int | None]:
-    for attempt in range(5):
-        link = w.statement_execution.get_statement_result_chunk_n(sid, index).external_links[0]
-        try:
-            with urllib.request.urlopen(link.external_link, timeout=120) as f:  # noqa: S310
-                return f.read(), link.next_chunk_index
-        except (OSError, http.client.HTTPException) as err:
-            print(f"chunk {index} attempt {attempt + 1}: {err!r}", flush=True)
-    raise RuntimeError(f"{sid}: chunk {index} failed five downloads")
-
-
-def fetch(w: WorkspaceClient, sid: str) -> pd.DataFrame:
-    r = w.statement_execution.get_statement(sid)
-    while r.status.state in (StatementState.PENDING, StatementState.RUNNING):
-        time.sleep(3)
-        r = w.statement_execution.get_statement(sid)
-    if r.status.state != StatementState.SUCCEEDED:
-        raise RuntimeError(f"{sid}: {r.status.state} {r.status.error}")
-    cols = [c.name for c in r.manifest.schema.columns]
-    frames, index = [], 0 if r.manifest.total_chunk_count else None
-    while index is not None:
-        first = index == 0  # only chunk 0 carries the CSV header row
-        body, index = _download(w, sid, index)
-        if body.strip():
-            frames.append(
-                pd.read_csv(io.BytesIO(body), header=0 if first else None, names=cols, dtype=str)
-            )
-    df = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=cols)
-    if len(df) != r.manifest.total_row_count:
-        raise RuntimeError(f"{sid}: read {len(df)} rows, manifest says {r.manifest.total_row_count}")
-    return df
+def _save(name: str, df) -> None:  # noqa: ANN001
+    if name in EXTRACTS:
+        df.to_csv(HERE / "data" / f"{name}.csv.gz", index=False)
+    if name not in EXTRACTS or name == "s2_normals":
+        (HERE / f"{name}.json").write_text(df.to_json(orient="records", indent=1), encoding="utf-8")
 
 
 def main(only: list[str]) -> None:
-    w = WorkspaceClient(profile="weather-signal")
-    path = HERE / "statements.json"
-    log = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
-    given = dict(a.split("=", 1) if "=" in a else (a, "") for a in only)
-    for name, sql in STATEMENTS.items():
-        if given and name not in given:
-            continue
-        t0 = time.time()
-        sid = given.get(name) or execute(w, sql)
+    """`only` names statements to run, or `name=statement_id` to re-read one by id."""
+    client = WorkspaceClient(profile="weather-signal")
+    log_path = HERE / "statements.json"
+    entries = json.loads(log_path.read_text(encoding="utf-8")) if log_path.exists() else []
+    ids = {k: v for k, _, v in (a.partition("=") for a in only)}
+    for name in [n for n in STATEMENTS if not ids or n in ids]:
+        sql, started = STATEMENTS[name], time.time()
+        sid = ids.get(name) or execute(client, sql)
+        entry = {"n": len(entries) + 1, "name": name, "statement_id": sid, "sql": sql}
+        entries.append(entry)
         try:
-            df = fetch(w, sid)
+            df = fetch(client, sid)
+            entry |= {"ok": True, "reread": bool(ids.get(name)), "rows": len(df),
+                      "seconds": round(time.time() - started, 1)}  # fmt: skip
+            _save(name, df)
         except RuntimeError as err:
-            log.append({"n": len(log) + 1, "name": name, "ok": False, "statement_id": sid,
-                        "error": str(err)[:300], "sql": sql})  # fmt: skip
-            path.write_text(json.dumps(log, indent=1), encoding="utf-8")
+            entry |= {"ok": False, "error": str(err)[:300]}
             raise
-        log.append({"n": len(log) + 1, "name": name, "ok": True, "statement_id": sid,
-                    "reread": bool(given.get(name)), "rows": len(df),
-                    "seconds": round(time.time() - t0, 1), "sql": sql})  # fmt: skip
-        print(json.dumps(log[-1]), flush=True)
-        if name in EXTRACTS:
-            df.to_csv(HERE / "data" / f"{name}.csv.gz", index=False)
-        if name not in EXTRACTS or name == "s2_normals":
-            (HERE / f"{name}.json").write_text(
-                df.to_json(orient="records", indent=1), encoding="utf-8"
-            )
-        path.write_text(json.dumps(log, indent=1), encoding="utf-8")
+        finally:
+            log_path.write_text(json.dumps(entries, indent=1), encoding="utf-8")
+            print(json.dumps(entry), flush=True)
 
 
 if __name__ == "__main__":

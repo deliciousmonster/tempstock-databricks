@@ -61,7 +61,9 @@ def fit_thresholds(
     return best
 
 
-def fit(x: np.ndarray, ret: np.ndarray, ks: Sequence[float], min_trades: int) -> tuple[float, float]:
+def fit(
+    x: np.ndarray, ret: np.ndarray, ks: Sequence[float], min_trades: int
+) -> tuple[float, float]:
     """The fit with thresholds `k * sd(x)` over the present rows."""
     ok = ~np.isnan(x)
     x, ret = x[ok], ret[ok]
@@ -97,7 +99,9 @@ def net(pos: np.ndarray, ret: np.ndarray, cost: float) -> float:
     return float(pos @ ret - cost * np.count_nonzero(pos))
 
 
-def net_per_side(pos: np.ndarray, ret: np.ndarray, side: float = 0.0005, round_trips: bool = False) -> float:
+def net_per_side(
+    pos: np.ndarray, ret: np.ndarray, side: float = 0.0005, round_trips: bool = False
+) -> float:
     """Net with `side` per unit change of position, entry and exit both charged. With
     `round_trips`, each traded row is its own entry and exit (events apart in time)."""
     if round_trips:
