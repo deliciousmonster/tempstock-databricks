@@ -13,7 +13,7 @@ import argparse
 import json
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -32,6 +32,7 @@ from weather_signal.research.r1_walk import (
     p_value,
     search,
     share_below,
+    use_months,
     walk,
 )
 from weather_signal.signal import gate
@@ -69,8 +70,11 @@ def load(d: Path) -> Inputs:
     if xlu.exists():
         x = pd.read_csv(xlu, parse_dates=["date"]).set_index("date")["close"].astype(float)
         closes["XLU"] = x.sort_index()
+    rel_csv = data / "wmt_earnings_dates.csv"
     rel = pd.DatetimeIndex(
-        pd.read_csv(data / "wmt_earnings_dates.csv", parse_dates=["release_date"])["release_date"]
+        pd.read_csv(rel_csv, parse_dates=["release_date"])["release_date"]
+        if rel_csv.exists()
+        else []
     )
     return Inputs(rd.anomaly(idx, nm), rd.surprise(idx, f6), closes, rel)
 
@@ -107,6 +111,8 @@ def families(inp: Inputs) -> dict[str, list[Candidate]]:
                         )
                     )
             out[fam] = cands
+    if "WMT" not in c or not len(inp.releases):
+        return out
     out["C"] = [
         Candidate(f"C:weekly_{k}:WMT", rd.weekly_rows(c["WMT"], inp.anom, k), WEEK_COST, MIN_DAILY)
         for k in ("level", "change")
@@ -120,10 +126,13 @@ def families(inp: Inputs) -> dict[str, list[Candidate]]:
 
 
 def window(fam: str, r: Rows) -> Rows:
-    """The searched rows: B, C, D before 2019 with the label known before 2019; A all of it."""
+    """The searched rows: B, C, D before 2019 with the label known before 2019; A from its first
+    present x (the first lead-6 row) to the last label."""
     keep = ~np.isnan(r.ret)
     if STARTS[fam]:
         keep &= r.date >= np.datetime64(STARTS[fam])
+    if fam == "A" and (~np.isnan(r.x)).any():
+        keep &= r.date >= r.date[~np.isnan(r.x)][0]
     if fam != "A":
         keep &= r.label_end < HOLDOUT
     return r.take(keep)
@@ -146,40 +155,54 @@ def _corr(r: Rows) -> dict[str, float | int]:
     return {"n": int(ok.sum()), "corr": mh.corr(r.x[ok], r.ret[ok])}
 
 
-def run_search(d: Path) -> dict[str, Any]:
+def search_family(
+    fam: str, cands: list[Candidate], months: bool = False
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    """One family's windowed search and shuffle bar, and its frozen pick (none for A)."""
+    wc = [
+        Candidate(c.name, window(fam, c.rows), c.cost, c.min_trades, c.round_trips) for c in cands
+    ]
+    s = search(wc, months=months)
+    recs = []
+    for c in wc:
+        rec = _record(c, c.rows)
+        rec["null_median"] = float(np.median(s.null[c.name]))
+        rec["null_p95"] = gate.percentile(s.null[c.name].tolist(), gate.PERCENTILE)
+        rec["p"] = p_value(s.real[c.name], s.null[c.name])
+        recs.append(rec)
+    best = s.best
+    p95 = gate.percentile(s.null_max.tolist(), gate.PERCENTILE)
+    res = {
+        "candidates": recs, "best": best, "best_net": s.real[best], "null_max_p95": p95,
+        "null_max_median": float(np.median(s.null_max)), "percentile": share_below(s.real[best], s.null_max),
+        "p_family": p_value(s.real[best], s.null_max), "passed": bool(s.real[best] > p95 and s.real[best] > 0),
+        "blocks": "month" if months else "year", "null_max": s.null_max.tolist(),
+    }  # fmt: skip
+    if fam == "D":
+        res["season_corr"] = {c.name: _corr(c.rows) for c in wc}  # descriptive, outside the tests
+    pick = None
+    if fam != "A":
+        c = next(x for x in cands if x.name == best)
+        pick = {"family": fam, "name": best, "cost": c.cost, "min_trades": c.min_trades,
+                "round_trips": c.round_trips, "ks": list(KS)}  # fmt: skip
+    log.info("%s best %s net %.4f p95 %.4f", fam, best, s.real[best], p95)
+    return res, pick
+
+
+def run_search(
+    d: Path, only: tuple[str, ...] | None = None, month_rule: bool = False
+) -> dict[str, Any]:
+    """Search `only` these families (all by default); with `month_rule`, month blocks for a
+    family whose searched rows span fewer than 8 calendar years."""
     fams = families(load(d))
     out: dict[str, Any] = {"families": {}, "missing": sorted({"A", "B"} - set(fams))}
     picks = []
-    for fam, cands in fams.items():
-        wc = [
-            Candidate(c.name, window(fam, c.rows), c.cost, c.min_trades, c.round_trips)
-            for c in cands
-        ]
-        s = search(wc)
-        recs = []
-        for c in wc:
-            rec = _record(c, c.rows)
-            rec["null_median"] = float(np.median(s.null[c.name]))
-            rec["null_p95"] = gate.percentile(s.null[c.name].tolist(), gate.PERCENTILE)
-            rec["p"] = p_value(s.real[c.name], s.null[c.name])
-            recs.append(rec)
-        best = s.best
-        p95 = gate.percentile(s.null_max.tolist(), gate.PERCENTILE)
-        out["families"][fam] = {
-            "candidates": recs, "best": best, "best_net": s.real[best], "null_max_p95": p95,
-            "null_max_median": float(np.median(s.null_max)), "percentile": share_below(s.real[best], s.null_max),
-            "p_family": p_value(s.real[best], s.null_max), "passed": bool(s.real[best] > p95 and s.real[best] > 0),
-            "null_max": s.null_max.tolist(),
-        }  # fmt: skip
-        if fam == "D":
-            out["families"][fam]["season_corr"] = {
-                c.name: _corr(c.rows) for c in wc
-            }  # descriptive, outside the tests
-        if fam != "A":
-            c = next(x for x in cands if x.name == best)
-            picks.append({"family": fam, "name": best, "cost": c.cost, "min_trades": c.min_trades,
-                          "round_trips": c.round_trips, "ks": list(KS)})  # fmt: skip
-        log.info("%s best %s net %.4f p95 %.4f", fam, best, s.real[best], p95)
+    for fam in only or tuple(fams):
+        cands = fams[fam]
+        wc = [replace(c, rows=window(fam, c.rows)) for c in cands]
+        out["families"][fam], pick = search_family(fam, cands, month_rule and use_months(wc))
+        if pick:
+            picks.append(pick)
     (d / "search.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
     out["picks_sha256"] = mh.freeze(picks, d / "picks.json")
     return out
@@ -213,31 +236,45 @@ def _holdout(pk: dict[str, Any], cands: list[Candidate]) -> dict[str, Any]:
     return out
 
 
-def run_holdout(d: Path) -> dict[str, Any]:
-    picks = mh.load_frozen(d / "picks.json")
-    s = json.loads((d / "search.json").read_text(encoding="utf-8"))
-    fams = families(load(d))
-    hold = {pk["family"]: _holdout(pk, fams[pk["family"]]) for pk in picks}
+def search_tests(s: dict[str, Any], hold: dict[str, Any]) -> list[tuple[str, float]]:
+    """(test, raw p): every searched candidate, then every holdout."""
     tests = [
         (f"search:{c['name']}", c["p"]) for f in s["families"].values() for c in f["candidates"]
     ]
-    tests += [(f"holdout:{h['name']}", h["p"]) for h in hold.values()]
-    adj = dict(zip([t for t, _ in tests], mh.holm([p for _, p in tests]), strict=True))
-    verdict = {}
-    for fam, f in s["families"].items():
+    return tests + [(f"holdout:{h['name']}", h["p"]) for h in hold.values()]
+
+
+def verdicts(
+    search: dict[str, Any], hold: dict[str, Any], adj: dict[str, float]
+) -> dict[str, dict[str, Any]]:
+    """A survives on its search bar and smallest Holm p; the rest on search, holdout and Holm p."""
+    out = {}
+    for fam, f in search.items():
         if fam == "A":
             hp = min(adj[f"search:{c['name']}"] for c in f["candidates"])
             ok = f["passed"] and hp < 0.05
         else:
             hp = adj[f"holdout:{hold[fam]['name']}"]
             ok = f["passed"] and hold[fam]["passed"] and hp < 0.05
-        verdict[fam] = {"holm_p": hp, "survives": bool(ok)}
+        out[fam] = {"holm_p": hp, "survives": bool(ok)}
+    return out
+
+
+def run_holdout(d: Path, prior: list[tuple[str, float]] | None = None) -> dict[str, Any]:
+    """Walk the frozen picks across the holdout once; Holm over `prior` tests and these."""
+    picks = mh.load_frozen(d / "picks.json")
+    s = json.loads((d / "search.json").read_text(encoding="utf-8"))
+    fams = families(load(d))
+    hold = {pk["family"]: _holdout(pk, fams[pk["family"]]) for pk in picks}
+    tests = (prior or []) + search_tests(s, hold)
+    adj = dict(zip([t for t, _ in tests], mh.holm([p for _, p in tests]), strict=True))
     out = {
         "holdout": hold,
         "holm": adj,
         "m": len(tests),
-        "verdict": verdict,
+        "verdict": verdicts(s["families"], hold, adj),
         "missing": s["missing"],
+        "raw_p": dict(tests),
     }
     (d / "holdout.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
     return out

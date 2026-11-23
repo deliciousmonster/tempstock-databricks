@@ -8,6 +8,7 @@ hold. Here a threshold is `k` times the training rows' standard deviation (ddof 
 
 from __future__ import annotations
 
+import random
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -116,6 +117,53 @@ def block_index(years: np.ndarray, all_years: Sequence[int], order: Sequence[int
     return np.concatenate([blocks[j] for j in order]) if len(years) else np.array([], dtype=int)
 
 
+MIN_YEARS = 8  # fewer development years than this: month blocks, as the Workato lane
+
+
+def month_orders(
+    keys: Sequence[tuple[int, int]], shuffles: int = gate.SHUFFLES, seed: int = gate.SEED
+) -> list[dict[tuple[int, int], tuple[int, int]]]:
+    """Per draw, each (year, month) block's source: the same month of another year, permuted."""
+    by_month = {m: sorted(y for y, mm in set(keys) if mm == m) for m in range(1, 13)}
+    rng, out = random.Random(seed), []
+    for _ in range(shuffles):
+        draw = {}
+        for m, ys in by_month.items():
+            order = list(range(len(ys)))
+            rng.shuffle(order)
+            draw |= {(y, m): (ys[j], m) for y, j in zip(ys, order, strict=True)}
+        out.append(draw)
+    return out
+
+
+def month_keys(date: np.ndarray) -> np.ndarray:
+    """(year, month) of each row as one int, year * 100 + month."""
+    m = date.astype("datetime64[M]").astype(int)
+    return (m // 12 + 1970) * 100 + m % 12 + 1
+
+
+def month_block_index(date: np.ndarray, draw: dict[tuple[int, int], tuple[int, int]]) -> np.ndarray:
+    """Row j of block b takes row j (wrapping) of b's source block; -1 when that block is empty."""
+    k = month_keys(date)
+    idx = np.full(len(date), -1)
+    for key in np.unique(k):
+        rows = np.flatnonzero(k == key)
+        sy, sm = draw[(int(key) // 100, int(key) % 100)]
+        src = np.flatnonzero(k == sy * 100 + sm)
+        if len(src):
+            idx[rows] = src[np.arange(len(rows)) % len(src)]
+    return idx
+
+
+def take_x(x: np.ndarray, idx: np.ndarray) -> np.ndarray:
+    return np.where(idx >= 0, x[np.maximum(idx, 0)], np.nan)
+
+
+def use_months(cands: Sequence[Candidate]) -> bool:
+    """Month blocks when the searched rows span fewer than MIN_YEARS calendar years."""
+    return len(set().union(*(set(c.rows.year.tolist()) for c in cands))) < MIN_YEARS
+
+
 @dataclass(frozen=True)
 class Candidate:
     name: str
@@ -137,8 +185,9 @@ class Search:
 
 
 def search(cands: Sequence[Candidate], ks: Sequence[float] = KS, shuffles: int = gate.SHUFFLES,
-           seed: int = gate.SEED) -> Search:  # fmt: skip
-    """Every candidate's walk, then the whole grid rerun on each year-block shuffle of the x's."""
+           seed: int = gate.SEED, months: bool = False) -> Search:  # fmt: skip
+    """Every candidate's walk, then the whole grid rerun on each year-block shuffle of the x's,
+    or with `months` each month-block shuffle (one draw shared by every candidate)."""
     years = sorted(set().union(*(set(c.rows.year.tolist()) for c in cands)))
 
     def total(c: Candidate, rows: Rows) -> float:
@@ -146,10 +195,17 @@ def search(cands: Sequence[Candidate], ks: Sequence[float] = KS, shuffles: int =
 
     real = {c.name: total(c, c.rows) for c in cands}
     null = {c.name: np.empty(shuffles) for c in cands}
-    for i, order in enumerate(gate.block_orders(len(years), shuffles=shuffles, seed=seed)):
-        for c in cands:
-            idx = block_index(c.rows.year, years, order)
-            null[c.name][i] = total(c, c.rows.with_x(c.rows.x[idx]))
+    if months:
+        keys = {(int(k) // 100, int(k) % 100) for c in cands for k in month_keys(c.rows.date)}
+        for i, draw in enumerate(month_orders(sorted(keys), shuffles, seed)):
+            for c in cands:
+                x = take_x(c.rows.x, month_block_index(c.rows.date, draw))
+                null[c.name][i] = total(c, c.rows.with_x(x))
+    else:
+        for i, order in enumerate(gate.block_orders(len(years), shuffles=shuffles, seed=seed)):
+            for c in cands:
+                idx = block_index(c.rows.year, years, order)
+                null[c.name][i] = total(c, c.rows.with_x(c.rows.x[idx]))
     null_max = np.max(np.stack(list(null.values())), axis=0)
     return Search(real, null, null_max)
 

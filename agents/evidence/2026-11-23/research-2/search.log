@@ -1,0 +1,4 @@
+2026-11-23 09:21:08,865 A best A:daily_surprise:XLU-SPY net -0.8972 p95 -0.3153
+2026-11-23 09:21:09,316 B best B:daily_change:XLU net 0.0342 p95 0.1557
+2026-11-23 09:21:09,317 blocks {'A': 'month', 'B': 'month'}
+2026-11-23 09:21:09,317 picks frozen, sha256 4cb049b226c15bc5a4c276db5a81714a4528c1bbbc5add0dcef3775cce101a1d

@@ -1,0 +1,4 @@
+# Raw pulls (the Nasdaq body) are never committed; only the derived xlu_closes.csv is.
+raw/
+# Dev extracts copied from research-1: data copies, not committed.
+*.csv.gz

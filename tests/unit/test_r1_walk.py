@@ -90,9 +90,10 @@ def test_search_reruns_the_grid_and_keeps_the_best() -> None:
     assert 1 / 21 <= rw.p_value(s.real["a"], s.null["a"]) <= 1
 
 
-def test_a_planted_edge_beats_its_shuffles() -> None:
+@pytest.mark.parametrize("months", [False, True])
+def test_a_planted_edge_beats_its_shuffles(months: bool) -> None:
     r = _rows(3000, 3)
     ret = 0.004 * np.sign(r.x) + r.ret * 0.2
     c = rw.Candidate("edge", rw.Rows(r.date, r.x, ret, r.label_end), gate.COST, 30)
-    s = rw.search([c], shuffles=40)
+    s = rw.search([c], shuffles=40, months=months)
     assert s.real["edge"] > s.null_max.max()
