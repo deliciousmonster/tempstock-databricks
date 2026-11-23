@@ -1,0 +1,137 @@
+{
+ "holdout": {
+  "B": {
+   "family": "B",
+   "name": "B:daily_change:XLU",
+   "rows": 1983,
+   "n": 1982,
+   "first": "2019-01-02",
+   "last": "2026-11-19",
+   "trades": 1251,
+   "gross": 0.3431384815920827,
+   "net": -0.9078615184079177,
+   "p95": -0.5827946643109719,
+   "passed": false,
+   "percentile": 79.5,
+   "p": 0.208955223880597,
+   "net_5bps_side": -0.2708615184079173,
+   "refits": [
+    {
+     "year": 2019,
+     "coef": -1.0,
+     "t": 1.3063708542272368,
+     "n_train": 530
+    },
+    {
+     "year": 2020,
+     "coef": -1.0,
+     "t": 1.9455032893663815,
+     "n_train": 782
+    },
+    {
+     "year": 2021,
+     "coef": -1.0,
+     "t": 0.3141030889262354,
+     "n_train": 1035
+    },
+    {
+     "year": 2022,
+     "coef": -1.0,
+     "t": 1.2308244714010637,
+     "n_train": 1287
+    },
+    {
+     "year": 2023,
+     "coef": -1.0,
+     "t": 0.3155725110750253,
+     "n_train": 1538
+    },
+    {
+     "year": 2024,
+     "coef": -1.0,
+     "t": 0.0,
+     "n_train": 1788
+    },
+    {
+     "year": 2025,
+     "coef": -1.0,
+     "t": 0.0,
+     "n_train": 2040
+    },
+    {
+     "year": 2026,
+     "coef": -1.0,
+     "t": 0.0,
+     "n_train": 2290
+    }
+   ],
+   "hit": 0.49480415667466027,
+   "always_buy": 0.5243804956035172,
+   "random_band": [
+    0.4917290167865707,
+    0.4644284572342126,
+    0.5188049560351718
+   ]
+  }
+ },
+ "holm": {
+  "search:C:weekly_level:WMT": 1.0,
+  "search:C:weekly_change:WMT": 1.0,
+  "search:D:quarter_anom:pooled:WMT": 1.0,
+  "search:D:quarter_anom:Jan:WMT": 1.0,
+  "search:D:quarter_anom:Apr:WMT": 1.0,
+  "search:D:quarter_anom:Jul:WMT": 1.0,
+  "search:D:quarter_anom:Oct:WMT": 1.0,
+  "holdout:C:weekly_level:WMT": 1.0,
+  "holdout:D:quarter_anom:pooled:WMT": 1.0,
+  "search:A:daily_surprise:XLU": 1.0,
+  "search:A:daily_surprise:XLU-SPY": 1.0,
+  "search:A:weekly_surprise:XLU": 1.0,
+  "search:A:weekly_surprise:XLU-SPY": 1.0,
+  "search:B:daily_level:XLU": 1.0,
+  "search:B:daily_level:XLU-SPY": 1.0,
+  "search:B:daily_change:XLU": 0.5472636815920399,
+  "search:B:daily_change:XLU-SPY": 1.0,
+  "search:B:weekly_level:XLU": 1.0,
+  "search:B:weekly_level:XLU-SPY": 1.0,
+  "search:B:weekly_change:XLU": 1.0,
+  "search:B:weekly_change:XLU-SPY": 1.0,
+  "holdout:B:daily_change:XLU": 1.0
+ },
+ "m": 22,
+ "verdict": {
+  "A": {
+   "holm_p": 1.0,
+   "survives": false
+  },
+  "B": {
+   "holm_p": 1.0,
+   "survives": false
+  }
+ },
+ "missing": [],
+ "raw_p": {
+  "search:C:weekly_level:WMT": 0.2935323383084577,
+  "search:C:weekly_change:WMT": 0.8557213930348259,
+  "search:D:quarter_anom:pooled:WMT": 0.12935323383084577,
+  "search:D:quarter_anom:Jan:WMT": 0.845771144278607,
+  "search:D:quarter_anom:Apr:WMT": 0.9601990049751243,
+  "search:D:quarter_anom:Jul:WMT": 0.8009950248756219,
+  "search:D:quarter_anom:Oct:WMT": 0.6517412935323383,
+  "holdout:C:weekly_level:WMT": 0.6517412935323383,
+  "holdout:D:quarter_anom:pooled:WMT": 0.8805970149253731,
+  "search:A:daily_surprise:XLU": 0.8208955223880597,
+  "search:A:daily_surprise:XLU-SPY": 0.5870646766169154,
+  "search:A:weekly_surprise:XLU": 0.5124378109452736,
+  "search:A:weekly_surprise:XLU-SPY": 0.8955223880597015,
+  "search:B:daily_level:XLU": 0.6567164179104478,
+  "search:B:daily_level:XLU-SPY": 0.2736318407960199,
+  "search:B:daily_change:XLU": 0.024875621890547265,
+  "search:B:daily_change:XLU-SPY": 0.09950248756218906,
+  "search:B:weekly_level:XLU": 0.7114427860696517,
+  "search:B:weekly_level:XLU-SPY": 0.38308457711442784,
+  "search:B:weekly_change:XLU": 0.5323383084577115,
+  "search:B:weekly_change:XLU-SPY": 0.5572139303482587,
+  "holdout:B:daily_change:XLU": 0.208955223880597
+ }
+}
