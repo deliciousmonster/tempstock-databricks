@@ -1,0 +1,5 @@
+# Yahoo bodies are never committed (owner, 2026-11-23); raw pulls stay on disk only.
+yahoo_*
+raw/
+# Dev extracts: data copies, rebuilt by run_sql.py.
+*.csv.gz
