@@ -18,6 +18,8 @@ from weather_signal.deploy.context import Ctx
 PROVIDER = "gitHub"
 # The Repos API's answer when the credential's GitHub link is not granted the repository.
 NO_ACCESS = "the link to your github account does not have access"
+# `repos get` on the id of a plain folder (measured on dev, 2026-11-23).
+NOT_A_REPO = "has invalid type"
 
 
 @dataclass(frozen=True)
@@ -93,9 +95,9 @@ def folder(ctx: Ctx) -> Folder:
         status = json.loads(r.out or "{}")
     except json.JSONDecodeError as err:
         raise Unknown(f"workspace get-status {path}: output is not JSON") from err
-    if status.get("object_type") != "REPO":
+    repo = _repo(ctx, status)
+    if repo is None:
         raise Stop(1, f"{path} is a {status.get('object_type')}, not a Git folder; move it aside")
-    repo = _call(ctx, ["databricks", "repos", "get", str(status["object_id"])])
     if not _same_url(str(repo.get("url") or ""), ctx.git_folder_url):
         raise Stop(
             1,
@@ -104,6 +106,21 @@ def folder(ctx: Ctx) -> Folder:
         )
     branch, head = str(repo.get("branch") or ""), str(repo.get("head_commit_id") or "")
     return Folder(path, str(repo["id"]), branch, head)
+
+
+def _repo(ctx: Ctx, status: dict[str, Any]) -> dict[str, Any] | None:
+    """The Git folder with the path's object id, or None; get-status may call one a DIRECTORY."""
+    argv = ["databricks", "repos", "get", str(status["object_id"])]
+    r = ctx.run([*argv, "--profile", ctx.scope.profile, "-o", "json"])
+    if r.rc != 0 and (not_found(r) or NOT_A_REPO in (r.out + r.err).lower()):
+        return None
+    if r.rc != 0:
+        raise Unknown(f"repos get: exit {r.rc}: {r.tail(3)}")
+    try:
+        repo = json.loads(r.out or "null")
+    except json.JSONDecodeError as err:
+        raise Unknown("repos get: output is not JSON") from err
+    return repo if isinstance(repo, dict) and repo.get("id") is not None else None
 
 
 def done(ctx: Ctx) -> bool:

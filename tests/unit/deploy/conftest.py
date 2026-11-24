@@ -156,6 +156,8 @@ class Workspace:
             self.git_folder = f = {"object_type": "REPO", "id": 78, "url": a[3], "branch": "dev"}
             f["head_commit_id"] = "old"
             return ok({"id": 78, "url": a[3], "branch": "dev"})
+        if verb == "repos get" and (f is None or f.get("plain")):
+            return Result(1, "", "Error: Git folder (Repo) has invalid type\n")
         if verb == "repos update" and f is not None:
             f["branch"], f["head_commit_id"] = a[a.index("--branch") + 1], self.remote_head
         return ok({k: v for k, v in (f or {}).items() if k != "object_type"})

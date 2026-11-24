@@ -55,13 +55,20 @@ def test_a_remote_that_does_not_answer_skips_and_bootstrap_goes_on(ctx, ws):
 
 
 def test_something_else_at_the_path_stops_the_phase_and_is_left_alone(ctx, ws):
-    ws.git_folder = {"object_type": "DIRECTORY", "id": 5}
+    ws.git_folder = {"object_type": "DIRECTORY", "id": 5, "plain": True}
     assert phases.drive(ctx, gitfolder()) == 1
     assert ws.writes() == []
     assert (
         ctx.lines[-1]
         == f"gitfolder: stopped: {PATH} is a DIRECTORY, not a Git folder; move it aside"
     )
+
+
+def test_a_git_folder_that_get_status_calls_a_directory_is_the_git_folder(ctx, ws):
+    # dev, 2026-11-23: get-status said DIRECTORY for the id `repos get` returns as the Git folder.
+    ws.git_folder.update(object_type="DIRECTORY", id=4378943080997590)
+    assert phases.drive(ctx, gitfolder()) == 0
+    assert ws.writes() == [] and ctx.lines == ["gitfolder: done"]
 
 
 def test_a_git_folder_of_another_url_stops_the_phase_and_is_left_alone(ctx, ws):
