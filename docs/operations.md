@@ -270,6 +270,15 @@ then the same command with `run --yes` in place of `plan`, and after the next :4
   refused on any target but dev.
   The exported tables are a record, not restored: bootstrap rebuilds `signal_backtest`, and the
   score job and the agent write the live tables again from the next hour.
+- `--fresh-ledger` (on `plan`, `run` and `finish`; refused on the verify steps) rebuilds dev from
+  data/ alone: the bootstrap runs without `--ledger-from`, so the ledger volume starts empty and
+  catch-up claims its slots again. The run still archives the ledger to `$OUT/archive/ledger` as
+  the record of what the destroy removed, and `--resume` still checks it is on disk; it is never
+  restored. `plan.md` and the bootstrap's first proof line say which ledger the bootstrap uses.
+  `run` records `fresh_ledger` in `run.json` (and `bootstrap.json`), so a later `run --resume` or
+  `finish` and every printed way back keep it without the flag; given to `run --resume` or
+  `finish` on a run that recorded `false`, it is recorded `true` from then on. The proof's own
+  bootstrap clears the pointer on exit 0 as before; a hand-run one without `--ledger-from` does not.
 - `verify` (run again on its own after a stop): every phase printed `done` or `ran` and the exit was
   0; every pipeline and `signals` table answers a count, each with rows except the quarantine tables
   and the agent's `recommendations` and `agent_runs`, which `verify-agent` judges; `signal` is

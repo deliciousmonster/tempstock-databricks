@@ -27,6 +27,7 @@ def write(p: Proof, got: Archived) -> None:
         "seed_from": str(p.seed_from),
         "archived_at": p.ctx.now().isoformat(),
         "ledger": {k: len(v) for k, v in sorted(got.files.get("ledger", {}).items())},
+        "fresh_ledger": p.fresh_ledger,
         "destroyed_at": None,
     }
     p.write(MANIFEST, json.dumps(doc, indent=1) + "\n")
@@ -45,6 +46,20 @@ def destroyed(p: Proof) -> None:
     doc = _load(p) or {}
     doc["destroyed_at"] = p.ctx.now().isoformat()
     p.write(MANIFEST, json.dumps(doc, indent=1) + "\n")
+
+
+def keep_fresh_ledger(p: Proof) -> None:
+    """A `--fresh-ledger` given to a resume or finish is recorded, so a later one keeps it."""
+    if p.fresh_ledger and not fresh_ledger_in(p.out):
+        _update(p, fresh_ledger=True)
+
+
+def fresh_ledger_in(out: Path) -> bool:
+    try:
+        doc = json.loads((out / MANIFEST).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(doc, dict) and doc.get("fresh_ledger") is True
 
 
 def was_destroyed(p: Proof) -> bool:

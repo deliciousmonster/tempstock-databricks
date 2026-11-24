@@ -50,6 +50,7 @@ class Proof:
     destroying: bool = False  # set once the destroy may have begun, or on a resume
     bootstrapping: bool = False  # set once the bootstrap starts: dev is being made again
     get: Callable[[str], tuple[int, bytes]] | None = None  # the App over HTTP, workspace auth
+    fresh_ledger: bool = False  # --fresh-ledger: bootstrap leaves the ledger volume empty
 
     def write(self, name: str, text: str) -> Path:
         path = self.out / name
@@ -64,7 +65,19 @@ class Proof:
 def bootstrap_argv(p: Proof) -> list[str]:
     exe = str(Path(p.python).parent / "weather-signal")
     argv = [exe, "bootstrap", "--profile", p.ctx.scope.profile, "--target", "dev"]
-    return [*argv, "--seed-from", str(p.seed_from), "--ledger-from", str(_ledger(p))]
+    argv += ["--seed-from", str(p.seed_from)]
+    return argv if fresh(p) else [*argv, "--ledger-from", str(_ledger(p))]
+
+
+def fresh(p: Proof) -> bool:
+    """The ledger starts empty: `--fresh-ledger` given now, or recorded in this run's run.json."""
+    return p.fresh_ledger or record.fresh_ledger_in(p.out)
+
+
+def ledger_note(p: Proof) -> str:
+    if fresh(p):
+        return f"the ledger starts empty (--fresh-ledger); {_ledger(p)} is not restored"
+    return f"the ledger is restored from {_ledger(p)} before catch-up"
 
 
 def _ledger(p: Proof) -> Path:
@@ -185,7 +198,9 @@ def _set_aside(p: Proof) -> None:
 def bootstrap(p: Proof, fd: int) -> int:
     _set_aside(p)
     argv = bootstrap_argv(p)
+    p.say(f"bootstrap: {ledger_note(p)}")
     doc: dict[str, Any] = {"argv": argv, "rc": None, "began": p.ctx.now().isoformat()}
+    doc["fresh_ledger"] = fresh(p)
     p.write("bootstrap.json", json.dumps({**doc, "ended": None}, indent=1) + "\n")
     rc = p.stream(argv, p.out / "bootstrap.log", fd)
     record.bootstrap_ended(p, rc)
@@ -213,7 +228,7 @@ def plan(p: Proof) -> int:
         *[f"- {v}" for v in vols], *[f"- {x}" for x in tables], "",
         f"## 2. Destroy: {len(keys)} deployed resources", *[f"- {k}" for k in keys],
         *[f"- genie space {s}" for s in genie.found(p.ctx, tidy=False)], "",
-        "## 3. Bootstrap", f"    {' '.join(bootstrap_argv(p))}", "",
+        "## 3. Bootstrap", f"    {' '.join(bootstrap_argv(p))}", "", f"- {ledger_note(p)}", "",
         "## 4. Verify, then verify-agent after the next :40", "",
     ]  # fmt: skip
     p.write("plan.md", "\n".join(lines))
@@ -240,6 +255,8 @@ def run(p: Proof, resume: bool = False) -> int:
         )
     if bad:
         raise Stop(2, "; ".join(bad))
+    if resume:
+        record.keep_fresh_ledger(p)
     s = p.ctx.scope
     try:
         with lock.held(lock.path(p.ctx.state_dir, s.target, s.prefix)) as fd, _signals_raise():
@@ -274,8 +291,8 @@ def _signals_raise() -> Iterator[None]:
 def way_back(p: Proof) -> str:
     """The one command that finishes what a stopped run left: during the destroy, this run resumed;
     from the bootstrap on, `finish`, which bootstraps again and keeps the record; once the archive
-    is complete, bootstrap with its ledger, which it restores only where absent; before that, a
-    bare bootstrap to unpause dev and load the agent."""
+    is complete, bootstrap with its ledger (put-if-absent) unless the run is `--fresh-ledger`;
+    before that, a bare bootstrap to unpause dev and load the agent."""
     s = p.ctx.scope
     if p.destroying and not p.bootstrapping:
         return (
@@ -299,7 +316,8 @@ def _pending_refusal(p: Proof) -> list[str]:
     other = record.pending(p)
     if other is None or other == p.out:
         return []
-    q = replace(p, out=other, destroying=True, bootstrapping=record.bootstrap_began_in(other))
+    began = record.bootstrap_began_in(other)
+    q = replace(p, out=other, destroying=True, bootstrapping=began, fresh_ledger=False)
     return [f"the run in {other} began a destroy and has not finished; To finish: {way_back(q)}"]
 
 
@@ -342,6 +360,7 @@ def finish(p: Proof) -> int:
         bad.append(f"{p.out} records no bootstrap; finish it with run --yes --resume")
     if bad:
         raise Stop(2, "; ".join(bad))
+    record.keep_fresh_ledger(p)
     p.destroying = p.bootstrapping = True
     s = p.ctx.scope
     try:
@@ -432,6 +451,11 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--out", type=Path, required=True, help="the evidence folder for this proof")
     p.add_argument("--yes", action="store_true", help="run: confirm the dev destroy")
     p.add_argument("--resume", action="store_true", help="run: finish a stopped run in --out")
+    p.add_argument(
+        "--fresh-ledger",
+        action="store_true",
+        help="plan, run, finish: bootstrap without --ledger-from; recorded in run.json",
+    )
     p.add_argument("--wait-min", type=float, default=75.0, help="verify: wait for the score run")
     p.add_argument("--since", type=datetime.fromisoformat, help="verify-agent: runs from (UTC)")
     return p
@@ -444,7 +468,11 @@ def main(
     if a.step == "run" and not a.yes:
         sys.stdout.write("proof: run destroys dev; pass --yes (plan shows what it removes)\n")
         return 2
+    if a.fresh_ledger and a.step not in ("plan", "run", "finish"):
+        sys.stdout.write(f"proof: --fresh-ledger applies to plan, run and finish, not {a.step}\n")
+        return 2
     p = make(a)
+    p.fresh_ledger = p.fresh_ledger or a.fresh_ledger
     steps: dict[str, Callable[[Proof], int]] = {
         "plan": plan,
         "run": lambda q: run(q, a.resume),
