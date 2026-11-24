@@ -1,0 +1,9 @@
+dev Alpha Vantage ledger, /Volumes/workspace/dev_raw/ledger/alphavantage/<UTC day>/
+copied read-only with `databricks fs cp -r` (profile weather-signal), 2026-11-23 about 9 pm MST
+sent = result files with sent_at set; a claim is one slot file 00..23
+
+2026-11-21 claims 23 results 23 sent 23 outcomes {landed: 22, rate_note: 1} sent by ticker {WMT: 22, SPY: 1}
+2026-11-22 claims 23 results 23 sent 22 outcomes {landed: 22, not_sent: 1} sent by ticker {WMT: 22}
+2026-11-23 claims 24 results 24 sent 24 outcomes {landed: 22, rate_note: 2} sent by ticker {WMT: 22, XLP: 1, SPY: 1}
+
+days listed in the ledger: 2026-11-19 to 2026-11-24; only the three above were counted

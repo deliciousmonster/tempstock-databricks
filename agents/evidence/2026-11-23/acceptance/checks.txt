@@ -1,0 +1,41 @@
+Acceptance refresh, 2026-11-23 evening MST, main af9bca1. Raw outputs; dev only, profile weather-signal.
+
+== unit tests (offline)
+uv run --extra agent pytest -q tests/unit/test_av_ledger.py tests/unit/test_champion.py tests/unit/test_train.py tests/unit/test_gate.py tests/unit/test_estimate.py tests/unit/test_intraday.py tests/unit/test_intraday_display_only.py
+151 passed, 1 warning in 14.77s
+
+uv run --extra agent pytest -q tests/unit/test_decision_day.py
+13 passed in 0.32s
+
+== rows converter tests, in ~/Developer/tempstock/data/fetch
+uv run --frozen --project . pytest -q -p no:cacheprovider tests/test_rows.py
+9 passed in 0.17s
+
+== SELECTs on warehouse 5614ef5d495acf76 (run_sql.py; rows in sql-output.jsonl)
+5 statements. The first agent_inputs_cols read information_schema.parameters, which holds no
+return columns, so its empty result shows nothing; the second reads routine_columns.
+
+== dev model registry (MLflow client, read only)
+workspace.dev_signals.stock_signal: 1 version, created 2026-11-22T02:15:30Z (proof-4's bootstrap), aliases {}
+version 1 tags: fit threshold_wf v2, fit_as_of 2026-01-02T21:30:00Z, period_through 2026-12-31,
+gate_pass false, gate_total -4.482526427198204, gate_p95 -2.025535605593454, gate_n 9030,
+gate_trades 4876, est_basis set
+
+== dev App (databricks apps get; apps-get.txt)
+RUNNING, compute ACTIVE, active deployment 01f1e7ba81f2 SUCCEEDED 2026-11-24T03:52:45Z, with its command
+GET /api/intraday with the CLI profile's token (kept out of argv): HTTP 200, source snapshot built
+2026-11-24T03:18:42Z, 35 bars, 8 calls. The #/intraday page itself was not viewed.
+
+== public repository (gh api, read only)
+deliciousmonster/tempstock-databricks: public, default main, pushed 2026-11-22T14:42:52Z
+commits: 1, e0ec39a88e40, author 2762604+deliciousmonster@users.noreply.github.com
+tree: 411 blobs, 0 under agents/; equal to public-release/file-list.txt (0 only-public, 0 only-list)
+README line 8 carries "Weather data by Open-Meteo.com (CC BY 4.0)"
+tests/fixtures av-*, yahoo-*, stooq-pow: byte-equal to main's (synthetic since cfc1eb7);
+av-wmt-compact closes against the recorded file at 921fd46: 100 shared dates, 0 equal closes
+
+== proof verify-agent over proof-4's bootstrap record (read only, Spark Connect, 5 SQL reads)
+bootstrap.json and bootstrap.log were copied from evidence/2026-11-21/proof-4 into proof-4-agent/
+for the run and removed after it; the report is proof-4-agent/verify-agent.md
+PYTHONPATH=src .venv-connect/bin/python -m weather_signal.deploy.proof verify-agent --profile weather-signal --seed-from ~/Developer/tempstock/data --out agents/evidence/2026-11-23/acceptance/proof-4-agent
+proof: verify-agent: PASS (run 8d64b1e6, as_of 2026-11-22 02:30 UTC: ok, 6 recommendations for 6 signal rows, 0 downgrades)

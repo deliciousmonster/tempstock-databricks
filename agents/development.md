@@ -4,6 +4,7 @@ tracker: none
 tracker_project:
 tracker_source: file
 synced:
+applies: both, databricks
 ---
 # Development
 
@@ -84,41 +85,42 @@ Databricks' checks only. Workato's are in its own `development.md`.
 
 | REQ | Check run | Result | Evidence |
 |---|---|---|---|
-| REQ-001 | `proof verify-agent` after the 2026-11-19 rebuild | pass | evidence/2026-11-19/proof-2/verify-agent.md |
+| REQ-001 | `proof verify-agent` after proof-4's rebuild, rerun read-only 2026-11-23; the 48 h soak | pass: the first hour (as_of 2026-11-22 02:30 UTC) ok, 6 of 6; soak 48 run rows, 44 ok | evidence/2026-11-23/acceptance/proof-4-agent/verify-agent.md; evidence/2026-11-23/soak/soak.md |
 | REQ-002 | dev prices read from their first dates; retired-ticker tests | pass | targets/weather-signal/products/bootstrap/review-break-r4.md |
-| REQ-003 | `proof verify` | pass | evidence/2026-11-19/proof-2/verify.md |
-| REQ-004 | `proof verify-agent`; agent suite | pass | evidence/2026-11-19/proof-2/verify-agent.md |
-| REQ-005 | App pages in Chrome | pass | evidence/2026-11-19/app-check/report.md |
-| REQ-007 | backtest measured on v1; v2 re-measure is TASK-036 | open | evidence/2026-11-20/presentation/wmt-backtest-measure.txt |
-| REQ-008 | dev `signals.normals` period | fail: dev reads 1991-2006 until TASK-035 | evidence/2026-11-20/presentation/wmt-backtest-staleness.txt |
-| REQ-010 | champion and train tests fail on base; v2 registered on deploy | open: tests pass, deploy is TASK-032 | evidence/2026-11-20/champion-gate/control-on-base.txt |
-| REQ-011 | gate tests fail on base; gate in `v_ui_status` on deploy | open: tests pass, deploy is TASK-032 | evidence/2026-11-20/champion-gate/control-on-base.txt |
-| REQ-012 | estimate tests fail on base | open: tests pass, deploy is TASK-032 | evidence/2026-11-20/champion-gate/control-on-base.txt |
-| REQ-013 | intraday tests; App `#/intraday` on deploy | open: tests pass, deploy is TASK-032 | evidence/2026-11-20/intraday/suite.txt |
-| REQ-015 | `proof run`, `verify`, `verify-agent` from `main` | pass 2026-11-19; rerun is TASK-032 | evidence/2026-11-19/proof-2 |
-| REQ-016 | bootstrap seeded 91 of 91 files from a partial archive | pass | evidence/2026-11-19/proof-2/bootstrap.log |
-| REQ-017 | catch-up in the bootstrap log; `proof verify` freshness | pass | evidence/2026-11-19/proof-2 |
-| REQ-018 | manifest check over `raw/` | not run | - |
+| REQ-003 | `test_decision_day.py`, rerun 2026-11-23; `proof verify` signal count | pass: 13 tests pass; proof-2 counted 7 rows (proof-4's 7:30 pm MST hour has 6 targets by design) | evidence/2026-11-19/proof-2/verify.md; evidence/2026-11-21/proof-4/verify.md |
+| REQ-004 | `proof verify-agent`; agent suite | pass: proof-4's first hour, 0 downgrades, each call with its reason | evidence/2026-11-23/acceptance/proof-4-agent/verify-agent.md |
+| REQ-005 | App pages in Chrome | pass 2026-11-19; restored 2026-11-23 8:52 pm, its API answers 200 | evidence/2026-11-19/app-check/report.md; evidence/2026-11-23/app-restore/notes.md |
+| REQ-007 | claims re-measured on the v2 backtest; deck and demo state the result | pass: measured 2026-11-21, no edge over always-buy, stated in the deck | evidence/2026-11-21/deck-remeasure/results.md |
+| REQ-008 | proof-4 rebuild after the ERA5 fetch; `dev_signals.normals` read 2026-11-23 | pass: 1961-1990, 366 of 366 days | evidence/2026-11-21/proof-4/verify.md; evidence/2026-11-23/acceptance/sql-output.jsonl |
+| REQ-010 | champion and train tests (fail on base); dev registry read 2026-11-23 | pass: tests pass; v1 tagged `threshold_wf v2`, `period_through` 2026-12-31, no alias | evidence/2026-11-20/champion-gate/control-on-base.txt; evidence/2026-11-23/acceptance/checks.txt |
+| REQ-011 | gate tests (fail on base); `v_ui_status` read 2026-11-23 | pass: the gate decides and refuses (net -4.48, p95 -2.03); no lift, so no champion | evidence/2026-11-20/champion-gate/control-on-base.txt; evidence/2026-11-23/acceptance/sql-output.jsonl |
+| REQ-012 | estimate tests (fail on base); six reason codes read; `fn_agent_inputs` columns on dev | pass: tests pass, 0 of 14 columns `est_`; no priced estimate live, the gate failed | evidence/2026-11-20/champion-gate/control-on-base.txt; evidence/2026-11-23/acceptance/sql-output.jsonl |
+| REQ-013 | intraday tests; `/api/intraday` on dev; App `#/intraday` | open: tests pass and the API serves 35 WMT bars; the page was last shot with none (2026-11-21) | evidence/2026-11-23/acceptance/checks.txt; evidence/2026-11-21/app-check/intraday.jpg |
+| REQ-015 | `proof run`, `verify`, `verify-agent` from `main` | pass: proof-4 from empty, verify 38 of 38, verify-agent rerun PASS | evidence/2026-11-21/proof-4/verify.md; evidence/2026-11-23/acceptance/proof-4-agent/verify-agent.md |
+| REQ-016 | bootstrap seeded 221 of 221 files (proof-4) | pass | evidence/2026-11-21/proof-4/bootstrap.log |
+| REQ-017 | catch-up in the bootstrap log; `proof verify` freshness | pass: proof-4 forecast for 5 of 5 targets | evidence/2026-11-21/proof-4/verify.md |
+| REQ-018 | manifest check over `raw/`, read-only, 2026-11-23; seed checks size and sha256 | pass: 221 of 221 match, none unlisted; Workato's push-history check is in its record | evidence/2026-11-23/acceptance/manifest-check.txt |
 | REQ-020 | normals and index derived in the pipeline (read) | pass | evidence/2026-11-20/parity/workato-definitions.md |
-| REQ-021 | converter tests and `rows/` manifest | open: TASK-031 | - |
+| REQ-021 | rows converter tests in `data/fetch`; manifest over `rows/` | open: 9 tests pass, but `rows/` was never built (0 manifest entries), so `wk push-history` can't read it | evidence/2026-11-23/acceptance/checks.txt; evidence/2026-11-23/acceptance/manifest-check.txt |
 | REQ-023 | rows format and `est_price` agreed with Workato before the build | pass | evidence/2026-11-20/parity/workato-definitions.md |
-| REQ-024 | ledger shows at most 24 calls a day | not run | - |
+| REQ-024 | ledger tests; dev's Alpha Vantage ledger, 2026-11-21 to 23 | pass: tests pass; 23, 22 and 24 calls sent a UTC day | evidence/2026-11-23/acceptance/av-ledger-counts.txt |
 | REQ-025 | one branch; the proof ran from `main` | pass | history.md |
-| REQ-026 | credit in README and App; release scan | staged: credit read in README, App, deck; no price row in the staged tree; publish is the owner's | evidence/2026-11-21/public-release/README.md |
-| REQ-027 | no secret in argv, lines or files; release scan | staged: pattern scan and the key file's value found nothing in the staged tree | targets/weather-signal/products/deploy-ready/review-break-r1.md |
+| REQ-026 | credit in README and App; release scan; public fixtures | pass: credit on README line 8 and the App; public WMT fixture shares 0 closes with the recorded one | evidence/2026-11-21/public-release/scan-output.txt; evidence/2026-11-23/acceptance/checks.txt |
+| REQ-027 | deploy-ready review; release scan of the staged tree | pass: no secret pattern; the key file's value in 0 files | evidence/2026-11-21/public-release/scan-output.txt |
 | REQ-029 | Free Edition; no paid resource | pass | state/decisions.md |
-| REQ-030 | `verify-agent`; gateway relayed call | pass | targets/weather-signal/products/gateway-probe/findings.md |
+| REQ-030 | `verify-agent`; gateway relayed call | pass: proof-4's first hour; soak calls on `databricks-gateway` | evidence/2026-11-23/acceptance/proof-4-agent/verify-agent.md; targets/weather-signal/products/gateway-probe/findings.md |
 | REQ-034 | `bundle validate` on dev, prod and scratch | pass | evidence/2026-11-20/restructure-bundle/validate.txt |
-| REQ-036 | public tree scan and file list | staged: 409 files, one commit; the term list hits 334 lines, an owner ruling | evidence/2026-11-21/public-release/README.md |
+| REQ-036 | staged tree scan; public repository read 2026-11-23 | pass: one commit e0ec39a, 411 files equal to the staged list, 0 under `agents/`; term hits as ruled | evidence/2026-11-21/public-release/README.md; evidence/2026-11-23/acceptance/checks.txt |
+| REQ-038 | owner's word on the deck; the recording | open: owner | - |
+| REQ-046 | framing grep of the brief, requirements, presentation and README, rerun 2026-11-23 | pass: only SDLC `interview.md`, REQ-046 itself and statistical "candidate" | evidence/2026-11-21/framing-read/read.md |
 | REQ-039 to REQ-042 | Workato's checks | in Workato's `development.md` | - |
 
 ## Blocked and dropped
 
 - TASK-018 dropped: crewkit-plan-langchain was shelved after design review round 2 when the Agent SDK
   won (2026-11-17); TASK-019 replaced it.
-- TASK-031 blocked: the converter is built and tested and merges into `data/fetch` when the ERA5
-  fetch ends (TASK-033).
-- TASK-034 to TASK-037 blocked on TASK-033.
+- TASK-031, TASK-034 to TASK-037: unblocked by TASK-033 and done (2026-11-21). The converter is
+  merged and tested, but `rows/` hasn't been built in the data folder (REQ-021).
 - Not tasks, not ruled: normals keyed by calendar day and session targets, the two parity gaps with
   Workato (requirements.md, Out of scope).
 

@@ -1,0 +1,28 @@
+{
+ "verdict": "PASS",
+ "notes": [
+  "agent runs started at or after 2026-11-22T02:24:29.477442+00:00; graded run 8d64b1e6fd84457fa423e33ea4b35b56 as_of 2026-11-22 02:30:00"
+ ],
+ "checks": [
+  {
+   "name": "agent run",
+   "ok": true,
+   "detail": "8d64b1e6fd84457fa423e33ea4b35b56: ok"
+  },
+  {
+   "name": "a recommendation per signal row",
+   "ok": true,
+   "detail": "6 recommendations, 6 signal rows"
+  },
+  {
+   "name": "recommendations carry the model signal",
+   "ok": true,
+   "detail": "all match"
+  },
+  {
+   "name": "downgrades explained",
+   "ok": true,
+   "detail": "0 downgrades"
+  }
+ ]
+}
