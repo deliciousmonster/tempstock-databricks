@@ -13,13 +13,15 @@ from __future__ import annotations
 import gzip
 import json
 import logging
+import zlib
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
+from functools import partial
 from typing import Any, Protocol
 
 from weather_signal import config
-from weather_signal.ingest import backfill, hourly, unavailable, yahoo_history
+from weather_signal.ingest import backfill, hourly, unavailable, validate, yahoo_history
 from weather_signal.ingest.fetch import Transport
 from weather_signal.ingest.files import Outcome, Presence, Unreadable
 from weather_signal.ingest.om_budget import Ledger
@@ -144,6 +146,25 @@ def newest(vol: Volume, root: str, source: str, ticker: str | None = None) -> da
         ends = [slot_end(slot) for slot in _slots(vol, leaf, ticker)]
         if ends:
             return max(ends)
+    return None
+
+
+def last_close(vol: Volume, root: str, ticker: str) -> float | None:
+    """The newest close in the newest folder holding a readable Yahoo body for `ticker`."""
+    for leaf in _leaves(vol, f"{root}/yahoo", 4):
+        bars = []
+        for name, is_dir in vol.list(leaf):
+            data = None if is_dir else vol.read(f"{leaf}/{name}")
+            try:
+                env: dict[str, Any] = json.loads(gzip.decompress(data or b""))
+                url = str((env.get("request") or {}).get("endpoint") or "")
+                if url.rstrip("/").rsplit("/", 1)[-1] == ticker:
+                    bars += validate.closes(json.loads(env["body_text"]))
+            except (OSError, EOFError, zlib.error, ValueError, KeyError, TypeError):
+                continue
+        held = [(d, c) for d, c in bars if c is not None]
+        if held:
+            return max(held)[1]
     return None
 
 
@@ -311,7 +332,8 @@ def _prices(
     session; a ticker with nothing landed is left to the data folder. An unreadable volume fails
     that ticker alone."""
     due = cal.latest_closed_before(now)
-    attempt = yahoo_history.attempt_for(vol, n, transport, cal, now)
+    closes = partial(last_close, vol, n.raw)
+    attempt = yahoo_history.attempt_for(vol, n, transport, cal, now, closes)
     for t in tickers:
         try:
             held = spans(vol, n.raw, "yahoo", t)

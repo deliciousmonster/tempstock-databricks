@@ -19,7 +19,7 @@ from typing import Any
 
 from weather_signal import config
 from weather_signal.deploy.cli import Stop, Unknown
-from weather_signal.ingest import envelope
+from weather_signal.ingest import catchup, envelope
 from weather_signal.ingest.files import Store
 
 PRICE_SOURCES = ("yahoo", "alphavantage")
@@ -233,11 +233,47 @@ def files_under(root: Path) -> list[str]:
     return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
 
 
-def restore(root: Path, todo: Iterable[str], store: Store, volume: str) -> int:
-    """Create each file in the volume if absent: a ledger claim is kept, never overwritten."""
+def seeded_ends(root: Path, files: Iterable[Entry]) -> dict[str, date]:
+    """Per weather source, the newest day its archived envelopes hold."""
+    out: dict[str, date] = {}
+    for e in files:
+        source = e.path.split("/", 1)[0]
+        if source not in WEATHER_SOURCES:
+            continue
+        try:
+            env = json.loads(gzip.decompress((root / "raw" / e.path).read_bytes()))
+            end = catchup.slot_end(str(env["slot"]))
+        except (OSError, ValueError, KeyError, TypeError, EOFError, zlib.error):
+            continue
+        out[source] = max(end, out.get(source, end))
+    return out
+
+
+def _floor(rel: str, data: bytes, ends: Mapping[str, date]) -> bytes:
+    """A restored catch-up floor, raised to data/'s newest end for its source; never lowered."""
+    source = rel.removeprefix(f"{catchup.FLOOR}/")
+    if source == rel or source not in ends:
+        return data
+    try:
+        old = date.fromisoformat(data.decode().strip())
+    except (UnicodeDecodeError, ValueError):
+        return data  # an unreadable floor fetches no hole
+    return f"{max(old, ends[source])}\n".encode()
+
+
+def restore(
+    root: Path,
+    todo: Iterable[str],
+    store: Store,
+    volume: str,
+    ends: Mapping[str, date] | None = None,
+) -> int:
+    """Create each file in the volume if absent: a ledger claim is kept, never overwritten. A
+    catch-up floor is restored at least at `ends`, data/'s newest end for its source."""
     n = 0
     for rel in todo:
-        out = store.put_if_absent(f"{volume}/{rel}", (root / rel).read_bytes())
+        data = _floor(rel, (root / rel).read_bytes(), ends or {})
+        out = store.put_if_absent(f"{volume}/{rel}", data)
         if out == "unknown":
             raise Unknown(f"restore of {rel} did not answer")
         n += out == "created"

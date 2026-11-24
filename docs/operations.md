@@ -188,7 +188,11 @@ ticker with nothing landed is not fetched; the run report lists it under `absent
 catch-up on a weather source writes its newest end to `<ledger>/catchup/floor/<source>`. A gap
 after that floor, from an ingest outage, is fetched; a gap at or before it is data/'s, never
 fetched, and listed under `unavailable` as not in the data folder (Previous Runs 2024-01-10..23 is
-one). The scheduled ingest runs the same catch-up at 03:05 UTC, so the daily updates follow the
+one). A bootstrap with `--ledger-from` restores each floor at no earlier than data/'s newest end for
+that source, so an old proof's floor never opens data/'s own gaps. A Yahoo tail whose first close
+moves 40% or more from the last landed close (a split after data/'s end) is not landed; the run
+report lists the ticker under `left` with `split_across_tail`, and its prices stay where data/
+left them until data/ carries the adjusted history. The scheduled ingest runs the same catch-up at 03:05 UTC, so the daily updates follow the
 same rule; the hourly steps fetch only the current Previous Runs hour, the Alpha Vantage slot and
 the intraday bars.
 

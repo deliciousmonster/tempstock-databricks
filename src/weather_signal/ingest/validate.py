@@ -32,6 +32,8 @@ OK = Verdict(True)
 SETTLING = "settling"
 # Well-formed, but the source holds no value for a whole column of the span.
 UNAVAILABLE = "unavailable_at_source"
+# A tail whose first close is a split away from the last landed one: two scales, never landed.
+SPLIT_ACROSS = "split_across_tail"
 
 
 def parse_json(body: bytes) -> Any:
@@ -192,13 +194,15 @@ def prices(
     return OK
 
 
-def history(body: bytes, fetched_at: datetime, cal: Calendar, start: date) -> Verdict:
-    """A close for every session from the first on or after `start`, no split. A tail from the last
-    landed day may hold one session; the check below counts them, not MIN_SESSIONS."""
+def history(
+    body: bytes, fetched_at: datetime, cal: Calendar, start: date, prior: float | None = None
+) -> Verdict:
+    """A close for every session from the first on or after `start`, no split, nor one from
+    `prior`, the last landed close. A tail may hold one session; MIN_SESSIONS is not asked."""
     first = prices(body, fetched_at, cal, min_sessions=1)
     if not first.ok:
         return first
-    bars = _closes(parse_json(body))
+    bars = closes(parse_json(body))
     shape = _shape(bars, cal, start)
     if not shape.ok:
         return shape
@@ -213,10 +217,10 @@ def history(body: bytes, fetched_at: datetime, cal: Calendar, start: date) -> Ve
         return Verdict(False, f"newest session {missing[0]} not settled", flag=SETTLING)
     if missing:
         return Verdict(False, f"{len(missing)} sessions missing or null, first {missing[0]}")
-    return _no_split(bars)
+    return _no_split(bars) if prior is None else _no_split(bars, prior)
 
 
-def _closes(doc: Any) -> list[tuple[date, float | None]]:
+def closes(doc: Any) -> list[tuple[date, float | None]]:
     """A Yahoo body's (date, close) per timestamp, oldest first; empty when it has none."""
     try:
         res = doc["chart"]["result"][0]
@@ -239,10 +243,14 @@ def _shape(bars: list[tuple[date, float | None]], cal: Calendar, start: date) ->
     return OK
 
 
-def _no_split(bars: list[tuple[date, float | None]]) -> Verdict:
-    """Refuses a close moving SPLIT_GUARD or more from the one before it."""
-    closes = [(d, c) for d, c in bars if c is not None]
-    for (_, a), (day, b) in pairwise(closes):
+def _no_split(bars: list[tuple[date, float | None]], prior: float | None = None) -> Verdict:
+    """Refuses a close moving SPLIT_GUARD or more from the one before it, or the first from `prior`."""
+    held = [(d, c) for d, c in bars if c is not None]
+    a, (day, b) = prior, held[0]
+    if a is not None and (a <= 0 or abs(b / a - 1) >= SPLIT_GUARD):
+        why = f"close moved {a}, the last landed, to {b} on {day}, at or past {SPLIT_GUARD:.0%}"
+        return Verdict(False, f"{SPLIT_ACROSS}: {why}", flag=SPLIT_ACROSS)
+    for (_, a), (day, b) in pairwise(held):
         if a <= 0 or abs(b / a - 1) >= SPLIT_GUARD:
             return Verdict(False, f"close moved {a} to {b} on {day}, at or past {SPLIT_GUARD:.0%}")
     return OK

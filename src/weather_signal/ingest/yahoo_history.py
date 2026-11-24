@@ -20,10 +20,15 @@ Fetched = Literal["valid", "invalid", "throttled", "settling"]
 
 
 def attempt_for(
-    files: Store, n: config.Names, transport: Transport, cal: Calendar, now: datetime
+    files: Store,
+    n: config.Names,
+    transport: Transport,
+    cal: Calendar,
+    now: datetime,
+    last_close: Callable[[str], float | None] = lambda t: None,
 ) -> Callable[[str, date], tuple[Fetched, str]]:
-    """One Yahoo call from `start`: 2xx and every session since lands; a fetch failure or unknown
-    landing is throttled."""
+    """One Yahoo call from `start`: 2xx and every session since lands, unless its first close is a
+    split from `last_close`; a fetch failure or unknown landing is throttled."""
     src = sources.YahooChartDaily(transport)
     end = now.astimezone(UTC).date()
 
@@ -34,7 +39,7 @@ def attempt_for(
             resp = src.fetch(ticker, start, end)
         except FetchFailed as err:
             return "throttled", err.reason
-        v = validate.history(resp.body, resp.fetched_at, cal, start)
+        v = validate.history(resp.body, resp.fetched_at, cal, start, last_close(ticker))
         if not v.ok:
             return ("settling" if v.flag == validate.SETTLING else "invalid"), v.reason
         url = sources.YAHOO.format(ticker=ticker)

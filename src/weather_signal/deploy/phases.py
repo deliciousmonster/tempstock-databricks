@@ -193,7 +193,9 @@ def _ledger_todo(ctx: Ctx) -> list[str]:
 
 def seed_run(ctx: Ctx) -> None:
     if ctx.ledger_from is not None:
-        n = seed.restore(ctx.ledger_from, _ledger_todo(ctx), ctx.store, ctx.scope.names.ledger)
+        ends = {} if ctx.seed_from is None else seed.seeded_ends(ctx.seed_from, ctx.seed)
+        todo = _ledger_todo(ctx)
+        n = seed.restore(ctx.ledger_from, todo, ctx.store, ctx.scope.names.ledger, ends)
         ctx.say(f"seed: restored {n} ledger files from {ctx.ledger_from}, before any ingest claims")
     if ctx.seed_from is None:
         return

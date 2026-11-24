@@ -114,8 +114,9 @@ each job-owned table's id, state and history before and after every score.
 - **History comes only from the data folder (owner, 2026-11-24).** Bootstrap seeds it; the
   in-app ingest job fetches the tail after data/'s end and the hourly and daily updates. The
   catch-up asks Yahoo for each ticker's tail from its last landed day (`yahoo_history`, which
-  validates a tail of one session), never a whole history, and fetches no weather hole at or
-  before the floor its first run records in the ledger; preflight refuses a data folder lacking a
+  validates a tail of one session and refuses one whose first close is a split from the last
+  landed close), never a whole history, and fetches no weather hole at or before the floor its
+  first run records in the ledger, which a `--ledger-from` restore raises to data/'s end; preflight refuses a data folder lacking a
   weather source or a ticker's Yahoo history.
 - **Backfilled ERA5 days are known at date + 8 d.** `daily.era5_first_seen` takes, per day, the
   earliest of a steady envelope's fetch and a backfill chunk's (slot `a..b`) date + 8 d, the
