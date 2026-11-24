@@ -216,3 +216,4 @@ ui fast-forwarded to 0e87f7d (agent waits for the score verify up to :55/900 s) 
 - 2026-11-23: merged research-2: XLU (Nasdaq, 2016-11-21 on, unadjusted) families A and B fail; Holm over all 22 preregistered tests, smallest adjusted p 0.547. Databricks research tally: 4 families null.
 - 2026-11-23 evening: merged the App check fix: a FAILED deployment or UNAVAILABLE/CRASHED app_status now logs a WARNING and no redeploy; recovery is bootstrap by hand (docs/known-issues.md).
 - 2026-11-23 evening: owner, survey: research "One more: gas on 6-14 day outlooks"; deck "Reviewed, approve as is" (TASK-039 deck review recorded; the walkthrough recording stays open).
+- 2026-11-23 evening: owner, survey: "Yes, CPC plus Nasdaq UNG (Recommended)": the research lane may pull NOAA CPC 6-10 and 8-14 day temperature outlook archives and UNG closes from api.nasdaq.com once each, evidence folder only; Workato notified under REQ-023 before the run.
