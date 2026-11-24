@@ -1,0 +1,19 @@
+[
+ {
+  "coefs": [
+   -1.0
+  ],
+  "cost": 0.001,
+  "family": "UNG-CPC",
+  "ks": [
+   0.0,
+   0.25,
+   0.5,
+   1.0,
+   1.5
+  ],
+  "min_trades": 30,
+  "name": "610:level:1d:UNG",
+  "round_trips": false
+ }
+]
