@@ -31,6 +31,10 @@ reviews of 2026-11-19 (`agents/state/decisions.md`) or the open items in `agents
   then logs a WARNING naming the failed deployment and deploys nothing. A failed or missing
   deployment needs bootstrap rerun by hand: move `~/.local/state/weather-signal/app-dev-dev_.digest`
   aside first, or the app phase sees an unchanged digest and skips the redeploy.
+- A deployment that carries no command leaves the App's `config` blank on the remote, and `bundle
+  deploy` can't set it: only a `bundle run ui_app` deployment does. The bundle plan then shows
+  `ui_app` and the three grants naming its principal after every deploy (2026-11-23), so the
+  `bundle` phase runs `ui_app` itself when the App is still in the plan after its deploy.
 - The newest outlook reads "awaiting guard check" by design until the next hour's guard check; the
   App's snapshot runs at :15, so it shows the previous hour's calls.
 - A fill of 3 or 4 metros in a file fetched more than 7 days ago reads as weather, by design; at 5

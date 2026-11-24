@@ -86,6 +86,9 @@ def principals_run(ctx: Ctx) -> None:
         ctx.say(f"principals: created {name}")
 
 
+APP_KEY = "resources.apps.ui_app"
+
+
 def _todo(ctx: Ctx, *, say: bool = True) -> list[plan.Planned]:
     r = ctx.run([*ctx.bundle("plan"), "-o", "json"])
     if r.rc != 0:
@@ -130,6 +133,10 @@ def bundle_run(ctx: Ctx) -> None:
         raise Stop(1, f"bundle deploy failed (exit {r.rc}):\n{r.tail()}")
     for line in artifacts.prune(ctx):
         ctx.say(line)
+    # A deploy can't set the App's config; only a run's deployment does, so a drifted App runs now.
+    if not ctx.skip_app and any(p.key == APP_KEY for p in _todo(ctx, say=False)):
+        ctx.say("bundle: the App's config still differs after the deploy; running ui_app")
+        app_run(ctx)
 
 
 def secret_scope(ctx: Ctx) -> str:

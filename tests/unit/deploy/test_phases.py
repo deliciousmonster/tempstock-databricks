@@ -118,6 +118,35 @@ def test_a_bundle_still_changing_after_deploy_is_exit_1(ctx, ws):
     assert "still not done" in ctx.lines[-1]
 
 
+def test_an_app_config_a_deploy_leaves_drifted_is_run_in_the_bundle_phase(ctx, ws):
+    """2026-11-23: a commandless active deployment kept ui_app and its grants in every plan."""
+    drift = {
+        "resources.apps.ui_app": {"action": "update"},
+        "resources.volumes.ui.grants": {"action": "update"},
+    }
+    ws.plan = {"plan": dict(drift)}
+    real = ws._answer
+
+    def answer(verb, a):
+        if verb == "bundle run" and "ui_app" in a:
+            ws.plan = {"plan": {k: {"action": "skip"} for k in drift}}
+        return real(verb, a)
+
+    ws._answer = answer
+    assert phases.drive(ctx, only("bundle")) == 0
+    runs = [c for c in ws.calls if c[1:4] == ["bundle", "run", "ui_app"]]
+    assert len(runs) == 1 and ws.calls.index(runs[0]) > next(
+        i for i, c in enumerate(ws.calls) if c[1:3] == ["bundle", "deploy"]
+    )
+
+
+def test_skip_app_never_runs_the_app_in_the_bundle_phase(ctx, ws):
+    ctx.skip_app = True
+    ws.plan = {"plan": {"resources.apps.ui_app": {"action": "update"}}}
+    assert phases.drive(ctx, only("bundle")) == 1
+    assert not any(c[1:4] == ["bundle", "run", "ui_app"] for c in ws.calls)
+
+
 def test_a_denied_plan_entry_deploys_nothing(ctx, ws):
     ws.plan = {"plan": {"resources.volumes.raw": {"action": "recreate"}}}
     assert phases.drive(ctx, only("bundle")) == 1

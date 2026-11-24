@@ -108,6 +108,7 @@ library path in the bundle plan and the `bundle` phase redeploys it; a plain
 `databricks bundle deploy` uses the tag `manual`. The `app` phase redeploys the App when `app/`
 differs from the digest in `~/.local/state/weather-signal/app-<target>-<prefix>.digest`, which
 it writes after each good `bundle run ui_app`; a machine without that file redeploys once.
+The `bundle` phase also runs `ui_app` when the App is still in the plan after its deploy.
 
 Schedules. When the bundle plan shows any change, the `bundle` phase deploys every schedule
 `PAUSED`, so no job runs against a half-built set, and the last phase, `live`, redeploys with
