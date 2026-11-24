@@ -86,8 +86,11 @@ The inputs:
   must be a workspace admin to create the two service principals and the agent's secret.
 - `--target`: `dev` (prefix `dev_`), `scratch` with `--schema-prefix tN_` (a throwaway copy that
   `--destroy --yes` removes), or `prod` (no prefix; it validates and has never been deployed).
-- `--seed-from`: the data folder; bootstrap seeds the raw volume from it and fetches only the
-  catch-up after it. A raw file already landed at an archive file's path, at another size, is
+- `--seed-from`: the data folder, the only source of history for any table (owner, 2026-11-24).
+  Preflight stops with exit 2, naming what is missing, when its `raw/` lacks ERA5, Previous Runs or
+  a Yahoo history for a ticker in `config.TICKERS`. Bootstrap seeds the raw volume from it; the
+  tail after data/'s end, and the hourly and daily updates, are fetched by the in-app ingest job,
+  never by the Mac. A raw file already landed at an archive file's path, at another size, is
   kept with a `seed: kept` line when both are whole envelopes of the request the file's name
   encodes (one request fetched at two moments); anything else at that path stops the seed.
 - The Alpha Vantage key file: a free key from https://www.alphavantage.co/support/#api-key, read
@@ -158,9 +161,10 @@ created when missing), the bundle, the Alpha Vantage secret (read from
 `~/.config/alphavantage/API_KEY`, sent over stdin), the raw volume from the folder's `raw/`, one
 catch-up run of the ingest job from each source's newest landed slot to now, the pipeline, `setup`
 and its grants, the App, the train job's model (the walk's latest yearly refit, `@champion`
-only when its gate passes), the backtest and the snapshot. A partial folder seeds what it holds; preflight prints
-each source's files and date spans, and a rerun seeds what has landed since. Each phase asks the
-workspace whether it is done first and prints one line; rerunning it on a finished workspace writes
+only when its gate passes), the backtest and the snapshot. Preflight prints each source's files
+and date spans, and a rerun seeds what has landed since. A folder lacking a weather source or a
+ticker's Yahoo history stops preflight; one with a gap inside its span seeds what it holds. Each
+phase asks the workspace whether it is done first and prints one line; rerunning it on a finished workspace writes
 nothing but the catch-up run and `setup`'s grants. Without `--seed-from` it refuses: the history
 comes from the folder, never from bootstrap. `--target scratch --schema-prefix tN_`
 builds a throwaway copy, and `--destroy --yes` removes one. Run it as the provisioning section
@@ -177,6 +181,16 @@ repository (`repos create` or `repos update` saying so), or a remote that does n
 another URL, stops the phase and is left as it is. The folder is user content, not a bundle
 resource: `--destroy` and the proof leave it alone. The design is in
 `agents/targets/weather-signal/products/bootstrap/spec.md`.
+
+History comes only from data/; the catch-up fetches only after what landed. ERA5 and Previous Runs
+run from each source's newest end, each ticker's Yahoo tail from its last landed day. A source or
+ticker with nothing landed is not fetched; the run report lists it under `absent`. The first
+catch-up on a weather source writes its newest end to `<ledger>/catchup/floor/<source>`. A gap
+after that floor, from an ingest outage, is fetched; a gap at or before it is data/'s, never
+fetched, and listed under `unavailable` as not in the data folder (Previous Runs 2024-01-10..23 is
+one). The scheduled ingest runs the same catch-up at 03:05 UTC, so the daily updates follow the
+same rule; the hourly steps fetch only the current Previous Runs hour, the Alpha Vantage slot and
+the intraday bars.
 
 ## Teardown and reprovision (dev)
 

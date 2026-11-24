@@ -111,6 +111,12 @@ each job-owned table's id, state and history before and after every score.
   chunk lands with `flag = interior_null` when it holds nulls, since a hole in history does not fill
   on refetch and daily drops null points. Measured: the 2021-03-24 chunk has no lead 2 at 00:00, runs
   before the archive start.
+- **History comes only from the data folder (owner, 2026-11-24).** Bootstrap seeds it; the
+  in-app ingest job fetches the tail after data/'s end and the hourly and daily updates. The
+  catch-up asks Yahoo for each ticker's tail from its last landed day (`yahoo_history`, which
+  validates a tail of one session), never a whole history, and fetches no weather hole at or
+  before the floor its first run records in the ledger; preflight refuses a data folder lacking a
+  weather source or a ticker's Yahoo history.
 - **Backfilled ERA5 days are known at date + 8 d.** `daily.era5_first_seen` takes, per day, the
   earliest of a steady envelope's fetch and a backfill chunk's (slot `a..b`) date + 8 d, the
   midnight built in UTC whatever the session zone. Previous Runs history needs no rule of its own:

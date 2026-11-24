@@ -11,7 +11,7 @@ from datetime import UTC, date, datetime, time, timedelta
 import pytest
 
 from tests.unit.fakes import FakeStore
-from tests.unit.test_catchup import N, seeded
+from tests.unit.test_catchup import N, put, seeded
 from weather_signal import config
 from weather_signal.ingest import catchup, hourly, validate, yahoo_history
 from weather_signal.ingest.fetch import RawResponse
@@ -53,7 +53,7 @@ def test_a_settling_ticker_is_reported_and_not_counted_failed(monkeypatch, cal):
 
 
 def test_attempt_maps_a_settling_verdict_to_settling_and_lands_nothing(monkeypatch, cal):
-    days = cal.between(yahoo_history.start_for("SPY"), cal.latest_closed_before(FETCHED))
+    days = cal.between(date(2026, 11, 17), cal.latest_closed_before(FETCHED))
     body = _chart(days, [100.0] * (len(days) - 1) + [None])
 
     class Src:
@@ -66,7 +66,7 @@ def test_attempt_maps_a_settling_verdict_to_settling_and_lands_nothing(monkeypat
     monkeypatch.setattr(yahoo_history.sources, "YahooChartDaily", Src)
     s = seeded()
     before = dict(s.files)
-    got, why = yahoo_history.attempt_for(s, N, None, cal, FETCHED)("SPY")
+    got, why = yahoo_history.attempt_for(s, N, None, cal, FETCHED)("SPY", days[0])
     assert got == "settling" and "not settled" in why
     assert s.files == before
 
@@ -123,7 +123,7 @@ def _settling_run(monkeypatch, cal, now):
     monkeypatch.setattr(
         yahoo_history,
         "attempt_for",
-        lambda *a: lambda t: ("settling", "newest session not settled"),
+        lambda *a: lambda t, s: ("settling", "newest session not settled"),
     )
     monkeypatch.setattr(catchup.backfill, "fetch_checked", lambda c, t, r: None)
     s = seeded()
@@ -142,15 +142,19 @@ def test_a_stale_seed_with_an_unsettled_newest_close_is_settling_not_a_failure(m
 
 def _daily_settling(monkeypatch, cal, days, s=None):
     """One catch-up a day at 01:05 UTC from 2026-11-24 against a feed whose newest close never
-    settles; the reports in order, on one volume (`s`, given the seeded files)."""
+    settles; the reports in order, on one volume (`s`, given the seeded files and every ticker's
+    history through 2026-11-17)."""
     monkeypatch.setattr(
         yahoo_history,
         "attempt_for",
-        lambda *a: lambda t: ("settling", "newest session not settled"),
+        lambda *a: lambda t, start: ("settling", "newest session not settled"),
     )
     monkeypatch.setattr(catchup.backfill, "fetch_checked", lambda c, t, r: None)
     s = FakeStore() if s is None else s
     s.files = {k: v for k, v in seeded().files.items() if "/open-meteo-" not in k}
+    for t in ("WMT", "XLP"):
+        chart = f"https://query1.finance.yahoo.com/v8/finance/chart/{t}"
+        put(s, "yahoo", datetime(1991, 1, 1, tzinfo=UTC), "1991-01-01..2026-11-17", chart, name=t)
     start = datetime(2026, 11, 24, 1, 5, tzinfo=UTC)
     out = []
     for d in range(days):

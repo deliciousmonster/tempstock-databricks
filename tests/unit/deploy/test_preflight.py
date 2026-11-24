@@ -1,5 +1,9 @@
 """Preflight reads only, and refuses an owner step left undone with exit 2."""
 
+import gzip
+import json
+import shutil
+
 import pytest
 
 from weather_signal.deploy import preflight, scope
@@ -89,6 +93,30 @@ def test_doesnt_exist_is_the_cli_wording_of_absent(ctx, ws):
 
     assert not_found(Result(1, "", "Error: Path (/Workspace/x) doesn't exist.\n"))
     assert not not_found(Result(1, "", "Error: connection reset"))
+
+
+@pytest.mark.parametrize(
+    ("drop", "named"),
+    [("yahoo/2026/11/01/00/XLP.json.gz", "yahoo XLP"),
+     ("open-meteo-era5", "open-meteo-era5"),
+     ("open-meteo-previous-runs", "open-meteo-previous-runs")],
+)  # fmt: skip
+def test_a_data_folder_lacking_a_history_stops_and_names_it(ctx, drop, named):
+    """Owner, 2026-11-24: history comes only from data/. A missing ticker was a note, and the
+    catch-up then took its whole history from Yahoo."""
+    gone = ctx.seed_from / "raw" / drop
+    shutil.rmtree(gone) if gone.is_dir() else gone.unlink()
+    stop = refused(ctx)
+    assert stop.code == 2 and f"raw lacks {named};" in str(stop)
+
+
+def test_an_alpha_vantage_day_is_not_a_tickers_history(ctx):
+    (ctx.seed_from / "raw/yahoo/2026/11/01/00/XLP.json.gz").unlink()
+    leaf = ctx.seed_from / "raw/alphavantage/2026/11/17/00"
+    leaf.mkdir(parents=True)
+    env = {"source": "alphavantage", "slot": "2026-11-17", "request": {"params": {"symbol": "XLP"}}}
+    (leaf / "x.json.gz").write_bytes(gzip.compress(json.dumps(env).encode()))
+    assert "yahoo XLP" in str(refused(ctx))
 
 
 def test_no_data_folder_refuses_before_any_fetch(ctx):

@@ -15,8 +15,12 @@ MIN_CLI = (1, 26, 0)
 OLD_COMMIT = "9f88ad9"
 LOGIN = "databricks auth login --host https://<your-workspace-host> --profile {p}"
 NO_SEED = (
-    "pass --seed-from <data folder> (e.g. ~/Developer/tempstock/data); bootstrap fetches only "
-    "the catch-up after it, so the history comes from that folder"
+    "pass --seed-from <data folder> (e.g. ~/Developer/tempstock/data); the history comes only "
+    "from that folder, and the ingest job fetches only what is newer than it"
+)
+NO_HISTORY = (
+    "{root}/raw lacks {gone}; the history comes only from the data folder and the catch-up "
+    "never fetches it, so add it there and rerun"
 )
 # One command: `uv run` creates .venv-connect and syncs it before running (the agent extra too).
 CONNECT_RUN = (
@@ -68,9 +72,9 @@ def check(ctx: Ctx) -> None:
         ctx.seed, ctx.seed_skipped = seed.kept(ctx.seed_from, files)
         for line in [*notes, *seed.coverage(ctx.seed_from, ctx.seed)]:
             ctx.say(f"archive: {line}")
-        gone = seed.absent_tickers(ctx.seed_from, ctx.seed, config.TICKERS)
+        gone = seed.lacking(ctx.seed_from, ctx.seed, config.TICKERS)
         if gone:
-            ctx.say(f"archive: no price history for {', '.join(gone)}; prices start when it lands")
+            raise Stop(2, NO_HISTORY.format(root=ctx.seed_from, gone=", ".join(gone)))
     else:
         raise Stop(2, NO_SEED)
 

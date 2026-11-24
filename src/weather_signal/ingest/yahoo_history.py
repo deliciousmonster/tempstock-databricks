@@ -1,4 +1,7 @@
-"""A ticker's full Yahoo history in one call, landed once under its span; catch-up's price fetch."""
+"""A ticker's Yahoo tail from its last landed day in one call, landed once under its span.
+
+Catch-up's price fetch. The history before that day comes only from the data folder.
+"""
 
 from __future__ import annotations
 
@@ -7,7 +10,6 @@ from datetime import UTC, date, datetime, time
 from typing import Literal
 
 from weather_signal import config
-from weather_signal.config import BENCHMARK_FIRST, HISTORY_START
 from weather_signal.ingest import envelope, hourly, sources, validate
 from weather_signal.ingest.fetch import FetchFailed, Transport
 from weather_signal.ingest.files import Store
@@ -17,20 +19,15 @@ from weather_signal.sessions import Calendar
 Fetched = Literal["valid", "invalid", "throttled", "settling"]
 
 
-def start_for(ticker: str) -> date:
-    """The ticker's first session or HISTORY_START, whichever is later; its fetch, check and slot."""
-    return max(HISTORY_START, BENCHMARK_FIRST.get(ticker, HISTORY_START))
-
-
 def attempt_for(
     files: Store, n: config.Names, transport: Transport, cal: Calendar, now: datetime
-) -> Callable[[str], tuple[Fetched, str]]:
-    """One Yahoo call: 2xx and a full history lands; a fetch failure or unknown landing is throttled."""
+) -> Callable[[str, date], tuple[Fetched, str]]:
+    """One Yahoo call from `start`: 2xx and every session since lands; a fetch failure or unknown
+    landing is throttled."""
     src = sources.YahooChartDaily(transport)
     end = now.astimezone(UTC).date()
 
-    def attempt(ticker: str) -> tuple[Fetched, str]:
-        start = start_for(ticker)
+    def attempt(ticker: str, start: date) -> tuple[Fetched, str]:
         slot = f"{start.isoformat()}..{end.isoformat()}"
         slot_time = datetime.combine(start, time(0), tzinfo=UTC)
         try:

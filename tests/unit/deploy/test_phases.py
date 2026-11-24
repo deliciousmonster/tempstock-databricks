@@ -2,6 +2,7 @@
 
 import pytest
 
+from tests.unit.deploy.conftest import whole_archive
 from weather_signal.deploy import phases
 from weather_signal.deploy.cli import Result
 
@@ -34,10 +35,13 @@ def test_the_phases_run_in_the_spec_order():
 
 
 @pytest.fixture
-def empty_archive(tmp_path):
-    (tmp_path / "archive" / "raw").mkdir(parents=True)
-    (tmp_path / "archive" / "manifest.json").write_text('{"files": []}', encoding="utf-8")
-    return tmp_path / "archive"
+def empty_archive(ctx, tmp_path):
+    """A whole archive the raw volume already holds every file of: the seed has nothing to do."""
+    root = whole_archive(tmp_path / "archive")
+    raw = root / "raw"
+    have = {p.relative_to(raw).as_posix(): p.stat().st_size for p in raw.rglob("*.gz")}
+    ctx.list_volume = lambda vol: have if vol == ctx.scope.raw_volume else {}
+    return root
 
 
 def _not_catch_up(ws):

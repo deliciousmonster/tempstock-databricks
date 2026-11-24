@@ -27,17 +27,19 @@ def empty_day6() -> bytes:
 
 
 def seeded() -> FakeStore:
-    """Previous Runs landed from its start past every run here, but for the 14 days of HOLE."""
+    """Previous Runs landed from its start past every run here, but for the 14 days of HOLE, which
+    fell after the floor: an ingest outage, not the data folder's gap."""
     s = FakeStore()
     put(s, PREV, datetime(2021, 3, 24, tzinfo=UTC), "2021-03-24..2024-01-09", name="a")
     put(s, PREV, datetime(2024, 1, 24, tzinfo=UTC), "2024-01-24..2027-12-31", name="b")
+    s.files[f"{N.ledger}/{catchup.FLOOR}/{PREV}"] = b"2024-01-09\n"
     return s
 
 
 def run(monkeypatch, s, status=200, body=None, now=NOW):
     """One catch-up; returns its report and the requests it sent."""
     sent = []
-    monkeypatch.setattr(yahoo_history, "attempt_for", lambda *a: lambda t: ("valid", "p"))
+    monkeypatch.setattr(yahoo_history, "attempt_for", lambda *a: lambda t, start: ("valid", "p"))
 
     def transport(url, params, timeout):
         sent.append(params)
@@ -61,7 +63,7 @@ def test_an_empty_column_is_unavailable_not_invalid_or_failed():
 def test_the_span_is_marked_in_the_ledger_and_the_catch_up_does_not_fail(monkeypatch):
     s = seeded()
     rep, sent = run(monkeypatch, s)
-    assert len(sent) == 1 and rep.failed == 0 and rep.landed == len(catchup.config.TICKERS)
+    assert len(sent) == 1 and rep.failed == 0 and rep.landed == 0
     assert rep.unavailable == [
         f"{PREV} {HOLE.slot}: temperature_2m_previous_day6 null at every location "
         f"(marked 2026-12-31, rechecked 0 of 3, last 2026-12-31)"
@@ -89,7 +91,7 @@ def test_a_mark_is_rechecked_7_days_after_its_last_check_3_times_at_most(
     assert mark_of(s)["rechecks"] == after
     assert mark_of(s)["last_checked"] == (now if fetched else NOW).date().isoformat()
     assert mark_of(s)["marked"] == "2026-12-31"
-    assert len(rep.unavailable) == 1 and rep.planned == len(sent) + len(catchup.config.TICKERS)
+    assert len(rep.unavailable) == 1 and rep.planned == len(sent)
 
 
 def test_a_recheck_that_lands_clears_the_mark(monkeypatch):

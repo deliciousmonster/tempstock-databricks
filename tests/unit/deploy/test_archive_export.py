@@ -97,9 +97,10 @@ def test_an_out_whose_raw_is_the_data_folders_is_refused_before_any_read(
 
 def test_a_different_folder_inside_the_data_folder_is_allowed(made, tmp_path):
     out = tmp_path / "data/exports/dev"
+    before = sorted((tmp_path / "data/raw").rglob("*"))
     assert export("--out", str(out)) == 0
     assert (out / "raw/yahoo/2026/11/18/21/a.json.gz").is_file()
-    assert sorted(p.name for p in (tmp_path / "data/raw").iterdir()) == []
+    assert sorted((tmp_path / "data/raw").rglob("*")) == before
 
 
 def test_a_folder_holding_files_is_refused(made, tmp_path):

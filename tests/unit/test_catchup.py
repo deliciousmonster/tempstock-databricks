@@ -46,7 +46,7 @@ def faked(monkeypatch, now):
         backfill, "fetch_checked", lambda c, t, r: fetched.append(c) or (resp, None)
     )
     monkeypatch.setattr(
-        yahoo_history, "attempt_for", lambda *a: lambda t: tried.append(t) or ("valid", "p")
+        yahoo_history, "attempt_for", lambda *a: lambda t, *start: tried.append(t) or ("valid", "p")
     )
     return fetched, tried
 
@@ -90,7 +90,8 @@ def test_the_plan_stops_at_the_budget_and_skips_a_source_with_nothing_landed():
 
 
 def test_a_seeded_gap_is_fetched_through_now(monkeypatch):
-    """Seeded through November, run on 2026-12-31: every gap chunk lands and stale tickers refetch."""
+    """Seeded through November, run on 2026-12-31: every gap chunk lands and the stale SPY
+    fetches its tail; WMT and XLP, with nothing landed, are the data folder's."""
     s = seeded()
     fetched, tried = faked(monkeypatch, NOW)
     rep = catchup.run(s, N, None, cal(), NOW, lambda: NOW, lambda w: None)
@@ -98,7 +99,8 @@ def test_a_seeded_gap_is_fetched_through_now(monkeypatch):
     prev = [c for c in fetched if c.source == "open-meteo-previous-runs"]
     assert era5[0].start == date(2026, 11, 11) and era5[-1].end == date(2026, 12, 23)
     assert prev[0].start == date(2026, 11, 17) and prev[-1].end >= date(2026, 12, 15)
-    assert sorted(tried) == sorted(config.TICKERS)  # SPY ends 2026-11-17, before 2026-12-30
+    assert tried == ["SPY"]  # SPY ends 2026-11-17, before 2026-12-30
+    assert rep.absent == ["yahoo WMT", "yahoo XLP"]
     assert rep.failed == 0 and rep.landed == len(fetched) + len(tried)
     assert all(s.exists(backfill.landing(N.raw, c)) == "present" for c in fetched)
 
@@ -110,7 +112,7 @@ def test_a_ticker_current_through_the_last_close_is_not_fetched(monkeypatch):
     monkeypatch.setattr(backfill, "fetch_checked", lambda c, t, r: None)
     tried = []
     monkeypatch.setattr(
-        yahoo_history, "attempt_for", lambda *a: lambda t: tried.append(t) or ("valid", "p")
+        yahoo_history, "attempt_for", lambda *a: lambda t, s: tried.append(t) or ("valid", "p")
     )
     catchup.run(s, N, None, cal(), NOW, lambda: NOW, lambda w: None)
     assert "SPY" not in tried
@@ -121,9 +123,7 @@ def test_a_gap_past_the_budget_is_deferred_not_failed(monkeypatch):
     put(s, "open-meteo-era5", datetime(2000, 1, 1, tzinfo=UTC), "1991-01-01..2000-01-01")
     resp = RawResponse(200, {}, b"{}", NOW)
     monkeypatch.setattr(backfill, "fetch_checked", lambda c, t, r: (resp, None))
-    monkeypatch.setattr(yahoo_history, "attempt_for", lambda *a: lambda t: ("valid", "p"))
-    ends = {"open-meteo-era5": date(2000, 1, 1)}
-    gap = len(catchup.weather_gap(ends, NOW.date())) + len(catchup.holes(s, N.raw, ends))
+    gap = len(catchup.weather_gap({"open-meteo-era5": date(2000, 1, 1)}, NOW.date()))
     rep = catchup.run(s, N, None, cal(), NOW, lambda: NOW, lambda w: None)
     assert rep.failed == 0 and rep.deferred > 0
-    assert rep.planned + rep.deferred - len(config.TICKERS) == gap
+    assert rep.planned + rep.deferred == gap  # 1961..1990 is the data folder's, never planned

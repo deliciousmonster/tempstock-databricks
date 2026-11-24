@@ -175,12 +175,14 @@ def price_dates(doc: Any) -> list[date] | None:
     return sorted(datetime.fromtimestamp(t, UTC).date() for t in ts)
 
 
-def prices(body: bytes, fetched_at: datetime, cal: Calendar) -> Verdict:
+def prices(
+    body: bytes, fetched_at: datetime, cal: Calendar, min_sessions: int = MIN_SESSIONS
+) -> Verdict:
     dates = price_dates(parse_json(body))
     if dates is None:
         return Verdict(False, "no Time Series (Daily) or chart.result: a rate note or another page")
-    if len(dates) < MIN_SESSIONS:
-        return Verdict(False, f"{len(dates)} sessions, expected at least {MIN_SESSIONS}")
+    if len(dates) < min_sessions:
+        return Verdict(False, f"{len(dates)} sessions, expected at least {min_sessions}")
     newest_closed = cal.latest_closed_before(fetched_at)
     floor = cal.previous(cal.previous(newest_closed))
     if dates[-1] < floor:
@@ -191,8 +193,9 @@ def prices(body: bytes, fetched_at: datetime, cal: Calendar) -> Verdict:
 
 
 def history(body: bytes, fetched_at: datetime, cal: Calendar, start: date) -> Verdict:
-    """A full history: a close for every session from the first on or after `start`, no split."""
-    first = prices(body, fetched_at, cal)
+    """A close for every session from the first on or after `start`, no split. A tail from the last
+    landed day may hold one session; the check below counts them, not MIN_SESSIONS."""
+    first = prices(body, fetched_at, cal, min_sessions=1)
     if not first.ok:
         return first
     bars = _closes(parse_json(body))

@@ -39,8 +39,8 @@ The pipeline builds bronze through the index; jobs write `signal` and what follo
 | Platform | `ops` | the pipeline's event log and the fill alerts; not a tier |
 
 - Sources: Open-Meteo for weather. Alpha Vantage, the official keyed API, is polled hourly for
-  the live daily bars. Yahoo is a one-time full-history backfill per ticker at catch-up, archived as received in
-  bronze.
+  the live daily bars. Yahoo's history comes from the data folder and the catch-up fetches each
+  ticker's tail after it, both archived as received in bronze.
 - Intraday: hourly WMT bars from Yahoo's 60-minute chart land in `daily.prices_intraday` during
   XNYS sessions for the App's and dashboard's Intraday chart; they are display only and never feed the model.
 - A Lakeflow Declarative Pipeline builds `raw_envelopes`, silver and the normals and index in gold,

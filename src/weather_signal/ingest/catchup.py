@@ -1,11 +1,11 @@
-"""The ingest job's catch-up: each source from its configured start to now, inside a budget.
+"""The ingest job's catch-up: each source from its newest landed day to now, inside a budget.
 
-The raw volume may hold a seeded archive that ends days or months back, or has holes inside it.
-A catch-up run reads the newest envelope per source (per ticker for Yahoo) and fetches the gap
-after it, then the holes between the source's start and that end: ERA5 and Previous Runs in
-backfill's chunks under a weighted budget, the tail first, Yahoo as one full history per ticker
-whose landed histories do not span its start to the last close. A weather source with nothing
-landed is left to the data folder's fetch. Alpha Vantage keeps its own ledger.
+History comes only from the data folder the seed lands (owner, 2026-11-24). A catch-up run reads
+the newest envelope per source (per ticker for Yahoo) and fetches only after it: ERA5 and Previous
+Runs in backfill's chunks under a weighted budget, Yahoo as one tail per ticker from its last
+landed day. The first catch-up on a source records its newest end as the floor; a hole after the
+floor (an ingest outage) is fetched, one before it is the data folder's and reported unavailable.
+A source or ticker with nothing landed is never fetched. Alpha Vantage keeps its own ledger.
 """
 
 from __future__ import annotations
@@ -32,6 +32,9 @@ ERA5_LAG = timedelta(days=8)
 PREVIOUS_RUNS_LAG = timedelta(days=2)
 # Each weather source's first day and chunk shape, as the data folder's backfill plans them.
 STARTS = {"open-meteo-era5": date(1961, 1, 1), "open-meteo-previous-runs": date(2021, 3, 24)}
+# Under the ledger: one file per weather source holding the newest end the first catch-up saw.
+FLOOR = "catchup/floor"
+FROM_DATA = "not in the data folder; history comes only from there, never fetched"
 SHAPES = {"open-meteo-era5": (365, 3), "open-meteo-previous-runs": (14, 8)}
 # More sessions than this with the newest close unsettled since the last landing: broken.
 SETTLE_SESSIONS = 3
@@ -89,17 +92,40 @@ def missing(held: list[tuple[date, date]], start: date, through: date) -> list[t
     return out
 
 
-def holes(vol: Volume, root: str, ends: dict[str, date | None]) -> list[backfill.Chunk]:
-    """Chunks for every hole between each weather source's start and its newest end, oldest first."""
+def holes(
+    vol: Volume, root: str, ends: dict[str, date | None], floors: dict[str, date | None]
+) -> tuple[list[backfill.Chunk], list[str]]:
+    """Chunks for each weather source's holes after its floor, oldest first, and the holes at or
+    before it, which the data folder lacks and nothing fetches. No floor: every hole is the latter."""
     work: list[backfill.Chunk] = []
+    lacking: list[str] = []
     for source, end in ends.items():
         if end is None:
             continue
         span_days, variables = SHAPES[source]
+        cut = floors.get(source) or end
         for a, b in missing(spans(vol, root, source), STARTS[source], end):
-            log.info("catch-up hole %s %s..%s", source, a, b)
-            work += backfill.chunks(source, a, b, span_days, variables)
-    return sorted(work, key=lambda c: c.start)
+            if a <= cut:
+                lacking.append(f"{source} {a}..{min(b, cut)}: {FROM_DATA}")
+            if b > cut:
+                a = max(a, cut + timedelta(days=1))
+                log.info("catch-up hole %s %s..%s", source, a, b)
+                work += backfill.chunks(source, a, b, span_days, variables)
+    return sorted(work, key=lambda c: c.start), lacking
+
+
+def floor(vol: Volume, ledger: str, source: str, end: date | None) -> date | None:
+    """The source's floor, written as `end` when absent; None when nothing landed or it cannot be
+    read or written, so no hole is fetched."""
+    path = f"{ledger}/{FLOOR}/{source}"
+    if vol.read(path) is None and end is not None:
+        vol.put_if_absent(path, f"{end}\n".encode())  # a lost reply is read back below
+    data = vol.read(path)
+    try:
+        return None if data is None else date.fromisoformat(data.decode().strip())
+    except (UnicodeDecodeError, ValueError):
+        log.warning("catch-up floor %s does not parse; no hole is fetched", path)
+        return None
 
 
 def _leaves(vol: Volume, path: str, depth: int) -> Iterator[str]:
@@ -179,6 +205,7 @@ class Report:
     left: list[str] = field(default_factory=list)
     settling: list[str] = field(default_factory=list)  # newest close not settled: no failure
     unavailable: list[str] = field(default_factory=list)  # well-formed, empty at source: no failure
+    absent: list[str] = field(default_factory=list)  # nothing landed: the data folder supplies it
 
 
 def run(
@@ -194,9 +221,8 @@ def run(
     rep = Report()
     ends = {s: newest(vol, n.raw, s) for s in backfill.SOURCES}
     rep.ends = {s: str(e) for s, e in ends.items()}
-    filling = holes(vol, n.raw, ends)
-    rep.holes = [f"{c.source} {c.slot}" for c in filling]
     marked, skip = _marked(vol, n, now.date(), rep)
+    filling = _filling(vol, n, ends, rep)
     work = weather_plan(ends, now.date(), filling, skip)
     rep.planned = len(work)
     rep.deferred = len(_open(weather_gap(ends, now.date()) + filling, skip)) - len(work)
@@ -219,6 +245,21 @@ def run(
     driver.run(work, lambda c: vol.exists(backfill.landing(n.raw, c)) == "present", one)
     _prices(vol, n, transport, cal, now, tickers, rep)
     return rep
+
+
+def _filling(
+    vol: Volume, n: config.Names, ends: dict[str, date | None], rep: Report
+) -> list[backfill.Chunk]:
+    """The holes after each source's floor; a source with nothing landed, and each hole at or
+    before its floor, go in the report and are not fetched."""
+    for s in (s for s, e in ends.items() if e is None):
+        log.warning("catch-up: nothing landed for %s; the data folder must supply it", s)
+        rep.absent.append(s)
+    floors = {s: floor(vol, n.ledger, s, e) for s, e in ends.items()}
+    filling, lacking = holes(vol, n.raw, ends, floors)
+    rep.holes = [f"{c.source} {c.slot}" for c in filling]
+    rep.unavailable += lacking
+    return filling
 
 
 def _landed(
@@ -266,8 +307,9 @@ def _prices(
     vol: Volume, n: config.Names, transport: Transport, cal: Calendar, now: datetime,
     tickers: tuple[str, ...], rep: Report,
 ) -> None:  # fmt: skip
-    """A full history for each ticker with no landed one from its start to the last closed
-    session. A volume that cannot be read fails that ticker alone."""
+    """Each landed ticker's tail from its last landed day, when that is before the last closed
+    session; a ticker with nothing landed is left to the data folder. An unreadable volume fails
+    that ticker alone."""
     due = cal.latest_closed_before(now)
     attempt = yahoo_history.attempt_for(vol, n, transport, cal, now)
     for t in tickers:
@@ -275,19 +317,23 @@ def _prices(
             held = spans(vol, n.raw, "yahoo", t)
             end = max((b for _, b in held), default=None)
             rep.ends[f"yahoo {t}"] = str(end)
-            if any(a <= yahoo_history.start_for(t) and b >= due for a, b in held):
+            if end is None:
+                log.warning(
+                    "catch-up: nothing landed for yahoo %s; the data folder must supply it", t
+                )
+                rep.absent.append(f"yahoo {t}")
                 continue
-            if end is not None and end >= due:
-                rep.holes.append(f"yahoo {t} from {yahoo_history.start_for(t)}")
+            if end >= due:
+                continue
             rep.planned += 1
-            got, why = attempt(t)
+            got, why = attempt(t, end)
             if got == "valid":
                 rep.landed += 1
             elif got == "settling" and unsettled_sessions(vol, n, t, end, due) <= SETTLE_SESSIONS:
                 rep.settling.append(f"yahoo {t}: {why}")
             else:
                 rep.failed += 1
-                rep.left.append(f"yahoo {t}: {why}" + (f"; landed through {end}" if end else ""))
+                rep.left.append(f"yahoo {t}: {why}; landed through {end}")
         except Unreadable as err:
             rep.failed += 1
             rep.left.append(f"yahoo {t}: {err} not readable")

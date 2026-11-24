@@ -23,6 +23,7 @@ from weather_signal.ingest import envelope
 from weather_signal.ingest.files import Store
 
 PRICE_SOURCES = ("yahoo", "alphavantage")
+WEATHER_SOURCES = ("open-meteo-era5", "open-meteo-previous-runs")
 ListVolume = Callable[[str], Mapping[str, int]]
 
 
@@ -101,13 +102,27 @@ def coverage(root: Path, files: Iterable[Entry]) -> list[str]:
     return out
 
 
-def absent_tickers(root: Path, files: Iterable[Entry], tickers: tuple[str, ...]) -> list[str]:
-    """The configured tickers no kept price envelope names."""
+def absent_tickers(
+    root: Path,
+    files: Iterable[Entry],
+    tickers: tuple[str, ...],
+    sources: tuple[str, ...] = PRICE_SOURCES,
+) -> list[str]:
+    """The configured tickers no kept envelope of `sources` names."""
     have = set()
     for e in files:
-        if e.path.split("/", 1)[0] in PRICE_SOURCES:
+        if e.path.split("/", 1)[0] in sources:
             have.add(ticker(json.loads(gzip.decompress((root / "raw" / e.path).read_bytes()))))
     return [t for t in tickers if t not in have]
+
+
+def lacking(root: Path, files: Iterable[Entry], tickers: tuple[str, ...]) -> list[str]:
+    """What the archive must hold and does not: each weather source, and a Yahoo history per ticker.
+    The catch-up fetches only after what landed, so nothing else would supply it."""
+    kept = list(files)
+    have = {e.path.split("/", 1)[0] for e in kept}
+    out = [s for s in WEATHER_SOURCES if s not in have]
+    return out + [f"yahoo {t}" for t in absent_tickers(root, kept, tickers, ("yahoo",))]
 
 
 def _sha256(p: Path) -> str:

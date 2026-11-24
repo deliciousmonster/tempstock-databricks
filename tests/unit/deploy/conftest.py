@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import json
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -304,6 +305,24 @@ def app_deployed(c: Ctx) -> None:
     stamp.write_text(wheel.digest(c.repo, wheel.APP) + "\n", encoding="utf-8")
 
 
+def whole_archive(root: Path) -> Path:
+    """A data folder holding what preflight requires: each weather source, a Yahoo history per ticker."""
+    chart = "https://query1.finance.yahoo.com/v8/finance/chart/{}"
+    have = [("open-meteo-era5", "x"), ("open-meteo-previous-runs", "x")]
+    for source, endpoint in have + [("yahoo", chart.format(t)) for t in config.TICKERS]:
+        env = {
+            "source": source,
+            "slot": "2026-11-01..2026-11-10",
+            "request": {"endpoint": endpoint},
+        }
+        leaf = root / "raw" / source / "2026/11/01/00"
+        leaf.mkdir(parents=True, exist_ok=True)
+        name = endpoint.rsplit("/", 1)[-1]
+        (leaf / f"{name}.json.gz").write_bytes(gzip.compress(json.dumps(env).encode()))
+    (root / "manifest.json").write_text('{"files": []}', encoding="utf-8")
+    return root
+
+
 @pytest.fixture
 def ws() -> Workspace:
     return Workspace()
@@ -313,9 +332,7 @@ def ws() -> Workspace:
 def ctx(ws: Workspace, tmp_path: Path) -> Ctx:
     key = tmp_path / "API_KEY"
     key.write_text("k-123\n", encoding="utf-8")
-    archive = tmp_path / "data"
-    (archive / "raw").mkdir(parents=True)
-    (archive / "manifest.json").write_text('{"files": []}', encoding="utf-8")
+    archive = whole_archive(tmp_path / "data")
     store = FakeStore()
     store.files["/Volumes/workspace/dev_signals/ui/snapshot.json"] = b"{}"
     c = Ctx(
