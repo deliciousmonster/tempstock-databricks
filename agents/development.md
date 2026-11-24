@@ -120,7 +120,7 @@ Databricks' checks only. Workato's are in its own `development.md`.
 - TASK-018 dropped: crewkit-plan-langchain was shelved after design review round 2 when the Agent SDK
   won (2026-11-17); TASK-019 replaced it.
 - TASK-031, TASK-034 to TASK-037: unblocked by TASK-033 and done (2026-11-21). The converter is
-  merged and tested, but `rows/` hasn't been built in the data folder (REQ-021).
+  merged and tested; `rows/` was built in the data folder at 4d10f38 on 2026-11-24 (REQ-021).
 - Not tasks, not ruled: normals keyed by calendar day and session targets, the two parity gaps with
   Workato (requirements.md, Out of scope).
 
