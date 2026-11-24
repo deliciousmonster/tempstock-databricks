@@ -1,0 +1,8 @@
+-- SELECT r.signal_action, r.action, coalesce(r.downgrade_reason,'') AS downgrade_reason, coalesce(array_join(s.reasons, ','),'(no signal row)') AS signal_reasons, r.llm_route, count(*) AS n, count(DISTINCT r.as_of) AS hours FROM workspace.dev_signals.recommendations r LEFT JOIN workspace.dev_signals.signal s ON s.as_of = r.as_of AND s.target_date = r.target_date WHERE r.written_at >= '2026-11-22T03:19:37Z' AND r.written_at < '2026-11-24T03:19:37Z' GROUP BY ALL ORDER BY n DESC
+-- state: SUCCEEDED
+-- rows: 4
+signal_action	action	downgrade_reason	signal_reasons	llm_route	n	hours
+hold	hold		no_champion	databricks-gateway	254	44
+hold	hold		horizon_unavailable	databricks-gateway	44	44
+hold	hold		no_champion	none	6	1
+hold	hold		horizon_unavailable	none	1	1

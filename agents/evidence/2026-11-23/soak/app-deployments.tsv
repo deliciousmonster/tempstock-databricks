@@ -1,0 +1,6 @@
+# databricks apps list-deployments dev-weather-signal-ui --profile weather-signal -o json, read 2026-11-24T03:28Z; source path's user folder redacted to <owner>
+deployment_id	create_time	state	mode	source_code_path	message
+01f1e787d1aa1720963aff7142b69476	2026-11-23T21:49:54Z	FAILED	SNAPSHOT	/Workspace/Users/<owner>/.bundle/weather-signal/dev/files/app	Error downloading source code. Error: error listing files (legacy names): no files found. Please check if app Service Principal has access to the source code fo
+01f1e74d5f44108ab7356bbcf1ab7519	2026-11-23T14:51:32Z	SUCCEEDED	SNAPSHOT	/Workspace/Users/<owner>/.bundle/weather-signal/dev/files/app	App started successfully
+01f1e68ba55312d6a962a8424821955b	2026-11-22T15:44:47Z	SUCCEEDED	SNAPSHOT	/Workspace/Users/<owner>/.bundle/weather-signal/dev/files/app	App started successfully
+01f1e619b9eb16ff84e5264a1aceb3de	2026-11-22T02:09:19Z	SUCCEEDED	SNAPSHOT	/Workspace/Users/<owner>/.bundle/weather-signal/dev/files/app	App started successfully

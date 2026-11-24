@@ -1,0 +1,224 @@
+2026-11-22T03:46:53.251Z INFO weather_signal.agent guard not yet verified for 2026-11-22 03:30:00+00:00; reading again in 60 s
+2026-11-22T03:48:14.280Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-22T03:48:15.991Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-22T03:48:18.417Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-22T03:48:22.150Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-22T04:46:52.818Z INFO weather_signal.agent guard not yet verified for 2026-11-22 04:30:00+00:00; reading again in 60 s
+2026-11-22T04:48:12.987Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-22T04:48:15.085Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-22T04:48:16.456Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-22T04:48:19.544Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-22T05:46:44.279Z INFO weather_signal.agent guard not yet verified for 2026-11-22 05:30:00+00:00; reading again in 60 s
+2026-11-22T05:48:07.554Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-22T05:48:09.507Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-22T05:48:10.863Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-22T05:48:14.262Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-22T06:46:47.964Z INFO weather_signal.agent guard not yet verified for 2026-11-22 06:30:00+00:00; reading again in 60 s
+2026-11-22T06:48:06.432Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-22T06:48:08.263Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-22T06:48:09.641Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-22T06:48:13.176Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-22T07:46:54.261Z INFO weather_signal.agent guard not yet verified for 2026-11-22 07:30:00+00:00; reading again in 60 s
+2026-11-22T07:48:15.402Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-22T07:48:17.176Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-22T07:48:18.510Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-22T07:48:20.575Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-22T08:48:10.432Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-22T08:48:12.177Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-22T08:48:13.588Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-22T08:48:18.419Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-22T09:46:45.970Z INFO weather_signal.agent guard not yet verified for 2026-11-22 09:30:00+00:00; reading again in 60 s
+2026-11-22T09:48:07.592Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-22T09:48:09.773Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-22T09:48:11.249Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-22T09:48:14.239Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-22T10:48:09.296Z WARNING weather_signal.agent.tracing tracing off for this run: TimeoutError
+2026-11-22T10:48:09.330Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'ThreadPoolExecutor-0_0', 'mlflow-start']
+2026-11-22T10:48:12.662Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-22T10:48:15.360Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-22T10:48:18.821Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-22T11:47:50.961Z INFO weather_signal.agent guard not yet verified for 2026-11-22 11:30:00+00:00; reading again in 60 s
+2026-11-22T11:49:09.968Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-22T11:49:12.173Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-22T11:49:13.787Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-22T11:49:16.821Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-22T12:47:19.325Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-22T12:47:21.791Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-22T12:47:23.203Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-22T12:47:25.771Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-22T13:47:09.158Z ERROR weather_signal.agent run crashed: SparkConnectGrpcException: <_MultiThreadedRendezvous of RPC that terminated with:
+2026-11-22T14:41:24.926Z INFO weather_signal.agent reconciled 1 earlier run rows
+2026-11-22T14:47:30.306Z ERROR weather_signal.agent run crashed: SparkConnectGrpcException: <_MultiThreadedRendezvous of RPC that terminated with:
+2026-11-22T15:40:45.361Z INFO weather_signal.agent reconciled 1 earlier run rows
+2026-11-22T15:49:31.241Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-22T15:49:33.023Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-22T15:49:34.704Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-22T15:49:37.277Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-22T16:48:18.022Z INFO weather_signal.agent guard not yet verified for 2026-11-22 16:30:00+00:00; reading again in 60 s
+2026-11-22T16:49:38.362Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0', 'ThreadPoolExecutor-0_1']
+2026-11-22T16:49:40.197Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-22T16:49:41.473Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-22T16:49:43.382Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-22T18:40:45.963Z INFO weather_signal.agent reconciled 1 earlier run rows
+2026-11-22T18:48:20.576Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-22T18:48:22.368Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-22T18:48:23.797Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-22T18:48:26.677Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-22T19:48:10.770Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-22T19:48:12.745Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-22T19:48:14.143Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-22T19:48:16.485Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-22T20:50:15.568Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-22T20:50:17.215Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-22T20:50:18.511Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-22T20:50:20.537Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-22T21:48:18.142Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-22T21:48:19.739Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-22T21:48:20.985Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-22T21:48:23.087Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-22T22:48:06.643Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-22T22:48:08.515Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-22T22:48:10.102Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-22T22:48:12.695Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-22T23:47:55.236Z INFO weather_signal.agent guard not yet verified for 2026-11-22 23:30:00+00:00; reading again in 60 s
+2026-11-22T23:49:17.468Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-22T23:49:19.536Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-22T23:49:21.191Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-22T23:49:23.440Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-23T00:48:06.073Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-23T00:48:07.829Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-23T00:48:09.263Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-23T00:48:11.564Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-23T01:46:55.623Z INFO weather_signal.agent guard not yet verified for 2026-11-23 01:30:00+00:00; reading again in 60 s
+2026-11-23T01:48:15.035Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-23T01:48:16.845Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-23T01:48:18.245Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-23T01:48:21.547Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-23T02:46:49.081Z INFO weather_signal.agent guard not yet verified for 2026-11-23 02:30:00+00:00; reading again in 60 s
+2026-11-23T02:48:06.118Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-23T02:48:07.837Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-23T02:48:09.413Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-23T02:48:11.666Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-23T03:46:52.784Z INFO weather_signal.agent guard not yet verified for 2026-11-23 03:30:00+00:00; reading again in 60 s
+2026-11-23T03:48:09.400Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-23T03:48:11.170Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-23T03:48:13.057Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-23T03:48:15.173Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-23T04:48:04.592Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-23T04:48:07.073Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-23T04:48:08.315Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-23T04:48:11.991Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-23T05:47:04.101Z INFO weather_signal.agent guard not yet verified for 2026-11-23 05:30:00+00:00; reading again in 60 s
+2026-11-23T05:48:29.391Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-23T05:48:30.896Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-23T05:48:32.539Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-23T05:48:34.235Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-23T06:48:08.293Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-23T06:48:09.895Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-23T06:48:11.524Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-23T06:48:14.024Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-23T07:49:10.216Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-23T07:49:11.882Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-23T07:49:13.029Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-23T07:49:15.951Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-23T08:45:02.506Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-23T08:45:04.336Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-23T08:45:05.597Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-23T08:45:07.939Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-23T09:48:08.802Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-23T09:48:10.731Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-23T09:48:12.134Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-23T09:48:14.272Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-23T10:46:49.260Z INFO weather_signal.agent guard not yet verified for 2026-11-23 10:30:00+00:00; reading again in 60 s
+2026-11-23T10:48:06.084Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-23T10:48:07.684Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-23T10:48:08.918Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-23T10:48:10.947Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-23T11:46:51.749Z INFO weather_signal.agent guard not yet verified for 2026-11-23 11:30:00+00:00; reading again in 60 s
+2026-11-23T11:48:13.762Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-23T11:48:15.815Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-23T11:48:17.163Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-23T11:48:19.642Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-23T12:46:49.376Z INFO weather_signal.agent guard not yet verified for 2026-11-23 12:30:00+00:00; reading again in 60 s
+2026-11-23T12:48:06.596Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-23T12:48:08.211Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-23T12:48:09.410Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-23T12:48:11.362Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-23T13:46:49.611Z INFO weather_signal.agent guard not yet verified for 2026-11-23 13:30:00+00:00; reading again in 60 s
+2026-11-23T13:48:09.886Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-23T13:48:11.841Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-23T13:48:13.217Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-23T13:48:16.095Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-23T14:46:48.975Z INFO weather_signal.agent guard not yet verified for 2026-11-23 14:30:00+00:00; reading again in 60 s
+2026-11-23T14:48:06.619Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-23T14:48:08.565Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-23T14:48:09.896Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-23T14:48:12.320Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-23T15:47:19.464Z WARNING weather_signal.agent.tracing tracing off for this run: TimeoutError
+2026-11-23T15:47:27.347Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'ThreadPoolExecutor-0_0', 'mlflow-start']
+2026-11-23T15:47:31.680Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-23T15:47:34.740Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-23T16:46:30.096Z INFO weather_signal.agent guard not yet verified for 2026-11-23 16:30:00+00:00; reading again in 60 s
+2026-11-23T16:47:57.746Z WARNING weather_signal.agent.tracing tracing off for this run: TimeoutError
+2026-11-23T16:48:12.710Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'ThreadPoolExecutor-0_0', 'mlflow-start']
+2026-11-23T16:48:21.875Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-23T16:48:23.321Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-23T16:48:25.482Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-23T16:49:34.472Z INFO weather_signal.agent app check: dev-weather-signal-ui compute ACTIVE, deployed
+2026-11-23T17:46:56.229Z INFO weather_signal.agent guard not yet verified for 2026-11-23 17:30:00+00:00; reading again in 60 s
+2026-11-23T17:48:20.768Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-23T17:48:22.874Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-23T17:48:24.505Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-23T17:48:27.964Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-23T17:49:27.618Z INFO weather_signal.agent app check: dev-weather-signal-ui compute ACTIVE, deployed
+2026-11-23T18:45:50.419Z INFO weather_signal.agent guard not yet verified for 2026-11-23 18:30:00+00:00; reading again in 60 s
+2026-11-23T18:47:16.723Z WARNING weather_signal.agent.tracing tracing off for this run: TimeoutError
+2026-11-23T18:47:19.777Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'ThreadPoolExecutor-0_0', 'mlflow-start']
+2026-11-23T18:47:24.835Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-23T18:47:27.484Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-23T18:47:29.820Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-23T18:48:26.261Z INFO weather_signal.agent app check: dev-weather-signal-ui compute ACTIVE, deployed
+2026-11-23T19:45:13.507Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-23T19:45:16.832Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-23T19:45:18.777Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-23T19:45:22.210Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-23T19:46:27.643Z INFO weather_signal.agent app check: dev-weather-signal-ui compute ACTIVE, deployed
+2026-11-23T20:46:53.253Z INFO weather_signal.agent guard not yet verified for 2026-11-23 20:30:00+00:00; reading again in 60 s
+2026-11-23T20:48:09.403Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-23T20:48:11.098Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-23T20:48:12.472Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-23T20:48:14.399Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-23T20:49:09.593Z INFO weather_signal.agent app check: dev-weather-signal-ui compute ACTIVE, deployed
+2026-11-23T21:45:54.784Z INFO weather_signal.agent guard not yet verified for 2026-11-23 21:30:00+00:00; reading again in 60 s
+2026-11-23T21:47:13.835Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-23T21:47:15.741Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-23T21:47:16.945Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-23T21:47:18.609Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-23T21:49:57.367Z INFO weather_signal.agent app check: dev-weather-signal-ui compute was STOPPED, start sent; ACTIVE, deployed
+2026-11-23T22:50:18.908Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-23T22:50:21.121Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-23T22:50:22.301Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-23T22:50:26.596Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-23T22:51:22.570Z INFO weather_signal.agent app check: dev-weather-signal-ui compute ACTIVE, deployed
+2026-11-23T23:46:49.298Z INFO weather_signal.agent guard not yet verified for 2026-11-23 23:30:00+00:00; reading again in 60 s
+2026-11-23T23:48:10.106Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-23T23:48:11.732Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-23T23:48:12.831Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-23T23:48:14.486Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-23T23:49:17.698Z INFO weather_signal.agent app check: dev-weather-signal-ui compute ACTIVE, deployed
+2026-11-24T00:46:48.269Z INFO weather_signal.agent guard not yet verified for 2026-11-24 00:30:00+00:00; reading again in 60 s
+2026-11-24T00:48:07.587Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-24T00:48:09.340Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-24T00:48:10.773Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-24T00:48:13.093Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-24T00:49:14.940Z INFO weather_signal.agent app check: dev-weather-signal-ui compute ACTIVE, deployed
+2026-11-24T01:47:12.046Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-24T01:47:14.227Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-24T01:47:15.489Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-24T01:47:17.870Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-24T01:48:16.863Z INFO weather_signal.agent app check: dev-weather-signal-ui compute ACTIVE, deployed
+2026-11-24T02:47:07.182Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-24T02:47:09.184Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-24T02:47:10.511Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-24T02:47:13.380Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-24T02:48:08.586Z INFO weather_signal.agent app check: dev-weather-signal-ui compute ACTIVE, deployed

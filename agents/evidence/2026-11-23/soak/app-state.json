@@ -1,0 +1,24 @@
+# databricks apps get dev-weather-signal-ui --profile weather-signal -o json, read 2026-11-24T03:27Z (8:27 pm MST 11-23); user and URL fields dropped
+{
+ "name": "dev-weather-signal-ui",
+ "compute_status": {
+  "message": "App compute is running.",
+  "state": "ACTIVE"
+ },
+ "app_status": {
+  "message": "App has status: App deployment failed",
+  "state": "UNAVAILABLE"
+ },
+ "update_time": "2026-11-23T21:49:54Z",
+ "active_deployment": {
+  "deployment_id": "01f1e787d1aa1720963aff7142b69476",
+  "status": {
+   "message": "Error downloading source code. Error: error listing files (legacy names): no files found. Please check if app Service Principal has access to the source code folder.",
+   "state": "FAILED"
+  },
+  "create_time": "2026-11-23T21:49:54Z",
+  "update_time": "2026-11-23T21:49:57Z",
+  "mode": "SNAPSHOT"
+ },
+ "pending_deployment": null
+}
