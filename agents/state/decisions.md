@@ -222,3 +222,4 @@ ui fast-forwarded to 0e87f7d (agent waits for the score verify up to :55/900 s) 
 - 2026-11-24: owner, survey: "Scrub outside agents/ (Recommended)": Workato is named only in agents/; code comments, tests, docs, presentation and the published deck name the shared definitions without it.
 - 2026-11-24: owner, survey: "Drop the recording requirement": REQ-038's recorded walkthrough is waived; filed as a change request.
 - 2026-11-24: owner, in chat: "no data used to preload/bootstrap any table in either workato or databricks should come from anywhere but the data/ folder. and any new data used to backfill or update (hourly or daiily) should happen within the app. confirm."
+- 2026-11-24: merged the sourcing-rule fix: catch-up fetches only tails after data/'s end (a floor per source marks it); holes at or before the floor are data/'s and never fetched; preflight stops when data/raw lacks a ticker, ERA5 or Previous Runs.
