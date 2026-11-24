@@ -101,7 +101,7 @@ Databricks' checks only. Workato's are in its own `development.md`.
 | REQ-017 | catch-up in the bootstrap log; `proof verify` freshness | pass: proof-4 forecast for 5 of 5 targets | evidence/2026-11-21/proof-4/verify.md |
 | REQ-018 | manifest check over `raw/`, read-only, 2026-11-23; seed checks size and sha256 | pass: 221 of 221 match, none unlisted; Workato's push-history check is in its record | evidence/2026-11-23/acceptance/manifest-check.txt |
 | REQ-020 | normals and index derived in the pipeline (read) | pass | evidence/2026-11-20/parity/workato-definitions.md |
-| REQ-021 | rows converter tests in `data/fetch`; manifest over `rows/` | open: 9 tests pass, but `rows/` was never built (0 manifest entries), so `wk push-history` can't read it | evidence/2026-11-23/acceptance/checks.txt; evidence/2026-11-23/acceptance/manifest-check.txt |
+| REQ-021 | `rows build` tests and the build in `data/fetch`, 2026-11-24; manifest check over `rows/` | open: wk push-history from rows/ pending Workato. Measured: 9 rows tests pass (109 in all); 70 files, schema 1, at data `4d10f38`; manifest check passes, 70 of 70 | evidence/2026-11-24/rows-build/notes.md |
 | REQ-023 | rows format and `est_price` agreed with Workato before the build | pass | evidence/2026-11-20/parity/workato-definitions.md |
 | REQ-024 | ledger tests; dev's Alpha Vantage ledger, 2026-11-21 to 23 | pass: tests pass; 23, 22 and 24 calls sent a UTC day | evidence/2026-11-23/acceptance/av-ledger-counts.txt |
 | REQ-025 | one branch; the proof ran from `main` | pass | history.md |
