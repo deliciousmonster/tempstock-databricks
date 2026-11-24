@@ -1,0 +1,4 @@
+# Raw pulls (CPC archives, the Nasdaq body) are never committed; only derived CSVs are.
+raw/
+# Dev extract copied from research-1: a data copy, not committed.
+*.csv.gz
