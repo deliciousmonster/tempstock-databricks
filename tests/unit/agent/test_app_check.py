@@ -8,6 +8,10 @@ from databricks.sdk.errors import PermissionDenied
 from databricks.sdk.service.apps import (
     App,
     AppDeployment,
+    AppDeploymentState,
+    AppDeploymentStatus,
+    ApplicationState,
+    ApplicationStatus,
     ComputeState,
     ComputeStatus,
 )
@@ -18,11 +22,25 @@ from weather_signal.agent.app_check import DEV_APP, check, run
 SOURCE = "/Workspace/Users/owner/.bundle/weather-signal/dev/files/app"
 
 
-def app(state: str, *, deployed: bool) -> App:
+FAILED_MSG = (
+    "Error downloading source code. Error: error listing files (legacy names): no files found. "
+    "Please check if app Service Principal has access to the source code folder."
+)
+
+
+def app(
+    state: str, *, deployed: bool, dep: str = "SUCCEEDED", status: str = "RUNNING", msg: str = ""
+) -> App:
+    """`deployed` gives an active deployment in state `dep`; `status` is the App's app_status."""
+    active = AppDeployment(
+        deployment_id="d2",
+        status=AppDeploymentStatus(state=AppDeploymentState(dep), message=msg or None),
+    )
     return App(
         name=DEV_APP,
         compute_status=ComputeStatus(state=ComputeState(state)),
-        active_deployment=AppDeployment(deployment_id="d2") if deployed else None,
+        app_status=ApplicationStatus(state=ApplicationState(status), message="App has status"),
+        active_deployment=active if deployed else None,
     )
 
 
@@ -115,6 +133,62 @@ def test_running_and_deployed_is_left_alone():
     fake = FakeApps([app("ACTIVE", deployed=True)])
     assert run_check(fake) == f"{DEV_APP} compute ACTIVE, deployed"
     assert fake.names() == ["get"]
+
+
+def test_failed_active_deployment_warns_and_sends_no_deploy(caplog):
+    # 2026-11-23 soak: compute ACTIVE, app_status UNAVAILABLE, active deployment FAILED.
+    up = app("ACTIVE", deployed=True, dep="FAILED", status="UNAVAILABLE", msg=FAILED_MSG)
+    fake = FakeApps([up])
+    with caplog.at_level(logging.INFO, logger="weather_signal.agent"):
+        line = run("dev_", "weather-signal-agent", 10.0, make_client=lambda _p: ws(fake))
+    assert fake.names() == ["get"]
+    assert line == (
+        f"app check: {DEV_APP} deployment d2 FAILED: {FAILED_MSG[:120]}; "
+        "redeploy by hand: rerun bootstrap (see docs/known-issues.md)"
+    )
+    assert [(r.levelname, r.message) for r in caplog.records] == [("WARNING", line)]
+
+
+def test_succeeded_deployment_stays_quiet(caplog):
+    fake = FakeApps([app("ACTIVE", deployed=True, dep="SUCCEEDED", status="RUNNING")])
+    with caplog.at_level(logging.INFO, logger="weather_signal.agent"):
+        run("dev_", "weather-signal-agent", 10.0, make_client=lambda _p: ws(fake))
+    assert [r.levelname for r in caplog.records] == ["INFO"]
+    assert "deploy" not in fake.names()
+
+
+@pytest.mark.parametrize("status", ["UNAVAILABLE", "CRASHED"])
+def test_unavailable_app_status_warns_even_with_a_succeeded_deployment(caplog, status):
+    fake = FakeApps([app("ACTIVE", deployed=True, dep="SUCCEEDED", status=status)])
+    with caplog.at_level(logging.INFO, logger="weather_signal.agent"):
+        line = run("dev_", "weather-signal-agent", 10.0, make_client=lambda _p: ws(fake))
+    assert f"app_status {status}" in line and "redeploy by hand" in line
+    assert [r.levelname for r in caplog.records] == ["WARNING"]
+    assert "deploy" not in fake.names()
+
+
+def test_failed_deployment_after_a_start_warns_and_sends_no_deploy(caplog):
+    fake = FakeApps(
+        [
+            app("STOPPED", deployed=True, dep="FAILED", status="UNAVAILABLE"),
+            app("ACTIVE", deployed=True, dep="FAILED", status="UNAVAILABLE", msg=FAILED_MSG),
+        ]
+    )
+    with caplog.at_level(logging.INFO, logger="weather_signal.agent"):
+        line = run("dev_", "weather-signal-agent", 10.0, make_client=lambda _p: ws(fake))
+    assert fake.names() == ["get", "start", "get"]
+    assert "start sent; ACTIVE but deployment d2 FAILED" in line
+    assert [r.levelname for r in caplog.records] == ["WARNING"]
+
+
+def test_pending_in_progress_counts_as_deployed():
+    up = app("ACTIVE", deployed=False, status="DEPLOYING")
+    up.pending_deployment = AppDeployment(
+        deployment_id="d3", status=AppDeploymentStatus(state=AppDeploymentState.IN_PROGRESS)
+    )
+    fake = FakeApps([up])
+    assert run_check(fake) == f"{DEV_APP} compute ACTIVE, deployed"
+    assert "deploy" not in fake.names()
 
 
 @pytest.mark.parametrize("state", ["STARTING", "STOPPING", "UPDATING", "ERROR"])

@@ -24,11 +24,13 @@ reviews of 2026-11-19 (`agents/state/decisions.md`) or the open items in `agents
 
 - Databricks can stop the App's compute on its own ("stopped due to workspace or account status",
   seen 2026-11-19, 2026-11-22 twice, the last down about 17 h), and a restart can come up with no
-  deployment. The jobs and the agent keep running. The hourly agent now starts the dev App and
-  redeploys it (step 8 in `docs/agent.md`) as `weather-signal-agent`, which dev's bundle grants
-  `CAN_MANAGE` on the App from the next dev deploy; its read on `files/app` for a redeploy is
-  unverified. By hand: `databricks apps start dev-weather-signal-ui`, then
-  `databricks apps deploy` from the bundle's `files/app` path if it reports nothing deployed.
+  deployment. The jobs and the agent keep running. The hourly agent (step 8 in `docs/agent.md`)
+  only restarts STOPPED compute, as `weather-signal-agent`, which dev's bundle grants `CAN_MANAGE`
+  on the App. It has no read on the bundle's `files/app`, so a deployment it causes fails ("no files
+  found ... check if app Service Principal has access to the source code folder", 2026-11-23); it
+  then logs a WARNING naming the failed deployment and deploys nothing. A failed or missing
+  deployment needs bootstrap rerun by hand: move `~/.local/state/weather-signal/app-dev-dev_.digest`
+  aside first, or the app phase sees an unchanged digest and skips the redeploy.
 - The newest outlook reads "awaiting guard check" by design until the next hour's guard check; the
   App's snapshot runs at :15, so it shows the previous hour's calls.
 - A fill of 3 or 4 metros in a file fetched more than 7 days ago reads as weather, by design; at 5

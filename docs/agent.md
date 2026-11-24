@@ -80,9 +80,13 @@ access-key act the owner names. When he does:
 8. On an hourly run (not `--as-of`, not `--dry-run`) with the `dev_` prefix, the dev App's restart
    check (`app_check.py`), as the profile in `WEATHER_SIGNAL_PROFILE`. It reads
    `dev-weather-signal-ui` through the SDK; compute `STOPPED` gets `apps.start`, then up to 300 s of
-   reads every 10 s for `ACTIVE`. An `ACTIVE` App with neither an active nor a pending deployment
-   (straight after the start, or found so at the top of a later hour) gets `apps.deploy` from the
-   newest deployment's `source_code_path`; neither the start nor the deploy is waited on past that.
+   reads every 10 s for `ACTIVE`. An `ACTIVE` App counts as deployed only when its active
+   deployment SUCCEEDED or its pending one is SUCCEEDED or IN_PROGRESS, and `app_status` is
+   neither UNAVAILABLE nor CRASHED. Otherwise it logs one WARNING (`<name> deployment <id> FAILED:
+   <message>; redeploy by hand: rerun bootstrap`) and deploys nothing, since the agent can't read
+   `files/app` (`docs/known-issues.md`). Only an App with no deployment at all still gets
+   `apps.deploy` from the newest deployment's `source_code_path`, which that missing read is
+   expected to fail. Neither the start nor the deploy is waited on past the poll.
    It runs in a bounded thread that ends 60 s before the deadline, is skipped under 30 s, never
    touches another target's App and writes one log line, whatever happens. A failure is that line
    at WARNING; the hour's exit code and run row stand. Then `os._exit`.
@@ -118,11 +122,10 @@ access-key act the owner names. When he does:
   The worker logs the thread names when the window opens; it does not prevent the exposure.
 - The App restart needs `CAN_MANAGE` on the App. dev's target grants `weather-signal-agent`
   (`${var.agent}`) `CAN_MANAGE` on `ui_app` (owner, 2026-11-23); scratch and prod grant it nothing,
-  and the bundle test pins that. The grant takes effect at the next dev deploy. Whether a deploy from
-  `files/app` also needs the caller to read the bundle root isn't documented or measured. The
-  bundle can grant that read only at target level, which reaches every resource and gives the
-  secret scope holding the Alpha Vantage key `READ`, so no such grant is made. A start alone
-  redeployed the last deployment on 2026-11-22; a redeploy refused for want of that read would be
-  logged and done by hand (`docs/known-issues.md`).
+  and the bundle test pins that. The grant takes effect at the next dev deploy. A deploy from `files/app`
+  also needs the caller to read the bundle root: on 2026-11-23 a deployment the agent caused failed
+  with "no files found" (`agents/evidence/2026-11-23/soak/`). The bundle can grant that read only
+  at target level, which reaches every resource and gives the secret scope holding the Alpha
+  Vantage key `READ`, so no such grant is made; the check warns and the redeploy is done by hand.
 - A `CREW_LLM_ROUTE` left unset makes the first route `direct`, recorded as `direct`; only a
   gateway pre-check failure is `direct_fallback`, and `agent_runs` refuses one with no reason.

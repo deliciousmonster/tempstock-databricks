@@ -1,5 +1,5 @@
-"""After the hour's run row, start the dev App if Databricks stopped its compute, and deploy it again
-if it comes up with nothing deployed (docs/known-issues.md). Dev only; it logs one line and never raises.
+"""After the hour's run row, start the dev App if Databricks stopped its compute, and warn when its
+deployment failed, which needs bootstrap by hand (docs/known-issues.md). Dev only; one line, never raises.
 """
 
 from __future__ import annotations
@@ -43,8 +43,43 @@ def _state(app: Any) -> str:
     return "UNKNOWN" if s is None else str(getattr(s, "value", s))
 
 
-def _deployed(app: Any) -> bool:
-    return app.active_deployment is not None or app.pending_deployment is not None
+BAD_APP = ("UNAVAILABLE", "CRASHED")
+BY_HAND = "redeploy by hand: rerun bootstrap (see docs/known-issues.md)"
+
+
+class Warn(str):
+    """A line `run` logs at WARNING: the App is up with no working deployment."""
+
+
+def _value(status: Any) -> str:
+    s = getattr(status, "state", None)
+    return "UNKNOWN" if s is None else str(getattr(s, "value", s))
+
+
+def _ok(dep: Any, *, pending: bool) -> bool:
+    s = _value(getattr(dep, "status", None))
+    return s == "SUCCEEDED" or (pending and s == "IN_PROGRESS")
+
+
+def _failure(app: Any) -> str:
+    for dep in (app.active_deployment, app.pending_deployment):
+        if dep is not None and _value(dep.status) == "FAILED":
+            return f"deployment {dep.deployment_id} FAILED: {(dep.status.message or '')[:120]}"
+    found = getattr(app, "app_status", None)
+    return f"app_status {_value(found)}: {(getattr(found, 'message', None) or '')[:120]}"
+
+
+def _verdict(w: Any, name: str, said: str, head: str, app: Any) -> str:
+    """`said` and "deployed", a deploy for an App never deployed, or a `Warn` led by `head`."""
+    active, pending = app.active_deployment, app.pending_deployment
+    if active is None and pending is None:
+        return _deploy(w, name, said)
+    up = (active is not None and _ok(active, pending=False)) or (
+        pending is not None and _ok(pending, pending=True)
+    )
+    if up and _value(getattr(app, "app_status", None)) not in BAD_APP:
+        return f"{said}, deployed"
+    return Warn(f"{head} {_failure(app)}; {BY_HAND}")
 
 
 def _last_source(w: Any, name: str) -> str | None:
@@ -71,6 +106,8 @@ def _await_active(
 
 
 def _deploy(w: Any, name: str, said: str) -> str:
+    # Reached only for an App never deployed; the deploy needs the agent's read on files/app,
+    # which isn't granted, so it is expected to fail and warn the next hour.
     from databricks.sdk.service.apps import AppDeployment
 
     source = _last_source(w, name)
@@ -92,7 +129,7 @@ def check(
     app = w.apps.get(name)
     state = _state(app)
     if state == "ACTIVE":
-        return f"{name} compute ACTIVE, deployed" if _deployed(app) else _deploy(w, name, name)
+        return _verdict(w, name, f"{name} compute ACTIVE", name, app)
     if state != "STOPPED":
         return f"{name} compute {state}; left alone"
     w.apps.start(name)  # a Wait; the poll below is bounded instead
@@ -100,7 +137,7 @@ def check(
     app = _await_active(w, name, wait_s, sleep, clock)
     if app is None:
         return f"{said}; not ACTIVE after {wait_s:.0f} s, deployment checked next hour"
-    return f"{said}; ACTIVE, deployed" if _deployed(app) else _deploy(w, name, said)
+    return _verdict(w, name, f"{said}; ACTIVE", f"{said}; ACTIVE but", app)
 
 
 def _skip(prefix: str, profile: str, limit: float) -> str | None:
@@ -131,10 +168,9 @@ def run(
     name = DEV_APP
     wait_s = max(0.0, min(WAIT_S, limit - 4 * HTTP_S))
     try:
-        line = "app check: " + bound(
-            lambda: check(make_client(profile), name, wait_s=wait_s), limit, "app-check"
-        )
-        log.info(line)
+        found = bound(lambda: check(make_client(profile), name, wait_s=wait_s), limit, "app-check")
+        line = "app check: " + found
+        (log.warning if isinstance(found, Warn) else log.info)(line)
     except Exception as err:  # noqa: BLE001 - the App is a side task; the hour's row is already written
         line = f"app check failed for {name}: {error_text(err)}"
         log.warning(line)
