@@ -49,11 +49,12 @@ def positions(x: np.ndarray, coef: float, t: float) -> np.ndarray:
 
 
 def fit_thresholds(
-    x: np.ndarray, ret: np.ndarray, thresholds: Sequence[float], min_trades: int
-) -> tuple[float, float]:
+    x: np.ndarray, ret: np.ndarray, thresholds: Sequence[float], min_trades: int,
+    coefs: Sequence[float] = COEFS,
+) -> tuple[float, float]:  # fmt: skip
     """`backtest_fit._fit` over these thresholds: (coef, t), or (0.0, thresholds[0]) to hold."""
     best, best_pnl = (0.0, float(thresholds[0])), 0.0
-    for coef in COEFS:
+    for coef in coefs:
         for t in thresholds:
             pos = positions(x, coef, t)
             pnl, n = float(pos @ ret), int(np.count_nonzero(pos))
@@ -63,15 +64,16 @@ def fit_thresholds(
 
 
 def fit(
-    x: np.ndarray, ret: np.ndarray, ks: Sequence[float], min_trades: int
-) -> tuple[float, float]:
+    x: np.ndarray, ret: np.ndarray, ks: Sequence[float], min_trades: int,
+    coefs: Sequence[float] = COEFS,
+) -> tuple[float, float]:  # fmt: skip
     """The fit with thresholds `k * sd(x)` over the present rows."""
     ok = ~np.isnan(x)
     x, ret = x[ok], ret[ok]
     if len(x) < min_trades:
         return 0.0, 0.0
     sd = float(x.std())
-    return fit_thresholds(x, ret, [k * sd for k in ks], min_trades)
+    return fit_thresholds(x, ret, [k * sd for k in ks], min_trades, coefs)
 
 
 @dataclass(frozen=True)
@@ -80,15 +82,18 @@ class Walk:
     refits: list[dict[str, float]]
 
 
-def walk(r: Rows, ks: Sequence[float] = KS, min_trades: int = 30) -> Walk:
-    """Positions from a refit at the first row of each calendar year on labels known by then."""
+def walk(
+    r: Rows, ks: Sequence[float] = KS, min_trades: int = 30, coefs: Sequence[float] = COEFS
+) -> Walk:
+    """Positions from a refit at the first row of each calendar year on labels known by then;
+    `coefs` are the signs the fit may choose."""
     pos = np.zeros(len(r), dtype=int)
     years = r.year
     refits = []
     for y in np.unique(years):
         rows = np.flatnonzero(years == y)
         seen = r.label_end <= r.date[rows[0]]
-        coef, t = fit(r.x[seen], r.ret[seen], ks, min_trades)
+        coef, t = fit(r.x[seen], r.ret[seen], ks, min_trades, coefs)
         refits.append({"year": int(y), "coef": coef, "t": t, "n_train": int(seen.sum())})
         if coef:
             pos[rows] = positions(r.x[rows], coef, t)
@@ -171,6 +176,7 @@ class Candidate:
     cost: float
     min_trades: int
     round_trips: bool = False
+    coefs: tuple[float, ...] = COEFS
 
 
 @dataclass(frozen=True)
@@ -191,7 +197,7 @@ def search(cands: Sequence[Candidate], ks: Sequence[float] = KS, shuffles: int =
     years = sorted(set().union(*(set(c.rows.year.tolist()) for c in cands)))
 
     def total(c: Candidate, rows: Rows) -> float:
-        return net(walk(rows, ks, c.min_trades).pos, rows.ret, c.cost)
+        return net(walk(rows, ks, c.min_trades, c.coefs).pos, rows.ret, c.cost)
 
     real = {c.name: total(c, c.rows) for c in cands}
     null = {c.name: np.empty(shuffles) for c in cands}

@@ -1,2 +1,3 @@
 time_local	url	http	bytes
 2026-11-23 21:11:39 MST	https://ftp.cpc.ncep.noaa.gov/GIS/us_tempprcpfcst/	200	6175815
+2026-11-23 21:14:50 MST	https://api.nasdaq.com/api/quote/UNG/historical?assetclass=etf&fromdate=2016-01-01&todate=2026-11-23&limit=20000	200	260622

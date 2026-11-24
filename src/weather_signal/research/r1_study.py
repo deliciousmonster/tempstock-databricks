@@ -24,6 +24,7 @@ import pandas as pd
 from weather_signal.research import metro_holdout as mh
 from weather_signal.research import r1_data as rd
 from weather_signal.research.r1_walk import (
+    COEFS,
     KS,
     Candidate,
     Rows,
@@ -138,8 +139,8 @@ def window(fam: str, r: Rows) -> Rows:
     return r.take(keep)
 
 
-def _record(c: Candidate, rows: Rows) -> dict[str, Any]:
-    w = walk(rows, KS, c.min_trades)
+def record(c: Candidate, rows: Rows) -> dict[str, Any]:
+    w = walk(rows, KS, c.min_trades, c.coefs)
     present = ~np.isnan(rows.x)
     return {
         "name": c.name, "n": int(present.sum()), "rows": len(rows),
@@ -162,10 +163,25 @@ def search_family(
     wc = [
         Candidate(c.name, window(fam, c.rows), c.cost, c.min_trades, c.round_trips) for c in cands
     ]
+    res = score(wc, months)
+    best = res["best"]
+    if fam == "D":
+        res["season_corr"] = {c.name: _corr(c.rows) for c in wc}  # descriptive, outside the tests
+    pick = None
+    if fam != "A":
+        c = next(x for x in cands if x.name == best)
+        pick = {"family": fam, "name": best, "cost": c.cost, "min_trades": c.min_trades,
+                "round_trips": c.round_trips, "ks": list(KS)}  # fmt: skip
+    log.info("%s best %s net %.4f p95 %.4f", fam, best, res["best_net"], res["null_max_p95"])
+    return res, pick
+
+
+def score(wc: list[Candidate], months: bool) -> dict[str, Any]:
+    """Every candidate's record and own null, and the grid's best against the shuffle maxima."""
     s = search(wc, months=months)
     recs = []
     for c in wc:
-        rec = _record(c, c.rows)
+        rec = record(c, c.rows)
         rec["null_median"] = float(np.median(s.null[c.name]))
         rec["null_p95"] = gate.percentile(s.null[c.name].tolist(), gate.PERCENTILE)
         rec["p"] = p_value(s.real[c.name], s.null[c.name])
@@ -178,15 +194,7 @@ def search_family(
         "p_family": p_value(s.real[best], s.null_max), "passed": bool(s.real[best] > p95 and s.real[best] > 0),
         "blocks": "month" if months else "year", "null_max": s.null_max.tolist(),
     }  # fmt: skip
-    if fam == "D":
-        res["season_corr"] = {c.name: _corr(c.rows) for c in wc}  # descriptive, outside the tests
-    pick = None
-    if fam != "A":
-        c = next(x for x in cands if x.name == best)
-        pick = {"family": fam, "name": best, "cost": c.cost, "min_trades": c.min_trades,
-                "round_trips": c.round_trips, "ks": list(KS)}  # fmt: skip
-    log.info("%s best %s net %.4f p95 %.4f", fam, best, s.real[best], p95)
-    return res, pick
+    return res
 
 
 def run_search(
@@ -209,9 +217,13 @@ def run_search(
 
 
 def _holdout(pk: dict[str, Any], cands: list[Candidate]) -> dict[str, Any]:
-    c = next(x for x in cands if x.name == pk["name"])
+    return holdout_walk(pk, next(x for x in cands if x.name == pk["name"]))
+
+
+def holdout_walk(pk: dict[str, Any], c: Candidate) -> dict[str, Any]:
+    """The frozen pick walked on every row with a label, judged on the rows from 2019-01-01."""
     r = c.rows.take(~np.isnan(c.rows.ret))
-    w = walk(r, pk["ks"], pk["min_trades"])
+    w = walk(r, pk["ks"], pk["min_trades"], tuple(pk.get("coefs", COEFS)))
     h = r.date >= HOLDOUT
     pos, ret, dates = w.pos[h], r.ret[h], r.date[h]
     days = [
