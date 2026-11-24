@@ -13,6 +13,7 @@ from typing import Literal
 from weather_signal import config
 from weather_signal.deploy import (
     agent,
+    app_read,
     artifacts,
     genie,
     gitfolder,
@@ -329,6 +330,7 @@ PHASES = (
     Phase("setup", "reconcile", lambda ctx: State.NOT_DONE, setup_run),
     Phase("genie", "checked", lambda ctx: _is(genie.done(ctx)), genie.ensure),
     Phase("app", "checked", app_done, app_run),
+    Phase("appread", "checked", lambda ctx: _is(app_read.done(ctx)), app_read.run),
     Phase("train", "checked", train_done, train_run),
     Phase("refresh", "checked", refresh_done, refresh_run),
     Phase("agent", "checked", lambda ctx: _is(agent.done(ctx)), agent.run),

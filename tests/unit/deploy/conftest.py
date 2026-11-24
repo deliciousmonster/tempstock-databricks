@@ -34,6 +34,7 @@ WRITES = (
     ("repos", "create"),
     ("repos", "update"),
     ("workspace", "delete"),
+    ("workspace", "update-permissions"),
 )
 HEAD = "c0ffee" * 6 + "c0ff"
 # The Git folder as `repos get` returns it, on main at the remote's head.
@@ -52,12 +53,30 @@ HOST = "https://example.cloud.databricks.com"
 FAKE_SECRET = "fake-secret-value-0001"
 
 
+APP = "/.bundle/weather-signal/dev/files/app"
+
+
+def _level(level: str, inherited: bool = False) -> dict[str, Any]:
+    return {"permission_level": level, "inherited": inherited}
+
+
+def app_acl() -> list[dict[str, Any]]:
+    """dev's files/app ACL as get-permissions answers it, the agent's read already granted."""
+    return [
+        {"user_name": "owner@example.com", "all_permissions": [_level("CAN_MANAGE", True)]},
+        {"service_principal_name": "a-1", "all_permissions": [_level("CAN_READ")]},
+    ]
+
+
 def ok(doc: Any) -> Result:
     return Result(0, json.dumps(doc), "")
 
 
 class Workspace:
     """Every probe answers from these fields; a key in `broken` answers exit 1 with no text."""
+
+    # Never mutated, only rebound by a test or a grant; None: the folder is absent.
+    app_acl: Sequence[dict[str, Any]] | None = tuple(app_acl())
 
     def __init__(self) -> None:
         self.principals = [
@@ -121,6 +140,8 @@ class Workspace:
             return ok(hit[0]) if hit else Result(1, "", "Error: Space does not exist.\n")
         if a[0] in ("launchctl", "pgrep"):
             return self._launchctl(a)
+        if verb.endswith("-permissions") or (verb == "workspace get-status" and APP in a[3]):
+            return self._app_folder(verb, a)
         if a[0] == "env" or verb.startswith("repos ") or verb == "workspace get-status":
             return self._git(verb, a)
         if verb == "current-user me" and a[a.index("--profile") + 1] == "weather-signal-agent":
@@ -161,6 +182,19 @@ class Workspace:
         if verb == "repos update" and f is not None:
             f["branch"], f["head_commit_id"] = a[a.index("--branch") + 1], self.remote_head
         return ok({k: v for k, v in (f or {}).items() if k != "object_type"})
+
+    def _app_folder(self, verb: str, a: list[str]) -> Result:
+        """dev's files/app: its status, its ACL, and a PATCH that adds or replaces one entry."""
+        if self.app_acl is None:
+            return Result(1, "", f"Error: Path ({a[3]}) doesn't exist.\n")
+        if verb == "workspace get-status":
+            return ok({"object_type": "DIRECTORY", "object_id": 9001, "path": a[3]})
+        if verb == "workspace update-permissions":
+            for e in json.loads(a[a.index("--json") + 1])["access_control_list"]:
+                sp, level = e["service_principal_name"], _level(e["permission_level"])
+                kept = [r for r in self.app_acl if r.get("service_principal_name") != sp]
+                self.app_acl = [*kept, {"service_principal_name": sp, "all_permissions": [level]}]
+        return ok({"object_id": f"/directories/{a[4]}", "access_control_list": self.app_acl})
 
     def _jobs(self, name: str) -> Result:
         st = self.jobs.get(name)

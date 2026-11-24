@@ -107,7 +107,7 @@ def _await_active(
 
 def _deploy(w: Any, name: str, said: str) -> str:
     # Reached only for an App never deployed; the deploy needs the agent's read on files/app,
-    # which isn't granted, so it is expected to fail and warn the next hour.
+    # which bootstrap's appread phase grants on dev.
     from databricks.sdk.service.apps import AppDeployment
 
     source = _last_source(w, name)

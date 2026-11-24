@@ -16,6 +16,7 @@ ORDER = [
     "setup",
     "genie",
     "app",
+    "appread",
     "train",
     "refresh",
     "agent",

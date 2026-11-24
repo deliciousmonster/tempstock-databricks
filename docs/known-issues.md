@@ -26,11 +26,13 @@ reviews of 2026-11-19 (`agents/state/decisions.md`) or the open items in `agents
   seen 2026-11-19, 2026-11-22 twice, the last down about 17 h), and a restart can come up with no
   deployment. The jobs and the agent keep running. The hourly agent (step 8 in `docs/agent.md`)
   only restarts STOPPED compute, as `weather-signal-agent`, which dev's bundle grants `CAN_MANAGE`
-  on the App. It has no read on the bundle's `files/app`, so a deployment it causes fails ("no files
-  found ... check if app Service Principal has access to the source code folder", 2026-11-23); it
-  then logs a WARNING naming the failed deployment and deploys nothing. A failed or missing
-  deployment needs bootstrap rerun by hand: move `~/.local/state/weather-signal/app-dev-dev_.digest`
-  aside first, or the app phase sees an unchanged digest and skips the redeploy.
+  on the App. Until 2026-11-24 it had no read on the bundle's `files/app`, so the redeploy its start
+  causes failed ("no files found ... check if app Service Principal has access to the source code
+  folder", 2026-11-23). Bootstrap's `appread` phase now grants it `CAN_READ` on that folder alone,
+  so the auto-start can redeploy. When a deployment still fails, it logs a WARNING naming the
+  failed deployment and deploys nothing. A failed or missing deployment then needs bootstrap rerun
+  by hand: move `~/.local/state/weather-signal/app-dev-dev_.digest` aside first, or the app phase
+  sees an unchanged digest and skips the redeploy.
 - A deployment that carries no command leaves the App's `config` blank on the remote, and `bundle
   deploy` can't set it: only a `bundle run ui_app` deployment does. The bundle plan then shows
   `ui_app` and the three grants naming its principal after every deploy (2026-11-23), so the

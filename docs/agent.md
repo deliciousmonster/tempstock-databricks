@@ -80,13 +80,14 @@ access-key act the owner names. When he does:
 8. On an hourly run (not `--as-of`, not `--dry-run`) with the `dev_` prefix, the dev App's restart
    check (`app_check.py`), as the profile in `WEATHER_SIGNAL_PROFILE`. It reads
    `dev-weather-signal-ui` through the SDK; compute `STOPPED` gets `apps.start`, then up to 300 s of
-   reads every 10 s for `ACTIVE`. An `ACTIVE` App counts as deployed only when its active
+   reads every 10 s for `ACTIVE`. The start redeploys the last deployment from the bundle's
+   `files/app` as `weather-signal-agent`, which bootstrap's `appread` phase lets read that one
+   folder, so the auto-start can now redeploy. An `ACTIVE` App counts as deployed only when its active
    deployment SUCCEEDED or its pending one is SUCCEEDED or IN_PROGRESS, and `app_status` is
    neither UNAVAILABLE nor CRASHED. Otherwise it logs one WARNING (`<name> deployment <id> FAILED:
-   <message>; redeploy by hand: rerun bootstrap`) and deploys nothing, since the agent can't read
-   `files/app` (`docs/known-issues.md`). Only an App with no deployment at all still gets
-   `apps.deploy` from the newest deployment's `source_code_path`, which that missing read is
-   expected to fail. Neither the start nor the deploy is waited on past the poll.
+   <message>; redeploy by hand: rerun bootstrap`) and deploys nothing more; the fallback by hand is
+   in `docs/known-issues.md`. Only an App with no deployment at all gets `apps.deploy` from the
+   newest deployment's `source_code_path`. Neither the start nor the deploy is waited on past the poll.
    It runs in a bounded thread that ends 60 s before the deadline, is skipped under 30 s, never
    touches another target's App and writes one log line, whatever happens. A failure is that line
    at WARNING; the hour's exit code and run row stand. Then `os._exit`.
@@ -123,9 +124,11 @@ access-key act the owner names. When he does:
 - The App restart needs `CAN_MANAGE` on the App. dev's target grants `weather-signal-agent`
   (`${var.agent}`) `CAN_MANAGE` on `ui_app` (owner, 2026-11-23); scratch and prod grant it nothing,
   and the bundle test pins that. The grant takes effect at the next dev deploy. A deploy from `files/app`
-  also needs the caller to read the bundle root: on 2026-11-23 a deployment the agent caused failed
-  with "no files found" (`agents/evidence/2026-11-23/soak/`). The bundle can grant that read only
+  also needs the caller to read that folder: on 2026-11-23 a deployment the agent caused failed
+  with "no files found" (`agents/evidence/2026-11-23/soak/`). The bundle can grant a read only
   at target level, which reaches every resource and gives the secret scope holding the Alpha
-  Vantage key `READ`, so no such grant is made; the check warns and the redeploy is done by hand.
+  Vantage key `READ`, so bootstrap's `appread` phase grants `CAN_READ` on dev's `files/app` alone,
+  as a folder ACL entry, after the bundle deploy (owner, 2026-11-24). A deploy that recreates the
+  folder drops it until the next bootstrap; until then the check warns and the redeploy is by hand.
 - A `CREW_LLM_ROUTE` left unset makes the first route `direct`, recorded as `direct`; only a
   gateway pre-check failure is `direct_fallback`, and `agent_runs` refuses one with no reason.
