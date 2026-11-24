@@ -1,8 +1,8 @@
 ---
-status: approved
-rev: 1
+status: amended
+rev: 2
 shared_with: ~/Developer/tempstock/workato/agents/requirements.md
-signed_reqs: REQ-001=4b149a13b42e REQ-002=7249c701f48d REQ-003=5c2c3f04eac7 REQ-004=1b5be3dcb008 REQ-005=b5e3d78d2047 REQ-006=2ff6f8273016 REQ-007=8efdbf2869c3 REQ-008=954d2c285980 REQ-009=d2a878f8e6f8 REQ-010=159c2879305c REQ-011=e6632a6e0cda REQ-012=1199996d598c REQ-013=b9ea5b9ec00a REQ-014=fddbdb229ce8 REQ-015=efc84df057fe REQ-016=20d51f616bf8 REQ-017=f00820f3c932 REQ-018=33aedf3819c2 REQ-019=f8f6ae0d216f REQ-020=abbf6c399117 REQ-021=d191ac1fbb9a REQ-022=509c84e9e667 REQ-023=e195c521e979 REQ-024=f0726b845606 REQ-025=21efa68cfa8c REQ-026=daae594145cc REQ-027=90328bae5200 REQ-028=d7b756b0f7dd REQ-029=69a5e5a5fefd REQ-030=7cee91de60d6 REQ-031=cdc72ecd2f32 REQ-032=17950cd8bb3a REQ-033=6278b9712da9 REQ-034=87cda2132b0c REQ-035=d673fd682c3c REQ-036=7b9ded0fa4ba REQ-037=f1689e7d7fbe REQ-038=a5381f3f2881 REQ-039=0fa4194cc19c REQ-040=22553f726b71 REQ-041=8c7a0346890f REQ-042=1f6b56cd62e5 REQ-043=625bf0aa8114 REQ-044=494481785910 REQ-045=f84cf66cda84 REQ-046=64109509eb5f *=e3b0c44298fc
+signed_reqs: REQ-001=4b149a13b42e REQ-002=7249c701f48d REQ-003=5c2c3f04eac7 REQ-004=1b5be3dcb008 REQ-005=b5e3d78d2047 REQ-006=2ff6f8273016 REQ-007=8efdbf2869c3 REQ-008=954d2c285980 REQ-009=d2a878f8e6f8 REQ-010=159c2879305c REQ-011=e6632a6e0cda REQ-012=1199996d598c REQ-013=b9ea5b9ec00a REQ-014=fddbdb229ce8 REQ-015=efc84df057fe REQ-016=20d51f616bf8 REQ-017=f00820f3c932 REQ-018=33aedf3819c2 REQ-019=f8f6ae0d216f REQ-020=abbf6c399117 REQ-021=d191ac1fbb9a REQ-022=509c84e9e667 REQ-023=e195c521e979 REQ-024=f0726b845606 REQ-025=21efa68cfa8c REQ-026=daae594145cc REQ-027=90328bae5200 REQ-028=d7b756b0f7dd REQ-029=69a5e5a5fefd REQ-030=7cee91de60d6 REQ-031=cdc72ecd2f32 REQ-032=17950cd8bb3a REQ-033=6278b9712da9 REQ-034=87cda2132b0c REQ-035=d673fd682c3c REQ-036=7b9ded0fa4ba REQ-037=f1689e7d7fbe REQ-038=c70162b3010f REQ-039=0fa4194cc19c REQ-040=22553f726b71 REQ-041=8c7a0346890f REQ-042=1f6b56cd62e5 REQ-043=625bf0aa8114 REQ-044=494481785910 REQ-045=f84cf66cda84 REQ-046=64109509eb5f *=e3b0c44298fc
 ---
 # Requirements
 
@@ -529,12 +529,12 @@ that names `wk verify` or `proof verify` claims only the checks that tool prints
 - Applies: both
 
 ### REQ-038 The visual deck and the walkthrough
-- Statement: An 11-slide deck with speaker notes, reviewed by the owner, then a recorded walkthrough
-  after the App screenshots are retaken and two Genie questions rehearsed.
+- Statement: An 11-slide deck with speaker notes, reviewed by the owner, after the App screenshots
+  are retaken and two Genie questions rehearsed. The recorded walkthrough was waived (CR, 2026-11-24).
 - Source: brief (Outputs, Presentation and delivery)
 - Priority: should
-- Success: the owner has reviewed the deck and the walkthrough is recorded.
-- Acceptance: the owner's word on the deck, and the recording's path in evidence.
+- Success: the owner has reviewed the deck.
+- Acceptance: the owner's word on the deck.
 - Applies: databricks
 
 ### REQ-039 Workato's setup choices
@@ -670,6 +670,14 @@ No requirement is `assumed`; each cites a ruling or the brief.
 A change after sign-off is a CR entry, written by `crewkit sdlc change`, approved by
 `crewkit sdlc approve CR-<n>`.
 
+### CR-001 REQ-038: walkthrough recording waived
+- What: REQ-038: walkthrough recording waived
+- Why: owner, survey 2026-11-24: Drop the recording requirement
+- Requested by: owner
+- Affects: REQ-038
+- Status: approved
+- Rev: 2
+
 ## Sign-off
 
 Unsigned. The owner reads this file and signs it with `Kind: adopted`.
@@ -677,3 +685,4 @@ Unsigned. The owner reads this file and signs it with `Kind: adopted`.
 | Rev | Date | Approver | Kind | Words | Hash |
 |---|---|---|---|---|---|
 | 1 | 2026-11-21 | owner | adopted | "Approve (Recommended), survey 2026-11-21 MST" | f2040ab6166e |
+| 2 | 2026-11-24 | owner | approved | "Drop the recording requirement, survey 2026-11-24 MST" | 195ad24200fb |

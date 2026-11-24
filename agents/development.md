@@ -69,7 +69,7 @@ Status is read from `state/state.md`, `history.md` and `state/decisions.md`, the
 | TASK-036 | Re-measure the backtest on v2 and update the claims and deck | REQ-007, REQ-028 | Editor | done | main | - | evidence/2026-11-21/deck-remeasure |
 | TASK-037 | Rerun the metro study on WMT | REQ-014 | Engineer (Python) | done | main | - | evidence/2026-11-21/metro-study/results.md |
 | TASK-038 | Public release: stage the code-only tree, synthetic fixtures, redacted deck, scan, one commit | REQ-026, REQ-027, REQ-036 | Release manager | done | `public-release` (not merged; nothing pushed or published) | - | evidence/2026-11-21/public-release |
-| TASK-039 | Visual deck: owner review, App screenshots retaken, two Genie questions rehearsed, recorded walkthrough | REQ-028, REQ-038 | owner, Editor | review | presentation | - | - |
+| TASK-039 | Visual deck: owner review, App screenshots retaken, two Genie questions rehearsed, recorded walkthrough | REQ-028, REQ-038 | owner, Editor | done | presentation | - | evidence/2026-11-24/intraday/ |
 | TASK-040 | Create the workspace Git folder on the next deploy | REQ-035 | Lead | done | main | - | evidence/2026-11-22/gitfolder/notes.md |
 | TASK-041 | `weather-signal archive export` in the CLI | REQ-018 | Engineer (Python) | done | main | - | evidence/2026-11-21/data-complete/notes.md |
 | TASK-042 | A 48 h soak count from proof-4's verify, 2026-11-21 8:19 pm MST | REQ-001 | Soak operator | done | soak | - | evidence/2026-11-23/soak/soak.md |
@@ -111,7 +111,7 @@ Databricks' checks only. Workato's are in its own `development.md`.
 | REQ-030 | `verify-agent`; gateway relayed call | pass: proof-4's first hour; soak calls on `databricks-gateway` | evidence/2026-11-23/acceptance/proof-4-agent/verify-agent.md; targets/weather-signal/products/gateway-probe/findings.md |
 | REQ-034 | `bundle validate` on dev, prod and scratch | pass | evidence/2026-11-20/restructure-bundle/validate.txt |
 | REQ-036 | staged tree scan; public repository read 2026-11-23 | pass: one commit e0ec39a, 411 files equal to the staged list, 0 under `agents/`; term hits as ruled | evidence/2026-11-21/public-release/README.md; evidence/2026-11-23/acceptance/checks.txt |
-| REQ-038 | owner's word on the deck; the recording | open: owner | - |
+| REQ-038 | the owner's word on the deck (recording waived, CR-001) | pass: "Reviewed, approve as is", survey 2026-11-23 | state/decisions.md |
 | REQ-046 | framing grep of the brief, requirements, presentation and README, rerun 2026-11-23 | pass: only SDLC `interview.md`, REQ-046 itself and statistical "candidate" | evidence/2026-11-21/framing-read/read.md |
 | REQ-039 to REQ-042 | Workato's checks | in Workato's `development.md` | - |
 
