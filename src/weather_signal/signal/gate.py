@@ -4,7 +4,7 @@ A position is +1 (buy), -1 (sell) or 0, held on WMT's raw simple return from clo
 Net daily P&L is `pos * ret - COST * [pos != 0]`. The gate shuffles the order of each calendar
 year's block of positions `SHUFFLES` times from `random.Random(SEED)`, each shuffle paying the same
 costs, and passes only when the real net total is above the shuffles' 95th percentile and above 0.
-The draws and the percentile follow Workato's `pattern_stats`, so equal inputs give equal numbers.
+The draws and the percentile follow the shared `pattern_stats`, so equal inputs give equal numbers.
 """
 
 from __future__ import annotations
@@ -103,7 +103,7 @@ def judge(
 
 
 def sides(days: Sequence[Day]) -> dict[str, Side]:
-    """Per side, the mean gross return over the days the walk held it, to 8 dp as Workato's."""
+    """Per side, the mean gross return over the days the walk held it, to 8 dp as the shared definitions do."""
     out = {}
     for side, pos in POSITION.items():
         rets = [d.ret for d in days if d.pos == pos]

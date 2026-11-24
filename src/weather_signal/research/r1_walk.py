@@ -122,7 +122,7 @@ def block_index(years: np.ndarray, all_years: Sequence[int], order: Sequence[int
     return np.concatenate([blocks[j] for j in order]) if len(years) else np.array([], dtype=int)
 
 
-MIN_YEARS = 8  # fewer development years than this: month blocks, as the Workato lane
+MIN_YEARS = 8  # fewer development years than this: month blocks, as the second build does
 
 
 def month_orders(

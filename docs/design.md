@@ -220,14 +220,14 @@ calendar day's normal, and Dec 31 of a leap year has none; the live forecast ind
 
 ## Champion and gate (champion-gate, 2026-11-20)
 
-Parity with Workato's definitions (`agents/evidence/2026-11-20/parity/workato-definitions.md`),
-which the owner ruled Databricks builds. Each backtest row carries `pos` (+1 buy, -1 sell, 0 hold),
+Parity with the shared definitions (`agents/evidence/2026-11-20/parity/`), which the owner ruled
+this build adopts. Each backtest row carries `pos` (+1 buy, -1 sell, 0 hold),
 `ret`, WMT's raw simple return from close t+1 to close t+2 over the primary's price rows, and
 `pnl = pos * ret - 0.001 * [pos != 0]` (`signal/gate`). A session whose t+2 close is not in the table
 yet has a null `ret` and takes no part. The gate shuffles the order of the calendar years' blocks of
 positions 200 times from `random.Random(0)`, each shuffle paying the same costs over the same
 returns, and passes only when the real net total is above the 95th percentile of the 200 totals
-(linear interpolation) and above 0; the draws and percentile follow Workato's `pattern_stats`, so
+(linear interpolation) and above 0; the draws and percentile follow the shared `pattern_stats`, so
 equal daily inputs give equal numbers. The run's `gate_total`, `gate_p95`, `gate_pass`, `gate_n`
 (sessions with a return) and `gate_trades` repeat on every row of the run, and `app.v_ui_status`
 reads the newest run's, so the App, the dashboard and Genie read the gate from a view they already
@@ -255,11 +255,11 @@ only the newest backtest run, since a migrated scope keeps v1's rows beside v2's
 
 Every signal row carries `est_price`, `est_reason` and `est_basis` (`signal/estimate`). For a buy or
 sell, `move = mean_gross - pos * 0.001`, where `mean_gross` is the mean `ret` over the walk's days on
-that side, each rounded to 8 dp as Workato rounds them, and `est_price = close * (1 + move) ** sessions`, from the last WMT close the features saw
+that side, each rounded to 8 dp as the shared definitions round them, and `est_price = close * (1 + move) ** sessions`, from the last WMT close the features saw
 (`last_close`, `last_close_date`) over the exchange sessions after that close's date through the
 target day. `est_basis` is JSON with `close`, `close_date`, `side`, `sessions`, `mean_gross`, `cost`,
 `move`, `n_trades` and `fit_as_of`. With no estimate, `est_price` and `est_basis` are null and
-`est_reason` names why, in Workato's words: `no_champion`, `hold`, `no_basis` (the basis tag's
+`est_reason` names why, in the shared definitions' words: `no_champion`, `hold`, `no_basis` (the basis tag's
 `fit_as_of` is not the champion's), `few_trades` (under 30 days on the side), `no_edge_after_costs`
 (a buy's move at or below 0, a sell's at or above 0) or `no_close`. `v_ui_calls` and `v_ui_outlook`
 expose the three columns. Targets stay calendar days; session targets are a separate parity gap.
@@ -270,7 +270,7 @@ operation alone, since Delta records the columns as JSON), and on `signals.signa
 ALTER. The backtest job adds any still missing, but it runs as the runner, which does not own the
 table and is expected to be refused an ALTER, so `setup` runs first.
 
-Not done here: Workato's walk tests only sessions on or after its cut; this one walks from
+Not done here: the second build's walk tests only sessions on or after its cut; this one walks from
 `START`, so its gate covers more years. The label counts the primary's price rows as sessions, so a
 missing close would join two sessions' returns.
 

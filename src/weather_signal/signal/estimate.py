@@ -8,7 +8,7 @@ by the champion walk's mean return on that side net of costs (owner, 2026-11-20)
 
 No estimate, with a reason instead: no champion, a hold, a basis from another fit, under
 `MIN_TRADES` days on the side, a net move against the call, or no close. Reason names follow
-Workato's `estimate.py`.
+the shared `estimate.py` definitions.
 """
 
 from __future__ import annotations

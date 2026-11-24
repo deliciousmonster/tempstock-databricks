@@ -42,8 +42,8 @@ def test_a_buy_by_hand(cal):
     }
 
 
-def test_the_move_is_rounded_to_8_dp_as_workato_rounds_it(cal):
-    # Unrounded, 100 * 1.002000745523 ** 2 = 100.4005; Workato's 1.00200075 ** 2 gives 100.4006.
+def test_the_move_is_rounded_to_8_dp_as_the_shared_definitions_round_it(cal):
+    # Unrounded, 100 * 1.002000745523 ** 2 = 100.4005; the shared 1.00200075 ** 2 gives 100.4006.
     e = _est(cal, basis=_basis(buy=(0.003000745523, 40)))
     assert e.basis["move"] == 0.00200075 and e.price == 100.4006
 
