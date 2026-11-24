@@ -1,0 +1,8 @@
+raw: 138 files archived from /Volumes/workspace/dev_raw/raw, bytes checked
+ledger: 262 files archived from /Volumes/workspace/dev_raw/ledger, bytes checked
+workspace.dev_signals.signal: 428 rows exported as JSON lines
+workspace.dev_signals.recommendations: 407 rows exported as JSON lines
+workspace.dev_signals.agent_runs: 66 rows exported as JSON lines
+workspace.dev_signals.recommendations_eval: 0 rows exported as JSON lines
+workspace.dev_signals.signal_backtest: 9032 rows exported as JSON lines
+nothing landed or changed since the archive

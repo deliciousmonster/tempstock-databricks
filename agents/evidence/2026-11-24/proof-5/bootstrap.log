@@ -1,0 +1,64 @@
+I1124 12:52:16.785095 101554583 ev_poll_posix.cc:588] FD from fork parent still in poll list: fd(13, generation: 1)
+preflight: catalog workspace (the metastore's default)
+archive: alphavantage: 1 files
+archive: open-meteo-era5: 67 files, 1961-01-01..2026-11-10
+archive: open-meteo-previous-runs: 149 files, 2021-03-24..2024-01-09, 2024-01-24..2026-11-19
+archive: yahoo: 4 files, 1991-01-01..2026-11-21
+preflight: done
+principals: done
+bundle: create resources.apps.ui_app
+bundle: create resources.apps.ui_app.permissions
+bundle: create resources.dashboards.ui_dashboard
+bundle: create resources.dashboards.ui_dashboard.permissions
+bundle: create resources.jobs.backtest
+bundle: create resources.jobs.backtest.permissions
+bundle: create resources.jobs.ingest
+bundle: create resources.jobs.ingest.permissions
+bundle: create resources.jobs.score
+bundle: create resources.jobs.score.permissions
+bundle: create resources.jobs.train
+bundle: create resources.jobs.train.permissions
+bundle: create resources.jobs.ui_snapshot
+bundle: create resources.jobs.ui_snapshot.permissions
+bundle: create resources.pipelines.weather_signal
+bundle: create resources.pipelines.weather_signal.permissions
+bundle: create resources.registered_models.stock_signal
+bundle: create resources.registered_models.stock_signal.grants
+bundle: create resources.schemas.app
+bundle: create resources.schemas.app.grants
+bundle: create resources.schemas.daily
+bundle: create resources.schemas.daily.grants
+bundle: create resources.schemas.ops
+bundle: create resources.schemas.ops.grants
+bundle: create resources.schemas.raw
+bundle: create resources.schemas.raw.grants
+bundle: create resources.schemas.signals
+bundle: create resources.schemas.signals.grants
+bundle: create resources.secret_scopes.alphavantage
+bundle: create resources.secret_scopes.alphavantage.permissions
+bundle: create resources.volumes.ledger
+bundle: create resources.volumes.ledger.grants
+bundle: create resources.volumes.raw_files
+bundle: create resources.volumes.raw_files.grants
+bundle: create resources.volumes.ui
+bundle: create resources.volumes.ui.grants
+bundle: deploying paused; the live phase, or a rerun if a phase stops, unpauses
+bundle: ran
+secret: ran
+seed: uploaded 221 of 221 archive files; no price envelope skipped; the ledger volume starts empty (the archive holds raw files only)
+seed: ran
+catchup: stopped: bundle run ingest failed (exit 1):
+Error: Task ingest failed!
+Error:
+Error: Task ingest failed!
+Error:
+Error: failed to reach TERMINATED or SKIPPED, got INTERNAL_ERROR: Task ingest failed with message: Workload failed, see run output for details.
+stderr:
+[1;32m     67[0m log[38;5;241m.[39minfo([38;5;124m"[39m[38;5;124mingest [39m[38;5;132;01m%s[39;00m[38;5;124m"[39m, json[38;5;241m.[39mdumps(report))
+[1;32m     68[0m [38;5;28;01mif[39;00m code:
+[1;32m     69[0m     [38;5;66;03m# A wheel task ignores the return value; only a raise fails the run.[39;00m
+[0;32m---> 70[0m     [38;5;28;01mraise[39;00m CatchUpFailed([38;5;124mf[39m[38;5;124m"[39m[38;5;124mcatch-up: [39m[38;5;132;01m{[39;00mreport[[38;5;124m'[39m[38;5;124mcatch_up[39m[38;5;124m'[39m][[38;5;124m'[39m[38;5;124mfailed[39m[38;5;124m'[39m][38;5;132;01m}[39;00m[38;5;124m failed[39m[38;5;124m"[39m)
+[1;32m     71[0m [38;5;28;01mreturn[39;00m code
+
+[0;31mCatchUpFailed[0m: catch-up: 2 failed
+Error: failed to reach TERMINATED or SKIPPED, got INTERNAL_ERROR: Task ingest failed with message: Workload failed, see run output for details.
