@@ -12,8 +12,8 @@ Bakehouse Sales Starter Space
 Error: Cannot have an empty schema if the catalog is set
 ## dev bundle dir
 ID                Type       Language  Path
-2883070415587724  DIRECTORY            /Workspace/Users/jaxonrepp@gmail.com/.bundle/weather-signal/accept
-2353424229762661  DIRECTORY            /Workspace/Users/jaxonrepp@gmail.com/.bundle/weather-signal/prod
-2883070415587726  DIRECTORY            /Workspace/Users/jaxonrepp@gmail.com/.bundle/weather-signal/scratch-t9_
+2883070415587724  DIRECTORY            /Workspace/Users/<user>/.bundle/weather-signal/accept
+2353424229762661  DIRECTORY            /Workspace/Users/<user>/.bundle/weather-signal/prod
+2883070415587726  DIRECTORY            /Workspace/Users/<user>/.bundle/weather-signal/scratch-t9_
 ## apps (recheck)
 (none dev-)

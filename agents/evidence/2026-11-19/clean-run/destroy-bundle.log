@@ -4,13 +4,13 @@ Warning: The "development" property of pipelines is deprecated. Use "mode: devel
   at resources.pipelines.weather_signal.development
   in databricks.yml:69:39
 
-Recommendation: permissions section should explicitly include the current deployment identity 'jaxonrepp@gmail.com' or one of its groups
+Recommendation: permissions section should explicitly include the current deployment identity '<user>' or one of its groups
 If it is not included, CAN_MANAGE permissions are only applied if the present identity is used to deploy.
 
 Consider using a adding a top-level permissions section such as the following:
 
   permissions:
-    - user_name: jaxonrepp@gmail.com
+    - user_name: <user>
       level: CAN_MANAGE
 
 See https://docs.databricks.com/dev-tools/bundles/permissions.html to learn more about permission configuration.
@@ -57,6 +57,6 @@ This action will result in the deletion of the following Lakeflow Spark Declarat
 Streaming Tables (STs) and Materialized Views (MVs) managed by them. Set 'cascade_on_destroy: false' on a pipeline to retain datasets on pipeline deletion:
   delete resources.pipelines.weather_signal
 
-All files and directories at the following location will be deleted: /Workspace/Users/jaxonrepp@gmail.com/.bundle/weather-signal/dev
+All files and directories at the following location will be deleted: /Workspace/Users/<user>/.bundle/weather-signal/dev
 
 Destroy: 19 deleted

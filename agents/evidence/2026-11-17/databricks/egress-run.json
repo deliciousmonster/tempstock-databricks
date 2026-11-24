@@ -1,6 +1,6 @@
 {
   "cleanup_duration": 0,
-  "creator_user_name": "jaxonrepp@gmail.com",
+  "creator_user_name": "<user>",
   "effective_performance_target": "PERFORMANCE_OPTIMIZED",
   "end_time": 1794935728307,
   "execution_duration": 14000,
@@ -41,7 +41,7 @@
       "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/449287593828345/run/526533402622860",
       "setup_duration": 3000,
       "spark_python_task": {
-        "python_file": "/Workspace/Users/jaxonrepp@gmail.com/weather-signal/probes/egress_probe.py"
+        "python_file": "/Workspace/Users/<user>/weather-signal/probes/egress_probe.py"
       },
       "start_time": 1794935710361,
       "state": {
