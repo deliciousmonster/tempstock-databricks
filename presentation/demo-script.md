@@ -25,11 +25,11 @@ Talking point: the model decides and Claude explains. Claude has no way to name 
 
 ## 2:15 to 3:45. App, History
 
-Click: **History**. Say first that this page measures a different model from the one on Outlook: `threshold_wf` v2, the same threshold model refit each January, with the grid fixed before looking (row 7). Don't present it as the live calls' track record. The App's hit rate scores close t to t+1 while v2 learns close t+1 to close t+2; on the v2 label the hit rates barely move (row 7).
+Click: **History**. Say first that this page measures a different model from the one on Outlook: `threshold_wf` v2, the same threshold model refit each January, with the grid fixed before looking (row 7). Don't present it as the live calls' track record. The App's hit rate scores the label v2 learns and the gate uses, close t+1 to close t+2 (row 7).
 
 - The WMT close from 1991 with the temperature anomaly, and the backtest's buy and sell dots.
 - The caption is the App's measure of the whole run as stored: hit rate 50.0% against 50.2% always buying, inside the random band (row 4). The run is `h0:threshold_wf:2` (row 3).
-- From 2007: 3,240 calls hit 51.4% against 52.4%, inside their band (row 6a). The calls from real forecasts hit 52.4% against 53.9% (row 5). The 1991 to 2006 slice shows no lift either (row 6h).
+- From 2007: 3,239 calls hit 51.5% against 52.4%, inside their band (row 6a). The calls from real forecasts hit 52.3% against 53.9% (row 5). The 1991 to 2006 slice shows no lift either (row 6h).
 - The normals are 1961 to 1990, which end before the first scored session, so no scored year feeds them (row 6d). Every observed input is the ERA5 value 8 days old by design, and none holds `stale_input` (row 6f); ERA5 is complete on dev (row 51).
 - After costs the walk loses against its own shuffles, and long every day does better gross and net (row 6i).
 

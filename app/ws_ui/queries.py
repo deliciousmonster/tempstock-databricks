@@ -20,7 +20,7 @@ SQL = {
     # Owner, 2026-11-18: the History chart runs from the backtest's first session; one run, newest.
     "backtest": (
         "SELECT target_date, action, anomaly_c, input_kind, model_coef, model_threshold_c, "
-        "ticker, close, backtest_run_id FROM v_ui_backtest WHERE backtest_run_id = "
+        "ticker, close, ret, backtest_run_id FROM v_ui_backtest WHERE backtest_run_id = "
         "(SELECT backtest_run_id FROM v_ui_backtest ORDER BY created_at DESC LIMIT 1) "
         "QUALIFY row_number() OVER (PARTITION BY target_date ORDER BY created_at DESC) = 1 "
         "ORDER BY target_date"

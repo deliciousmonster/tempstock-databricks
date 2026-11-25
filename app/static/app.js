@@ -269,7 +269,7 @@
     var run = bt.length ? bt[0].backtest_run_id : null;
     if (!m || m.backtest_run_id !== run) return "No measured result is recorded for backtest run " + run + ".";
     return "Backtest " + run + ", " + m.first + " to " + m.last + ": " + m.n_trades.toLocaleString("en-US")
-      + " buy or sell days matched the next close's direction " + slice(m) + ". " + inputs(m);
+      + " buy or sell days matched the direction of the move from close t+1 to close t+2 " + slice(m) + ". " + inputs(m);
   }
 
   function rangeControl(u, box) {

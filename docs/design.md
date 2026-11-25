@@ -238,8 +238,8 @@ returns, and passes only when the real net total is above the 95th percentile of
 equal daily inputs give equal numbers. The run's `gate_total`, `gate_p95`, `gate_pass`, `gate_n`
 (sessions with a return) and `gate_trades` repeat on every row of the run, and `app.v_ui_status`
 reads the newest run's, so the App, the dashboard and Genie read the gate from a view they already
-have. The App's hit rate (`app/ws_ui/measure.py`) is unchanged and still scores each call against the
-next session's close.
+have. The App's hit rate (`app/ws_ui/measure.py`) scores each call against the same `ret`, close t+1
+to close t+2.
 
 The train job runs the same walk and registers its latest refit (`train.deployed`): the model of the
 current calendar year, fitted at that year's first session on labels known then. Its tags are
@@ -297,9 +297,9 @@ SPY and 23 XLP, every other slot WMT. Normals are the 1961-1990 ERA5 mean per da
 every year present. The metro study searches 1998-12-22 to 2012-12-31 and holds out 2013-01-01 to
 2026-11-17, with normals from before 1991-01-01; the windows were fixed before any WMT data was
 read. The App measures the newest backtest run from its own rows (`app/ws_ui/measure.py`): each
-buy or sell against the next session's close, always buying, and the same buys and sells on random
-days (exact mean and variance, normal band), for the whole run and for forecast and observed inputs
-apart. A reused run id cannot carry an earlier stock's figures.
+buy or sell against its `ret`, close t+1 to close t+2, always buying, and the same buys and sells
+on random days (exact mean and variance, normal band), for the whole run and for forecast and
+observed inputs apart. A reused run id cannot carry an earlier stock's figures.
 
 Not done here: the agent's prompt and tools. Whether WMT has an edge is measured in the backtest
 (`presentation/claims.md`, rows 6a to 6h).

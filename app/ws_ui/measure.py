@@ -1,5 +1,6 @@
-"""The measured result of a backtest run, from the run's own rows: each buy or sell against the
-next session's close, beside always buying and the same buys and sells on random days.
+"""The measured result of a backtest run, from the run's own rows: each buy or sell against its
+`ret`, close t+1 to close t+2, the label the model learns and the champion gate scores, beside
+always buying and the same buys and sells on random days.
 
 The random baseline is the exact mean and variance of drawing the run's buy and sell counts
 without replacement from its days, read through a normal approximation.
@@ -21,16 +22,16 @@ SLICES = ("forecast", "observed")
 
 
 def _moves(rows: Iterable[Mapping[str, Any]]) -> list[Move]:
-    """(action, input kind, move to the next close) for each session whose next close is known."""
+    """(action, input kind, close t+1 to close t+2) for each session whose `ret` is known."""
     rs = sorted(
         (r for r in rows if r.get("target_date") and r.get("action")),
         key=lambda r: str(r["target_date"]),
     )
     out = []
-    for r, nxt in zip(rs, rs[1:], strict=False):
-        c0, c1 = r.get("close"), nxt.get("close")
-        if isinstance(c0, int | float) and isinstance(c1, int | float) and c0 > 0:
-            out.append((str(r["action"]), str(r.get("input_kind")), c1 / c0 - 1))
+    for r in rs:
+        ret = r.get("ret")
+        if isinstance(ret, int | float) and not isinstance(ret, bool) and math.isfinite(ret):
+            out.append((str(r["action"]), str(r.get("input_kind")), float(ret)))
     return out
 
 

@@ -20,21 +20,24 @@ RUN = "h0:threshold_wf:1"
 ACTION = {"b": "buy", "s": "sell", "h": "hold"}
 
 
-def _rows(actions: str, closes: list[float]) -> list[dict]:
+def _rows(actions: str, levels: list[float]) -> list[dict]:
+    """Each row's `ret` is the move from its level to the next one; the last has none."""
     day = date(1991, 1, 10)
+    rets = [b / a - 1 for a, b in zip(levels, levels[1:], strict=False)] + [None]
     return [
         {
             "target_date": (day + timedelta(days=i)).isoformat(),
             "action": ACTION[a],
             "close": c,
+            "ret": r,
             "backtest_run_id": RUN,
         }
-        for i, (a, c) in enumerate(zip(actions, closes, strict=True))
+        for i, (a, c, r) in enumerate(zip(actions, levels, rets, strict=True))
     ]
 
 
-def test_each_trade_is_judged_by_the_next_close():
-    # b: up next (hit); s: flat next (miss); s: down next (hit); h; b: up next (hit); last has no next.
+def test_each_trade_is_judged_by_its_ret():
+    # b: up (hit); s: flat (miss); s: down (hit); h; b: up (hit); the last has no ret.
     rows = _rows("bsshbb", [10, 11, 11, 10, 9, 12])
     m = measure.summary(rows)
     assert (m["n_days"], m["n_trades"], m["buys"], m["sells"]) == (5, 4, 2, 2)
@@ -134,6 +137,7 @@ def test_sessions_held_on_a_frozen_observation_are_days_not_trades(cal):
     held = [r["target_date"] for r in rows if r["reasons"] == ["stale_input"]]
     assert held[0] == date(2008, 1, 11) and len(held) == len(days) - 7
     m = measure.summary(rows)
-    assert (m["n_days"], m["n_trades"], m["buys"]) == (len(days) - 1, 7, 7)
+    # `ret` runs close t+1 to close t+2, so the last two sessions have none.
+    assert (m["n_days"], m["n_trades"], m["buys"]) == (len(days) - 2, 7, 7)
     assert m["trades_by_input"] == {"forecast": 0, "observed": 7}
-    assert m["by_input"]["observed"]["n_days"] == len(days) - 1
+    assert m["by_input"]["observed"]["n_days"] == len(days) - 2
