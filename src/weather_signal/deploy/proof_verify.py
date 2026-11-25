@@ -51,8 +51,8 @@ def _counts(p: Proof, tables: set[tuple[str, str]]) -> dict[str, int | None]:
 def _normals(p: Proof) -> list[pc.Check]:
     lo, hi = NORMALS_YEARS
     rows = p.ctx.sql(
-        "SELECT period, count(DISTINCT day_of_year) AS days, "
-        "count(DISTINCT CASE WHEN normal_c IS NOT NULL THEN day_of_year END) AS valued "
+        "SELECT period, count(DISTINCT month, day) AS days, "
+        "count(DISTINCT CASE WHEN normal_c IS NOT NULL THEN month * 100 + day END) AS valued "
         f"FROM {p.ctx.scope.names.table('signals', 'normals')} GROUP BY period"
     )
     return [pc.normals_check(rows, f"{lo}-{hi}")]

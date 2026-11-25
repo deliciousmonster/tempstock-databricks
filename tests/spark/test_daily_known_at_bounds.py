@@ -125,7 +125,9 @@ def _cell(spark, metros, filled, short=(), lead=7):
     landed = _landed(spark, metros, 6, filled, short)
     q = transforms.fill_quarantine(landed)
     kept = transforms.drop_quarantined(landed, q)
-    norms = spark.createDataFrame([(119, 9.0), (120, 9.0)], "day_of_year int, normal_c double")
+    norms = spark.createDataFrame(
+        [(4, 29, 9.0), (4, 30, 9.0)], "month int, day int, normal_c double"
+    )
     cells = transforms.quarantined_days(landed, q)
     out = transforms.forecast_index(transforms.forecast_daily(kept), metros, norms, cells)
     rows = out.where(f"target_date = DATE'2022-04-29' AND lead_days = {lead}").collect()

@@ -3,10 +3,11 @@
 
 from __future__ import annotations
 
-import re
 from datetime import date, timedelta
 
 from tests.conftest import utc
+from tests.spark.helpers import Local as _Local
+from tests.spark.helpers import local as _local
 from tests.unit.tables import prices_at_close
 from weather_signal import asof
 from weather_signal.catalog.ddl import BACKTEST_COLUMNS, backtest_view
@@ -17,20 +18,6 @@ from weather_signal.signal.model import ThresholdModel
 
 N = Names("workspace", "dev_")
 LAST_ERA5 = date(2007, 12, 27)
-
-
-def _local(sql: str) -> str:
-    return re.sub(r"workspace\.dev_(\w+)\.(\w+)", r"\1__\2", sql)
-
-
-class _Local:
-    """The job's SQL against temp views named `<schema>__<table>`."""
-
-    def __init__(self, spark) -> None:
-        self.spark = spark
-
-    def sql(self, q: str):
-        return self.spark.sql(_local(q))
 
 
 def _view(spark, name: str, rows: list[tuple], schema: str) -> None:
@@ -64,8 +51,11 @@ def _frozen_world(spark, cal, days: list[date]) -> None:
     _view(
         spark,
         "signals__normals",
-        [(i, 10.0) for i in range(1, 367)],
-        "day_of_year INT, normal_c DOUBLE",
+        [
+            (d.month, d.day, 10.0)
+            for d in (date(2024, 1, 1) + timedelta(days=i) for i in range(366))
+        ],
+        "month INT, day INT, normal_c DOUBLE",
     )
 
 

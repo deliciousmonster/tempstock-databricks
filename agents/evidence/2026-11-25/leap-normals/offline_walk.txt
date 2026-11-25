@@ -1,0 +1,17 @@
+day-of-year normals rebuilt from s5 vs dev's s2: max abs diff 1.4210854715202004e-14
+calendar-day normals: rows 366 null 0 period ['1961-1990'] Feb 29 7.2804 (leap years' own mean 7.2883 )
+== doy: 9032 sessions, 1991-01-10 to 2026-11-20
+  summary {'rows': 9032, 'forecast': 0, 'observed': 9032, 'none': 0, 'no_input': 0, 'no_normal': 0, 'stale_input': 0, 'newest_stale': 0}
+  gate Gate(total=-4.537144044425777, p95=-2.1056402075630034, passed=False, n=9030, trades=4824)
+== calendar: 9032 sessions, 1991-01-10 to 2026-11-20
+  summary {'rows': 9032, 'forecast': 0, 'observed': 9032, 'none': 0, 'no_input': 0, 'no_normal': 0, 'stale_input': 0, 'newest_stale': 0}
+  gate Gate(total=-2.612721273401318, p95=-1.4193171722327584, passed=False, n=9030, trades=4213)
+doy walk vs dev's stored pos before 2021-03-24: 7608 of 7608 equal
+observed anomaly change, calendar - doy, 13136 days from 1990-12-01: mean -0.0001, mean abs 0.0844, max abs 0.6988; leap years mean abs 0.1292, other years 0.0694; non-null 13136 -> 13136
+sessions whose action changes: 1790 {'buy->hold': 693, 'sell->hold': 462, 'sell->buy': 51, 'buy->sell': 40, 'hold->buy': 360, 'hold->sell': 184}
+yearly refits (coef, threshold) that change, doy -> calendar: {1993: ((-1.0, 1.0), (1.0, 3.0)), 1994: ((-1.0, 0.5), (1.0, 3.0)), 1995: ((-1.0, 1.0), (-1.0, 0.5)), 1996: ((-1.0, 0.5), (1.0, 3.0)), 1999: ((1.0, 3.0), (1.0, 1.5)), 2000: ((1.0, 3.0), (1.0, 1.5)), 2001: ((1.0, 0.5), (1.0, 1.5)), 2002: ((1.0, 0.5), (1.0, 1.5)), 2005: ((1.0, 3.0), (1.0, 1.5)), 2006: ((1.0, 2.0), (1.0, 1.5)), 2007: ((1.0, 3.0), (1.0, 1.5)), 2008: ((1.0, 2.0), (1.0, 1.5)), 2009: ((1.0, 1.0), (1.0, 1.5)), 2010: ((1.0, 3.0), (1.0, 1.5)), 2011: ((1.0, 2.0), (1.0, 1.5)), 2012: ((1.0, 1.0), (1.0, 1.5)), 2013: ((1.0, 1.0), (1.0, 1.5)), 2014: ((1.0, 1.0), (1.0, 1.5)), 2015: ((1.0, 1.0), (1.0, 1.5)), 2016: ((1.0, 1.0), (1.0, 1.5)), 2017: ((1.0, 1.0), (1.0, 1.5)), 2018: ((1.0, 1.0), (1.0, 1.5)), 2019: ((1.0, 1.0), (1.0, 1.5)), 2020: ((1.0, 1.0), (1.0, 1.5)), 2021: ((1.0, 0.5), (1.0, 1.5)), 2022: ((1.0, 0.5), (1.0, 1.5)), 2025: ((1.0, 0.5), (1.0, 1.0))}
+gate, whole run: doy total -4.5371 p95 -2.1056 pass False n 9030 trades 4824 | calendar total -2.6127 p95 -1.4193 pass False n 9030 trades 4213
+gate, before 2021-03-24 (where the doy walk equals dev): doy total -3.7404 p95 -1.5884 pass False n 7608 trades 3610 | calendar total -1.7390 p95 -1.0354 pass False n 7608 trades 3168
+gate, 2007 on: doy total -1.8222 p95 -1.3799 pass False n 5002 trades 3187 | calendar total -1.9339 p95 -0.9842 pass False n 5002 trades 2896
+app measure, doy: {'n_trades': 4825, 'hit_rate': 0.5045, 'always_buy': 0.5024, 'random_mean': 0.4938, 'random_band': [0.4806, 0.507], 'share_random_at_or_above': 0.0592}
+app measure, calendar: {'n_trades': 4214, 'hit_rate': 0.5104, 'always_buy': 0.5024, 'random_mean': 0.4947, 'random_band': [0.4807, 0.5088], 'share_random_at_or_above': 0.0149}

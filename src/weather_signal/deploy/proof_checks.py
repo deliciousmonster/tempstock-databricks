@@ -118,8 +118,8 @@ def table_checks(counts: Mapping[str, int | None]) -> list[Check]:
 
 
 def normals_check(rows: Sequence[Mapping[str, Any]], want: str) -> Check:
-    """`signals.normals` reads one period, the standard one, with a normal for all 366 days. A
-    fallback to the training half names its own period; a short day keeps its row with a null."""
+    """`signals.normals` reads one period, the standard one, with a normal for each of the 366
+    calendar days (month, day), Feb 29 included. A training-half fallback names its own period."""
     seen = ", ".join(
         f"{r['period']} {r['valued']} of {r['days']} days with a normal"
         for r in sorted(rows, key=lambda r: str(r["period"]))

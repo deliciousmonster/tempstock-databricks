@@ -95,6 +95,11 @@ Rows 3 to 7, 6i, 25, 29, 41, 50c and 51 were re-measured on 2026-11-21 against d
 
 - Done 2026-11-21 on `h0:threshold_wf:2` (rows 3 to 7 and 6i). "No edge over always-buy" now rests on the gate: net -4.48 against a shuffle p95 of -2.03, 163 of 200 shuffles at or above it, and long every day ahead of the walk gross and net. `presentation/demo-script.md` and `architecture.md` still carry the v1 figures and the `@champion` wording; they were outside this pass.
 
+## Pending: calendar-day normals (leap-normals, 2026-11-25)
+
+- The rows above describe dev's stored run, which keyed normals on day of year; they stay true of that run, and no figure here was changed. The fix keys normals on `(month, day)` (`docs/design.md`, Departures). Once it is deployed and the backtest reruns on dev, rows 3 to 7, 6a, 6h, 6i and 53 will move and must be re-measured; row 6d's "366 days, none null" then counts calendar days.
+- Offline estimate, not dev: `agents/evidence/2026-11-25/leap-normals/offline_walk.py` on research-1's extracts, output `offline_walk.txt`. Its day-of-year walk equals dev's stored positions on all 7,608 sessions before 2021-03-24; the extracts have no lead-2 forecast cells, so later sessions take the observed path, unlike dev. The gate fails under both keys: whole run net -4.54 against p95 -2.11 (day of year) and -2.61 against -1.42 (calendar day). The App's hit rate goes from 50.45% to 51.04% against always-buy 50.24%, the second above the shuffled band's top (50.88%, share 0.015). That comes from 27 of 36 yearly refits picking another threshold on a mean absolute anomaly change of 0.08 °C, and the gate, which pays costs, still fails; it is not an edge, and no deck line may say so before dev is re-measured.
+
 ## Cut
 
 - "Free Edition stops apps after roughly 6 h". No run or document in the record gives a figure; `docs/known-issues.md` records one stop and no interval. Replaced by the dated observation in row 46.

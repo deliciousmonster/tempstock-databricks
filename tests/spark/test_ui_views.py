@@ -47,7 +47,7 @@ def world(spark):
         "'ok' outcome, 'd' detail WHERE false",
         "signals__v_guard_hold": "SELECT false open_incident, CAST(NULL AS TIMESTAMP) post_verified_as_of, 2L tables",
         "signals__temp_index_daily": "SELECT CAST(NULL AS DATE) date, 0D index_c, 50L n_metros WHERE false",
-        "signals__normals": "SELECT 1 day_of_year, 0D normal_c WHERE false",
+        "signals__normals": "SELECT 1 month, 1 day, 0D normal_c WHERE false",
         "daily__prices_daily": "SELECT 'WMT' ticker, CAST(NULL AS DATE) trade_date, 0D close, "
         "CAST(NULL AS TIMESTAMP) known_at, 0D ret WHERE false",
         "daily__forecast_hourly": "SELECT CAST(NULL AS TIMESTAMP) known_at WHERE false",
@@ -80,7 +80,7 @@ def test_index_keeps_price_only_and_index_only_days(world):
     _base(
         world,
         "signals__normals",
-        "SELECT * FROM VALUES (361, 1.0D), (178, 18.0D), (1, 0.5D) AS t(day_of_year, normal_c)",
+        "SELECT * FROM VALUES (12, 27, 1.0D), (6, 27, 18.0D), (1, 1, 0.5D) AS t(month, day, normal_c)",
     )
     _base(
         world,
@@ -99,7 +99,7 @@ def test_index_keeps_price_only_and_index_only_days(world):
 
 
 def test_index_anomaly_is_null_where_the_normal_is_null(world):
-    """Day 366 has too few leap years for a normal; the view leaves the anomaly null, not zero."""
+    """A day missing a window year has no normal; the view leaves the anomaly null, not zero."""
     _base(
         world,
         "signals__temp_index_daily",
@@ -108,7 +108,8 @@ def test_index_anomaly_is_null_where_the_normal_is_null(world):
     _base(
         world,
         "signals__normals",
-        "SELECT * FROM VALUES (365, 1.0D), (366, CAST(NULL AS DOUBLE)) AS t(day_of_year, normal_c)",
+        "SELECT * FROM VALUES (12, 30, 1.0D), (12, 31, CAST(NULL AS DOUBLE)) "
+        "AS t(month, day, normal_c)",
     )
     (row,) = _rows(world, "v_ui_index")
     assert row["index_c"] == 4.0 and row["normal_c"] is None and row["anomaly_c"] is None

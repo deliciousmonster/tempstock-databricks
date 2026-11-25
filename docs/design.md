@@ -90,11 +90,21 @@ each job-owned table's id, state and history before and after every score.
   day, and refuses a close-to-close move of 40% or more, the pipeline's own split guard, so a bad
   body is refused at landing. `src/weather_signal/seed/sessions.csv` starts 1990.
 - **Normals are the 1961 to 1990 mean, every year present (wmt-switch).** `signals.normals` keeps
-  `n_years`, the distinct years averaged per day of year, and leaves `normal_c` null unless every
-  window year that has the day contributes: 30 for days 1 to 365, the 7 leap years 1964 to 1988 for
-  day 366 (`index.expected_years`). A partial ERA5 fetch therefore leaves days null instead of
-  averaging fewer years. A visible forecast whose day has no normal holds with the reason
-  `no_normal`, not `stale_forecast`.
+  `n_years`, the distinct years averaged per calendar day, and leaves `normal_c` null unless all 30
+  window years contribute. A partial ERA5 fetch therefore leaves days null instead of averaging
+  fewer years. A visible forecast whose day has no normal holds with the reason `no_normal`, not
+  `stale_forecast`.
+- **Normals key on the calendar day, `(month, day)` (leap-normals, 2026-11-25).** They keyed on
+  Spark's day of year, so from Mar 1 a leap year's day met the next calendar day's normal, each
+  normal from day 60 on mixed two calendar days, and Dec 31 of a leap year met a 7-year mean. Feb 29's
+  normal is the mean of the Feb 28 and Mar 1 normals, null unless both have one; Feb 29's own days
+  are not averaged. The 7 leap years would give a mean with about 2.1 times the standard error of a
+  30-year day (on dev's index, 1.44 °C against 0.25 for the neighbours' mean), while the seasonal
+  cycle moves a normal 0.21 °C a day on average, so interpolating costs less than it saves; the
+  same rule then serves the training-half fallback, which may hold one or two Feb 29s. Every
+  reader joins with the same key: `transforms.forecast_index`, `v_ui_index` and the backtest's
+  observed anomaly through `temperature_index.key_sql`. The verify check still wants 366 valued
+  days, now 366 distinct `(month, day)` pairs, so Feb 29 must have its normal to pass.
 - **The price parser keeps every bar.** `price_bars.from_envelope` does not drop bars that were
   incomplete at fetch time, so a forged envelope reaches the `known_at` bound and fails the update
   instead of vanishing. Landing still validates first.
@@ -193,8 +203,8 @@ is the lead-2 cell for the session (`input_kind = 'forecast'`) when one is visib
 the latest observed ERA5 anomaly known by then (`'observed'`), which is the day about 8 days before
 the session, since a backfilled ERA5 day is known at its date plus 8 days. An observed row is a
 persistence input, not a forecast: it says what the weather was a week earlier. `'none'` means
-neither was known, and the row holds as `no_input`; an observed day with no normal (Dec 31 of a
-leap year is day 366, which the normals leave null) holds as `no_normal`. An observed day more than
+neither was known, and the row holds as `no_input`; an observed day with no normal (its
+calendar day lacks a window year) holds as `no_normal`. An observed day more than
 14 days before the session (`asof.MAX_OBSERVED_AGE`, `asof.observed_stale`) holds as `stale_input`,
 keeping its anomaly and `observed_date` in `features`, and takes no part in the yearly fit
 (backtest-stale, 2026-11-20): before it, a gap in the ERA5 load left sessions buying on an
@@ -222,8 +232,10 @@ latest revision `weather_observed_daily` holds, not the value as first seen; ERA
 small, unmeasured here. The fit pools observed and forecast sessions as one feature, though they
 are different signals. Archived forecasts start 2021-03-24 on dev and cover only the cells the
 backfill has landed so far.
-The normals key on day of year, so after Feb 28 a leap year compares each day with the next
-calendar day's normal, and Dec 31 of a leap year has none; the live forecast index shares this.
+The normals key on the calendar day (Departures, leap-normals). Under the old day-of-year key an
+offline walk on dev's extracts changed 27 of the 36 yearly refits and 1,790 of 9,032 actions for a
+mean absolute anomaly change of 0.08 °C; the gate failed under both keys
+(`agents/evidence/2026-11-25/leap-normals/offline_walk.txt`). The fit's choice is that fragile.
 
 ## Champion and gate (champion-gate, 2026-11-20)
 
@@ -293,7 +305,7 @@ carry a `ticker` column, set from `config.PRIMARY` by `score.row`; the views rea
 registered model is `stock_signal`. A benchmark's five-day return is null and does not hold a call
 while its five-back session precedes its first session (`<b>_unlisted = 1`; SPY 1993-01-29, XLP
 1998-12-22); after that a missing return holds `stale_prices` as before. Alpha Vantage slot 22 is
-SPY and 23 XLP, every other slot WMT. Normals are the 1961-1990 ERA5 mean per day of year with
+SPY and 23 XLP, every other slot WMT. Normals are the 1961-1990 ERA5 mean per calendar day with
 every year present. The metro study searches 1998-12-22 to 2012-12-31 and holds out 2013-01-01 to
 2026-11-17, with normals from before 1991-01-01; the windows were fixed before any WMT data was
 read. The App measures the newest backtest run from its own rows (`app/ws_ui/measure.py`): each

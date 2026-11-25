@@ -74,7 +74,7 @@ def test_nothing_known_holds_and_says_so(cal):
 
 
 def test_an_observed_day_without_a_normal_holds_and_names_it(cal):
-    # Dec 31 of a leap year is day 366, which the normals leave null; the anomaly is NaN.
+    # A day whose normal is null (a window year missing) has a NaN anomaly.
     r = _row(cal, _forecast(), _observed((DAY - timedelta(days=8), math.nan)))
     assert (r["action"], r["input_kind"], r["reasons"]) == ("hold", "observed", ["no_normal"])
 

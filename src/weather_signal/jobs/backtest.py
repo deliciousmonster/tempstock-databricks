@@ -15,6 +15,7 @@ from weather_signal.catalog.ddl import signal_backtest as signal_backtest_ddl
 from weather_signal.jobs.task import TaskFailed, task_args
 from weather_signal.sessions import load as load_calendar
 from weather_signal.signal import backtest
+from weather_signal.signal.temperature_index import key_sql
 from weather_signal.spark import spark_session
 
 log = logging.getLogger(__name__)
@@ -43,7 +44,7 @@ def backtest_inputs(spark: Any, n: config.Names) -> backtest.Inputs:
     obs = spark.sql(
         "SELECT t.date, t.index_c - m.normal_c AS anomaly_c, unix_timestamp(e.known_at) AS known_s "
         f"FROM {signals}.temp_index_daily t JOIN {daily}.era5_first_seen e ON e.date = t.date "
-        f"LEFT JOIN {signals}.normals m ON m.day_of_year = dayofyear(t.date) "
+        f"LEFT JOIN {signals}.normals m ON {key_sql('m', 't.date')} "
         f"WHERE t.date >= DATE'{since}'"
     )
     return backtest.Inputs(_epoch_known(fc), _epoch_known(px), _epoch_known(obs))

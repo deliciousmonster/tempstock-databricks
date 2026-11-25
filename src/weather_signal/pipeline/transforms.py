@@ -2,17 +2,19 @@
 
 from __future__ import annotations
 
-from pyspark.sql import Column, DataFrame, Window
+from pyspark.sql import Column, DataFrame, GroupedData, Window
 from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
 from weather_signal.asof import ERA5_BACKFILL_DELAY
 from weather_signal.ingest.validate import SPLIT_GUARD
 from weather_signal.signal.temperature_index import (
+    KEY,
+    LEAP_DAY,
+    LEAP_NEIGHBOURS,
     MIN_FORECAST_WEIGHT,
     N_METROS,
     NORMALS_YEARS,
-    expected_years,
 )
 
 # The prices_daily expectations, as SQL: the pipeline declares them and tests/spark evaluates them.
@@ -375,18 +377,41 @@ def normals(index_daily: DataFrame, closes: DataFrame | None = None) -> DataFram
 
 def _standard_normals(index_daily: DataFrame) -> DataFrame:
     lo, hi = NORMALS_YEARS
-    expected = F.when(F.col("day_of_year") == 366, expected_years(366)).otherwise(expected_years(1))
-    return (
-        index_daily.where(F.year("date").between(lo, hi))
-        .groupBy(F.dayofyear("date").alias("day_of_year"))
+    return _with_leap_day(
+        _days(index_daily.where(F.year("date").between(lo, hi)))
         .agg(F.avg("index_c").alias("mean_c"), F.countDistinct(F.year("date")).alias("n_years"))
         .select(
-            "day_of_year",
-            F.when(F.col("n_years") >= expected, F.col("mean_c")).alias("normal_c"),
+            *KEY,
+            F.when(F.col("n_years") >= hi - lo + 1, F.col("mean_c")).alias("normal_c"),
             "n_years",
             F.lit(f"{lo}-{hi}").alias("period"),
         )
     )
+
+
+def calendar_day(date_col: str) -> list[Column]:
+    """The normals key of a date: its month and day of month."""
+    return [F.month(date_col).alias(KEY[0]), F.dayofmonth(date_col).alias(KEY[1])]
+
+
+def _days(df: DataFrame, *by: str) -> GroupedData:
+    leap = (F.month("date") == LEAP_DAY[0]) & (F.dayofmonth("date") == LEAP_DAY[1])
+    return df.where(~leap).groupBy(*calendar_day("date"), *by)
+
+
+def _with_leap_day(norms: DataFrame) -> DataFrame:
+    """Feb 29's row per period from its neighbours: null unless both have a normal."""
+    near = (F.col("month") * 100 + F.col("day")).isin([m * 100 + d for m, d in LEAP_NEIGHBOURS])
+    leap = (
+        norms.where(near)
+        .groupBy("period")
+        .agg(
+            F.when(F.count("normal_c") == 2, F.avg("normal_c")).alias("normal_c"),
+            F.min("n_years").alias("n_years"),
+        )
+        .withColumns({"month": F.lit(LEAP_DAY[0]), "day": F.lit(LEAP_DAY[1])})
+    )
+    return norms.unionByName(leap)
 
 
 def _training_half(index_daily: DataFrame, closes: DataFrame) -> DataFrame:
@@ -406,13 +431,14 @@ def _training_half(index_daily: DataFrame, closes: DataFrame) -> DataFrame:
 
 
 def _half_normals(index_daily: DataFrame, bounds: DataFrame) -> DataFrame:
-    return (
-        index_daily.crossJoin(bounds)
-        .where((F.col("date") >= F.col("first")) & (F.col("date") < F.col("mid")))
-        .groupBy(F.dayofyear("date").alias("day_of_year"), "first", "mid")
+    half = index_daily.crossJoin(bounds).where(
+        (F.col("date") >= F.col("first")) & (F.col("date") < F.col("mid"))
+    )
+    return _with_leap_day(
+        _days(half, "first", "mid")
         .agg(F.avg("index_c").alias("normal_c"), F.countDistinct(F.year("date")).alias("n_years"))
         .select(
-            "day_of_year",
+            *KEY,
             "normal_c",
             "n_years",
             F.concat(
@@ -458,11 +484,11 @@ def forecast_index(
         F.coalesce("n_quarantined", F.lit(0)).alias("n_quarantined"),
         flagged.alias("quarantined"),
     )
-    out = out.withColumn("day_of_year", F.dayofyear("target_date"))
+    out = out.select("*", *calendar_day("target_date"))
     return (
-        out.join(norms.select("day_of_year", "normal_c"), "day_of_year", "left")
+        out.join(norms.select(*KEY, "normal_c"), list(KEY), "left")
         .withColumn("anomaly_c", F.col("index_c") - F.col("normal_c"))
-        .drop("day_of_year")
+        .drop(*KEY)
     )
 
 

@@ -11,6 +11,7 @@ from weather_signal.catalog.ddl import backtest_view
 from weather_signal.config import PRIMARY, Names
 from weather_signal.signal import checks
 from weather_signal.signal.model import STOCK_RET_5D
+from weather_signal.signal.temperature_index import key_sql
 
 VIEWS = (
     "v_ui_calls",
@@ -124,7 +125,7 @@ p AS (SELECT trade_date AS date, ticker, close, ret FROM {daily}.prices_daily
 SELECT coalesce(t.date, p.date) AS date, t.index_c, nm.normal_c,
        t.index_c - nm.normal_c AS anomaly_c, t.n_metros, p.ticker, p.close, p.ret
 FROM t FULL OUTER JOIN p ON p.date = t.date
-LEFT JOIN {signals}.normals nm ON nm.day_of_year = dayofyear(coalesce(t.date, p.date))"""
+LEFT JOIN {signals}.normals nm ON {key_sql("nm", "coalesce(t.date, p.date)")}"""
 
 
 def _agent_runs(n: Names) -> str:
