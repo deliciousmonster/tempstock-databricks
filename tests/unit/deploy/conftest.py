@@ -59,6 +59,11 @@ KEYCHAIN_SECRET = "reader-secret-in-keychain-0002"
 
 
 APP = "/.bundle/weather-signal/dev/files/app"
+PRINCIPALS = (
+    {"displayName": "weather-signal-runner", "applicationId": "r-1", "id": "11"},
+    {"displayName": "weather-signal-agent", "applicationId": "a-1", "id": "12"},
+    {"displayName": "weather-signal-reader", "applicationId": "rd-1", "id": "13"},
+)
 
 
 def _level(level: str, inherited: bool = False) -> dict[str, Any]:
@@ -84,17 +89,8 @@ class Workspace:
     app_acl: Sequence[dict[str, Any]] | None = tuple(app_acl())
 
     def __init__(self) -> None:
-        self.principals = [
-            {"displayName": "weather-signal-runner", "applicationId": "r-1", "id": "11"},
-            {"displayName": "weather-signal-agent", "applicationId": "a-1", "id": "12"},
-            {"displayName": "weather-signal-reader", "applicationId": "rd-1", "id": "13"},
-        ]
-        # Unity Catalog grants: (type, full name) -> principal -> its direct privileges.
-        self.uc_grants: dict[tuple[str, str], dict[str, set[str]]] = {}
-        self.warehouse_acl = [{"service_principal_name": "rd-1", "all_permissions": [
-            _level("CAN_USE")]}]  # fmt: skip
-        self.keychain: dict[str, str] = {"rd-1": KEYCHAIN_SECRET}  # account -> secret
-        self.keychain_refuses = False
+        self.principals = [dict(sp) for sp in PRINCIPALS]
+        self._reader_world()
         self.schemas = ["dev_raw", "dev_daily", "dev_signals", "dev_ops"]
         self.secrets = [{"key": config.SECRET_KEY}]
         self.plan: dict[str, Any] = {
@@ -130,6 +126,14 @@ class Workspace:
         self.remote_head: str | None = HEAD  # None: git ls-remote does not answer
         self.git_folder: dict[str, Any] | None = dict(FOLDER)  # what sits at the folder's path
         self.artifacts: dict[str, dict[str, Any]] | None = None  # path -> its listing row
+
+    def _reader_world(self) -> None:
+        # Unity Catalog grants: (type, full name) -> principal -> its direct privileges.
+        self.uc_grants: dict[tuple[str, str], dict[str, set[str]]] = {}
+        self.warehouse_acl = [{"service_principal_name": "rd-1", "all_permissions": [
+            _level("CAN_USE")]}]  # fmt: skip
+        self.keychain: dict[str, str] = {"rd-1": KEYCHAIN_SECRET}  # account -> secret
+        self.keychain_refuses = False
 
     def writes(self) -> list[list[str]]:
         return [c for c in self.calls if tuple(c[1:3]) in WRITES]

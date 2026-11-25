@@ -22,7 +22,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-from weather_signal.deploy.agent import _host
+from weather_signal.deploy.agent import _host, create_secret, orphan, sp_id
 from weather_signal.deploy.cli import Runner, Stop, Unknown, subprocess_runner
 from weather_signal.deploy.context import Ctx
 from weather_signal.deploy.scope import FIXED_PREFIX
@@ -155,43 +155,17 @@ def _grant(ctx: Ctx, rid: str) -> None:
             raise Stop(1, f"permissions update warehouses failed (exit {r.rc}):\n{r.tail()}")
 
 
-def _sp_id(ctx: Ctx, rid: str) -> str:
-    rows = ctx.cli("service-principals", "list") or []
-    ids = [str(r["id"]) for r in rows if r.get("applicationId") == rid]
-    if len(ids) != 1:
-        raise Unknown(f"{len(ids)} principals with the reader's application id")
-    return ids[0]
-
-
-def _create_secret(ctx: Ctx, sp: str) -> tuple[str, str]:
-    argv = ["databricks", "service-principal-secrets-proxy", "create", sp]
-    r = ctx.run([*argv, "--profile", ctx.scope.profile, "-o", "json"])
-    if r.rc != 0:
-        raise Stop(
-            2,
-            f"the workspace would not create a secret for {NAME} (exit {r.rc}); in Settings > "
-            f"Identity and access > Service principals > {NAME} > Secrets, generate one, store it "
-            f"with `security add-generic-password -s {SERVICE} -a <client id> -w` (it prompts), "
-            "then rerun",
-        )
-    try:
-        doc = json.loads(r.out)
-        sid, secret = str(doc.get("id") or ""), str(doc.get("secret") or "")
-    except (json.JSONDecodeError, AttributeError) as err:
-        raise Stop(1, "the secret create answered with no JSON; nothing was stored") from err
-    if not secret:
-        raise Stop(1, "the secret create answered with no secret; nothing was stored")
-    return sid, secret
+def _refused(rc: int) -> str:
+    return (
+        f"the workspace would not create a secret for {NAME} (exit {rc}); in Settings > "
+        f"Identity and access > Service principals > {NAME} > Secrets, generate one, store it "
+        f"with `security add-generic-password -s {SERVICE} -a <client id> -w` (it prompts), "
+        "then rerun"
+    )
 
 
 def _orphan(ctx: Ctx, sp: str, sid: str, why: str) -> str:
-    argv = ["databricks", "service-principal-secrets-proxy", "delete", sp, sid]
-    if sid and ctx.run([*argv, "--profile", ctx.scope.profile]).rc == 0:
-        return f"{why}; the new secret {sid} was deleted, so a rerun makes exactly one"
-    return (
-        f"{why}; delete secret {sid or '(no id returned)'} of {NAME} under Settings > "
-        "Identity and access > Service principals > Secrets, then rerun"
-    )
+    return orphan(ctx, sp, sid, why, NAME)
 
 
 def _stored(run: Runner, rid: str) -> str:
@@ -218,9 +192,9 @@ def _write_record(ctx: Ctx, rid: str) -> None:
 
 
 def _mint(ctx: Ctx, rid: str) -> None:
-    sp, sid, secret = _sp_id(ctx, rid), None, ""
+    sp, sid, secret = sp_id(ctx, "reader"), None, ""
     try:
-        sid, secret = _create_secret(ctx, sp)
+        sid, secret = create_secret(ctx, sp, _refused)
         if not _store(ctx, rid, secret):
             raise Stop(
                 1, _orphan(ctx, sp, sid, f"the secret did not land in the keychain as {SERVICE}")

@@ -12,6 +12,7 @@ import configparser
 import json
 import os
 import plistlib
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, TextIO
 
@@ -98,20 +99,21 @@ def done(ctx: Ctx) -> bool:
     return _installed(ctx)
 
 
-def _sp_id(ctx: Ctx) -> str:
+def sp_id(ctx: Ctx, role: str) -> str:
+    """The workspace id of the principal whose application id `ctx.principals[role]` holds."""
     rows = ctx.cli("service-principals", "list") or []
-    ids = [str(r["id"]) for r in rows if r.get("applicationId") == ctx.principals["agent"]]
+    ids = [str(r["id"]) for r in rows if r.get("applicationId") == ctx.principals[role]]
     if len(ids) != 1:
-        raise Unknown(f"{len(ids)} principals with the agent's application id")
+        raise Unknown(f"{len(ids)} principals with the {role}'s application id")
     return ids[0]
 
 
-def _create_secret(ctx: Ctx, sp: str) -> tuple[str, str]:
-    """The new secret's id and value."""
+def create_secret(ctx: Ctx, sp: str, refused: Callable[[int], str]) -> tuple[str, str]:
+    """The new secret's id and value; `refused(rc)` is the one step by hand when the create fails."""
     argv = ["databricks", "service-principal-secrets-proxy", "create", sp]
     r = ctx.run([*argv, "--profile", ctx.scope.profile, "-o", "json"])
     if r.rc != 0:
-        raise Stop(2, MANUAL.format(rc=r.rc, p=PROFILE, cfg=ctx.cfg_file))
+        raise Stop(2, refused(r.rc))
     try:
         doc = json.loads(r.out)
         sid, secret = str(doc.get("id") or ""), doc.get("secret")
@@ -122,13 +124,13 @@ def _create_secret(ctx: Ctx, sp: str) -> tuple[str, str]:
     return sid, str(secret)
 
 
-def _orphan(ctx: Ctx, sp: str, sid: str, why: str) -> str:
-    """Delete the secret a failed or interrupted write left with no profile; else name it."""
+def orphan(ctx: Ctx, sp: str, sid: str, why: str, name: str = "weather-signal-agent") -> str:
+    """Delete the secret a failed or interrupted write left unstored; else name it."""
     argv = ["databricks", "service-principal-secrets-proxy", "delete", sp, sid]
     if sid and ctx.run([*argv, "--profile", ctx.scope.profile]).rc == 0:
         return f"{why}; the new secret {sid} was deleted, so a rerun makes exactly one"
     return (
-        f"{why}; delete secret {sid or '(no id returned)'} of weather-signal-agent under Settings > "
+        f"{why}; delete secret {sid or '(no id returned)'} of {name} under Settings > "
         "Identity and access > Service principals > Secrets, then rerun"
     )
 
@@ -155,7 +157,7 @@ def _write_profile(ctx: Ctx, host: str) -> None:
     real = ctx.cfg_file.resolve()  # a symlinked config keeps its link; its target gets the write
     tmp = real.with_name(real.name + ".weather-signal.tmp")
     block = f"\n[{PROFILE}]\nhost = {host}\nclient_id = {ctx.principals['agent']}\n"
-    sp, sid, secret = _sp_id(ctx), None, ""
+    sp, sid, secret = sp_id(ctx, "agent"), None, ""
     try:
         text = real.read_text(encoding="utf-8") if real.exists() else ""
         tmp.unlink(missing_ok=True)
@@ -163,7 +165,9 @@ def _write_profile(ctx: Ctx, host: str) -> None:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(text.rstrip("\n") + "\n" + block)
             f.flush()
-            sid, secret = _create_secret(ctx, sp)
+            sid, secret = create_secret(
+                ctx, sp, lambda rc: MANUAL.format(rc=rc, p=PROFILE, cfg=ctx.cfg_file)
+            )
             _rebase(f, real, text, block)
             f.write(f"client_secret = {secret}\n")
             f.flush()
@@ -173,10 +177,10 @@ def _write_profile(ctx: Ctx, host: str) -> None:
         if sid is None:
             raise Stop(1, f"could not stage {real} ({err.strerror}); no secret was made") from None
         why = f"could not write {real} ({err.strerror or type(err).__name__})"
-        raise Stop(1, _orphan(ctx, sp, sid, why)) from None
+        raise Stop(1, orphan(ctx, sp, sid, why)) from None
     except KeyboardInterrupt:
         if sid is not None and not _holds(real, secret):
-            ctx.say(f"agent: {_orphan(ctx, sp, sid, 'interrupted before the profile was written')}")
+            ctx.say(f"agent: {orphan(ctx, sp, sid, 'interrupted before the profile was written')}")
         raise
     finally:
         tmp.unlink(missing_ok=True)
