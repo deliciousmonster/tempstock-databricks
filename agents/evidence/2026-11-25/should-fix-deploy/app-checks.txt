@@ -1,0 +1,6 @@
+GET /api/backtest 200 3393965
+rows 9034 rows with key ret 9034 rows with numeric ret 9032
+run h0:threshold_wf:2
+measured {"backtest_run_id": "h0:threshold_wf:2", "first": "1991-01-10", "last": "2026-11-24", "n_days": 9032, "n_trades": 4188, "hit_rate": 0.511, "always_buy": 0.5024, "random_band": [0.4814, 0.5093], "share_random_at_or_above": 0.0148}
+gate cols on rows {'gate_n': None, 'gate_trades': None, 'gate_total': None, 'gate_p95': None, 'gate_pass': None}
+GET app.js 404 200 caption string present: True

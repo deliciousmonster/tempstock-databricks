@@ -1,0 +1,23 @@
+Run URL: https://dbc-7e43cec9-2c0f.cloud.databricks.com/jobs/1069450001054031/runs/336598045067651?o=7474649871717555
+
+2026-11-25 10:20:16 "dev_weather-signal-train" RUNNING
+2026-11-25 10:26:03 "dev_weather-signal-train" TERMINATED SUCCESS
+/local_disk0/.ephemeral_nfs/envs/pythonEnv-183efffb-4565-4f65-ac63-49bb8eb7acf6/lib/python3.12/site-packages/mlflow/pyfunc/model.py:323: UserWarning: [31mType hint used in the model's predict function is not supported for MLflow's schema validation. Type hints must be wrapped in list[...] because MLflow assumes the predict method to take multiple input instances. Specify your type hint as `list[typing.Any]` for a valid signature. Remove the type hint to disable this warning. To enable validation for the input data, specify input example or model signature when logging the model. [0m
+  func_info = _get_func_info_if_type_hint_supported(predict_attr)
+INFO:weather_signal.signal.train:latest refit 2026-01-02T21:30:00Z; gate {'gate_pass': 'false', 'gate_total': '-2.4373030552569395', 'gate_p95': '-1.4060013135122984', 'gate_n': '9032', 'gate_trades': '4188'}
+[1;38;5;208mIf you are using MLflow Tracing, you can migrate your traces to Unity Catalog for unlimited storage, fine-grained access controls, and queryability from notebooks, SQL, and dashboards. [94mLearn more: https://docs.databricks.com/aws/en/mlflow3/genai/tracing/migrate-traces-to-uc[0m
+2026/11/25 17:25:42 WARNING mlflow.models.model: `artifact_path` is deprecated. Please use `name` instead.
+🔗 View Logged Model at: https://dbc-7e43cec9-2c0f.cloud.databricks.com/ml/experiments/692931315693925/models/m-e3f41359ec2e4cd598a17158684cce77?o=7474649871717555
+/local_disk0/.ephemeral_nfs/envs/pythonEnv-183efffb-4565-4f65-ac63-49bb8eb7acf6/lib/python3.12/site-packages/mlflow/pyfunc/__init__.py:3291: UserWarning: Failed to infer signature from type hint: Type hints must be wrapped in list[...] because MLflow assumes the predict method to take multiple input instances. Specify your type hint as `list[typing.Any]` for a valid signature.
+  signature_from_type_hints = _infer_signature_from_type_hints(
+/local_disk0/.ephemeral_nfs/envs/pythonEnv-183efffb-4565-4f65-ac63-49bb8eb7acf6/lib/python3.12/site-packages/mlflow/pyfunc/__init__.py:3364: UserWarning: [1;33mAn input example was not provided when logging the model. To ensure the model signature functions correctly, specify the `input_example` parameter. See https://mlflow.org/docs/latest/model/signatures.html#model-input-example for more details about the benefits of using input_example.[0m
+  color_warning(
+
+
+🏃 View run magnificent-ram-109 at: https://dbc-7e43cec9-2c0f.cloud.databricks.com/ml/experiments/692931315693925/runs/5e1b021241204525957950d7b79dd89c
+🧪 View experiment at: https://dbc-7e43cec9-2c0f.cloud.databricks.com/ml/experiments/692931315693925
+
+
+Registered model 'workspace.dev_signals.stock_signal' already exists. Creating a new version of this model...
+🔗 Created version '2' of model 'workspace.dev_signals.stock_signal': https://dbc-7e43cec9-2c0f.cloud.databricks.com/explore/data/models/workspace/dev_signals/stock_signal/version/2?o=7474649871717555
+INFO:weather_signal.jobs.train:train workspace.dev_signals.stock_signal: 2, no champion: the gate failed

@@ -1,0 +1,3 @@
+I1125 10:15:13.073250 124267371 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+I1125 10:44:00.655284 124267371 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+proof: verify: FAIL, report /Users/jrepp/Developer/tempstock/databricks/.claude/worktrees/should-fix-deploy/agents/evidence/2026-11-25/should-fix-deploy/verify.md

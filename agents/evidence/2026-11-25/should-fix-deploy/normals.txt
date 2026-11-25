@@ -1,0 +1,22 @@
+-- DESCRIBE workspace.dev_signals.normals
+state SUCCEEDED 
+['col_name', 'data_type', 'comment']
+['month', 'int', None]
+['day', 'int', None]
+['normal_c', 'double', None]
+['n_years', 'bigint', None]
+['period', 'string', None]
+-- SELECT period, count(*) rows_, count(DISTINCT month, day) days, count(DISTINCT CASE WHEN normal_c IS NOT NULL THEN month*100+day END) valued FROM workspace.dev_signals.normals GROUP BY period
+state SUCCEEDED 
+['period', 'rows_', 'days', 'valued']
+['1961-1990', '366', '366', '366']
+-- SELECT month, day, normal_c, n_years FROM workspace.dev_signals.normals WHERE (month=2 AND day IN (28,29)) OR (month=3 AND day=1) ORDER BY month, day
+state SUCCEEDED 
+['month', 'day', 'normal_c', 'n_years']
+['2', '28', '7.276152667694664', '30']
+['2', '29', '7.280438314123372', '30']
+['3', '1', '7.28472396055208', '30']
+-- SELECT round(n29.normal_c,6) feb29, round((n28.normal_c+m1.normal_c)/2,6) neighbours_mean, abs(n29.normal_c-(n28.normal_c+m1.normal_c)/2) diff FROM workspace.dev_signals.normals n29 JOIN workspace.dev_signals.normals n28 ON n28.month=2 AND n28.day=28 JOIN workspace.dev_signals.normals m1 ON m1.month=3 AND m1.day=1 WHERE n29.month=2 AND n29.day=29
+state SUCCEEDED 
+['feb29', 'neighbours_mean', 'diff']
+['7.280438', '7.280438', '0.0']

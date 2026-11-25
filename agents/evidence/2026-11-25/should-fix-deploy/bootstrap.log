@@ -1,0 +1,43 @@
+preflight: catalog workspace (the metastore's default)
+archive: alphavantage: 1 files
+archive: open-meteo-era5: 67 files, 1961-01-01..2026-11-10
+archive: open-meteo-previous-runs: 149 files, 2021-03-24..2024-01-09, 2024-01-24..2026-11-19
+archive: yahoo: 4 files, 1991-01-01..2026-11-21
+preflight: done
+principals: created weather-signal-reader
+principals: ran
+bundle: done
+secret: done
+seed: done
+catchup: ran
+pipeline: done
+setup: ran
+I1125 10:06:50.826070 123721401 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+genie: done
+app: app/ differs from what this machine last deployed; redeploying
+app: ran
+appread: done
+2026/11/25 17:07:31 INFO mlflow.agent.hint: Load the `mlflow-trace-instrumentation` skill at /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/mlflow/assistant/skills/mlflow-trace-instrumentation/SKILL.md before writing any tracing code; it ships with this MLflow install. Set MLFLOW_DISABLE_AGENT_HINT=1 to silence this.
+/Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/mlflow/pyfunc/model.py:323: UserWarning: [31mType hint used in the model's predict function is not supported for MLflow's schema validation. Type hints must be wrapped in list[...] because MLflow assumes the predict method to take multiple input instances. Specify your type hint as `list[typing.Any]` for a valid signature. Remove the type hint to disable this warning. To enable validation for the input data, specify input example or model signature when logging the model. [0m
+  func_info = _get_func_info_if_type_hint_supported(predict_attr)
+train: done
+I1125 10:08:12.124293 123721401 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+refresh: done
+reader: workspace: {'principal': '3a05c6c9-d522-49ad-83ac-9bec248a986c', 'add': ['USE_CATALOG']}
+reader: workspace.dev_app: {'principal': '3a05c6c9-d522-49ad-83ac-9bec248a986c', 'add': ['USE_SCHEMA']}
+reader: workspace.dev_app.v_ui_calls: {'principal': '3a05c6c9-d522-49ad-83ac-9bec248a986c', 'add': ['SELECT']}
+reader: workspace.dev_app.v_ui_outlook: {'principal': '3a05c6c9-d522-49ad-83ac-9bec248a986c', 'add': ['SELECT']}
+reader: workspace.dev_app.v_ui_status: {'principal': '3a05c6c9-d522-49ad-83ac-9bec248a986c', 'add': ['SELECT']}
+reader: workspace.dev_app.v_ui_index: {'principal': '3a05c6c9-d522-49ad-83ac-9bec248a986c', 'add': ['SELECT']}
+reader: workspace.dev_app.v_ui_agent_runs: {'principal': '3a05c6c9-d522-49ad-83ac-9bec248a986c', 'add': ['SELECT']}
+reader: workspace.dev_app.v_ui_sources: {'principal': '3a05c6c9-d522-49ad-83ac-9bec248a986c', 'add': ['SELECT']}
+reader: workspace.dev_app.v_ui_backtest: {'principal': '3a05c6c9-d522-49ad-83ac-9bec248a986c', 'add': ['SELECT']}
+reader: workspace.dev_app.v_ui_intraday: {'principal': '3a05c6c9-d522-49ad-83ac-9bec248a986c', 'add': ['SELECT']}
+reader: created a secret for weather-signal-reader into the login keychain as weather-signal-reader
+reader: weather-signal-reader reads the v_ui_* views of workspace.dev_app at https://dbc-7e43cec9-2c0f.cloud.databricks.com
+reader: ran
+agent: done
+bundle: update resources.schemas.app.grants
+artifacts: old upload folders left: workspace list /Workspace/Users/<user>/.bundle/weather-signal/dev/artifacts: a tag folder has no modified_at
+live: ran
+gitfolder: done

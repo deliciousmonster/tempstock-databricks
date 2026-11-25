@@ -1,0 +1,3 @@
+whole run next close: 4189 0.5058 vs 0.5025 | forecast 1006 0.5268 vs 0.5401
+2007-on next close: 2872 0.5143 vs 0.5239 | forecast 1006 0.5268 vs 0.5401
+1991-2006 next close: 1316 0.4871 vs 0.4758 | forecast None None vs None

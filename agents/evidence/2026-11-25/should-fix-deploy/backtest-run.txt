@@ -1,0 +1,11 @@
+Plan: 0 to add, 0 to change, 0 to delete, 36 unchanged
+17:13:50
+rc=0
+17:19:54
+
+2026-11-25 10:13:56 "dev_weather-signal-backtest" RUNNING
+2026-11-25 10:19:52 "dev_weather-signal-backtest" TERMINATED SUCCESS
+INFO:weather_signal.jobs.backtest:backtest summary {'rows': 9034, 'forecast': 1410, 'observed': 7624, 'none': 0, 'no_input': 0, 'no_normal': 0, 'stale_input': 0, 'newest_stale': 0}; gate Gate(total=-2.4373030552569395, p95=-1.4060013135122984, passed=False, n=9032, trades=4188)
+INFO:weather_signal.jobs.backtest:backtest wrote 9034 rows
+
+[exited with code 0]

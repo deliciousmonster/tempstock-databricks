@@ -1,0 +1,11 @@
+app RUNNING ACTIVE SUCCEEDED https://dev-weather-signal-ui-7474649871717555.aws.databricksapps.com
+dev_weather-signal-ingest UNPAUSED
+dev_weather-signal-score UNPAUSED
+dev_weather-signal-train UNPAUSED
+dev_weather-signal-backtest no schedule
+-	0	dev.weather-signal.agent
+-	-9	com.apple.weatherd
+dev_weather-signal-ui-snapshot UNPAUSED
+	state = not running
+	last exit code = 0
+		state = active

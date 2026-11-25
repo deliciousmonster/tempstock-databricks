@@ -1,0 +1,6 @@
+== refused write
+{"statement": "CREATE TABLE workspace.dev_app.reader_write_probe AS SELECT 1 AS x", "state": "FAILED", "error_code": "BAD_REQUEST", "message": "[INSUFFICIENT_PERMISSIONS] Insufficient privileges:\nPrincipal 'weather-signal-reader' does not have USE SCHEMA on Schema 'workspace.dev_app'. SQLSTATE: 42501"}
+exit 1
+== allowed read
+{"statement": "SELECT count(*) FROM workspace.dev_app.v_ui_outlook", "state": "FAILED", "error_code": "BAD_REQUEST", "message": "[INSUFFICIENT_PERMISSIONS] Insufficient privileges:\nPrincipal 'weather-signal-reader' does not have USE SCHEMA on Schema 'workspace.dev_app'. SQLSTATE: 42501"}
+exit 1
