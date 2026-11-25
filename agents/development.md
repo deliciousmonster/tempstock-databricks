@@ -77,7 +77,7 @@ Status is read from `state/state.md`, `history.md` and `state/decisions.md`, the
 | TASK-044 | Delivery harness: the crew rendered into `.claude/` (the retired plan's stage 8) | REQ-037 | Lead | done | main | - | evidence/2026-11-21/delivery-harness/notes.md |
 | TASK-046 | Platform-comparison framing read of the brief, requirements, README and presentation | REQ-046 | Lead | done | main | - | evidence/2026-11-21/framing-read/read.md |
 | TASK-047 | One-pass teardown and rebuild of dev from main (proof-4) | REQ-015, REQ-016, REQ-017, REQ-001, REQ-005, REQ-006 | Lead, DevOps | done | main | - | evidence/2026-11-21/proof-4/verify.md |
-| TASK-045 | Workato's build, tracked in Workato's `development.md` | REQ-039, REQ-040, REQ-041, REQ-042, REQ-043, REQ-044, REQ-045 | Workato Lead | doing | tempstock-workato | - | - |
+| TASK-045 | Workato's build, tracked in Workato's `development.md` | REQ-039, REQ-040, REQ-041, REQ-042, REQ-043, REQ-044, REQ-045 | Workato Lead | done | tempstock-workato | - | workato b039810: stage done, G3 rev 4 signed by the owner |
 
 ## Acceptance
 
@@ -101,7 +101,7 @@ Databricks' checks only. Workato's are in its own `development.md`.
 | REQ-017 | catch-up in the bootstrap log; `proof verify` freshness | pass: proof-4 forecast for 5 of 5 targets | evidence/2026-11-21/proof-4/verify.md |
 | REQ-018 | manifest check over `raw/`, read-only, 2026-11-23; seed checks size and sha256 | pass: 221 of 221 match, none unlisted; Workato's push-history check is in its record | evidence/2026-11-23/acceptance/manifest-check.txt |
 | REQ-020 | normals and index derived in the pipeline (read) | pass | evidence/2026-11-20/parity/workato-definitions.md |
-| REQ-021 | `rows build` tests and the build in `data/fetch`, 2026-11-24; manifest check over `rows/` | open: wk push-history from rows/ pending Workato. Measured: 9 rows tests pass (109 in all); 70 files, schema 1, at data `4d10f38`; manifest check passes, 70 of 70 | evidence/2026-11-24/rows-build/notes.md |
+| REQ-021 | `rows build` tests and the build in `data/fetch`, 2026-11-24; manifest check over `rows/` | pass (measured 2026-11-24): Workato's `wk push-history` from rows/ matched raw/ in all four history tables and a scratch proof from rows/ passed (workato 8053d1e, evidence/2026-11-24/task-050/match.json, proof-run.txt). Measured here: 9 rows tests pass (109 in all); 70 files, schema 1, at data `4d10f38`; manifest check passes, 70 of 70 | evidence/2026-11-24/rows-build/notes.md |
 | REQ-023 | rows format and `est_price` agreed with Workato before the build | pass | evidence/2026-11-20/parity/workato-definitions.md |
 | REQ-024 | ledger tests; dev's Alpha Vantage ledger, 2026-11-21 to 23 | pass: tests pass; 23, 22 and 24 calls sent a UTC day | evidence/2026-11-23/acceptance/av-ledger-counts.txt |
 | REQ-025 | one branch; the proof ran from `main` | pass | history.md |
