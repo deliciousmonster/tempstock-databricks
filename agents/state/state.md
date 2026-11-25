@@ -1,6 +1,6 @@
 # State
 
-Current truth as of 2026-11-21 8:30 pm MST, under 8 KB. Earlier status lines are in
+Current truth as of 2026-11-24 7:00 pm MST, under 8 KB. Earlier status lines are in
 `journal/2026-11-20.md` and `journal/2026-11-21.md`; the owner's rulings and each merge are in
 `state/decisions.md`; what the crew did, stage by stage, is in `history.md`.
 
@@ -34,13 +34,16 @@ Agent runtime: Claude Agent SDK on the Mac under launchd at :40, on the Claude s
 
 ## Deployed
 
-- Dev torn down and rebuilt from empty in one pass on 2026-11-21, 6:44 to 8:19 pm MST
-  (`evidence/2026-11-21/proof-4/`): bootstrap 40 min with no resumes, verify 38 of 38. The App served
-  6 calls; the dashboard published 14 of 14 datasets; normals 366 days.
-- The Git folder phase skips: the Databricks GitHub link has no access to the public repo.
-- App: https://dev-weather-signal-ui-7474649871717555.aws.databricksapps.com, running on schedule.
-- Free Edition's daily limit resets at 00:00 UTC (5 pm MST).
-- `prod` has never been deployed.
+- Proof-5, 2026-11-24 (`evidence/2026-11-24/proof-5/`): dev destroyed at 12:52 pm MST and rebuilt
+  from data/ with an empty ledger (`proof --fresh-ledger`); finish exited 0 at 6:19 pm; verify 38 of
+  38. Catch-up fetched only after data/'s ends (Previous Runs from 11-17, as the owner allowed); the
+  2024-01 gap was never fetched; the first hourly ingest fetched tails only.
+- Sourcing rule (owner, 2026-11-24): history only from data/, new data fetched only in the app.
+  Holds on Databricks (fixes a11c4d8, ced5ff2; `evidence/2026-11-24/sourcing-audit/`).
+- App: https://dev-weather-signal-ui-7474649871717555.aws.databricksapps.com, RUNNING; four jobs
+  UNPAUSED; Mac agent loaded. Databricks has stopped the App's compute several times; the agent's
+  app check restarts it.
+- Free Edition's daily limit resets at 00:00 UTC (5 pm MST). `prod` has never been deployed.
 
 ## Data
 
@@ -50,20 +53,10 @@ unavailable on dev), WMT, SPY and XLP; rows-format merged. The local fetch has e
 
 ## Next
 
-1. The owner reviews the deck (https://claude.ai/artifact/7gf16gsfT9FYdPM7843Hwy) and records the
-   walkthrough (REQ-038); screenshots retaken and Genie rehearsed on 2026-11-22.
-2. TASK-042: the 48 h soak count at 8:25 pm MST 2026-11-23 (timer armed); the 2026-11-22 morning
-   workspace stop falls inside it.
-3. Should-fixes in `state/findings.md`: bare bootstrap leaves the proof record pending; a read-only
-   principal for MCP sessions.
-
-Public repo: https://github.com/deliciousmonster/tempstock-databricks (one commit e0ec39a); this repo
-is `tempstock-databricks-private`. The workspace Git folder exists from the public repo.
-
-## Owner's word pending
-
-- Deck review and the walkthrough recording (REQ-038).
-- Mareas `brief.md` "ready".
+Delivery accepted at G3 on 2026-11-24 ("Accept the delivery (Recommended)"). Nothing is open.
+Should-fixes remain in `state/findings.md`. The deck is
+https://claude.ai/artifact/7gf16gsfT9FYdPM7843Hwy (v15, the second build unnamed); the walkthrough
+recording was waived (CR-001).
 
 ## Tasks
 
@@ -71,4 +64,4 @@ Work is tracked by TASK id in `development.md`; this file carries no status tabl
 
 ## SDLC
 
-G1 adopted and G2 approved on 2026-11-21; stage development. G3 (acceptance) is next.
+G1 rev 2, G2 rev 1, G3 rev 1 (owner, 2026-11-24); stage done.

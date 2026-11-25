@@ -66,3 +66,7 @@ proof, and `targets/crewkit/`, which is another repository's record. Git history
 `state/decisions.md` and `journal/2026-11-17.md` still cite evidence folders by path. A path that is
 not in this tree resolves under the archive folder, with the same relative path. The full keep and
 archive lists are in `evidence/2026-11-20/restructure-docs/curation.md`.
+
+## Acceptance (G3), 2026-11-24
+
+Sourcing rule enforced and proved by proof-5 (38 of 38); REQ-021 closed on Workato's measured push; the owner accepted the delivery. Record: journal/2026-11-24.md.

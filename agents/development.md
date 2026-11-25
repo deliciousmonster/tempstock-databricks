@@ -1,5 +1,5 @@
 ---
-status: active
+status: accepted
 tracker: none
 tracker_project:
 tracker_source: file
@@ -128,3 +128,4 @@ Databricks' checks only. Workato's are in its own `development.md`.
 
 | Rev | Date | Approver | Kind | Words | Hash |
 |---|---|---|---|---|---|
+| 1 | 2026-11-24 | owner | approved | "Accept the delivery (Recommended), survey 2026-11-24 MST" | fc845257d8bf |
