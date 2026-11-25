@@ -134,6 +134,8 @@ class Workspace:
             _level("CAN_USE")]}]  # fmt: skip
         self.keychain: dict[str, str] = {"rd-1": KEYCHAIN_SECRET}  # account -> secret
         self.keychain_refuses = False
+        # What a principal inherits on a securable (from its catalog or a group), seen only as effective.
+        self.uc_inherited: dict[tuple[str, str], dict[str, set[str]]] = {}
 
     def writes(self) -> list[list[str]]:
         return [c for c in self.calls if tuple(c[1:3]) in WRITES]
@@ -156,6 +158,8 @@ class Workspace:
             return ok(hit[0]) if hit else Result(1, "", "Error: Space does not exist.\n")
         if a[0] == "security":
             return self._security(a, stdin)
+        if verb == "grants get-effective":
+            return self._uc_effective(a)
         if verb in ("grants get", "grants update"):
             return self._uc(verb, a)
         if verb in ("permissions get", "permissions update") and a[3] == "warehouses":
@@ -242,6 +246,16 @@ class Workspace:
         who = a[a.index("--principal") + 1] if "--principal" in a else None
         rows = [{"principal": who_, "privileges": sorted(v)}
                 for who_, v in held.items() if v and who in (None, who_)]  # fmt: skip
+        return ok({"privilege_assignments": rows})
+
+    def _uc_effective(self, a: list[str]) -> Result:
+        """Direct and inherited privileges, each a {privilege} object as the CLI prints (measured)."""
+        key, who = (a[3], a[4]), a[a.index("--principal") + 1]
+        direct = self.uc_grants.get(key, {}).get(who, set())
+        inherited = self.uc_inherited.get(key, {}).get(who, set())
+        privs = [{"privilege": p} for p in sorted(direct)]
+        privs += [{"privilege": p, "inherited_from_type": "CATALOG"} for p in sorted(inherited)]
+        rows = [{"principal": who, "privileges": privs}] if privs else []
         return ok({"privilege_assignments": rows})
 
     def _warehouse(self, verb: str, a: list[str]) -> Result:

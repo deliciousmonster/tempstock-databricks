@@ -33,8 +33,9 @@ def changing(ws):
     return ws
 
 
-def test_live_is_the_last_project_phase_and_agent_the_one_before():
-    assert [p.name for p in phases.PHASES][-3:] == ["agent", "live", "gitfolder"]
+def test_live_is_the_last_deploying_phase_and_agent_the_one_before():
+    """readercheck after live only reads grants; it stops bootstrap when live's deploy dropped them."""
+    assert [p.name for p in phases.PHASES][-4:] == ["agent", "live", "readercheck", "gitfolder"]
 
 
 def test_the_bundle_phase_deploys_paused(ctx, changing):

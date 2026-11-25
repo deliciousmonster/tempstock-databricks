@@ -6,6 +6,9 @@ secret goes from the create's captured stdout to the login keychain over `securi
 never argv, a line said or an error; `reader.json` in the state folder keeps the host and client id.
 `python -m weather_signal.deploy.reader headers` is the managed MCP server's headersHelper, and
 `... reader sql --warehouse-id <id> '<statement>'` runs one statement as the reader.
+
+The app schema's grants are bundle-managed, so dev's `app_grants` lists the reader's USE_SCHEMA;
+`kept`, run after live's deploy, stops bootstrap when they are gone or the reader could write there.
 """
 
 from __future__ import annotations
@@ -32,6 +35,7 @@ SERVICE = NAME  # the keychain item's service; its account is the reader's appli
 STATE = Path.home() / ".local/state/weather-signal"
 RECORD = "reader.json"
 WAREHOUSE_USE = frozenset({"CAN_USE", "CAN_MONITOR", "CAN_MANAGE", "IS_OWNER"})
+WRITE = frozenset({"MODIFY", "MANAGE", "ALL_PRIVILEGES", "APPLY_TAG", "WRITE_VOLUME"})
 NOT_IN_KEYCHAIN = 44  # `security find-generic-password` when no item matches (measured)
 # What `security -i` can read as one token: an unquoted word with no shell or quote character.
 TOKEN = re.compile(r"[A-Za-z0-9._~+/=-]+")
@@ -114,6 +118,45 @@ def _in_keychain(run: Runner, rid: str) -> bool:
 
 def _grants_done(ctx: Ctx, rid: str) -> bool:
     return all(_held(ctx, k, n, rid) == want for k, n, want in securables(ctx))
+
+
+def _effective(ctx: Ctx, kind: str, name: str, rid: str) -> set[str]:
+    """Privileges the reader has on `name`, inherited from the catalog or a group included."""
+    doc = ctx.cli("grants", "get-effective", kind, name, "--principal", rid) or {}
+    rows = doc.get("privilege_assignments") if isinstance(doc, dict) else None
+    return {
+        str(p.get("privilege"))
+        for r in rows or []
+        if isinstance(r, dict) and r.get("principal") == rid
+        for p in r.get("privileges") or []
+        if isinstance(p, dict)
+    }
+
+
+def _writes(privileges: set[str]) -> set[str]:
+    return {p for p in privileges if p.startswith("CREATE") or p in WRITE}
+
+
+def kept(ctx: Ctx) -> bool:
+    """After live: the reader still reads every view and can create or modify nothing in the schema."""
+    if not applies(ctx):
+        return True
+    rid = _reader(ctx)
+    lost = [n for k, n, want in securables(ctx) if not want <= _held(ctx, k, n, rid)]
+    can = _writes(_effective(ctx, "SCHEMA", ctx.scope.names.schema("app"), rid))
+    for name in lost:
+        ctx.say(f"readercheck: {NAME} lost its grant on {name}")
+    if can:
+        ctx.say(f"readercheck: {NAME} holds {', '.join(sorted(can))} on the app schema")
+    return not lost and not can
+
+
+def kept_run(ctx: Ctx) -> None:
+    raise Stop(
+        1,
+        f"{NAME} can't read the v_ui_* views or can write to {ctx.scope.names.schema('app')} "
+        "after the live deploy; dev's app_grants must list the reader with USE_SCHEMA alone",
+    )
 
 
 def done(ctx: Ctx) -> bool:

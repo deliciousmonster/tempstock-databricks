@@ -2,8 +2,10 @@
 
 import base64
 import json
+from pathlib import Path
 
 import pytest
+import yaml
 
 from tests.unit.deploy.conftest import FAKE_SECRET, HOST, KEYCHAIN_SECRET
 from weather_signal.deploy import command, phases, reader, scope
@@ -198,3 +200,94 @@ def test_a_write_as_the_reader_reports_its_refusal_and_exits_1(tmp_path, ws, mon
 
 def test_the_reader_cli_refuses_anything_else_with_exit_2(capsys):
     assert reader.main(["sql", "SELECT 1"]) == 2 and "usage" in capsys.readouterr().err
+
+
+# After live: dev's app_grants carry the reader's USE_SCHEMA, and readercheck stops without it.
+ROOT = Path(__file__).resolve().parents[3]
+READER = "${var.reader}"
+APP_SCHEMA = ("SCHEMA", "workspace.dev_app")
+IDS = {
+    "${var.runner}": "r-1",
+    "${var.agent}": "a-1",
+    "${resources.apps.ui_app.service_principal_client_id}": "app-1",
+    READER: "rd-1",
+}
+
+
+def load(name: str) -> dict:
+    return yaml.safe_load((ROOT / name).read_text(encoding="utf-8"))
+
+
+def app_grants(target: str) -> list[dict]:
+    return load("resources/weather_signal_ui.app.yml")["targets"][target]["variables"]["app_grants"]
+
+
+def deploying(ws, grants: list[dict]):
+    """A plan with a change until one deploy, which replaces dev_app's grants with `grants`."""
+    ws.plan = {"plan": {"resources.schemas.app": {"action": "update"}}}
+    real = ws._answer
+
+    def answer(verb, a):
+        if verb == "bundle deploy":
+            ws.plan = {"plan": {"resources.schemas.app": {"action": "skip"}}}
+            ws.uc_grants[APP_SCHEMA] = {IDS[g["principal"]]: set(g["privileges"]) for g in grants}
+        return real(verb, a)
+
+    ws._answer = answer
+
+
+def test_dev_app_grants_give_the_reader_use_schema_alone():
+    assert [g for g in app_grants("dev") if g["principal"] == READER] == [
+        {"principal": READER, "privileges": ["USE_SCHEMA"]}
+    ]
+
+
+def test_scratch_and_prod_grant_no_reader():
+    for target in ("scratch", "prod"):
+        assert all(g["principal"] != READER for g in app_grants(target)), target
+
+
+def test_the_reader_variable_is_empty_but_on_dev():
+    bundle = load("databricks.yml")
+    assert bundle["variables"]["reader"]["default"] == ""
+    dev = bundle["targets"]["dev"]["variables"]["reader"]
+    assert dev == {"lookup": {"service_principal": "weather-signal-reader"}}
+    assert "reader" not in (bundle["targets"]["prod"].get("variables") or {})
+
+
+def test_readercheck_runs_after_live():
+    names = [p.name for p in phases.PHASES]
+    assert names.index("live") < names.index("readercheck")
+
+
+def test_the_reader_keeps_use_schema_through_live_s_redeploy(known, ws):
+    """Live redeploys dev_app with the bundle's own dev app_grants; the reader's grant must survive."""
+    deploying(ws, app_grants("dev"))
+    assert phases.drive(known, only("reader", "live", "readercheck")) == 0
+    assert ws.uc_grants[APP_SCHEMA]["rd-1"] == {"USE_SCHEMA"}
+    assert "readercheck: done" in known.lines
+
+
+def test_a_deploy_that_drops_the_reader_stops_bootstrap(known, ws):
+    without = [g for g in app_grants("dev") if g["principal"] != READER]
+    deploying(ws, without)
+    assert phases.drive(known, only("reader", "live", "readercheck")) == 1
+    assert any("lost its grant on workspace.dev_app" in x for x in known.lines)
+    assert known.lines[-1].startswith("readercheck: stopped:")
+
+
+def test_an_inherited_create_on_the_app_schema_stops_bootstrap(known, ws):
+    ws.uc_inherited[APP_SCHEMA] = {"rd-1": {"CREATE_TABLE"}}
+    assert phases.drive(known, only("readercheck")) == 1
+    assert any("holds CREATE_TABLE on the app schema" in x for x in known.lines)
+
+
+def test_a_kept_reader_passes_with_reads_only(known, ws):
+    assert phases.drive(known, only("readercheck")) == 0
+    assert ws.writes() == [] and known.lines == ["readercheck: done"]
+
+
+def test_scratch_has_no_readercheck_call(known, ws):
+    known.scope = scope.build("p", "scratch", "t1_", "workspace")
+    assert phases.drive(known, only("readercheck")) == 0
+    assert ws.calls == []

@@ -346,6 +346,7 @@ PHASES = (
     Phase("reader", "checked", lambda ctx: _is(reader.done(ctx)), reader.run),
     Phase("agent", "checked", lambda ctx: _is(agent.done(ctx)), agent.run),
     Phase("live", "checked", live_done, live_run),
+    Phase("readercheck", "checked", lambda ctx: _is(reader.kept(ctx)), reader.kept_run),
     Phase("gitfolder", "checked", lambda ctx: _is(gitfolder.done(ctx)), gitfolder.run),
 )
 

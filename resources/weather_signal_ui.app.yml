@@ -3,16 +3,18 @@
 
 targets:
   dev:
-    variables: &app_grants
-      signals_grants:
+    variables:
+      signals_grants: &signals_grants
         - {principal: "${var.runner}", privileges: [USE_SCHEMA, CREATE_TABLE, CREATE_MATERIALIZED_VIEW, SELECT]}
         - {principal: "${var.agent}", privileges: [USE_SCHEMA, SELECT, EXECUTE]}
         - {principal: "${resources.apps.ui_app.service_principal_client_id}", privileges: [USE_SCHEMA]}
+      # The reader phase's USE_SCHEMA, restated so a deploy keeps it; its view SELECTs are the phase's.
       app_grants:
         - {principal: "${var.runner}", privileges: [USE_SCHEMA, CREATE_TABLE, SELECT]}
         - {principal: "${var.agent}", privileges: [USE_SCHEMA, SELECT, EXECUTE]}
         - {principal: "${resources.apps.ui_app.service_principal_client_id}", privileges: [USE_SCHEMA]}
-      ui_volume_grants:
+        - {principal: "${var.reader}", privileges: [USE_SCHEMA]}
+      ui_volume_grants: &ui_volume_grants
         - {principal: "${var.runner}", privileges: [READ_VOLUME, WRITE_VOLUME]}
         - {principal: "${resources.apps.ui_app.service_principal_client_id}", privileges: [READ_VOLUME]}
     resources: &app
@@ -35,7 +37,13 @@ targets:
               # A ${resources.} reference is the App's dependency edge on the volume; a var-built name is none.
               uc_securable: {securable_full_name: "${resources.volumes.ui.catalog_name}.${resources.volumes.ui.schema_name}.${resources.volumes.ui.name}", securable_type: VOLUME, permission: READ_VOLUME}
   scratch:
-    variables: *app_grants
+    variables: &app_grants
+      signals_grants: *signals_grants
+      app_grants:
+        - {principal: "${var.runner}", privileges: [USE_SCHEMA, CREATE_TABLE, SELECT]}
+        - {principal: "${var.agent}", privileges: [USE_SCHEMA, SELECT, EXECUTE]}
+        - {principal: "${resources.apps.ui_app.service_principal_client_id}", privileges: [USE_SCHEMA]}
+      ui_volume_grants: *ui_volume_grants
     resources: *app
   prod:
     variables: *app_grants

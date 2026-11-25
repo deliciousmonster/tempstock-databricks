@@ -128,7 +128,12 @@ deleted. `~/.local/state/weather-signal/reader.json` keeps the host and client i
 secret. Off the Mac it grants and stops with exit 2. A keychain secret the workspace no longer
 honours is not detected: `security delete-generic-password -s weather-signal-reader` and rerun.
 Grants the reader inherits through the workspace's `users` group (on `workspace.default`, say)
-are not this phase's to change.
+are not this phase's to change. `dev_app`'s grants are the bundle's, and a deploy drops any grant
+the bundle doesn't list, so dev's `app_grants` carry the reader's `USE_SCHEMA` through the
+`reader` variable (a lookup of `weather-signal-reader` on dev, empty elsewhere); its view
+`SELECT`s are the phase's, like the App's are `setup`'s. The `readercheck` phase after `live`
+reads the reader's grants again and stops bootstrap with exit 1 when it lost one, or when its
+effective privileges on `dev_app`, inherited ones included, would let it create or modify there.
 
 Schedules. When the bundle plan shows any change, the `bundle` phase deploys every schedule
 `PAUSED`, so no job runs against a half-built set, and the last phase, `live`, redeploys with
@@ -186,7 +191,8 @@ shows: `setup` and `refresh` open a Spark session, and preflight stops with exit
 command when `databricks.connect` is missing. `--write-baseline <file> --cutoff
 <date>` and `--compare <file>` record and check row counts and digests. Exit codes: 0 done, 1 a
 phase failed or a probe did not answer, 2 an owner step is missing or the scope is refused, 75 a
-lock is held or Apps hit the free daily limit. The last phase, `gitfolder`, creates or updates
+lock is held or Apps hit the free daily limit. The last phase, `gitfolder` (after `live` and
+`readercheck`), creates or updates
 a workspace Git folder of `config.GIT_FOLDER_URL` at `/Workspace/Users/<you>/<repo name>` and
 checks it out to `config.GIT_FOLDER_BRANCH` (`main`) at the remote's head (`git ls-remote`); no
 GitHub Git credential for the deploying user, a credential whose GitHub link has no access to the
@@ -363,7 +369,7 @@ Grants on the main bundle's schemas and volumes replace whatever else is there, 
 principal's `USE_SCHEMA` on `signals` and `app` and `READ_VOLUME` on `ui` sit in the complex variables
 `signals_grants`, `app_grants` and `ui_volume_grants`, which `resources/weather_signal_ui.app.yml` sets per target by reference to
 `${resources.apps.ui_app.service_principal_client_id}`; no principal id is pinned. Their default
-in `databricks.yml` lists the runner alone. The App's `SELECT` on the
+in `databricks.yml` lists the runner alone. On dev, `app_grants` also lists the reader's `USE_SCHEMA`. The App's `SELECT` on the
 `v_ui_*` views is granted by `setup`, since the views do not exist at a fresh land's first deploy.
 The Genie space is not a bundle resource: Genie refuses a space over views that do not exist,
 and the first deploy comes before them. Bootstrap's `genie` phase creates it from

@@ -25,6 +25,7 @@ ORDER = [
     "reader",
     "agent",
     "live",
+    "readercheck",
     "gitfolder",
 ]
 
@@ -58,7 +59,7 @@ def test_a_done_workspace_gets_no_write_but_the_catch_up_and_setups_regrant(ctx,
     assert len(ws.writes()) == 1 and _not_catch_up(ws) == []
     assert ctx.store.puts == []
     assert len(ctx.setups) == 1 and ctx.setups[0][1:] == ("r-1", "a-1", "app-1")
-    assert ctx.lines[-2:] == ["live: done", "gitfolder: done"]
+    assert ctx.lines[-3:] == ["live: done", "readercheck: done", "gitfolder: done"]
 
 
 @pytest.mark.parametrize(
