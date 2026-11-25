@@ -318,7 +318,13 @@ def _pending_refusal(p: Proof) -> list[str]:
         return []
     began = record.bootstrap_began_in(other)
     q = replace(p, out=other, destroying=True, bootstrapping=began, fresh_ledger=False)
-    return [f"the run in {other} began a destroy and has not finished; To finish: {way_back(q)}"]
+    rc = record.bootstrap_rc_in(other)
+    last = f" (bootstrap_rc {rc} in {other / record.MANIFEST})" if rc is not None else ""
+    return [
+        f"the run in {other} began a destroy and has not finished{last}; a bare `bootstrap` "
+        "does not close it, since only that run's archive holds the ledger. "
+        f"To finish: {way_back(q)}"
+    ]
 
 
 def _locked(p: Proof, fd: int, resume: bool) -> int:

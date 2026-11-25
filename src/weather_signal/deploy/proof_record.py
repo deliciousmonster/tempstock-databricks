@@ -185,6 +185,15 @@ def bootstrap_began_in(out: Path) -> bool:
         return False
 
 
+def bootstrap_rc_in(out: Path) -> int | None:
+    """The exit the run's own last bootstrap recorded; a bare `bootstrap` writes none."""
+    try:
+        rc = json.loads((out / MANIFEST).read_text(encoding="utf-8")).get("bootstrap_rc")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return rc if isinstance(rc, int) and not isinstance(rc, bool) else None
+
+
 def may_finish_destroy(p: Proof, keys: list[str]) -> list[str]:
     """[] when a resume may run `bundle destroy` again: this run's destroy began, its bootstrap
     did not, and every resource still deployed is one the destroy was planned for."""

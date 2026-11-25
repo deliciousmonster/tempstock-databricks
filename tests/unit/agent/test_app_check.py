@@ -287,3 +287,20 @@ def test_only_an_hourly_writing_run_checks_and_its_code_stands(
     h = SimpleNamespace(hourly=hourly, args=SimpleNamespace(dry_run=dry_run))
     assert worker._hour_then_app(h) == 7  # type: ignore[arg-type]
     assert bool(seen) is checked
+
+
+@pytest.mark.parametrize("status", ["UNAVAILABLE", "CRASHED"])
+def test_unavailable_just_after_a_start_logs_info_that_the_app_is_coming_up(caplog, status):
+    # 2026-11-25 06:50Z and 13:50Z: UNAVAILABLE right after the start, RUNNING minutes later.
+    fake = FakeApps(
+        [
+            app("STOPPED", deployed=True),
+            app("ACTIVE", deployed=True, dep="SUCCEEDED", status=status),
+        ]
+    )
+    with caplog.at_level(logging.INFO, logger="weather_signal.agent"):
+        line = run("dev_", "weather-signal-agent", 10.0, make_client=lambda _p: ws(fake))
+    assert f"start sent; ACTIVE; app_status {status}, the App is coming up" in line
+    assert "redeploy by hand" not in line
+    assert [r.levelname for r in caplog.records] == ["INFO"]
+    assert "deploy" not in fake.names()

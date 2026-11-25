@@ -160,3 +160,16 @@ def test_a_finish_killed_during_its_bootstrap_leaves_a_started_record(p, ws):
     assert _finish(p, ws) == 0
     assert _load(p, "bootstrap-2.json")["rc"] is None
     assert (p.out / "bootstrap-2.log").read_text(encoding="utf-8") == "preflight: done\n"
+
+
+def test_a_new_run_after_a_bare_bootstrap_names_finish_and_says_bare_does_not_count(p, ws):
+    # proof-3 to proof-4: the failed run was resumed with a bare bootstrap, which writes no record.
+    _first_attempt_failed(p, ws)
+    first = p.out
+    p.out = first.parent / "out-next"
+    with pytest.raises(proof.Stop) as err:
+        proof.run(p)
+    text = str(err.value)
+    assert f"bootstrap_rc 1 in {first}/run.json" in text
+    assert "a bare `bootstrap` does not close it" in text
+    assert f"proof finish --profile p --seed-from {p.seed_from} --out {first}" in text

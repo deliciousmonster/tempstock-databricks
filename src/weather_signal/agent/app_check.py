@@ -69,16 +69,27 @@ def _failure(app: Any) -> str:
     return f"app_status {_value(found)}: {(getattr(found, 'message', None) or '')[:120]}"
 
 
-def _verdict(w: Any, name: str, said: str, head: str, app: Any) -> str:
-    """`said` and "deployed", a deploy for an App never deployed, or a `Warn` led by `head`."""
+def _failed(app: Any) -> bool:
+    deps = (app.active_deployment, app.pending_deployment)
+    return any(d is not None and _value(d.status) == "FAILED" for d in deps)
+
+
+def _verdict(
+    w: Any, name: str, said: str, head: str, app: Any, *, started: bool = False
+) -> str:
+    """`said` and "deployed", a deploy for an App never deployed, or a `Warn` led by `head`.
+    Just after a start, only a FAILED deployment warns: the App reads UNAVAILABLE while it comes up."""
     active, pending = app.active_deployment, app.pending_deployment
     if active is None and pending is None:
         return _deploy(w, name, said)
     up = (active is not None and _ok(active, pending=False)) or (
         pending is not None and _ok(pending, pending=True)
     )
-    if up and _value(getattr(app, "app_status", None)) not in BAD_APP:
+    status = _value(getattr(app, "app_status", None))
+    if up and status not in BAD_APP:
         return f"{said}, deployed"
+    if started and not _failed(app):
+        return f"{said}; app_status {status}, the App is coming up; checked again next hour"
     return Warn(f"{head} {_failure(app)}; {BY_HAND}")
 
 
@@ -137,7 +148,7 @@ def check(
     app = _await_active(w, name, wait_s, sleep, clock)
     if app is None:
         return f"{said}; not ACTIVE after {wait_s:.0f} s, deployment checked next hour"
-    return _verdict(w, name, f"{said}; ACTIVE", f"{said}; ACTIVE but", app)
+    return _verdict(w, name, f"{said}; ACTIVE", f"{said}; ACTIVE but", app, started=True)
 
 
 def _skip(prefix: str, profile: str, limit: float) -> str | None:
