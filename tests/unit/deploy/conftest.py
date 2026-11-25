@@ -14,7 +14,7 @@ import pytest
 from tests.unit.fakes import FakeStore
 from weather_signal import config
 from weather_signal.agent import launchd
-from weather_signal.deploy import genie, phases, scope, wheel
+from weather_signal.deploy import genie, phases, reader, scope, wheel
 from weather_signal.deploy.cli import Result
 from weather_signal.deploy.context import Ctx
 
@@ -36,6 +36,9 @@ WRITES = (
     ("repos", "update"),
     ("workspace", "delete"),
     ("workspace", "update-permissions"),
+    ("grants", "update"),
+    ("permissions", "update"),
+    ("-i",),  # `security -i`: a keychain write, its command on stdin
 )
 HEAD = "c0ffee" * 6 + "c0ff"
 # The Git folder as `repos get` returns it, on main at the remote's head.
@@ -52,6 +55,7 @@ SPACE = {
 }
 HOST = "https://example.cloud.databricks.com"
 FAKE_SECRET = "fake-secret-value-0001"
+KEYCHAIN_SECRET = "reader-secret-in-keychain-0002"
 
 
 APP = "/.bundle/weather-signal/dev/files/app"
@@ -83,7 +87,14 @@ class Workspace:
         self.principals = [
             {"displayName": "weather-signal-runner", "applicationId": "r-1", "id": "11"},
             {"displayName": "weather-signal-agent", "applicationId": "a-1", "id": "12"},
+            {"displayName": "weather-signal-reader", "applicationId": "rd-1", "id": "13"},
         ]
+        # Unity Catalog grants: (type, full name) -> principal -> its direct privileges.
+        self.uc_grants: dict[tuple[str, str], dict[str, set[str]]] = {}
+        self.warehouse_acl = [{"service_principal_name": "rd-1", "all_permissions": [
+            _level("CAN_USE")]}]  # fmt: skip
+        self.keychain: dict[str, str] = {"rd-1": KEYCHAIN_SECRET}  # account -> secret
+        self.keychain_refuses = False
         self.schemas = ["dev_raw", "dev_daily", "dev_signals", "dev_ops"]
         self.secrets = [{"key": config.SECRET_KEY}]
         self.plan: dict[str, Any] = {
@@ -139,6 +150,12 @@ class Workspace:
         if verb == "genie get-space":
             hit = [s for s in self.spaces + self.pending if s["space_id"] == a[3]]
             return ok(hit[0]) if hit else Result(1, "", "Error: Space does not exist.\n")
+        if a[0] == "security":
+            return self._security(a, stdin)
+        if verb in ("grants get", "grants update"):
+            return self._uc(verb, a)
+        if verb in ("permissions get", "permissions update") and a[3] == "warehouses":
+            return self._warehouse(verb, a)
         if a[0] in ("launchctl", "pgrep"):
             return self._launchctl(a)
         if verb.endswith("-permissions") or (verb == "workspace get-status" and APP in a[3]):
@@ -196,6 +213,40 @@ class Workspace:
                 kept = [r for r in self.app_acl if r.get("service_principal_name") != sp]
                 self.app_acl = [*kept, {"service_principal_name": sp, "all_permissions": [level]}]
         return ok({"object_id": f"/directories/{a[4]}", "access_control_list": self.app_acl})
+
+    def _security(self, a: list[str], stdin: str | None) -> Result:
+        """The login keychain: `-i` runs the add on stdin; a lookup prints the secret only with -w."""
+        if a[1] == "-i":
+            words = (stdin or "").split()
+            if words[:1] == ["add-generic-password"] and not self.keychain_refuses:
+                self.keychain[words[words.index("-a") + 1]] = words[words.index("-w") + 1]
+            return Result(0, "", "")
+        acct = a[a.index("-a") + 1]
+        if acct not in self.keychain:
+            return Result(
+                reader.NOT_IN_KEYCHAIN, "", "security: The specified item could not be found"
+            )
+        return Result(0, self.keychain[acct] + "\n" if "-w" in a else 'class: "genp"\n', "")
+
+    def _uc(self, verb: str, a: list[str]) -> Result:
+        held = self.uc_grants.setdefault((a[3], a[4]), {})
+        if verb == "grants update":
+            for c in json.loads(a[a.index("--json") + 1])["changes"]:
+                mine = held.setdefault(c["principal"], set())
+                mine |= set(c.get("add", []))
+                mine -= set(c.get("remove", []))
+        who = a[a.index("--principal") + 1] if "--principal" in a else None
+        rows = [{"principal": who_, "privileges": sorted(v)}
+                for who_, v in held.items() if v and who in (None, who_)]  # fmt: skip
+        return ok({"privilege_assignments": rows})
+
+    def _warehouse(self, verb: str, a: list[str]) -> Result:
+        if verb == "permissions update":
+            for e in json.loads(a[a.index("--json") + 1])["access_control_list"]:
+                self.warehouse_acl = [*self.warehouse_acl, {
+                    "service_principal_name": e["service_principal_name"],
+                    "all_permissions": [_level(e["permission_level"])]}]  # fmt: skip
+        return ok({"object_id": f"/warehouses/{a[4]}", "access_control_list": self.warehouse_acl})
 
     def _jobs(self, name: str) -> Result:
         st = self.jobs.get(name)
@@ -298,6 +349,16 @@ def agent_installed(c: Ctx) -> None:
     )  # fmt: skip
 
 
+def reader_granted(c: Ctx, ws: Workspace) -> None:
+    """dev's reader as bootstrap leaves it: its exact grants, its record beside the keychain item."""
+    for kind, name, want in reader.securables(c):
+        ws.uc_grants[(kind, name)] = {"rd-1": set(want), "app-1": {"SELECT"}}
+    c.state_dir.mkdir(parents=True, exist_ok=True)
+    (c.state_dir / reader.RECORD).write_text(
+        json.dumps({"host": HOST, "client_id": "rd-1"}) + "\n", encoding="utf-8"
+    )
+
+
 def app_deployed(c: Ctx) -> None:
     """The App's last good deployment on this machine was of this tree's app/."""
     c.state_dir.mkdir(parents=True, exist_ok=True)
@@ -356,6 +417,7 @@ def ctx(ws: Workspace, tmp_path: Path) -> Ctx:
     c.state_dir, c.linked_main = tmp_path / "state", lambda repo: None
     app_deployed(c)
     agent_installed(c)
+    reader_granted(c, ws)
     c.setups = []  # type: ignore[attr-defined]
     c.lines = []  # type: ignore[attr-defined]
     return c

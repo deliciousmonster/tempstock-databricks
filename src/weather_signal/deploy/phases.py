@@ -19,6 +19,7 @@ from weather_signal.deploy import (
     gitfolder,
     plan,
     preflight,
+    reader,
     schedules,
     seed,
     wheel,
@@ -27,8 +28,14 @@ from weather_signal.deploy.cli import Stop, Unknown
 from weather_signal.deploy.context import Ctx
 from weather_signal.ingest.files import Unreadable
 
-PRINCIPALS = {"runner": "weather-signal-runner", "agent": "weather-signal-agent"}
+PRINCIPALS = {
+    "runner": "weather-signal-runner",
+    "agent": "weather-signal-agent",
+    "reader": reader.NAME,
+}
 ENTITLEMENTS = ("workspace-access", "databricks-sql-access")
+# The reader only queries through a SQL warehouse, so it gets no workspace access of its own.
+ROLE_ENTITLEMENTS = {"reader": ("databricks-sql-access",)}
 PIPELINE_SOURCE = "src/weather_signal_etl/transformations/pipeline.py"
 FQ = re.compile(r'name=fq\("(\w+)", "(\w+)"\)')
 DAILY_LIMIT = "free daily limit"
@@ -82,7 +89,8 @@ def principals_run(ctx: Ctx) -> None:
     for role, name in PRINCIPALS.items():
         if role in ctx.principals:
             continue
-        body = {"displayName": name, "entitlements": [{"value": e} for e in ENTITLEMENTS]}
+        rights = ROLE_ENTITLEMENTS.get(role, ENTITLEMENTS)
+        body = {"displayName": name, "entitlements": [{"value": e} for e in rights]}
         ctx.cli("service-principals", "create", "--json", json.dumps(body))
         ctx.say(f"principals: created {name}")
 
@@ -335,6 +343,7 @@ PHASES = (
     Phase("appread", "checked", lambda ctx: _is(app_read.done(ctx)), app_read.run),
     Phase("train", "checked", train_done, train_run),
     Phase("refresh", "checked", refresh_done, refresh_run),
+    Phase("reader", "checked", lambda ctx: _is(reader.done(ctx)), reader.run),
     Phase("agent", "checked", lambda ctx: _is(agent.done(ctx)), agent.run),
     Phase("live", "checked", live_done, live_run),
     Phase("gitfolder", "checked", lambda ctx: _is(gitfolder.done(ctx)), gitfolder.run),

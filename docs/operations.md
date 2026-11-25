@@ -83,7 +83,8 @@ Going live on `prod` (`bootstrap --target prod --live`) is the owner's act.
 The inputs:
 
 - `--profile`: the `~/.databrickscfg` profile `auth login` wrote. Bootstrap acts as that user, who
-  must be a workspace admin to create the two service principals and the agent's secret.
+  must be a workspace admin to create the three service principals and the agent's and the
+  reader's secrets.
 - `--target`: `dev` (prefix `dev_`), `scratch` with `--schema-prefix tN_` (a throwaway copy that
   `--destroy --yes` removes), or `prod` (no prefix; it validates and has never been deployed).
 - `--seed-from`: the data folder, the only source of history for any table (owner, 2026-11-24).
@@ -115,6 +116,19 @@ The `bundle` phase also runs `ui_app` when the App is still in the plan after it
 On `dev`, the `appread` phase after `app` adds `CAN_READ` for `weather-signal-agent` to the ACL of
 the bundle's `files/app` folder and nothing else, so the agent's hourly App start can redeploy;
 other targets skip it.
+
+The reader. On `dev`, the `reader` phase gives `weather-signal-reader` (created by `principals`
+with the `databricks-sql-access` entitlement alone) `USE CATALOG` on the catalog, `USE SCHEMA` on
+`dev_app`, `SELECT` on each `v_ui_*` view and `CAN_USE` on the warehouse, and removes any other
+privilege it holds directly on those securables; it has nothing on a table, so nothing to write.
+When the login keychain has no `weather-signal-reader` item for its client id, the phase creates an
+OAuth secret and hands it to `security -i` on stdin (`add-generic-password -U`), so it is in no
+argv, printed line or file, then reads it back to check it landed; a secret that did not land is
+deleted. `~/.local/state/weather-signal/reader.json` keeps the host and client id, which are not
+secret. Off the Mac it grants and stops with exit 2. A keychain secret the workspace no longer
+honours is not detected: `security delete-generic-password -s weather-signal-reader` and rerun.
+Grants the reader inherits through the workspace's `users` group (on `workspace.default`, say)
+are not this phase's to change.
 
 Schedules. When the bundle plan shows any change, the `bundle` phase deploys every schedule
 `PAUSED`, so no job runs against a half-built set, and the last phase, `live`, redeploys with
@@ -378,8 +392,36 @@ has no offset or is more than 5 min ahead. A failure prints
 `weather-signal-mcp --profile weather-signal --schema-prefix dev_ --warehouse-id <id>` (the id from
 `databricks warehouses list`) is the Claude beat's local stdio MCP server: `outlook`,
 `calls`, `runs`, `sources` and `status` over `fn_ui_*`, each call row with `integrity` from the
-App's rule at call time. Every tool uses the credentials of `--profile`, which has no default:
-the owner's `weather-signal`, or `weather-signal-reader` once the owner creates the reader.
+App's rule at call time. Every tool uses the credentials of `--profile`, which has no default.
+It calls `fn_ui_*`, which the reader may not execute, and the reader has no CLI profile, so this
+server runs as the owner's `weather-signal`.
+
+Claude Code reaches the managed `system.ai.dbsql` server as the reader, which can only `SELECT` the
+`v_ui_*` views. Its `headersHelper` mints a token from the keychain secret on each call and prints
+the header on stdout to Claude Code alone; put this in the MCP config, with the main checkout's
+`.venv` and the host from `reader.json`:
+
+```json
+{"mcpServers": {"databricks-sql": {
+  "type": "http",
+  "url": "https://<host>/ai-gateway/mcp-services/system.ai.dbsql",
+  "headersHelper": "<repo>/.venv/bin/python -m weather_signal.deploy.reader headers"
+}}}
+```
+
+A write as the reader is refused, which this records without Claude or the SQL gate in the way
+(the warehouse id from `databricks warehouses list`):
+
+```sh
+.venv/bin/python -m weather_signal.deploy.reader sql --warehouse-id <id> \
+  'CREATE TABLE workspace.dev_app.reader_write_probe AS SELECT 1 AS x'
+```
+
+It prints the statement's state and error code, `FAILED` and `PERMISSION_DENIED` (no `CREATE
+TABLE` on `dev_app`), and exits 1; the same command with
+`SELECT count(*) FROM workspace.dev_app.v_ui_outlook` prints `SUCCEEDED` and exits 0. The token
+stays in the process. The evidence of 2026-11-21 (`agents/evidence/2026-11-21/mcp-session`) ran
+as the owner, before the reader existed.
 
 `.claude/hooks/sql_gate.py` is the `PreToolUse` fallback for `execute_sql`: it allows only one plain
 `SELECT` over `v_ui_*` and `fn_ui_*` in an app schema, with no other function, and never allows on

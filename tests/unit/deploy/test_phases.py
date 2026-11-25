@@ -1,5 +1,7 @@
 """The driver: phase order, a done workspace written to by nothing, a silent probe stopping all writes."""
 
+import json
+
 import pytest
 
 from tests.unit.deploy.conftest import whole_archive
@@ -20,6 +22,7 @@ ORDER = [
     "appread",
     "train",
     "refresh",
+    "reader",
     "agent",
     "live",
     "gitfolder",
@@ -79,7 +82,8 @@ def test_a_missing_principal_is_created_with_both_entitlements(ctx, ws):
     def create(argv, stdin=None):
         if argv[1:3] == ["service-principals", "create"]:
             created.append(argv)
-            ws.principals.append({"displayName": "weather-signal-agent", "applicationId": "a-2"})
+            name = json.loads(argv[4])["displayName"]
+            ws.principals.append({"displayName": name, "applicationId": f"{name[15:]}-2"})
         return Result(0, "{}", "")
 
     ws.rc = {}
@@ -90,7 +94,7 @@ def test_a_missing_principal_is_created_with_both_entitlements(ctx, ws):
     phases.principals_run(ctx)
     assert '"workspace-access"' in created[0][4] and '"databricks-sql-access"' in created[0][4]
     assert "weather-signal-runner" not in created[0][4]
-    assert phases.principals_done(ctx) is phases.State.DONE and ctx.principals["agent"] == "a-2"
+    assert phases.principals_done(ctx) is phases.State.DONE and ctx.principals["agent"] == "agent-2"
 
 
 def test_two_principals_of_one_name_refuse_with_exit_2(ctx, ws):

@@ -150,8 +150,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument(
         "--profile",
         required=True,
-        help="the ~/.databrickscfg profile whose credentials every tool uses: the owner's, or "
-        "the reader's (`weather-signal-reader`) once the owner creates it",
+        help="the ~/.databrickscfg profile whose credentials every tool uses: the owner's; the "
+        "reader may not execute fn_ui_* and reads the views through the managed dbsql server",
     )
     ap.add_argument("--catalog", default="workspace")
     ap.add_argument("--schema-prefix", default="")
