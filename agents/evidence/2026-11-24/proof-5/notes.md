@@ -76,3 +76,60 @@ agents/evidence/2026-11-24/proof-5`. `--fresh-ledger` persists in run.json.
 - Open-Meteo refused every request with 429. Whether this is the daily limit (it resets at 5 pm
   MST, 00:00 UTC) or a shorter window is not known.
 - A finish fetches Previous Runs from 2026-11-17, which the owner's check 2 does not allow.
+
+## Finish (measured)
+
+The owner said "proceed" on 2026-11-24, so `proof finish --profile weather-signal --seed-from
+<data> --out agents/evidence/2026-11-24/proof-5` ran from the main checkout at c4d5c30. run.json
+had `fresh_ledger: true`, and the bootstrap argv had no `--ledger-from`. The first attempt's record
+is now `bootstrap-1.json` and `.log`.
+
+- finish 15:55:57 to 18:19:45, exit 0. The bootstrap ran 15:55:57 to 16:42:50, exit 0, and every
+  phase printed `done` or `ran`. verify ran from then until 18:19.
+- catch-up: ingest run 892768186089690, ONE_TIME, 15:59 to 16:17, SUCCESS. The first ingest task
+  (63296215422373, 15:59 to 16:10) got HTTP 429 again on the steady Previous Runs hour and both
+  backfills, and raised `catch-up: 2 failed`. The job's retry (923807411258718, 16:10 to 16:17)
+  landed everything, so the catchup phase printed `ran`, and finish never stopped on a 429. No
+  second finish was needed.
+- `bootstrap.log` had the workspace user's address in the appread line; it reads `<user>` here.
+
+## 1. Verify against proof-4's 38 (measured)
+
+PASS, 38 of 38 checks, the same count as proof-4. App RUNNING, compute ACTIVE, deployment
+SUCCEEDED, startup complete 16:25. Four scheduled jobs (ingest, score, train, ui-snapshot)
+UNPAUSED; backtest has no schedule. The LaunchAgent is loaded, with this checkout's `.venv-connect`
+Python, prefix `dev_` and profile `weather-signal-agent`. The first scheduled score run
+(466666692811304, 17:30) ended SUCCESS; `signal` has 6 rows and the outlook has 6 of 6 calls,
+all holds (no_champion 5, horizon_unavailable 1). `agent_runs` and `recommendations` were empty
+at verify; verify-agent has not been run.
+
+## 2. Catch-up report (measured, from get-run-output)
+
+- Retry: ends ERA5 2026-11-10, Previous Runs 2026-11-23, Yahoo WMT/SPY/XLP 2026-11-24. Planned 2,
+  landed 2, failed 0. Holes: Previous Runs 2026-11-20..2026-11-22.
+- Fetched: `open-meteo-era5 2026-11-11..2026-11-16`, which starts after data/'s 11-10 (pass), and
+  the Previous Runs hole 2026-11-20..2026-11-22. The first task had planned Previous Runs from
+  11-17; the owner's 11-24 ruling allows that, and the 429 refused it anyway. The retry's steady
+  hour landed first, which moved the end to 11-23, so the backfill shrank to the hole from 11-20.
+- Yahoo: no fetch in this finish. The ends were already 11-24 from the first attempt's tails.
+- Unavailable on both tasks: "open-meteo-previous-runs 2024-01-10..2024-01-23: not in the data
+  folder; history comes only from there, never fetched". Never planned (pass).
+
+## 3. Yahoo envelopes in the raw volume (measured)
+
+Unchanged since section 3: seven files, data/'s four at the same paths and the three tails under
+`2026/11/21/00`. Each tail has slot `2026-11-21..2026-11-24`, was fetched 13:09 by the first
+attempt and holds the closes for 2026-11-23 and 2026-11-24. None is a history from before 11-21
+(pass).
+
+## 4. App and jobs (measured by verify)
+
+As in 1: App RUNNING, all four scheduled jobs UNPAUSED, the Mac agent loaded.
+
+## 5. First scheduled hourly ingest (measured)
+
+Ingest run 301775855446112, PERIODIC, 17:05 to 17:08, SUCCESS. The ingest task logged
+`{"previous_runs": "created", "alphavantage": {"ticker": "SPY", "carried": true, "outcome":
+"landed"}}`, with no catch-up (it runs only at the ERA5 hour) and no Yahoo request. The intraday
+task logged WMT `closed`. Tails only holds: nothing in it fetched a history. The 18:05 run also
+ended SUCCESS; its output was not read.
