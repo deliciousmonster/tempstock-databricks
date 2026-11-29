@@ -14,6 +14,7 @@ from fastapi import Path as PathParam
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from ws_ui import history as hist
 from ws_ui import integrity, measure
 from ws_ui.source import Source, Unavailable
 
@@ -140,20 +141,23 @@ def calls(
         return envelope(
             calls_with_integrity(sorted(rows, key=lambda c: c["target_date"]), doc), doc, "live"
         )
-    hist = doc["payload"].get("history", [])
     rows = [
         c
-        for c in hist
-        if c.get("horizon_days") == horizon
-        and lo.isoformat() <= (c.get("target_date") or "") <= hi.isoformat()
+        for c in last_per_date(doc, horizon)
+        if lo.isoformat() <= (c.get("target_date") or "") <= hi.isoformat()
     ]
+    return envelope(calls_with_integrity(rows, doc), doc)
+
+
+def last_per_date(doc: dict[str, Any], horizon: int) -> list[dict[str, Any]]:
+    """The snapshot's newest call per target date at one horizon, by date."""
     last: dict[str, dict[str, Any]] = {}
-    for c in rows:
+    for c in doc["payload"].get("history", []):
+        if c.get("horizon_days") != horizon or not c.get("target_date"):
+            continue
         if c["target_date"] not in last or c["as_of"] > last[c["target_date"]]["as_of"]:
             last[c["target_date"]] = c
-    return envelope(
-        calls_with_integrity(sorted(last.values(), key=lambda c: c["target_date"]), doc), doc
-    )
+    return sorted(last.values(), key=lambda c: c["target_date"])
 
 
 @app.get("/api/calls/{target_date}/evolution")
@@ -227,17 +231,44 @@ _backtest: dict[str, Any] = {}
 def backtest() -> dict[str, Any]:
     """The newest backtest run, its measured result and the full-range index, live, kept 15 minutes."""
     doc = snap()
+    try:
+        return envelope(backtest_data(), doc, "live")
+    except Unavailable as err:
+        raise HTTPException(503, str(err)) from err
+
+
+def backtest_data() -> dict[str, Any]:
     if not _backtest or time.monotonic() - _backtest["at"] > BACKTEST_TTL_S:
-        try:
-            rows: dict[str, Any] = {
-                "backtest": source.live("backtest", {}),
-                "index": source.live("index_full", {}),
-            }
-        except Unavailable as err:
-            raise HTTPException(503, str(err)) from err
+        rows: dict[str, Any] = {
+            "backtest": source.live("backtest", {}),
+            "index": source.live("index_full", {}),
+        }
         rows["measured"] = measure.summary(rows["backtest"])
         _backtest.update(at=time.monotonic(), data=rows)
-    return envelope(_backtest["data"], doc, "live")
+    return dict(_backtest["data"])
+
+
+@app.get("/api/history")
+def history(
+    start: Annotated[date | None, Query(alias="from")] = None,
+    end: Annotated[date | None, Query(alias="to")] = None,
+) -> dict[str, Any]:
+    """History's chart: the whole period sampled, or every day of `from`..`to` up to a cap.
+
+    Without the live backtest it falls back to the snapshot's 400 days, as the page did.
+    """
+    doc = snap()
+    calls = calls_with_integrity(last_per_date(doc, 0), doc)
+    try:
+        bt, src = backtest_data(), "live"
+        index, trades, measured = bt["index"], bt["backtest"], bt["measured"]
+    except Unavailable:
+        index, trades, measured, src = doc["payload"].get("index", []), None, None, "snapshot"
+    try:
+        data = hist.build(index, trades, calls, start, end)
+    except ValueError as err:
+        raise HTTPException(422, str(err)) from err
+    return envelope(data | {"measured": measured}, doc, src)
 
 
 @app.get("/api/intraday")

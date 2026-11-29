@@ -20,8 +20,12 @@
   function load(path) {
     if (!SNAP) {
       return fetch("api/" + path, { headers: { accept: "application/json" } }).then(function (r) {
-        if (!r.ok) throw new Error(path + ": " + r.status);
-        return r.json();
+        if (r.ok) return r.json();
+        return Promise.resolve().then(function () { return r.json(); }).catch(function () { return {}; }).then(function (b) {
+          var e = new Error(path + ": " + r.status + (b && b.detail ? ", " + b.detail : ""));
+          e.status = r.status; e.detail = b && b.detail;
+          throw e;
+        });
       });
     }
     var p = SNAP.payload, env = function (data) { return { data: data, status: p.status, snapshot_built_at: SNAP.built_at, read_at: SNAP.read_at }; };
@@ -32,12 +36,15 @@
     if (path === "index") return Promise.resolve(env(p.index));
     if (path === "runs") return Promise.resolve(env(p.runs));
     if (path === "intraday") return Promise.resolve(env(p.intraday || { bars: [], calls: [] }));
-    if (path === "calls?horizon=0") {
-      var last = {};
-      (p.history || []).forEach(function (c) {
-        if (c.horizon_days === 0 && (!last[c.target_date] || c.as_of > last[c.target_date].as_of)) last[c.target_date] = c;
-      });
-      return Promise.resolve(env(Object.keys(last).sort().map(function (k) { return last[k]; })));
+    if (path === "calls?horizon=0") return Promise.resolve(env(lastH0(p)));
+    // The export holds the snapshot's 400 days, few enough to draw every one.
+    if ((m = path.match(/^history(?:\?from=(\d{4}-\d{2}-\d{2})&to=(\d{4}-\d{2}-\d{2}))?$/))) {
+      var lo = m[1] || "", hi = m[2] || "~", idx = (p.index || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+      var inRange = function (d) { return d >= lo && d <= hi; };
+      return Promise.resolve(env({ full: !!m[1], sampled: false, buckets: 0, from: m[1] || null, to: m[2] || null,
+        first: idx.length ? idx[0].date : null, last: idx.length ? idx[idx.length - 1].date : null, n_days: idx.length,
+        index: idx.filter(function (r) { return inRange(r.date); }), backtest: null, measured: null,
+        calls: lastH0(p).filter(function (c) { return inRange(c.target_date); }) }));
     }
     if ((m = path.match(/^calls\/([^/]+)\/(\d{4}-\d{2}-\d{2})$/))) {
       var rows = p.evidence.filter(function (c) { return c.as_of === m[1] && c.target_date === m[2]; });
@@ -45,6 +52,14 @@
       return Promise.resolve(env(rows));
     }
     return Promise.reject(new Error("not in this snapshot: " + path));
+  }
+
+  function lastH0(p) {
+    var last = {};
+    (p.history || []).forEach(function (c) {
+      if (c.horizon_days === 0 && (!last[c.target_date] || c.as_of > last[c.target_date].as_of)) last[c.target_date] = c;
+    });
+    return Object.keys(last).sort().map(function (k) { return last[k]; });
   }
 
   function integrityOf(call, status, now) {
@@ -115,8 +130,14 @@
     return s;
   }
 
-  function outlook() {
+  // Each route() gets a number; a page paints only while its number is the newest, so a slow
+  // page the reader has left never draws over the one they moved to.
+  var current = 0;
+  function fresh(tok) { return tok === current; }
+
+  function outlook(tok) {
     return Promise.all([load("outlook"), load("sources")]).then(function (res) {
+      if (!fresh(tok)) return;
       var o = res[0], status = o.status;
       main.textContent = "";
       add(main, el("h2", null, "Outlook"), sourcesStrip(res[1].data));
@@ -139,8 +160,9 @@
     });
   }
 
-  function callPage(asOf, date) {
+  function callPage(tok, asOf, date) {
     return load("calls/" + asOf + "/" + date).then(function (r) {
+      if (!fresh(tok)) return;
       main.textContent = "";
       add(main, el("h2", null, "Call for " + date + ", made " + asOf));
       if (!r.data || !r.data.length) { add(main, el("p", null, "This call is not in the snapshot.")); return; }
@@ -233,6 +255,10 @@
         { scale: "usd", side: 1, label: o.priceAxis, labelFont: bold, font: font, labelSize: 22, size: 70,
           stroke: COLOR.usd, grid: { show: false }, values: function (u, vals) { return vals.map(usd); } }
       ],
+      // A drag on History asks for every day of the stretch dragged across.
+      hooks: o.onSelect ? { setSelect: [function (u) {
+        if (u.select.width > 2) o.onSelect(u.posToVal(u.select.left, "x"), u.posToVal(u.select.left + u.select.width, "x"));
+      }] } : {},
       series: series }, data, box);
     window.WS_CHARTS.push(u);
     return u;
@@ -265,33 +291,60 @@
       + ". " + (!tb.forecast ? "No trade used a forecast." : by.forecast ? "Forecast days alone: " + slice(by.forecast) + "."
         : "Forecast days alone: too few days to measure.");
   }
-  function caption(bt, m) {
-    var run = bt.length ? bt[0].backtest_run_id : null;
+  function caption(run, m) {
     if (!m || m.backtest_run_id !== run) return "No measured result is recorded for backtest run " + run + ".";
     return "Backtest " + run + ", " + m.first + " to " + m.last + ": " + m.n_trades.toLocaleString("en-US")
       + " buy or sell days matched the direction of the move from close t+1 to close t+2 " + slice(m) + ". " + inputs(m);
   }
 
-  function rangeControl(u, box) {
-    var bar = el("div", "range"), xs = u.data[0], hi = xs[xs.length - 1];
-    [["All", 0], ["5 years", 5 * YEAR], ["1 year", YEAR], ["90 days", 90 * 86400]].forEach(function (r) {
+  var DATE = /^\d{4}-\d{2}-\d{2}$/;
+  function rangeHash(from, to) { return "#/history?from=" + from + "&to=" + to; }
+
+  // The buttons and the dates set the range in the hash; the page reads every day of it.
+  function rangeControl(d) {
+    var bar = el("div", "range"), last = d.last, lastT = last ? Date.parse(last + "T00:00:00Z") / 1000 : null;
+    var all = el("button", null, "Whole period");
+    all.type = "button";
+    all.addEventListener("click", function () { location.hash = "#/history"; });
+    bar.appendChild(all);
+    [["5 years", 5 * YEAR], ["1 year", YEAR], ["90 days", 90 * 86400]].forEach(function (r) {
       var b = el("button", null, r[0]);
       b.type = "button";
-      b.addEventListener("click", function () { u.setScale("x", { min: r[1] ? Math.max(xs[0], hi - r[1]) : xs[0], max: hi }); });
+      b.addEventListener("click", function () { if (lastT !== null) location.hash = rangeHash(day(lastT - r[1]), last); });
       bar.appendChild(b);
     });
-    add(bar, el("span", "mode", " Drag across the chart to zoom; double-click to see it all."));
-    box.insertBefore(bar, box.firstChild);
+    var from = el("input"), to = el("input"), go = el("button", null, "Show every day");
+    [[from, d.from || d.first], [to, d.to || d.last]].forEach(function (x) {
+      x[0].type = "date"; x[0].value = x[1] || ""; if (d.first) x[0].min = d.first; if (d.last) x[0].max = d.last;
+    });
+    from.setAttribute("aria-label", "from"); to.setAttribute("aria-label", "to");
+    go.type = "button";
+    go.addEventListener("click", function () { if (DATE.test(from.value) && DATE.test(to.value)) location.hash = rangeHash(from.value, to.value); });
+    add(bar, el("span", "mode", " From "), from, el("span", "mode", " to "), to, el("span", null, " "), go,
+      el("span", "mode", " Or drag across the chart to see every day of that stretch."));
+    return bar;
   }
 
-  function historyChart(index, calls, bt, measured) {
-    // Break the lines across a gap of more than 7 days instead of joining them.
+  function coverage(d) {
+    if (d.full) return "Every day from " + d.from + " to " + d.to + ", " + d.index.length.toLocaleString("en-US") + " days.";
+    if (!d.sampled) return "Every day of the period, " + d.index.length.toLocaleString("en-US") + " days.";
+    return "Whole period, sampled: " + d.index.length.toLocaleString("en-US") + " of " + d.n_days.toLocaleString("en-US")
+      + " days drawn. Each of " + d.buckets + " equal stretches keeps its first and last day, the close's and the anomaly's"
+      + " high and low, and its strongest backtest buy and sell; every agent call and model signal is drawn."
+      + " Pick a range of up to " + d.cap.toLocaleString("en-US") + " days to see every day in it.";
+  }
+
+  function historyChart(d, onSelect) {
+    var index = (d.index || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    var calls = d.calls || [], bt = d.backtest;
+    // Break the lines across a gap of more than 7 days; a sampled series marks its real gaps.
     var xs = [], temp = [], price = [], trig = [], tests = bt ? [] : null, byDate = {}, btDate = {}, prev = null;
     calls.forEach(function (c) { byDate[c.target_date] = c; });
     (bt || []).forEach(function (b) { if (b.action === "buy" || b.action === "sell") btDate[b.target_date] = b; });
     index.forEach(function (r) {
       var t = Date.parse(r.date + "T00:00:00Z") / 1000;
-      if (prev !== null && t - prev > 7 * 86400) { xs.push(prev + 86400); temp.push(null); price.push(null); trig.push(null); if (tests) tests.push(null); }
+      var gap = d.sampled ? r.gap === true : prev !== null && t - prev > 7 * 86400;
+      if (prev !== null && gap) { xs.push(prev + 86400); temp.push(null); price.push(null); trig.push(null); if (tests) tests.push(null); }
       var c = byDate[r.date], g = c ? trigger(c) : null;
       xs.push(t); temp.push(r.anomaly_c === undefined ? null : r.anomaly_c); price.push(r.close === undefined ? null : r.close);
       trig.push(g && price[price.length - 1] !== null ? { action: g.action, by: g.by, confidence: c.signal_confidence, anomaly: r.anomaly_c } : null);
@@ -301,11 +354,10 @@
     var box = el("div", "chart"), tk = tickerOf(index.concat(bt || []));
     add(main, el("h3", null, tk + " close and temperature anomaly, with past trigger points"), box);
     if (!xs.length) { add(box, el("p", "mode", "No data in this range.")); return; }
-    var u = twoAxis(box, { xs: xs, temp: temp, price: price, trig: trig, bt: tests, tempLabel: "Temperature index anomaly",
-      tempAxis: "Temperature anomaly (°C)", priceLabel: tk + " close", priceAxis: tk + " close (USD)" });
-    rangeControl(u, box);
+    twoAxis(box, { xs: xs, temp: temp, price: price, trig: trig, bt: tests, tempLabel: "Temperature index anomaly",
+      tempAxis: "Temperature anomaly (°C)", priceLabel: tk + " close", priceAxis: tk + " close (USD)", onSelect: onSelect });
     if (!temp.some(function (v) { return v !== null; })) add(box, el("p", "mode", "No temperature anomaly in this range yet."));
-    add(box, el("p", "caption", bt ? caption(bt, measured) : "The backtest is read live by the App; this page shows the last 400 days without it."));
+    add(box, el("p", "caption", bt ? caption(d.run, d.measured) : "The backtest is read live by the App; this page shows the last 400 days without it."));
   }
 
   function outlookChart(rows) {
@@ -327,18 +379,26 @@
     add(box, el("p", "mode", "The price axis shows the last close carried forward; the model gives no price path, so none is drawn."));
   }
 
-  function history() {
-    var bt = load("backtest").catch(function () { return null; });
-    return Promise.all([load("index"), load("calls?horizon=0"), bt]).then(function (res) {
+  // The whole period comes sampled to a bound; a range in the hash comes with every day in it.
+  function history(tok, q) {
+    var from = q && q.get("from"), to = q && q.get("to"), ranged = DATE.test(from || "") && DATE.test(to || "");
+    var onSelect = function (lo, hi) { location.hash = rangeHash(day(lo), day(hi)); };
+    return load("history" + (ranged ? "?from=" + from + "&to=" + to : "")).then(function (r) {
+      if (!fresh(tok)) return;
       main.textContent = "";
-      var full = res[2] && res[2].data ? res[2].data : null, tests = full ? full.backtest || [] : [];
-      var rows = ((full ? full.index : res[0].data) || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
-      var tk = tickerOf(rows.concat(tests)), first = tests.length ? tests[0].target_date : null;
-      add(main, el("h2", null, "History"), el("p", "mode", (full ? tk + " closes and the temperature index anomaly since " + first + ", the backtest's first session."
+      var d = r.data || {}, live = d.backtest !== null && d.backtest !== undefined, tk = tickerOf((d.index || []).concat(d.backtest || []));
+      add(main, el("h2", null, "History"), el("p", "mode", (live ? tk + " closes and the temperature index anomaly since " + d.backtest_first + ", the backtest's first session."
         : "The last 400 days of " + tk + " closes and the temperature index anomaly.")
         + " Large dots are the horizon-0 trigger points: filled for an agent call, a ring for a model signal where the agent made none. Small light dots are the "
-        + BACKTEST + ". Holds are not drawn. A blank stretch has no data; nothing is joined across it."));
-      historyChart(rows, res[1].data || [], full ? tests : null, full ? full.measured : null);
+        + BACKTEST + ". Holds are not drawn. A blank stretch has no data; nothing is joined across it."),
+        rangeControl(d), el("p", "mode coverage", coverage(d)));
+      historyChart(d, onSelect);
+    }, function (e) {
+      if (!ranged || e.status !== 422) throw e;
+      if (!fresh(tok)) return;
+      main.textContent = "";
+      add(main, el("h2", null, "History"), rangeControl({ from: from, to: to }),
+        el("p", "too-many", "Not drawn: " + (e.detail || e.message) + "."));
     });
   }
 
@@ -405,8 +465,9 @@
     return u;
   }
 
-  function intraday() {
+  function intraday(tok) {
     return load("intraday").then(function (r) {
+      if (!fresh(tok)) return;
       main.textContent = "";
       var d = r.data || {}, bars = d.bars || [], calls = d.calls || [], tk = tickerOf(bars);
       add(main, el("h2", null, "Intraday"), el("p", "mode", "Hourly " + tk + " closes for the last five sessions, from Yahoo's 60-minute chart,"
@@ -431,8 +492,9 @@
     });
   }
 
-  function runs() {
+  function runs(tok) {
     return load("runs").then(function (r) {
+      if (!fresh(tok)) return;
       main.textContent = "";
       var t = el("table"), h = el("tr");
       ["as_of", "started_at", "route", "outcome", "duration_s"].forEach(function (k) { h.appendChild(el("th", null, k)); });
@@ -446,12 +508,23 @@
     });
   }
 
+  // "#/history" and "#history" are one route; what follows "?" is its query (History's range).
+  function parseHash(raw) {
+    var h = decodeURIComponent(raw || "").replace(/^#\/?/, ""), q = h.indexOf("?");
+    return { path: q < 0 ? h : h.slice(0, q), query: new URLSearchParams(q < 0 ? "" : h.slice(q + 1)) };
+  }
+  var PAGES = { outlook: ["Outlook", outlook], history: ["History", history], runs: ["Agent runs", runs], intraday: ["Intraday", intraday] };
+
   function route() {
-    var h = decodeURIComponent(location.hash || "");
-    var m = h.match(/^#\/call\/(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)\/(\d{4}-\d{2}-\d{2})$/);
-    var p = m ? callPage(m[1], m[2]) : h === "#/history" ? history() : h === "#/runs" ? runs() : h === "#/intraday" ? intraday() : null;
-    if (!p) { if (h !== "#/outlook") { location.hash = "#/outlook"; return; } p = outlook(); }
-    p.catch(function (e) { main.textContent = ""; add(main, el("p", null, "Could not load: " + e.message)); });
+    var r = parseHash(location.hash), tok = ++current, p;
+    var m = r.path.match(/^call\/(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)\/(\d{4}-\d{2}-\d{2})$/), page = PAGES[r.path];
+    if (!m && !page) { location.hash = "#/outlook"; return; }
+    window.WS_CHARTS.forEach(function (u) { if (u.destroy) u.destroy(); });
+    window.WS_CHARTS.length = 0;
+    main.textContent = "";
+    add(main, el("p", "mode", "Loading " + (m ? "the call" : page[0]) + "."));
+    p = m ? callPage(tok, m[1], m[2]) : page[1](tok, r.query);
+    p.catch(function (e) { if (!fresh(tok)) return; main.textContent = ""; add(main, el("p", null, "Could not load: " + e.message)); });
   }
 
   var mode = document.getElementById("mode");

@@ -153,7 +153,7 @@ def test_every_field_the_intraday_page_reads_is_in_the_contract():
     import re
 
     js = (ROOT / "app/static/app.js").read_text(encoding="utf-8")
-    page = _section(js, "var MARK =", "function runs()")
+    page = _section(js, "var MARK =", "function runs(")
     bars = set(re.findall(r"\bbar\.([a-z_][a-z0-9_]*)", page))
     calls = set(re.findall(r"\bk\.([a-z_][a-z0-9_]*)", page))
     assert bars and bars <= INTRADAY["bars"], bars - INTRADAY["bars"]

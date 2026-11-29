@@ -8,6 +8,7 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -16,6 +17,12 @@ import pytest
 from tests.ui.test_export_renders import BUDGET_MS, CHROME, PROBE, probe
 
 STATIC = Path(__file__).resolve().parents[2] / "app" / "static"
+sys.path.insert(0, str(STATIC.parent))
+from ws_ui import history  # noqa: E402
+
+# A range under the cap, so every day and dot in it is drawn; the whole period is sampled.
+WIDE = ("2016-01-01", "2026-11-17")
+YEAR_BACK = ("2025-11-17", "2026-11-17")  # what the "1 year" button asks for
 FIRST, LAST = date(2013, 6, 27), date(2026, 11, 17)
 RUN = "h0:threshold_wf:1"
 LABEL = "backtest (walk-forward threshold model)"
@@ -94,13 +101,26 @@ def _api(
         }
     ]
     return {
-        "index": {"data": index[-400:]},
-        "calls?horizon=0": {"data": live},
         "backtest": {"data": {"backtest": bt, "index": index, "measured": measured}},
+        "calls": {"data": live},
     }
 
 
-def render(tmp: Path, api: dict[str, dict], click: str | None = None) -> str:
+def served(raw: dict[str, dict], live: bool = True) -> dict[str, dict]:
+    """What /api/history answers, whole and for each range a test asks for, built by the App's code."""
+    bt = raw["backtest"]["data"]
+    index, trades = (bt["index"], bt["backtest"]) if live else (bt["index"][-400:], None)
+    calls, out = raw["calls"]["data"], {}
+    for key, rng in [("history", None), *((f"history?from={a}&to={b}", (a, b)) for a, b in (WIDE, YEAR_BACK))]:
+        lo, hi = (date.fromisoformat(rng[0]), date.fromisoformat(rng[1])) if rng else (None, None)
+        d = history.build(index, trades, calls, lo, hi)
+        out[key] = {"data": d | {"measured": bt["measured"] if live else None}}
+    return out
+
+
+def render(tmp: Path, raw: dict[str, dict], click: str | None = None, route: str = "#/history",
+           live: bool = True) -> str:
+    api = served(raw, live)
     """The App's own page with fetch answered from `api`; `click` presses a range button first."""
     assert CHROME.is_file(), "Google Chrome is needed for the browser layer"
     shutil.copytree(STATIC, tmp / "static")
@@ -129,7 +149,7 @@ def render(tmp: Path, api: dict[str, dict], click: str | None = None) -> str:
         f"--virtual-time-budget={BUDGET_MS}",
         f"--user-data-dir={tmp / '.chrome'}",
         "--dump-dom",
-        (tmp / "page.html").as_uri() + "#/history",
+        (tmp / "page.html").as_uri() + route,
     ]
     return subprocess.run(args, capture_output=True, text=True, timeout=90, check=True).stdout
 
@@ -144,12 +164,13 @@ def test_history_runs_from_the_first_backtest_session_with_year_ticks(tmp_path):
     assert chart["x"][1] >= 1763337600  # 2026-11-17T00:00:00Z
     ticks = chart["axes"][0]["ticks"]
     assert ticks and all(re.fullmatch(r"\d{4}", t) for t in ticks), ticks
-    assert _series(chart)["WMT close"]["n"] == len(_days())
+    assert 0 < _series(chart)["WMT close"]["n"] <= history.MAX_POINTS < len(_days())
 
 
 def test_backtest_dots_are_their_own_lighter_smaller_series(tmp_path):
-    s = _series(probe(render(tmp_path, _api()))[0])
-    bt = _backtest()
+    route = f"#/history?from={WIDE[0]}&to={WIDE[1]}"
+    s = _series(probe(render(tmp_path, _api(), route=route))[0])
+    bt = [r for r in _backtest() if WIDE[0] <= r["target_date"] <= WIDE[1]]
     want = {a: sum(r["action"] == a for r in bt) for a in ("buy", "sell")}
     assert s[f"buy, {LABEL}"]["n"] == want["buy"] and s[f"sell, {LABEL}"]["n"] == want["sell"]
     assert s[f"buy, {LABEL}"]["stroke"] != s["buy (agent call)"]["stroke"]
@@ -274,9 +295,7 @@ def test_the_one_year_control_zooms_to_a_year_with_month_ticks(tmp_path):
 
 
 def test_without_the_backtest_the_last_400_days_are_drawn_and_said(tmp_path):
-    api = _api()
-    del api["backtest"]
-    dom = render(tmp_path, api)
+    dom = render(tmp_path, _api(), live=False)
     [chart] = probe(dom)
     assert _series(chart)["WMT close"]["n"] == 400
     assert not any(LABEL in k for k in _series(chart))
