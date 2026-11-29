@@ -136,6 +136,10 @@ class Workspace:
         self.keychain_refuses = False
         # What a principal inherits on a securable (from its catalog or a group), seen only as effective.
         self.uc_inherited: dict[tuple[str, str], dict[str, set[str]]] = {}
+        # The agent's relay: EXECUTE direct, USE CATALOG and USE SCHEMA through the users group.
+        self.uc_grants[("MODEL_PROVIDER_SERVICE", launchd.SERVICE)] = {"a-1": {"EXECUTE"}}
+        self.uc_inherited[("CATALOG", "workspace")] = {"a-1": {"USE_CATALOG"}}
+        self.uc_inherited[("SCHEMA", "workspace.default")] = {"a-1": {"USE_SCHEMA"}}
 
     def writes(self) -> list[list[str]]:
         return [c for c in self.calls if tuple(c[1:3]) in WRITES]

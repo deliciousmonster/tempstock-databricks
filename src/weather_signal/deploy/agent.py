@@ -1,4 +1,9 @@
-"""Phase agent: an OAuth secret for `weather-signal-agent` in its CLI profile, then the LaunchAgent.
+"""Phase agent: an OAuth secret for `weather-signal-agent` in its CLI profile, its grant on the
+gateway relay, then the LaunchAgent.
+
+The relay is the model provider service `launchd.SERVICE`; the agent gets EXECUTE on it alone. Its
+USE CATALOG and USE SCHEMA there come through the workspace's users group, so the phase checks them
+and stops when they are gone, rather than granting them.
 
 The profile is staged at mode 0600 before the create, the secret goes from the create's captured
 stdout into it, and it is renamed over the config's real file; a failed or interrupted (Ctrl-C)
@@ -22,6 +27,8 @@ from weather_signal.deploy.cli import Stop, Unknown
 from weather_signal.deploy.context import Ctx
 
 PROFILE = launchd.PROFILES[0]
+RELAY_TYPE = "MODEL_PROVIDER_SERVICE"
+RELAY_PRIVILEGE = "EXECUTE"
 MANUAL = (
     "the workspace would not create a secret for weather-signal-agent (exit {rc}); in Settings > "
     "Identity and access > Service principals > weather-signal-agent > Secrets, generate one and "
@@ -75,6 +82,8 @@ def _installed(ctx: Ctx) -> bool:
         return False
     if env.get("WEATHER_SIGNAL_PROFILE") != PROFILE:
         return False
+    if env.get("CREW_DATABRICKS_PROFILE") != PROFILE:
+        return False
     if env.get("WEATHER_SIGNAL_SCHEMA_PREFIX") != ctx.scope.prefix:
         return False
     loaded = ctx.run(["launchctl", "print", f"gui/{os.getuid()}/{launchd.LABEL}"])
@@ -96,7 +105,53 @@ def done(ctx: Ctx) -> bool:
         raise Unknown(
             f"current-user me as {PROFILE}: exit {me.rc}; check its secret in {ctx.cfg_file}"
         )
-    return _installed(ctx)
+    return _relay_granted(ctx) and _installed(ctx)
+
+
+def _privileges(doc: Any, who: str | None) -> set[str]:
+    """Direct grants print as strings, effective ones as {privilege} objects (measured).
+
+    `who=None` takes every row: an effective read for one principal lists its groups' rows under
+    the group's name (measured: the users group's USE_SCHEMA on workspace.default)."""
+    rows = doc.get("privilege_assignments") if isinstance(doc, dict) else None
+    out = set()
+    for r in rows or []:
+        if isinstance(r, dict) and who in (None, r.get("principal")):
+            for p in r.get("privileges") or []:
+                out.add(str(p.get("privilege") if isinstance(p, dict) else p))
+    return out
+
+
+def _relay_granted(ctx: Ctx) -> bool:
+    """EXECUTE on the relay, with USE CATALOG and USE SCHEMA reaching the agent from anywhere."""
+    agent = ctx.principals["agent"]
+    catalog, schema, _ = launchd.SERVICE.split(".")
+    for kind, name, want in (
+        ("CATALOG", catalog, "USE_CATALOG"),
+        ("SCHEMA", f"{catalog}.{schema}", "USE_SCHEMA"),
+    ):
+        doc = ctx.cli("grants", "get-effective", kind, name, "--principal", agent)
+        if want not in _privileges(doc, None):
+            raise Stop(
+                2,
+                f"weather-signal-agent has no {want} on {name}, which the gateway relay needs; "
+                "grant it (the users group held it) and rerun",
+            )
+    doc = ctx.cli("grants", "get", RELAY_TYPE, launchd.SERVICE, "--principal", agent)
+    return RELAY_PRIVILEGE in _privileges(doc, agent)
+
+
+def grant_relay(ctx: Ctx) -> None:
+    """Adds the one privilege; `grants update` keeps every other grant on the service."""
+    if _relay_granted(ctx):
+        return
+    change = {"principal": ctx.principals["agent"], "add": [RELAY_PRIVILEGE]}
+    argv = ["databricks", "grants", "update", RELAY_TYPE, launchd.SERVICE]
+    body = json.dumps({"changes": [change]})
+    r = ctx.run([*argv, "--json", body, "--profile", ctx.scope.profile, "-o", "json"])
+    if r.rc != 0:
+        raise Stop(1, f"grants update {launchd.SERVICE} failed (exit {r.rc}):\n{r.tail()}")
+    ctx.say(f"agent: weather-signal-agent may {RELAY_PRIVILEGE} {launchd.SERVICE}")
 
 
 def sp_id(ctx: Ctx, role: str) -> str:
@@ -206,6 +261,7 @@ def run(ctx: Ctx) -> None:
         ctx.say(
             f"agent: created a secret for weather-signal-agent into [{PROFILE}] of {ctx.cfg_file}"
         )
+    grant_relay(ctx)
     argv = [ctx.python, "-m", "weather_signal.agent", "install", "--profile", PROFILE]
     r = ctx.run([*argv, "--schema-prefix", ctx.scope.prefix, "--yes"])
     if r.rc != 0:

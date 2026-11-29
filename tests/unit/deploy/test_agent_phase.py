@@ -1,6 +1,8 @@
 """Phase agent: the agent's secret into its CLI profile and never anywhere else, then the LaunchAgent."""
 
 import errno
+import json
+import plistlib
 import stat
 
 import pytest
@@ -201,3 +203,55 @@ def test_off_macos_it_stops_before_the_secret_and_names_the_plist(fresh_mac, ws)
     assert _creates(ws) == [] and _installs(ws) == []
     assert not any(c[0] == "launchctl" for c in ws.calls)
     assert str(agent.launchd.plist_path(fresh_mac.home)) in fresh_mac.lines[-1]
+
+
+RELAY = ("MODEL_PROVIDER_SERVICE", agent.launchd.SERVICE)
+
+
+def _grant_updates(ws):
+    return [c for c in ws.calls if c[1:3] == ["grants", "update"]]
+
+
+def test_an_agent_without_execute_on_the_relay_gets_that_one_privilege(ctx, ws):
+    ctx.principals = {"runner": "r-1", "agent": "a-1"}
+    ws.uc_grants[RELAY] = {"owner-group": {"MANAGE"}}
+    assert agent.done(ctx) is False
+    agent.run(ctx)
+    assert len(_grant_updates(ws)) == 1
+    assert _grant_updates(ws)[0][3:5] == list(RELAY)
+    assert ws.uc_grants[RELAY] == {"owner-group": {"MANAGE"}, "a-1": {"EXECUTE"}}
+    assert "a-1" not in ws.uc_grants.get(("SCHEMA", "workspace.default"), {})
+
+
+def test_a_granted_relay_is_not_granted_again(ctx, ws):
+    ctx.principals = {"runner": "r-1", "agent": "a-1"}
+    agent.launchd.plist_path(ctx.home).unlink()
+    agent.run(ctx)
+    assert _grant_updates(ws) == [] and len(_installs(ws)) == 1
+
+
+def test_a_relay_schema_the_agent_cannot_use_stops_and_grants_nothing(ctx, ws):
+    ctx.principals = {"runner": "r-1", "agent": "a-1"}
+    ws.uc_inherited[("SCHEMA", "workspace.default")] = {}
+    assert phases.drive(ctx, only("agent")) == 2
+    assert "no USE_SCHEMA on workspace.default" in ctx.lines[-1]
+    assert _grant_updates(ws) == [] and _installs(ws) == []
+
+
+def test_use_schema_held_through_the_users_group_counts(ctx, ws):
+    ctx.principals = {"runner": "r-1", "agent": "a-1"}
+    privs = [{"privilege": "USE_CATALOG"}, {"privilege": "USE_SCHEMA"}]
+    row = {"principal": "_workspace_users_workspace_1", "privileges": privs}
+    ws.rc["grants get-effective"] = Result(0, json.dumps({"privilege_assignments": [row]}), "")
+    assert agent.done(ctx) is True
+
+
+def test_a_launch_agent_relaying_as_the_owner_is_reinstalled(ctx, ws):
+    ctx.principals = {"runner": "r-1", "agent": "a-1"}
+    path = agent.launchd.plist_path(ctx.home)
+    doc = plistlib.loads(path.read_bytes())
+    doc["EnvironmentVariables"]["CREW_DATABRICKS_PROFILE"] = "weather-signal"
+    path.write_bytes(plistlib.dumps(doc))
+    assert agent.done(ctx) is False
+    agent.run(ctx)
+    assert _creates(ws) == [] and len(_installs(ws)) == 1

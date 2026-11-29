@@ -36,7 +36,7 @@ def test_environment_exactly_seven_with_the_schema_prefix(doc):
     assert env == {
         "CREW_LLM_BACKEND": "plan",
         "CREW_LLM_ROUTE": "databricks-gateway",
-        "CREW_DATABRICKS_PROFILE": "weather-signal",
+        "CREW_DATABRICKS_PROFILE": profile,
         "CREW_DATABRICKS_SERVICE": "workspace.default.weather_signal_agent",
         "WEATHER_SIGNAL_PROFILE": profile,
         "WEATHER_SIGNAL_SCHEMA_PREFIX": "dev_",
@@ -44,6 +44,13 @@ def test_environment_exactly_seven_with_the_schema_prefix(doc):
     }
     assert not [k for k in env if k.startswith("DATABRICKS_")]
     assert DBX in env["PATH"].split(":")
+
+
+def test_the_relay_signs_in_as_the_agent_principal_not_the_owner():
+    body = plist(python="p", profile="weather-signal-agent", databricks_dir=DBX, home=Path("/h"))
+    env = plistlib.loads(body)["EnvironmentVariables"]
+    assert env["CREW_DATABRICKS_PROFILE"] == "weather-signal-agent"
+    assert env["WEATHER_SIGNAL_PROFILE"] == "weather-signal-agent"
 
 
 def test_cwd_and_logs_under_home(doc):

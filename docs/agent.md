@@ -13,9 +13,11 @@ developer running `ug claude`; this unattended use works, as measured, and is no
 Either way crewkit has first checked which account the CLI will bill: the owner's subscription here,
 or an API key anywhere else.
 
-Until the agent principal has an OAuth secret, the agent reads and writes as the profile `install`
-is given (`weather-signal`, the owner's), not as its own principal; the setup is below and is the
-owner's to run.
+The agent reads, writes and relays to Claude as the one profile `install` is given; bootstrap gives
+it `weather-signal-agent`, its own principal (the relay moved off the owner's profile on 2026-11-29).
+That principal needs `EXECUTE` on the provider service, which bootstrap's `agent` phase grants, and
+`USE CATALOG` and `USE SCHEMA` on `workspace.default`, which it inherits from the users group and
+the phase only checks.
 
 ## Install
 
@@ -28,8 +30,8 @@ The Mac's venv takes Databricks Connect, not the `spark` group:
 
 `install` writes `~/Library/LaunchAgents/dev.weather-signal.agent.plist`: minute 40, six environment
 names (`CREW_LLM_BACKEND=plan`, `CREW_LLM_ROUTE=databricks-gateway`,
-`CREW_DATABRICKS_PROFILE=weather-signal`,
-`CREW_DATABRICKS_SERVICE=workspace.default.weather_signal_agent`, `WEATHER_SIGNAL_PROFILE`, and a
+`CREW_DATABRICKS_PROFILE` and `WEATHER_SIGNAL_PROFILE`, both the `--profile` given,
+`CREW_DATABRICKS_SERVICE=workspace.default.weather_signal_agent`, the schema prefix, and a
 `PATH` holding the `databricks` CLI), and no `AbandonProcessGroup`, so launchd ends the CLI child
 with the worker. It refuses when no `databricks` CLI is on `PATH`, since the gateway's token fetch
 runs it. Remove with `launchctl bootout gui/$(id -u)/dev.weather-signal.agent` and delete the plist.
@@ -44,8 +46,10 @@ line to use instead.
 ## The agent principal (owner step)
 
 `weather-signal-agent` is created and granted by `setup.grants` (`USE SCHEMA`, `SELECT`, `EXECUTE` on
-signals; `MODIFY` on `recommendations` and `agent_runs`). It has no OAuth secret, and creating one is an
-access-key act the owner names. When he does:
+signals; `MODIFY` on `recommendations` and `agent_runs`), and bootstrap's `agent` phase adds
+`EXECUTE` on `workspace.default.weather_signal_agent`, the gateway relay.
+Bootstrap's `agent` phase now makes its OAuth secret too (docs/operations.md); by hand it is an
+access-key act the owner names:
 
 1. In the account console, generate an OAuth secret for the principal; it is shown once.
 2. Add a profile to `~/.databrickscfg` by hand, never through argv:

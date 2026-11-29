@@ -150,8 +150,11 @@ unpaused.
 
 The agent. On `dev`, and on `prod` with `--live`, the `agent` phase creates an OAuth secret for
 `weather-signal-agent` when its profile has none, writes `[weather-signal-agent]` (host, client id,
-secret) to `~/.databrickscfg` at mode 0600, and runs `python -m weather_signal.agent install --yes`
-with the target's prefix. The secret goes from the create's output into a staged copy of the file
+secret) to `~/.databrickscfg` at mode 0600, grants it `EXECUTE` on the gateway relay
+`workspace.default.weather_signal_agent` (a model provider service), and runs
+`python -m weather_signal.agent install --yes` with the target's prefix, so the relay signs in as
+the agent, not the owner. The phase checks the agent's `USE CATALOG` and `USE SCHEMA` there, which
+it inherits from the users group, and stops with exit 2 when either is gone; it grants neither. The secret goes from the create's output into a staged copy of the file
 and never into argv or a printed line; a write that fails, or a Ctrl-C before the rename, deletes
 the new secret, so a rerun leaves exactly one. A kill by `SIGKILL` in that window is not covered: the
 secret stays on the principal, to delete under Settings > Identity and access > Service principals.

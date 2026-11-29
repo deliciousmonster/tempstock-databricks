@@ -12,19 +12,21 @@ from pathlib import Path
 
 LABEL = "dev.weather-signal.agent"
 SERVICE = "workspace.default.weather_signal_agent"
-GATEWAY_PROFILE = "weather-signal"
 PROFILES = ("weather-signal-agent", "weather-signal-runner", "weather-signal")
 BASE_PATH = "/usr/bin:/bin:/usr/sbin:/sbin"
 
 
 def environment(profile: str, databricks_dir: str, prefix: str = "") -> dict[str, str]:
-    """Exactly the seven names; no `DATABRICKS_*`, so nothing resolves a profile from defaults."""
+    """Exactly the seven names; no `DATABRICKS_*`, so nothing resolves a profile from defaults.
+
+    The gateway relay signs in as `profile` too, so the hour has one identity (owner, 2026-11-29).
+    """
     if profile not in PROFILES:
         raise ValueError(f"profile must be one of {PROFILES}")
     return {
         "CREW_LLM_BACKEND": "plan",
         "CREW_LLM_ROUTE": "databricks-gateway",
-        "CREW_DATABRICKS_PROFILE": GATEWAY_PROFILE,
+        "CREW_DATABRICKS_PROFILE": profile,
         "CREW_DATABRICKS_SERVICE": SERVICE,
         "WEATHER_SIGNAL_PROFILE": profile,
         "WEATHER_SIGNAL_SCHEMA_PREFIX": prefix,
