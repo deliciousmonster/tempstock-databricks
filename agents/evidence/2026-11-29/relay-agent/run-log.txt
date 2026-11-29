@@ -1,0 +1,24 @@
+# ~/Library/Logs/weather-signal/agent.log, the 2:40 pm MST hour (as_of 21:30Z), grpc fork lines dropped
+2026-11-29T21:40:52.221Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T21:45:23.359Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T21:45:24.879Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T21:45:28.933Z WARNING weather_signal.agent.tracing tracing off for this run: TimeoutError
+2026-11-29T21:45:34.850Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'ThreadPoolExecutor-0_0', 'mlflow-start']
+2026-11-29T21:45:34.893Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T21:45:37.449Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T21:45:38.256Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: <main>/.venv-connect/.../claude_agent_sdk/_bundled/claude
+2026-11-29T21:45:47.772Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-29T21:46:06.310Z ... 21:46:51.460Z  six more "loading weather-signal-agent profile" lines (the MERGEs and agent_runs)
+2026-11-29T21:46:54.480Z INFO weather_signal.agent app check: dev-weather-signal-ui compute ACTIVE, deployed
+
+# launchctl print gui/<uid>/dev.weather-signal.agent after the hour (2:47 pm MST)
+runs = 1
+last exit code = 0
+
+# last row of ~/Library/Caches/weather-signal/runs.jsonl (selected fields)
+{"run_id": "5a370d0f90b34a539316e540743e765a", "as_of": "2026-11-29T21:30:00+00:00", "outcome": "ok", "route": "databricks-gateway", "fallback_reason": null, "databricks_service": "workspace.default.weather_signal_agent"}
+
+# the 1:40 pm hour, before the change: inside the env window the connect loaded the owner's profile
+2026-11-29T20:46:28.111Z INFO weather_signal.agent.route env window opens; threads=[...]
+2026-11-29T20:46:28.135Z INFO databricks.sdk loading weather-signal profile from ~/.databrickscfg: host, account_id, workspace_id, auth_type
+2026-11-29T20:46:29.899Z INFO databricks.sdk Using Databricks CLI authentication

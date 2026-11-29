@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>CREW_DATABRICKS_PROFILE</key>
+		<string>weather-signal</string>
+		<key>CREW_DATABRICKS_SERVICE</key>
+		<string>workspace.default.weather_signal_agent</string>
+		<key>CREW_LLM_BACKEND</key>
+		<string>plan</string>
+		<key>CREW_LLM_ROUTE</key>
+		<string>databricks-gateway</string>
+		<key>PATH</key>
+		<string>/Users/jrepp/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+		<key>WEATHER_SIGNAL_PROFILE</key>
+		<string>weather-signal-agent</string>
+		<key>WEATHER_SIGNAL_SCHEMA_PREFIX</key>
+		<string>dev_</string>
+	</dict>
+	<key>ExitTimeOut</key>
+	<integer>15</integer>
+	<key>Label</key>
+	<string>dev.weather-signal.agent</string>
+	<key>ProcessType</key>
+	<string>Background</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/Users/jrepp/Developer/tempstock/databricks/.venv-connect/bin/python</string>
+		<string>-m</string>
+		<string>weather_signal.agent</string>
+		<string>run</string>
+	</array>
+	<key>StandardErrorPath</key>
+	<string>/Users/jrepp/Library/Logs/weather-signal/agent.log</string>
+	<key>StandardOutPath</key>
+	<string>/Users/jrepp/Library/Logs/weather-signal/agent.log</string>
+	<key>StartCalendarInterval</key>
+	<dict>
+		<key>Minute</key>
+		<integer>40</integer>
+	</dict>
+	<key>WorkingDirectory</key>
+	<string>/Users/jrepp/Library/Caches/weather-signal/agent-cwd</string>
+</dict>
+</plist>
