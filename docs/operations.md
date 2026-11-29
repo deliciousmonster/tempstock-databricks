@@ -128,7 +128,11 @@ deleted. `~/.local/state/weather-signal/reader.json` keeps the host and client i
 secret. Off the Mac it grants and stops with exit 2. A keychain secret the workspace no longer
 honours is not detected: `security delete-generic-password -s weather-signal-reader` and rerun.
 Grants the reader inherits through the workspace's `users` group (on `workspace.default`, say)
-are not this phase's to change. `dev_app`'s grants are the bundle's, and a deploy drops any grant
+are not this phase's to change. On 2026-11-29 the owner revoked that group's `CREATE_FUNCTION`,
+`CREATE_MATERIALIZED_VIEW`, `CREATE_MODEL`, `CREATE_TABLE` and `CREATE_VOLUME` on
+`workspace.default` and kept `USE_SCHEMA`, which the gateway relays there need; no bundle or
+bootstrap code sets these grants, so it is a one-time workspace change that a new workspace repeats
+by hand (`databricks grants update schema workspace.default`). `dev_app`'s grants are the bundle's, and a deploy drops any grant
 the bundle doesn't list, so dev's `app_grants` carry the reader's `USE_SCHEMA` through the
 `reader` variable (a lookup of `weather-signal-reader` on dev, empty elsewhere); its view
 `SELECT`s are the phase's, like the App's are `setup`'s. The `readercheck` phase after `live`
@@ -404,8 +408,8 @@ server runs as the owner's `weather-signal`.
 
 Claude Code reaches the managed `system.ai.dbsql` server as the reader, which can only `SELECT` the
 `v_ui_*` views. Its `headersHelper` mints a token from the keychain secret on each call and prints
-the header on stdout to Claude Code alone; put this in the MCP config, with the main checkout's
-`.venv` and the host from `reader.json`:
+the header on stdout to Claude Code alone. The root `.mcp.json` holds this entry, with the main
+checkout's `.venv` and the host from `reader.json`, and no secret:
 
 ```json
 {"mcpServers": {"databricks-sql": {
