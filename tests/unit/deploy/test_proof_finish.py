@@ -83,13 +83,13 @@ def test_a_skipped_gitfolder_passes_the_phases_check():
     lines = [f"{x.name}: ran" for x in phases.PHASES[:-1]]
     lines += ["gitfolder: skipped: repos create says the GitHub account's link has no access",
               "gitfolder: ran"]  # fmt: skip
-    assert pc.phases_check("\n".join(lines), 0, [x.name for x in phases.PHASES]).ok
+    assert pc.phases_check("\n".join(lines), 0, [x.name for x in phases.PHASES], began=ENDED).ok
 
 
 def test_a_stopped_gitfolder_fails_the_phases_check():
     lines = [f"{x.name}: ran" for x in phases.PHASES[:-1]]
     lines += ["gitfolder: stopped: repos create: exit 1: Error: The link to your GitHub account"]
-    assert not pc.phases_check("\n".join(lines), 1, [x.name for x in phases.PHASES]).ok
+    assert not pc.phases_check("\n".join(lines), 1, [x.name for x in phases.PHASES], began=ENDED).ok
 
 
 # The signal table is counted once verify has waited for the first scheduled score run.

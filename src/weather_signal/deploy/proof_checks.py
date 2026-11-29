@@ -7,6 +7,7 @@ import json
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +36,12 @@ MAY_BE_EMPTY = (
 )
 LIVE_TABLES = ("recommendations", "agent_runs")  # filled by the agent; verify-agent judges them
 SCORED = "signal"  # filled by the scheduled score run, so counted after verify waits for it
+# Phases added after the first proof, each with the time of the commit that added it to PHASES.
+# A bootstrap that began earlier ran without them; a phase not listed here is always due.
+PHASE_SINCE = {
+    "reader": datetime(2026, 11, 25, 16, 29, 4, tzinfo=UTC),
+    "readercheck": datetime(2026, 11, 25, 18, 30, 51, tzinfo=UTC),
+}
 
 
 @dataclass(frozen=True)
@@ -95,13 +102,17 @@ def _digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def phases_check(log: str, rc: int, names: Sequence[str]) -> Check:
-    """Exit 0 and each phase's line `<name>: done` or `<name>: ran`, none stopped."""
+def phases_check(log: str, rc: int, names: Sequence[str], *, began: datetime) -> Check:
+    """Exit 0 and a line `<name>: done` or `<name>: ran` for each phase that existed when the
+    bootstrap began, none stopped."""
     lines = log.splitlines()
-    missing = [n for n in names if not any(x in (f"{n}: done", f"{n}: ran") for x in lines)]
+    later = [n for n in names if PHASE_SINCE.get(n, began) > began]
+    due = [n for n in names if n not in later]
+    missing = [n for n in due if not any(x in (f"{n}: done", f"{n}: ran") for x in lines)]
     stopped = [x for x in lines if ": stopped" in x]
     ok = rc == 0 and not missing and not stopped
     why = f"exit {rc}" + (f"; no line for {', '.join(missing)}" if missing else "")
+    why += f"; {', '.join(later)} added after this bootstrap began" if later else ""
     return Check("bootstrap phases", ok, why + (f"; {stopped[0]}" if stopped else ""))
 
 
@@ -198,7 +209,8 @@ def app_log_check(log: str, deployment_id: str) -> Check:
         return Check("app serving", False, why)
     after = lines[starts[-1] :]
     up = [i for i, x in enumerate(after) if "[APP]" in x and "Application startup complete" in x]
-    down = [x for x in after if "[APP]" in x and "Application shutdown" in x]
+    # A redeploy logs the old process's shutdown after `Starting deployment`, before the new startup.
+    down = [x for x in after[up[-1] if up else 0 :] if "[APP]" in x and "Application shutdown" in x]
     crash = _crashes(after[up[-1] :]) if up else []  # a restart that came up again is serving
     ok = bool(up) and not down and not crash
     last = [after[up[-1]]] if up else ["no 'Application startup complete'"]

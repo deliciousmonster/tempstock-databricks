@@ -306,13 +306,18 @@ then the same command with `run --yes` in place of `plan`, and after the next :4
   `finish` and every printed way back keep it without the flag; given to `run --resume` or
   `finish` on a run that recorded `false`, it is recorded `true` from then on. The proof's own
   bootstrap clears the pointer on exit 0 as before; a hand-run one without `--ledger-from` does not.
-- `verify` (run again on its own after a stop): every phase printed `done` or `ran` and the exit was
-  0; every pipeline and `signals` table answers a count, each with rows except the quarantine tables
+- `verify` (run again on its own after a stop): every phase that existed when the bootstrap began
+  printed `done` or `ran` and the exit was 0. A phase added later names its commit time in
+  `proof_checks.PHASE_SINCE`, so an older `bootstrap.log` (proof-5's predates `reader` and
+  `readercheck`) is judged by the phases it ran, while a bootstrap begun after that time still
+  fails without the line. A new phase left out of the table is owed by every log, so the omission
+  fails loudly rather than passing quietly. Every pipeline and `signals` table answers a count, each with rows except the quarantine tables
   and the agent's `recommendations` and `agent_runs`, which `verify-agent` judges; `signal` is
   counted after the wait for the first scheduled score run and must hold rows; every job exists once and the scheduled
   ones are `UNPAUSED`; the App is RUNNING, ACTIVE and SUCCEEDED, and its log (`databricks apps logs
   --tail-lines 200`) shows the active deployment's `Application startup complete` with no shutdown
-  after it. An HTTP probe can't stand in: the Apps front door answers `/healthz` itself. The agent
+  after the last startup (a redeploy logs the old process's shutdown between `Starting deployment`
+  and the new startup). An HTTP probe can't stand in: the Apps front door answers `/healthz` itself. The agent
   profile signs in as `weather-signal-agent`; the LaunchAgent's Python is in this checkout's
   `.venv-connect`, with prefix `dev_` and profile `weather-signal-agent`, and is loaded; the first scheduled `score` run after bootstrap
   ended SUCCESS (it waits up to `--wait-min`, 75 by default). Report: `verify.md` and `verify.json`.

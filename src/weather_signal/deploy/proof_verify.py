@@ -112,9 +112,14 @@ def _score_run(p: Proof, job: list[dict[str, Any]], after: datetime, wait_s: flo
         waited += 60.0
 
 
+def _phases(rec: dict[str, Any], log: str, rc: int) -> pc.Check:
+    began = datetime.fromisoformat(rec["began"])
+    return pc.phases_check(log, rc, [x.name for x in phases.PHASES], began=began)
+
+
 def verify(p: Proof, wait_s: float = 75 * 60) -> int:
     rec, log = _bootstrap_record(p)
-    checks = [pc.phases_check(log, int(rec["rc"]), [x.name for x in phases.PHASES])]
+    checks = [_phases(rec, log, int(rec["rc"]))]
     built = phases.pipeline_tables(p.ctx.repo) | set(SETUP_TABLES)
     checks += pc.table_checks(_counts(p, built))
     checks += pc.guarded("normals period", lambda: _normals(p))
@@ -135,7 +140,7 @@ def verify(p: Proof, wait_s: float = 75 * 60) -> int:
 def bootstrap_failed(p: Proof, rc: int, resume: str) -> int:
     """The verify report for a bootstrap that exited non-zero: its phases and the way back, no poll."""
     rec, log = _bootstrap_record(p)
-    checks = [pc.phases_check(log, rc, [x.name for x in phases.PHASES])]
+    checks = [_phases(rec, log, rc)]
     notes = [
         f"bootstrap exited {rc} at {rec.get('ended')}; verify skipped, dev is not built",
         f"to finish: {resume}",
