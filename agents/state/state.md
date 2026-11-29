@@ -1,6 +1,6 @@
 # State
 
-Current truth as of 2026-11-25 5:30 pm MST, under 8 KB. Earlier status lines are in
+Current truth as of 2026-11-29 3:25 pm MST, under 8 KB. Earlier status lines are in
 `journal/2026-11-20.md` and `journal/2026-11-21.md`; the owner's rulings and each merge are in
 `state/decisions.md`; what the crew did, stage by stage, is in `history.md`.
 
@@ -53,7 +53,7 @@ unavailable on dev), WMT, SPY and XLP; rows-format merged. The local fetch has e
 
 ## Next
 
-Delivery accepted at G3 on 2026-11-24 ("Accept the delivery (Recommended)"). On 2026-11-25 four should-fixes shipped to dev (journal/2026-11-25.md): calendar-day normals moved the gate to -2.44 net against p95 -1.41, still failing; deck v17 carries it. Owner's to decide: the users group's workspace.default grants, and pointing the MCP config at weather-signal-reader.
+Delivery accepted at G3 on 2026-11-24. Since then (journal/2026-11-25.md, journal/2026-11-29.md): calendar-day normals moved the gate to -2.44 net against p95 -1.41, still failing; the users group's CREATE on workspace.default is revoked; a project .mcp.json reads as weather-signal-reader; the History fix is live; the hourly agent relays to Claude as weather-signal-agent, not the owner (merged 1c742ea, proved on the 2:40 pm hour 11-29). Nothing is in flight.
 Should-fixes remain in `state/findings.md`. The deck is
 https://claude.ai/artifact/7gf16gsfT9FYdPM7843Hwy (v15, the second build unnamed); the walkthrough
 recording was waived (CR-001).
