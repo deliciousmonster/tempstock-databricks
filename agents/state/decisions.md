@@ -232,3 +232,5 @@ ui fast-forwarded to 0e87f7d (agent waits for the score verify up to :55/900 s) 
 - 2026-11-29: owner, survey on the MCP config: "Project .mcp.json (Recommended)". Commit a root .mcp.json with the databricks-sql entry as weather-signal-reader (docs/operations.md); no secret in it. Prove one v_ui_* read and one refused write through it.
 - 2026-11-29: owner, survey on the History fix: "Deploy to dev now (Recommended)".
 - 2026-11-29: owner, survey after the grants lane: "Move the relay to the agent". The Mac agent's gateway relay signs in as weather-signal-agent's principal instead of the owner's weather-signal profile; prove an hour on that path.
+
+- 2026-11-29 4:20 pm MST: merged a79ee30 (verify: a redeploy's old-process shutdown and a pre-reader bootstrap log no longer fail). Owner chose "Fix both checks, then ERA5 (Recommended)". Lead reran: tests/unit/deploy 477 passed; crew gate pass; 5 of the 7 new tests fail against main's checker. Open: the phase cut-off is wall-clock (PHASE_SINCE); recording the phase list in bootstrap.json would be exact.
