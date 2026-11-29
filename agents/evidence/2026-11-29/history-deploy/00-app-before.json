@@ -1,0 +1,18 @@
+{
+  "app_status": {
+    "message": "App has status: App is running",
+    "state": "RUNNING"
+  },
+  "compute_status": {
+    "message": "App compute is running.",
+    "state": "ACTIVE"
+  },
+  "active_deployment": {
+    "deployment_id": "01f1ec27485419eeb90814a1da6ffc5c",
+    "create_time": "2026-11-29T19:01:28Z",
+    "status": {
+      "message": "App started successfully",
+      "state": "SUCCEEDED"
+    }
+  }
+}

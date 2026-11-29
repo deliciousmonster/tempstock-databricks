@@ -1,0 +1,200 @@
+2026-11-29T20:21:32Z [APP] INFO:ws_ui:<owner> /
+2026-11-29T20:21:32Z [APP] INFO:     <ip>:0 - "GET / HTTP/1.1" 200 OK
+2026-11-29T20:21:33Z [APP] INFO:ws_ui:<owner> /static/app.js
+2026-11-29T20:21:33Z [APP] INFO:     <ip>:0 - "GET /static/app.js HTTP/1.1" 200 OK
+2026-11-29T20:21:33Z [APP] INFO:ws_ui:<owner> /static/integrity.js
+2026-11-29T20:21:33Z [APP] INFO:     <ip>:0 - "GET /static/integrity.js HTTP/1.1" 200 OK
+2026-11-29T20:21:33Z [APP] INFO:ws_ui:<owner> /static/vendor/uPlot.iife.min.js
+2026-11-29T20:21:33Z [APP] INFO:     <ip>:0 - "GET /static/vendor/uPlot.iife.min.js HTTP/1.1" 200 OK
+2026-11-29T20:21:33Z [APP] INFO:ws_ui:<owner> /snapshot.js
+2026-11-29T20:21:33Z [APP] INFO:     <ip>:0 - "GET /snapshot.js HTTP/1.1" 404 Not Found
+2026-11-29T20:21:33Z [APP] INFO:ws_ui:<owner> /static/vendor/uPlot.min.css
+2026-11-29T20:21:33Z [APP] INFO:ws_ui:<owner> /static/style.css
+2026-11-29T20:21:33Z [APP] INFO:     <ip>:0 - "GET /static/style.css HTTP/1.1" 200 OK
+2026-11-29T20:21:33Z [APP] INFO:     <ip>:0 - "GET /static/vendor/uPlot.min.css HTTP/1.1" 200 OK
+2026-11-29T20:21:33Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:32 +0000] "GET / HTTP/1.1" 200 924 "-" "Python-urllib/3.15"
+2026-11-29T20:21:33Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:33 +0000] "GET /static/app.js HTTP/1.1" 200 28326 "-" "Python-urllib/3.15"
+2026-11-29T20:21:33Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:33 +0000] "GET /static/integrity.js HTTP/1.1" 200 2818 "-" "Python-urllib/3.15"
+2026-11-29T20:21:33Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:33 +0000] "GET /static/vendor/uPlot.iife.min.js HTTP/1.1" 200 50312 "-" "Python-urllib/3.15"
+2026-11-29T20:21:33Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:33 +0000] "GET /snapshot.js HTTP/1.1" 404 22 "-" "Python-urllib/3.15"
+2026-11-29T20:21:33Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:33 +0000] "GET /static/style.css HTTP/1.1" 200 2874 "-" "Python-urllib/3.15"
+2026-11-29T20:21:33Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:33 +0000] "GET /static/vendor/uPlot.min.css HTTP/1.1" 200 1857 "-" "Python-urllib/3.15"
+2026-11-29T20:21:33Z [APP] INFO:ws_ui:<owner> /api/index
+2026-11-29T20:21:33Z [APP] INFO:ws_ui:<owner> /api/backtest
+2026-11-29T20:21:33Z [APP] INFO:     <ip>:0 - "GET /api/index HTTP/1.1" 200 OK
+2026-11-29T20:21:33Z [APP] INFO:ws_ui:<owner> /api/calls
+2026-11-29T20:21:33Z [APP] INFO:     <ip>:0 - "GET /api/backtest HTTP/1.1" 200 OK
+2026-11-29T20:21:33Z [APP] INFO:ws_ui:<owner> /favicon.ico
+2026-11-29T20:21:34Z [APP] INFO:     <ip>:0 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+2026-11-29T20:21:34Z [APP] INFO:     <ip>:0 - "GET /api/calls?horizon=0 HTTP/1.1" 200 OK
+2026-11-29T20:21:34Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:33 +0000] "GET /api/index HTTP/1.1" 200 72993 "-" "Python-urllib/3.15"
+2026-11-29T20:21:34Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:33 +0000] "GET /favicon.ico HTTP/1.1" 404 22 "-" "Python-urllib/3.15"
+2026-11-29T20:21:34Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:33 +0000] "GET /api/calls HTTP/1.1" 200 2511 "-" "Python-urllib/3.15"
+2026-11-29T20:21:34Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:33 +0000] "GET /api/backtest HTTP/1.1" 200 3394271 "-" "Python-urllib/3.15"
+2026-11-29T20:21:44Z [APP] INFO:ws_ui:<owner> /
+2026-11-29T20:21:44Z [APP] INFO:     <ip>:0 - "GET /?click=history&at=500 HTTP/1.1" 200 OK
+2026-11-29T20:21:44Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:44 +0000] "GET / HTTP/1.1" 200 924 "-" "Python-urllib/3.15"
+2026-11-29T20:21:44Z [APP] INFO:ws_ui:<owner> /static/integrity.js
+2026-11-29T20:21:44Z [APP] INFO:     <ip>:0 - "GET /static/integrity.js HTTP/1.1" 200 OK
+2026-11-29T20:21:44Z [APP] INFO:ws_ui:<owner> /static/app.js
+2026-11-29T20:21:44Z [APP] INFO:     <ip>:0 - "GET /static/app.js HTTP/1.1" 200 OK
+2026-11-29T20:21:44Z [APP] INFO:ws_ui:<owner> /static/style.css
+2026-11-29T20:21:44Z [APP] INFO:ws_ui:<owner> /static/vendor/uPlot.iife.min.js
+2026-11-29T20:21:44Z [APP] INFO:ws_ui:<owner> /snapshot.js
+2026-11-29T20:21:44Z [APP] INFO:     <ip>:0 - "GET /static/style.css HTTP/1.1" 200 OK
+2026-11-29T20:21:44Z [APP] INFO:     <ip>:0 - "GET /static/vendor/uPlot.iife.min.js HTTP/1.1" 200 OK
+2026-11-29T20:21:44Z [APP] INFO:     <ip>:0 - "GET /snapshot.js HTTP/1.1" 404 Not Found
+2026-11-29T20:21:44Z [APP] INFO:ws_ui:<owner> /static/vendor/uPlot.min.css
+2026-11-29T20:21:44Z [APP] INFO:     <ip>:0 - "GET /static/vendor/uPlot.min.css HTTP/1.1" 200 OK
+2026-11-29T20:21:45Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:44 +0000] "GET /static/integrity.js HTTP/1.1" 200 2818 "-" "Python-urllib/3.15"
+2026-11-29T20:21:45Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:44 +0000] "GET /static/app.js HTTP/1.1" 200 28326 "-" "Python-urllib/3.15"
+2026-11-29T20:21:45Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:44 +0000] "GET /snapshot.js HTTP/1.1" 404 22 "-" "Python-urllib/3.15"
+2026-11-29T20:21:45Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:44 +0000] "GET /static/style.css HTTP/1.1" 200 2874 "-" "Python-urllib/3.15"
+2026-11-29T20:21:45Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:44 +0000] "GET /static/vendor/uPlot.iife.min.js HTTP/1.1" 200 50312 "-" "Python-urllib/3.15"
+2026-11-29T20:21:45Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:44 +0000] "GET /static/vendor/uPlot.min.css HTTP/1.1" 200 1857 "-" "Python-urllib/3.15"
+2026-11-29T20:21:45Z [APP] INFO:ws_ui:<owner> /api/sources
+2026-11-29T20:21:45Z [APP] INFO:ws_ui:<owner> /api/outlook
+2026-11-29T20:21:45Z [APP] INFO:     <ip>:0 - "GET /api/outlook HTTP/1.1" 200 OK
+2026-11-29T20:21:45Z [APP] INFO:     <ip>:0 - "GET /api/sources HTTP/1.1" 200 OK
+2026-11-29T20:21:45Z [APP] INFO:ws_ui:<owner> /favicon.ico
+2026-11-29T20:21:45Z [APP] INFO:     <ip>:0 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+2026-11-29T20:21:46Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:45 +0000] "GET /api/outlook HTTP/1.1" 200 6476 "-" "Python-urllib/3.15"
+2026-11-29T20:21:46Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:45 +0000] "GET /api/sources HTTP/1.1" 200 3859 "-" "Python-urllib/3.15"
+2026-11-29T20:21:46Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:45 +0000] "GET /favicon.ico HTTP/1.1" 404 22 "-" "Python-urllib/3.15"
+2026-11-29T20:21:54Z [APP] INFO:ws_ui:<owner> /
+2026-11-29T20:21:54Z [APP] INFO:     <ip>:0 - "GET / HTTP/1.1" 200 OK
+2026-11-29T20:21:55Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:54 +0000] "GET / HTTP/1.1" 200 924 "-" "Python-urllib/3.15"
+2026-11-29T20:21:55Z [APP] INFO:ws_ui:<owner> /static/style.css
+2026-11-29T20:21:55Z [APP] INFO:     <ip>:0 - "GET /static/style.css HTTP/1.1" 200 OK
+2026-11-29T20:21:55Z [APP] INFO:ws_ui:<owner> /static/vendor/uPlot.iife.min.js
+2026-11-29T20:21:55Z [APP] INFO:     <ip>:0 - "GET /static/vendor/uPlot.iife.min.js HTTP/1.1" 200 OK
+2026-11-29T20:21:56Z [APP] INFO:ws_ui:<owner> /static/app.js
+2026-11-29T20:21:56Z [APP] INFO:     <ip>:0 - "GET /static/app.js HTTP/1.1" 200 OK
+2026-11-29T20:21:56Z [APP] INFO:ws_ui:<owner> /static/vendor/uPlot.min.css
+2026-11-29T20:21:56Z [APP] INFO:     <ip>:0 - "GET /static/vendor/uPlot.min.css HTTP/1.1" 200 OK
+2026-11-29T20:21:56Z [APP] INFO:ws_ui:<owner> /snapshot.js
+2026-11-29T20:21:56Z [APP] INFO:     <ip>:0 - "GET /snapshot.js HTTP/1.1" 404 Not Found
+2026-11-29T20:21:56Z [APP] INFO:ws_ui:<owner> /static/integrity.js
+2026-11-29T20:21:56Z [APP] INFO:     <ip>:0 - "GET /static/integrity.js HTTP/1.1" 200 OK
+2026-11-29T20:21:56Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:55 +0000] "GET /static/style.css HTTP/1.1" 200 2874 "-" "Python-urllib/3.15"
+2026-11-29T20:21:56Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:55 +0000] "GET /static/vendor/uPlot.iife.min.js HTTP/1.1" 200 50312 "-" "Python-urllib/3.15"
+2026-11-29T20:21:56Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:56 +0000] "GET /static/app.js HTTP/1.1" 200 28326 "-" "Python-urllib/3.15"
+2026-11-29T20:21:56Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:56 +0000] "GET /static/vendor/uPlot.min.css HTTP/1.1" 200 1857 "-" "Python-urllib/3.15"
+2026-11-29T20:21:56Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:56 +0000] "GET /snapshot.js HTTP/1.1" 404 22 "-" "Python-urllib/3.15"
+2026-11-29T20:21:56Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:56 +0000] "GET /static/integrity.js HTTP/1.1" 200 2818 "-" "Python-urllib/3.15"
+2026-11-29T20:21:57Z [APP] INFO:ws_ui:<owner> /api/backtest
+2026-11-29T20:21:57Z [APP] INFO:     <ip>:0 - "GET /api/backtest HTTP/1.1" 200 OK
+2026-11-29T20:21:57Z [APP] INFO:ws_ui:<owner> /api/calls
+2026-11-29T20:21:57Z [APP] INFO:ws_ui:<owner> /favicon.ico
+2026-11-29T20:21:57Z [APP] INFO:     <ip>:0 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+2026-11-29T20:21:57Z [APP] INFO:     <ip>:0 - "GET /api/calls?horizon=0 HTTP/1.1" 200 OK
+2026-11-29T20:21:57Z [APP] INFO:ws_ui:<owner> /api/index
+2026-11-29T20:21:57Z [APP] INFO:     <ip>:0 - "GET /api/index HTTP/1.1" 200 OK
+2026-11-29T20:21:58Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:57 +0000] "GET /favicon.ico HTTP/1.1" 404 22 "-" "Python-urllib/3.15"
+2026-11-29T20:21:58Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:57 +0000] "GET /api/calls HTTP/1.1" 200 2511 "-" "Python-urllib/3.15"
+2026-11-29T20:21:58Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:57 +0000] "GET /api/backtest HTTP/1.1" 200 3394271 "-" "Python-urllib/3.15"
+2026-11-29T20:21:58Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:21:57 +0000] "GET /api/index HTTP/1.1" 200 72993 "-" "Python-urllib/3.15"
+2026-11-29T20:22:33Z [APP] INFO:ws_ui:<owner> /
+2026-11-29T20:22:33Z [APP] INFO:     <ip>:0 - "GET /?click=history&at=50 HTTP/1.1" 200 OK
+2026-11-29T20:22:33Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:22:33 +0000] "GET / HTTP/1.1" 200 924 "-" "Python-urllib/3.15"
+2026-11-29T20:22:34Z [APP] INFO:ws_ui:<owner> /static/vendor/uPlot.min.css
+2026-11-29T20:22:34Z [APP] INFO:     <ip>:0 - "GET /static/vendor/uPlot.min.css HTTP/1.1" 200 OK
+2026-11-29T20:22:34Z [APP] INFO:ws_ui:<owner> /static/integrity.js
+2026-11-29T20:22:34Z [APP] INFO:     <ip>:0 - "GET /static/integrity.js HTTP/1.1" 200 OK
+2026-11-29T20:22:34Z [APP] INFO:ws_ui:<owner> /snapshot.js
+2026-11-29T20:22:34Z [APP] INFO:     <ip>:0 - "GET /snapshot.js HTTP/1.1" 404 Not Found
+2026-11-29T20:22:34Z [APP] INFO:ws_ui:<owner> /static/style.css
+2026-11-29T20:22:34Z [APP] INFO:     <ip>:0 - "GET /static/style.css HTTP/1.1" 200 OK
+2026-11-29T20:22:34Z [APP] INFO:ws_ui:<owner> /static/app.js
+2026-11-29T20:22:34Z [APP] INFO:ws_ui:<owner> /static/vendor/uPlot.iife.min.js
+2026-11-29T20:22:34Z [APP] INFO:     <ip>:0 - "GET /static/app.js HTTP/1.1" 200 OK
+2026-11-29T20:22:34Z [APP] INFO:     <ip>:0 - "GET /static/vendor/uPlot.iife.min.js HTTP/1.1" 200 OK
+2026-11-29T20:22:34Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:22:34 +0000] "GET /static/vendor/uPlot.min.css HTTP/1.1" 200 1857 "-" "Python-urllib/3.15"
+2026-11-29T20:22:34Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:22:34 +0000] "GET /static/integrity.js HTTP/1.1" 200 2818 "-" "Python-urllib/3.15"
+2026-11-29T20:22:34Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:22:34 +0000] "GET /snapshot.js HTTP/1.1" 404 22 "-" "Python-urllib/3.15"
+2026-11-29T20:22:34Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:22:34 +0000] "GET /static/style.css HTTP/1.1" 200 2874 "-" "Python-urllib/3.15"
+2026-11-29T20:22:34Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:22:34 +0000] "GET /static/app.js HTTP/1.1" 200 28326 "-" "Python-urllib/3.15"
+2026-11-29T20:22:34Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:22:34 +0000] "GET /static/vendor/uPlot.iife.min.js HTTP/1.1" 200 50312 "-" "Python-urllib/3.15"
+2026-11-29T20:22:34Z [APP] INFO:ws_ui:<owner> /api/backtest
+2026-11-29T20:22:35Z [APP] INFO:ws_ui:<owner> /api/calls
+2026-11-29T20:22:35Z [APP] INFO:     <ip>:0 - "GET /api/backtest HTTP/1.1" 200 OK
+2026-11-29T20:22:35Z [APP] INFO:ws_ui:<owner> /api/index
+2026-11-29T20:22:35Z [APP] INFO:     <ip>:0 - "GET /api/calls?horizon=0 HTTP/1.1" 200 OK
+2026-11-29T20:22:35Z [APP] INFO:     <ip>:0 - "GET /api/index HTTP/1.1" 200 OK
+2026-11-29T20:22:35Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:22:34 +0000] "GET /api/calls HTTP/1.1" 200 2511 "-" "Python-urllib/3.15"
+2026-11-29T20:22:35Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:22:34 +0000] "GET /api/index HTTP/1.1" 200 72993 "-" "Python-urllib/3.15"
+2026-11-29T20:22:35Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:22:34 +0000] "GET /api/backtest HTTP/1.1" 200 3394271 "-" "Python-urllib/3.15"
+2026-11-29T20:22:40Z [APP] INFO:ws_ui:<owner> /favicon.ico
+2026-11-29T20:22:40Z [APP] INFO:     <ip>:0 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+2026-11-29T20:22:41Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:22:40 +0000] "GET /favicon.ico HTTP/1.1" 404 22 "-" "Python-urllib/3.15"
+2026-11-29T20:22:42Z [APP] INFO:ws_ui:<owner> /
+2026-11-29T20:22:42Z [APP] INFO:     <ip>:0 - "GET /?click=history&at=3000 HTTP/1.1" 200 OK
+2026-11-29T20:22:43Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:22:42 +0000] "GET / HTTP/1.1" 200 924 "-" "Python-urllib/3.15"
+2026-11-29T20:22:43Z [APP] INFO:ws_ui:<owner> /static/app.js
+2026-11-29T20:22:43Z [APP] INFO:     <ip>:0 - "GET /static/app.js HTTP/1.1" 200 OK
+2026-11-29T20:22:43Z [APP] INFO:ws_ui:<owner> /static/style.css
+2026-11-29T20:22:43Z [APP] INFO:ws_ui:<owner> /static/vendor/uPlot.iife.min.js
+2026-11-29T20:22:43Z [APP] INFO:     <ip>:0 - "GET /static/style.css HTTP/1.1" 200 OK
+2026-11-29T20:22:43Z [APP] INFO:     <ip>:0 - "GET /static/vendor/uPlot.iife.min.js HTTP/1.1" 200 OK
+2026-11-29T20:22:43Z [APP] INFO:ws_ui:<owner> /static/vendor/uPlot.min.css
+2026-11-29T20:22:43Z [APP] INFO:     <ip>:0 - "GET /static/vendor/uPlot.min.css HTTP/1.1" 200 OK
+2026-11-29T20:22:43Z [APP] INFO:ws_ui:<owner> /snapshot.js
+2026-11-29T20:22:43Z [APP] INFO:     <ip>:0 - "GET /snapshot.js HTTP/1.1" 404 Not Found
+2026-11-29T20:22:43Z [APP] INFO:ws_ui:<owner> /static/integrity.js
+2026-11-29T20:22:43Z [APP] INFO:     <ip>:0 - "GET /static/integrity.js HTTP/1.1" 200 OK
+2026-11-29T20:22:44Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:22:43 +0000] "GET /static/app.js HTTP/1.1" 200 28326 "-" "Python-urllib/3.15"
+2026-11-29T20:22:44Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:22:43 +0000] "GET /static/style.css HTTP/1.1" 200 2874 "-" "Python-urllib/3.15"
+2026-11-29T20:22:44Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:22:43 +0000] "GET /static/vendor/uPlot.iife.min.js HTTP/1.1" 200 50312 "-" "Python-urllib/3.15"
+2026-11-29T20:22:44Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:22:43 +0000] "GET /static/vendor/uPlot.min.css HTTP/1.1" 200 1857 "-" "Python-urllib/3.15"
+2026-11-29T20:22:44Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:22:43 +0000] "GET /snapshot.js HTTP/1.1" 404 22 "-" "Python-urllib/3.15"
+2026-11-29T20:22:44Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:22:43 +0000] "GET /static/integrity.js HTTP/1.1" 200 2818 "-" "Python-urllib/3.15"
+2026-11-29T20:22:44Z [APP] INFO:ws_ui:<owner> /api/outlook
+2026-11-29T20:22:44Z [APP] INFO:     <ip>:0 - "GET /api/outlook HTTP/1.1" 200 OK
+2026-11-29T20:22:44Z [APP] INFO:ws_ui:<owner> /api/sources
+2026-11-29T20:22:44Z [APP] INFO:     <ip>:0 - "GET /api/sources HTTP/1.1" 200 OK
+2026-11-29T20:22:44Z [APP] INFO:ws_ui:<owner> /favicon.ico
+2026-11-29T20:22:44Z [APP] INFO:     <ip>:0 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+2026-11-29T20:22:45Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:22:44 +0000] "GET /api/outlook HTTP/1.1" 200 6476 "-" "Python-urllib/3.15"
+2026-11-29T20:22:45Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:22:44 +0000] "GET /api/sources HTTP/1.1" 200 3859 "-" "Python-urllib/3.15"
+2026-11-29T20:22:45Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:22:44 +0000] "GET /favicon.ico HTTP/1.1" 404 22 "-" "Python-urllib/3.15"
+2026-11-29T20:22:46Z [APP] INFO:ws_ui:<owner> /api/index
+2026-11-29T20:22:46Z [APP] INFO:ws_ui:<owner> /api/calls
+2026-11-29T20:22:46Z [APP] INFO:     <ip>:0 - "GET /api/index HTTP/1.1" 200 OK
+2026-11-29T20:22:46Z [APP] INFO:     <ip>:0 - "GET /api/calls?horizon=0 HTTP/1.1" 200 OK
+2026-11-29T20:22:46Z [APP] INFO:ws_ui:<owner> /api/backtest
+2026-11-29T20:22:47Z [APP] INFO:     <ip>:0 - "GET /api/backtest HTTP/1.1" 200 OK
+2026-11-29T20:22:47Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:22:46 +0000] "GET /api/index HTTP/1.1" 200 72993 "-" "Python-urllib/3.15"
+2026-11-29T20:22:47Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:22:46 +0000] "GET /api/calls HTTP/1.1" 200 2511 "-" "Python-urllib/3.15"
+2026-11-29T20:22:47Z [HTTP] <ip> - 74265714813062@7474649871717555 [29/Nov/2026:20:22:46 +0000] "GET /api/backtest HTTP/1.1" 200 3394271 "-" "Python-urllib/3.15"
+2026-11-29T20:43:19Z [BUILD] [INFO] Starting deployment 01f1ec3580531c59958105efe2af0b21...
+2026-11-29T20:43:19Z [APP] INFO:     Shutting down
+2026-11-29T20:43:19Z [APP] INFO:     Waiting for application shutdown.
+2026-11-29T20:43:19Z [APP] INFO:     Application shutdown complete.
+2026-11-29T20:43:19Z [APP] INFO:     Finished server process [144]
+2026-11-29T20:43:19Z [BUILD] [INFO] Downloading source code from /Workspace/Users/4288ae66-d31e-4929-8c59-9829d75a272f/src/01f1ec3580531c59958105efe2af0b21
+2026-11-29T20:43:20Z [BUILD] [INFO] Updated file: python/source_code/requirements.txt
+2026-11-29T20:43:20Z [BUILD] [INFO] Updated file: python/source_code/static/index.html
+2026-11-29T20:43:20Z [BUILD] [INFO] Updated file: python/source_code/static/style.css
+2026-11-29T20:43:20Z [BUILD] [INFO] Updated file: python/source_code/static/integrity.js
+2026-11-29T20:43:20Z [BUILD] [INFO] Updated file: python/source_code/static/app.js
+2026-11-29T20:43:20Z [BUILD] [INFO] Updated file: python/source_code/ws_ui/__init__.py
+2026-11-29T20:43:20Z [BUILD] [INFO] Updated file: python/source_code/ws_ui/queries.py
+2026-11-29T20:43:20Z [BUILD] [INFO] Updated file: python/source_code/ws_ui/__main__.py
+2026-11-29T20:43:20Z [BUILD] [INFO] Updated file: python/source_code/ws_ui/integrity.py
+2026-11-29T20:43:20Z [BUILD] [INFO] Updated file: python/source_code/ws_ui/measure.py
+2026-11-29T20:43:21Z [BUILD] [INFO] Updated file: python/source_code/ws_ui/source.py
+2026-11-29T20:43:21Z [BUILD] [INFO] Updated file: python/source_code/ws_ui/main.py
+2026-11-29T20:43:21Z [BUILD] [INFO] Updated file: python/source_code/ws_ui/history.py
+2026-11-29T20:43:21Z [BUILD] [INFO] Updated file: python/source_code/static/vendor/uPlot.min.css
+2026-11-29T20:43:21Z [BUILD] [INFO] Updated file: python/source_code/static/vendor/uPlot.LICENSE
+2026-11-29T20:43:21Z [BUILD] [INFO] Updated file: python/source_code/static/vendor/uPlot.iife.min.js
+2026-11-29T20:43:21Z [BUILD] [INFO] Running security scan on source
+2026-11-29T20:43:21Z [BUILD] [INFO] Requirements have not changed. Skipping installation.
+2026-11-29T20:43:22Z [BUILD] [INFO] Starting app with command: [python -m ws_ui]
+2026-11-29T20:43:22Z [APP] INFO:     Started server process [223]
+2026-11-29T20:43:22Z [APP] INFO:     Waiting for application startup.
+2026-11-29T20:43:22Z [APP] INFO:     Application startup complete.
+2026-11-29T20:43:22Z [APP] INFO:     Uvicorn running on http://<ip>:8000 (Press CTRL+C to quit)
+2026-11-29T20:43:23Z [BUILD] [ERROR] Security scan failed: scanner run failed
+2026-11-29T20:43:24Z [BUILD] [INFO] Deployment 01f1ec3580531c59958105efe2af0b21 ended in 4.646418227s
+2026-11-29T20:43:24Z [BUILD] [INFO] Deployment successful

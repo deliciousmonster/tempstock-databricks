@@ -1,0 +1,2 @@
+ID                Name                          Size      State
+5614ef5d495acf76  Serverless Starter Warehouse  2X-Small  STOPPED

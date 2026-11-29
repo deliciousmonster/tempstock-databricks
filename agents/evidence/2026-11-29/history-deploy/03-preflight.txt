@@ -1,0 +1,7 @@
+Using CPython 3.12.13
+Creating virtual environment at: .venv
+   Building weather-signal @ file:///Users/jrepp/Developer/tempstock/databricks/.claude/worktrees/agent-ad630ba914ad5a9c6
+      Built weather-signal @ file:///Users/jrepp/Developer/tempstock/databricks/.claude/worktrees/agent-ad630ba914ad5a9c6
+Installed 83 packages in 414ms
+preflight: stopped: /Users/jrepp/Developer/tempstock/databricks/.claude/worktrees/agent-ad630ba914ad5a9c6 is a linked worktree; the agent phase would pin the LaunchAgent to it. Run bootstrap from the main checkout /Users/jrepp/Developer/tempstock/databricks
+exit 2

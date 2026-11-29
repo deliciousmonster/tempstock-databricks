@@ -1,0 +1,5 @@
+170:2026-11-29T20:43:19Z [APP] INFO:     Shutting down
+171:2026-11-29T20:43:19Z [APP] INFO:     Waiting for application shutdown.
+172:2026-11-29T20:43:19Z [APP] INFO:     Application shutdown complete.
+196:2026-11-29T20:43:22Z [APP] INFO:     Application startup complete.
+198:2026-11-29T20:43:23Z [BUILD] [ERROR] Security scan failed: scanner run failed

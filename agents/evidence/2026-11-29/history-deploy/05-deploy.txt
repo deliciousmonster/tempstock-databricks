@@ -1,0 +1,12 @@
+Building weather_signal...
+Uploading dist/weather_signal-0.1.0-py3-none-any.whl...
+Uploading bundle files to /Workspace/Users/<owner>/.bundle/weather-signal/dev/files...
+Updated jobs.ui_snapshot
+Updated jobs.train
+Updated jobs.ingest
+Updated jobs.backtest
+Updated pipelines.weather_signal
+Updated jobs.score
+Files: 853 uploaded, 0 deleted
+Resources: 0 created, 6 changed, 0 deleted, 30 unchanged
+exit 0

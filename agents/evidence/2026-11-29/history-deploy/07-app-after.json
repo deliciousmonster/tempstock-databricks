@@ -1,0 +1,19 @@
+{
+  "app_status": {
+    "message": "App has status: App is running",
+    "state": "RUNNING"
+  },
+  "compute_status": {
+    "message": "App compute is running.",
+    "state": "ACTIVE"
+  },
+  "active_deployment": {
+    "deployment_id": "01f1ec3580531c59958105efe2af0b21",
+    "create_time": "2026-11-29T20:43:15Z",
+    "source_code_path": "/Workspace/Users/<owner>/.bundle/weather-signal/dev/files/app",
+    "status": {
+      "message": "App started successfully",
+      "state": "SUCCEEDED"
+    }
+  }
+}
