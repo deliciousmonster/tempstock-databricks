@@ -1,0 +1,10 @@
+2ms fetch outlook
+2ms fetch sources
+35ms click #/history
+35ms hash #/outlook -> #/history
+37ms fetch backtest
+37ms fetch index
+37ms fetch calls?horizon=0
+53ms paint History
+303ms paint Outlook
+final hash #/history h2 ['Outlook']

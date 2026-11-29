@@ -1,0 +1,24 @@
+History view, 2026-11-29 (times MST)
+
+Measured
+- Dev App, 1:19 pm: GET /api/backtest 200, 3,394,273 bytes, 2.1 s with the 15-minute cache warm;
+  deployed app.js and index.html are byte-identical to main.
+- Dev App log, owner's browser session (user redacted): 1:15:01 pm /api/backtest, /api/index and
+  /api/calls requested together; index and calls answered by 1:15:03, backtest only at 1:15:20
+  (19 s, cache cold). /api/outlook and /api/sources were requested at 1:15:10, while it was still
+  loading. From 1:15:40 to 1:16:09 the History and Outlook requests alternate 1 to 5 s apart, with
+  no page load between them, so these are in-page hash changes.
+- Headless Chrome, main's page with dev's saved payloads: "#/history" stays on History; "#history"
+  goes to "#/outlook" at once (hashchange history -> /outlook).
+- Node harness, main's page (race-on-main.log): Outlook still loading, the reader clicks History;
+  History paints at 53 ms, Outlook's late answer paints over it at 303 ms, and the hash stays
+  #/history. route-tests-on-main.txt: 4 of 6 route tests fail on main.
+- Branch sampler on dev's payload (sampling-on-dev-payload.txt): 1,695 of 13,105 days, 250
+  stretches, 402 backtest dots, 300 KB, against 3.68 MB for /api/backtest; built in 12 ms.
+- Branch page in headless Chrome on that payload: #/history and #history both stay on History with
+  1,695 points; a one-year range draws 365 points; the whole period as a range shows the cap
+  message. Screenshots: history-whole-sampled.png, history-one-year-full.png.
+
+Read, not measured
+- The owner's exact clicks aren't in the log; the log fits a cold 19 s backtest with Outlook left
+  on screen, then the late-paint race when moving between pages.

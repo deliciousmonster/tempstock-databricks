@@ -1,0 +1,9 @@
+E       AssertionError: ['1ms hash #history -> #/outlook', '3ms fetch outlook', '3ms fetch sources']
+E       AssertionError: ['1ms fetch outlook', '1ms fetch sources', '32ms click #/history', '32ms hash #/outlook -> #/history', '34ms fetch backtest', '34ms fetch index', ...]
+E       AssertionError: ['1ms hash #/history?from=2026-11-05&to=2026-11-12 -> #/outlook', '3ms fetch outlook', '3ms fetch sources']
+E       AssertionError: OutlookAs of 2026-11-18T10:30:00Z. The newest outlook reads awaiting guard check
+FAILED tests/app/test_history_route.py::test_the_hash_without_a_slash_is_history_too
+FAILED tests/app/test_history_route.py::test_a_slower_page_left_behind_does_not_paint_over_history
+FAILED tests/app/test_history_route.py::test_a_range_in_the_hash_survives_a_reload
+FAILED tests/app/test_history_route.py::test_the_page_says_it_is_loading_while_history_loads
+4 failed, 2 passed in 7.91s

@@ -1,0 +1,5 @@
+dev whole period: 1695 of 13105 days drawn, 250 buckets, 402 backtest dots (of 4189 buy/sell), 0 gaps, 300354 bytes, 12 ms
+before: /api/backtest 3679177 bytes
+range 2021-11-27..2026-11-27: 1826 days, 919 dots, 447164 bytes
+range 2025-11-27..2026-11-27: 365 days, 179 dots, 87553 bytes
+whole range as a drill-in: 13,105 days from 1991-01-10 to 2026-11-27; at most 4,000 are drawn at full resolution, so narrow the range
