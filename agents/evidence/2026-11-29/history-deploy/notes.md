@@ -34,3 +34,10 @@ the App sits behind Databricks Apps SSO, so no screenshot or network log was tak
 - Whether this deploy reset the `files/app` folder ACL that bootstrap's `appread` phase sets for
   `weather-signal-agent` was not checked; no grant was read, made or revoked here.
 - The commit carries no `Claude-Session:` trailer: a PreToolUse hook refused it as attribution.
+
+## Live check by the Lead, 1:55 pm MST, owner's Chrome
+
+- Loaded `#history` directly and waited 20 s: still on History, with the sampled chart (1,695 of 13,105 days drawn, as the page states).
+- Clicked "90 days": the hash became `#/history?from=2026-08-29&to=2026-11-27`.
+- Reloaded on that hash: the range held and the page says "Every day from 2026-08-29 to 2026-11-27, 90 days" (live-90-days-after-reload.jpg).
+- Not measured: /api/history size and time live (the network log started after the load).
