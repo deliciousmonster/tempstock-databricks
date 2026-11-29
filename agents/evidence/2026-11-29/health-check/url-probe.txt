@@ -1,0 +1,2 @@
+root 302 https://dbc-7e43cec9-2c0f.cloud.databricks.com/oidc/oauth2/v2.0/authorize?approval_prompt=consent&client_id=19db3679-5b3d-4b2b-975b-c3b1ea06a77c&code_challenge=FJ_A4Cv9nH_vrI-s8wmUD0tUZhJ8LaB1CC6VHv4yxqo&code_challenge_method=S256&redirect_uri=https%3A%2F%2Fdev-weather-signal-ui-7474649871717555.aws.databricksapps.com%2F.auth%2Fcallback&response_type=code&scope=default&state=eXltZWdKQUFfalRJT0xtMkFQbVBqT2NQaUV2OXFXdldtbE5tZ29SbWU0TTov 0.573472s
+healthz 200 0.598815s

@@ -1,0 +1,2 @@
+run_id	as_of	started_at	finished_at	outcome	route	writer	rows_written	fallback_reason	error
+6793a90792d24a59974c23052927052a	2026-11-29T22:30:00.000Z	2026-11-29T22:40:03.811Z	2026-11-29T22:48:05.627Z	ok	databricks-gateway	1d4f74a4-5668-406b-bcbe-9373c9244fb8	7		

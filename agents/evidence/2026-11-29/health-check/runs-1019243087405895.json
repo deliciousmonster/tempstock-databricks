@@ -1,0 +1,1102 @@
+[
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795990142693,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 722960089318109,
+    "number_in_job": 722960089318109,
+    "original_attempt_run_id": 722960089318109,
+    "run_duration": 238146,
+    "run_id": 722960089318109,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/722960089318109",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795989904547,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795986530798,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 746972368618394,
+    "number_in_job": 746972368618394,
+    "original_attempt_run_id": 746972368618394,
+    "run_duration": 226732,
+    "run_id": 746972368618394,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/746972368618394",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795986304066,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795982944195,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 713161564060722,
+    "number_in_job": 713161564060722,
+    "original_attempt_run_id": 713161564060722,
+    "run_duration": 239963,
+    "run_id": 713161564060722,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/713161564060722",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795982704232,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795979331989,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 316245620511889,
+    "number_in_job": 316245620511889,
+    "original_attempt_run_id": 316245620511889,
+    "run_duration": 227540,
+    "run_id": 316245620511889,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/316245620511889",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795979104449,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795889609811,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 249066688411636,
+    "number_in_job": 249066688411636,
+    "original_attempt_run_id": 249066688411636,
+    "run_duration": 506199,
+    "run_id": 249066688411636,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/249066688411636",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795889103612,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795885995278,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 678580400511894,
+    "number_in_job": 678580400511894,
+    "original_attempt_run_id": 678580400511894,
+    "run_duration": 491979,
+    "run_id": 678580400511894,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/678580400511894",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795885503299,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795882112409,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 977220138816761,
+    "number_in_job": 977220138816761,
+    "original_attempt_run_id": 977220138816761,
+    "run_duration": 209545,
+    "run_id": 977220138816761,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/977220138816761",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795881902864,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795878536546,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 272818887991234,
+    "number_in_job": 272818887991234,
+    "original_attempt_run_id": 272818887991234,
+    "run_duration": 233156,
+    "run_id": 272818887991234,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/272818887991234",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795878303390,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795875188405,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 131731896531450,
+    "number_in_job": 131731896531450,
+    "original_attempt_run_id": 131731896531450,
+    "run_duration": 483504,
+    "run_id": 131731896531450,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/131731896531450",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795874704901,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795871577491,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 286025844274946,
+    "number_in_job": 286025844274946,
+    "original_attempt_run_id": 286025844274946,
+    "run_duration": 472513,
+    "run_id": 286025844274946,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/286025844274946",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795871104978,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795868005520,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 450047123855437,
+    "number_in_job": 450047123855437,
+    "original_attempt_run_id": 450047123855437,
+    "run_duration": 500898,
+    "run_id": 450047123855437,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/450047123855437",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795867504622,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795864154891,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 706290701582769,
+    "number_in_job": 706290701582769,
+    "original_attempt_run_id": 706290701582769,
+    "run_duration": 251652,
+    "run_id": 706290701582769,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/706290701582769",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795863903239,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795860801274,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 701828610889856,
+    "number_in_job": 701828610889856,
+    "original_attempt_run_id": 701828610889856,
+    "run_duration": 497849,
+    "run_id": 701828610889856,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/701828610889856",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795860303425,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795857205213,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 777942968845429,
+    "number_in_job": 777942968845429,
+    "original_attempt_run_id": 777942968845429,
+    "run_duration": 502091,
+    "run_id": 777942968845429,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/777942968845429",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795856703122,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795853355006,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 1006353120586995,
+    "number_in_job": 1006353120586995,
+    "original_attempt_run_id": 1006353120586995,
+    "run_duration": 251123,
+    "run_id": 1006353120586995,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/1006353120586995",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795853103883,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795849752333,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 271748870826841,
+    "number_in_job": 271748870826841,
+    "original_attempt_run_id": 271748870826841,
+    "run_duration": 249360,
+    "run_id": 271748870826841,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/271748870826841",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795849502973,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795846404838,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 359385079955186,
+    "number_in_job": 359385079955186,
+    "original_attempt_run_id": 359385079955186,
+    "run_duration": 500798,
+    "run_id": 359385079955186,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/359385079955186",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795845904040,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795842812116,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 340669995366301,
+    "number_in_job": 340669995366301,
+    "original_attempt_run_id": 340669995366301,
+    "run_duration": 507728,
+    "run_id": 340669995366301,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/340669995366301",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795842304388,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795838943518,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 15579594433186,
+    "number_in_job": 15579594433186,
+    "original_attempt_run_id": 15579594433186,
+    "run_duration": 239561,
+    "run_id": 15579594433186,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/15579594433186",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795838703957,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795835556357,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 269812252572209,
+    "number_in_job": 269812252572209,
+    "original_attempt_run_id": 269812252572209,
+    "run_duration": 452206,
+    "run_id": 269812252572209,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/269812252572209",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795835104151,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795831820278,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 154614527057685,
+    "number_in_job": 154614527057685,
+    "original_attempt_run_id": 154614527057685,
+    "run_duration": 315817,
+    "run_id": 154614527057685,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/154614527057685",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795831504461,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795828183974,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 1088166831309837,
+    "number_in_job": 1088166831309837,
+    "original_attempt_run_id": 1088166831309837,
+    "run_duration": 281416,
+    "run_id": 1088166831309837,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/1088166831309837",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795827902558,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795824775079,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 263126026658116,
+    "number_in_job": 263126026658116,
+    "original_attempt_run_id": 263126026658116,
+    "run_duration": 471529,
+    "run_id": 263126026658116,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/263126026658116",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795824303550,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795821173128,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 1105679974163177,
+    "number_in_job": 1105679974163177,
+    "original_attempt_run_id": 1105679974163177,
+    "run_duration": 470846,
+    "run_id": 1105679974163177,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/1105679974163177",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795820702282,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795817596200,
+    "execution_duration": 0,
+    "job_id": 1019243087405895,
+    "job_parameters": [
+      {
+        "default": "false",
+        "name": "catch_up"
+      }
+    ],
+    "job_run_id": 552323761449870,
+    "number_in_job": 552323761449870,
+    "original_attempt_run_id": 552323761449870,
+    "run_duration": 493100,
+    "run_id": 552323761449870,
+    "run_name": "dev_weather-signal-ingest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/1019243087405895/run/552323761449870",
+    "run_type": "JOB_RUN",
+    "schedule": {
+      "pause_status": "UNPAUSED",
+      "quartz_cron_expression": "0 5 * * * ?",
+      "timezone_id": "UTC"
+    },
+    "setup_duration": 0,
+    "start_time": 1795817103100,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "PERIODIC"
+  }
+]

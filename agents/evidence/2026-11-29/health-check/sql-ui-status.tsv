@@ -1,0 +1,2 @@
+latest_signal_as_of	latest_agent_as_of	open_incident	post_verified_as_of	guarded_tables	audit_problems	last_run_outcome	last_run_route	last_run_finished_at	read_at	gate_run_id	gate_pass	gate_total	gate_p95	gate_n	gate_trades
+2026-11-29T21:30:00.000Z	2026-11-29T21:30:00.000Z	false	2026-11-29T21:30:00.000Z	2	0	ok	databricks-gateway	2026-11-29T21:46:47.359Z	2026-11-29T22:31:59.701Z	h0:threshold_wf:2	false	-2.4373030552569395	-1.4060013135122984	9032	4188

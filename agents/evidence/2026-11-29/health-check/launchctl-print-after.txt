@@ -1,0 +1,108 @@
+gui/502/dev.weather-signal.agent = {
+	active count = 0
+	path = /Users/jrepp/Library/LaunchAgents/dev.weather-signal.agent.plist
+	type = LaunchAgent
+	state = not running
+
+	program = /Users/jrepp/Developer/tempstock/databricks/.venv-connect/bin/python
+	arguments = {
+		/Users/jrepp/Developer/tempstock/databricks/.venv-connect/bin/python
+		-m
+		weather_signal.agent
+		run
+	}
+
+	working directory = /Users/jrepp/Library/Caches/weather-signal/agent-cwd
+
+	stdout path = /Users/jrepp/Library/Logs/weather-signal/agent.log
+	stderr path = /Users/jrepp/Library/Logs/weather-signal/agent.log
+	inherited environment = {
+		SSH_AUTH_SOCK => /var/run/com.apple.launchd.jlvfE2oowV/Listeners
+	}
+
+	default environment = {
+		PATH => /usr/bin:/bin:/usr/sbin:/sbin
+	}
+
+	environment = {
+		OSLogRateLimit => 64
+		WEATHER_SIGNAL_SCHEMA_PREFIX => dev_
+		CREW_LLM_ROUTE => databricks-gateway
+		PATH => /Users/jrepp/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+		CREW_DATABRICKS_SERVICE => workspace.default.weather_signal_agent
+		CREW_DATABRICKS_PROFILE => weather-signal-agent
+		WEATHER_SIGNAL_PROFILE => weather-signal-agent
+		CREW_LLM_BACKEND => plan
+		XPC_SERVICE_NAME => dev.weather-signal.agent
+	}
+
+	LWCR = {
+		"reqs" => {
+			"cdhash" => {
+				"$in" => [
+					0 = 				]
+			}
+		}
+		"vers" => 1
+		"comp" => 1
+		"ccat" => 0
+	}
+
+	domain = gui/502 [100020]
+	asid = 100020
+	minimum runtime = 10
+	exit timeout = 15
+	runs = 1
+	last exit code = 0
+
+	event triggers = {
+		dev.weather-signal.agent.268435471 => {
+			keepalive = 0
+			service = dev.weather-signal.agent
+			stream = com.apple.launchd.calendarinterval
+			monitor = com.apple.UserEventAgent-Aqua
+			descriptor = {
+				"Minute" => 40
+			}
+		}
+	}
+
+	event channels = {
+		"com.apple.launchd.calendarinterval" = {
+			port = 0xf1a4b
+			active = 0
+			managed = 1
+			reset = 0
+			hide = 0
+			watching = 1
+		}
+	}
+
+	resource coalition = {
+		ID = 1623
+		type = resource
+		state = active
+		active count = 1
+		name = dev.weather-signal.agent
+	}
+
+	jetsam coalition = {
+		ID = 1624
+		type = jetsam
+		state = active
+		active count = 1
+		name = dev.weather-signal.agent
+	}
+
+	spawn type = background (5)
+	jetsam priority = 40
+	jetsam memory limit (active) = (unlimited)
+	jetsam memory limit (inactive) = (unlimited)
+	jetsamproperties category = daemon
+	jetsam thread limit = 32
+	cpumon = default
+	job state = exited
+	sanitizer flags = 0x0
+
+	properties = inferred program | managed LWCR | has LWCR
+}

@@ -1,0 +1,1 @@
+['/Users/jrepp/Developer/tempstock/databricks/.venv-connect/bin/python', '-m', 'weather_signal.agent', 'run'] {'Minute': 40} dict_keys(['WEATHER_SIGNAL_SCHEMA_PREFIX', 'CREW_LLM_ROUTE', 'CREW_LLM_BACKEND', 'CREW_DATABRICKS_SERVICE', 'PATH', 'CREW_DATABRICKS_PROFILE', 'WEATHER_SIGNAL_PROFILE'])

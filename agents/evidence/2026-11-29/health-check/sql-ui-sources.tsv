@@ -1,0 +1,21 @@
+kind	layer	name	at	n	n_bad	state
+source	raw	open-meteo-era5	2026-11-28T03:08:26.420Z	0	0	
+source	raw	yahoo	2026-11-28T03:12:31.069Z	0	0	
+source	raw	alphavantage	2026-11-29T21:08:47.259Z	3	0	
+source	raw	open-meteo-previous-runs	2026-11-29T21:08:36.824Z	3	0	
+source	raw	yahoo-intraday	2026-11-27T18:08:39.631Z	0	0	
+fresh	daily	forecast_hourly	2026-11-29T21:00:00.000Z			
+fresh	daily	prices_daily	2026-11-28T00:12:51.320Z			
+fresh	signals	forecast_index	2026-11-29T05:00:00.000Z			
+update	pipeline	last_update	2026-11-29T21:40:12.350Z			COMPLETED
+expectations	daily	prices_daily	2026-11-29T21:40:12.350Z	24584	2	COMPLETED
+expectations	daily	prices_intraday	2026-11-29T21:40:12.350Z	32	0	COMPLETED
+expectations	daily	weather_observed_daily	2026-11-29T21:40:12.350Z	0	0	COMPLETED
+expectations	raw	raw_envelopes	2026-11-29T21:40:12.350Z	2	0	COMPLETED
+expectations	daily	forecast_fill_summary	2026-11-29T21:40:12.350Z	18	0	COMPLETED
+expectations	daily	metros	2026-11-29T21:40:12.350Z	50	0	COMPLETED
+expectations	daily	forecast_hourly	2026-11-29T21:40:12.350Z	350	0	COMPLETED
+expectations	daily	forecast_fill_check	2026-11-29T21:40:12.350Z	78050	18	COMPLETED
+expectations	daily	prices_raw	2026-11-29T21:40:12.350Z	100	0	COMPLETED
+fill_shape	daily	forecast_fill_quarantine		1	1	
+fresh	signals	temp_index_daily	2026-11-22T00:00:00.000Z			

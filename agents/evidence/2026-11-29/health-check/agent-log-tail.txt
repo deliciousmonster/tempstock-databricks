@@ -1,0 +1,60 @@
+2026-11-29T18:45:06.600Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T18:45:11.282Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T18:45:14.003Z WARNING weather_signal.agent app check failed for dev-weather-signal-ui: BadRequest: Cannot create Databricks App, please try again later.
+2026-11-29T19:40:40.940Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T19:41:26.819Z INFO weather_signal.agent reconciled 2 earlier run rows
+2026-11-29T19:44:48.859Z INFO weather_signal.agent guard not yet verified for 2026-11-29 19:30:00+00:00; reading again in 60 s
+2026-11-29T19:46:14.856Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T19:46:16.425Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+[1;38;5;208mIf you are using MLflow Tracing, you can migrate your traces to Unity Catalog for unlimited storage, fine-grained access controls, and queryability from notebooks, SQL, and dashboards. [94mLearn more: https://docs.databricks.com/aws/en/mlflow3/genai/tracing/migrate-traces-to-uc[0m
+2026-11-29T19:46:21.738Z WARNING weather_signal.agent.tracing tracing off for this run: TimeoutError
+2026-11-29T19:46:27.461Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'ThreadPoolExecutor-0_0', 'mlflow-start']
+2026-11-29T19:46:27.532Z INFO databricks.sdk loading weather-signal profile from ~/.databrickscfg: host, account_id, workspace_id, auth_type
+2026-11-29T19:46:33.418Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-29T19:46:35.831Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+I1129 12:46:36.231750 8265631 ev_poll_posix.cc:588] FD from fork parent still in poll list: fd(12, generation: 1)
+2026-11-29T19:46:43.407Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T19:46:47.908Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-29T20:40:12.261Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T20:40:46.253Z INFO weather_signal.agent reconciled 1 earlier run rows
+2026-11-29T20:45:03.071Z INFO weather_signal.agent guard not yet verified for 2026-11-29 20:30:00+00:00; reading again in 60 s
+2026-11-29T20:46:16.266Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T20:46:17.869Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+[1;38;5;208mIf you are using MLflow Tracing, you can migrate your traces to Unity Catalog for unlimited storage, fine-grained access controls, and queryability from notebooks, SQL, and dashboards. [94mLearn more: https://docs.databricks.com/aws/en/mlflow3/genai/tracing/migrate-traces-to-uc[0m
+2026-11-29T20:46:26.665Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+I1129 13:46:27.924950 3864232 ev_poll_posix.cc:588] FD from fork parent still in poll list: fd(13, generation: 1)
+2026-11-29T20:46:28.111Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-29T20:46:28.135Z INFO databricks.sdk loading weather-signal profile from ~/.databrickscfg: host, account_id, workspace_id, auth_type
+2026-11-29T20:46:29.899Z INFO databricks.sdk Using Databricks CLI authentication
+2026-11-29T20:46:31.413Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+I1129 13:46:31.427392 3870451 ev_poll_posix.cc:588] FD from fork parent still in poll list: fd(13, generation: 1)
+2026-11-29T20:46:32.976Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-29T20:46:47.967Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T20:46:48.739Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T20:46:51.141Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T20:46:54.614Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T20:46:55.606Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T20:46:56.667Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T20:47:23.736Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T20:47:24.891Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T20:47:30.690Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T20:47:33.005Z INFO weather_signal.agent app check: dev-weather-signal-ui compute ACTIVE, deployed
+2026-11-29T21:40:52.221Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T21:45:23.359Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T21:45:24.879Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+[1;38;5;208mIf you are using MLflow Tracing, you can migrate your traces to Unity Catalog for unlimited storage, fine-grained access controls, and queryability from notebooks, SQL, and dashboards. [94mLearn more: https://docs.databricks.com/aws/en/mlflow3/genai/tracing/migrate-traces-to-uc[0m
+2026-11-29T21:45:28.933Z WARNING weather_signal.agent.tracing tracing off for this run: TimeoutError
+2026-11-29T21:45:34.850Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'MainThread', 'ThreadPoolExecutor-0_0', 'mlflow-start']
+2026-11-29T21:45:34.893Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T21:45:37.449Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T21:45:38.256Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+I1129 14:45:38.270288 14968701 ev_poll_posix.cc:588] FD from fork parent still in poll list: fd(12, generation: 1)
+2026-11-29T21:45:47.772Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-29T21:46:06.310Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T21:46:07.193Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T21:46:09.951Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T21:46:13.610Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T21:46:14.733Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T21:46:16.492Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T21:46:51.460Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T21:46:54.480Z INFO weather_signal.agent app check: dev-weather-signal-ui compute ACTIVE, deployed

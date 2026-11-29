@@ -1,0 +1,3 @@
+I1129 15:33:40.308823  115521 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+I1129 15:33:55.985322  115521 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+proof: verify: FAIL, report agents/evidence/2026-11-29/health-check/verify/verify.md

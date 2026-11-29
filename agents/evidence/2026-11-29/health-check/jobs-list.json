@@ -1,0 +1,262 @@
+[
+  {
+    "created_time": 1795550037070,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "job_id": 276533162781275,
+    "settings": {
+      "deployment": {
+        "kind": "BUNDLE",
+        "metadata_file_path": "/Workspace/Users/jaxonrepp@gmail.com/.bundle/weather-signal/dev/state/metadata.json"
+      },
+      "edit_mode": "UI_LOCKED",
+      "email_notifications": {
+        "on_failure": [
+          "jaxonrepp@gmail.com"
+        ]
+      },
+      "environments": [
+        {
+          "environment_key": "default",
+          "spec": {
+            "dependencies": [
+              "/Workspace/Users/jaxonrepp@gmail.com/.bundle/weather-signal/dev/artifacts/manual/.internal/weather_signal-0.1.0-py3-none-any.whl"
+            ],
+            "environment_version": "4"
+          }
+        }
+      ],
+      "format": "MULTI_TASK",
+      "health": {
+        "rules": [
+          {
+            "metric": "RUN_DURATION_SECONDS",
+            "op": "GREATER_THAN",
+            "value": 1800
+          }
+        ]
+      },
+      "max_concurrent_runs": 1,
+      "name": "dev_weather-signal-score",
+      "performance_target": "STANDARD",
+      "queue": {
+        "enabled": false
+      },
+      "schedule": {
+        "pause_status": "UNPAUSED",
+        "quartz_cron_expression": "0 30 * * * ?",
+        "timezone_id": "UTC"
+      },
+      "tags": {
+        "project": "weather-signal"
+      },
+      "timeout_seconds": 0
+    }
+  },
+  {
+    "created_time": 1795550034949,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "job_id": 723791982454015,
+    "settings": {
+      "deployment": {
+        "kind": "BUNDLE",
+        "metadata_file_path": "/Workspace/Users/jaxonrepp@gmail.com/.bundle/weather-signal/dev/state/metadata.json"
+      },
+      "edit_mode": "UI_LOCKED",
+      "email_notifications": {
+        "on_failure": [
+          "jaxonrepp@gmail.com"
+        ]
+      },
+      "environments": [
+        {
+          "environment_key": "default",
+          "spec": {
+            "dependencies": [
+              "/Workspace/Users/jaxonrepp@gmail.com/.bundle/weather-signal/dev/artifacts/manual/.internal/weather_signal-0.1.0-py3-none-any.whl"
+            ],
+            "environment_version": "4"
+          }
+        }
+      ],
+      "format": "MULTI_TASK",
+      "health": {
+        "rules": [
+          {
+            "metric": "RUN_DURATION_SECONDS",
+            "op": "GREATER_THAN",
+            "value": 1200
+          }
+        ]
+      },
+      "max_concurrent_runs": 1,
+      "name": "dev_weather-signal-backtest",
+      "performance_target": "STANDARD",
+      "queue": {
+        "enabled": false
+      },
+      "tags": {
+        "project": "weather-signal"
+      },
+      "timeout_seconds": 0
+    }
+  },
+  {
+    "created_time": 1795550034847,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "job_id": 1062857625477835,
+    "settings": {
+      "deployment": {
+        "kind": "BUNDLE",
+        "metadata_file_path": "/Workspace/Users/jaxonrepp@gmail.com/.bundle/weather-signal/dev/state/metadata.json"
+      },
+      "edit_mode": "UI_LOCKED",
+      "email_notifications": {
+        "on_failure": [
+          "jaxonrepp@gmail.com"
+        ]
+      },
+      "environments": [
+        {
+          "environment_key": "default",
+          "spec": {
+            "dependencies": [
+              "/Workspace/Users/jaxonrepp@gmail.com/.bundle/weather-signal/dev/artifacts/manual/.internal/weather_signal-0.1.0-py3-none-any.whl"
+            ],
+            "environment_version": "4"
+          }
+        }
+      ],
+      "format": "MULTI_TASK",
+      "health": {
+        "rules": [
+          {
+            "metric": "RUN_DURATION_SECONDS",
+            "op": "GREATER_THAN",
+            "value": 600
+          }
+        ]
+      },
+      "max_concurrent_runs": 1,
+      "name": "dev_weather-signal-ui-snapshot",
+      "performance_target": "STANDARD",
+      "queue": {
+        "enabled": false
+      },
+      "schedule": {
+        "pause_status": "UNPAUSED",
+        "quartz_cron_expression": "0 15 * * * ?",
+        "timezone_id": "UTC"
+      },
+      "tags": {
+        "project": "weather-signal"
+      },
+      "timeout_seconds": 0
+    }
+  },
+  {
+    "created_time": 1795550034834,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "job_id": 1019243087405895,
+    "settings": {
+      "deployment": {
+        "kind": "BUNDLE",
+        "metadata_file_path": "/Workspace/Users/jaxonrepp@gmail.com/.bundle/weather-signal/dev/state/metadata.json"
+      },
+      "edit_mode": "UI_LOCKED",
+      "email_notifications": {
+        "on_failure": [
+          "jaxonrepp@gmail.com"
+        ]
+      },
+      "environments": [
+        {
+          "environment_key": "default",
+          "spec": {
+            "dependencies": [
+              "/Workspace/Users/jaxonrepp@gmail.com/.bundle/weather-signal/dev/artifacts/manual/.internal/weather_signal-0.1.0-py3-none-any.whl"
+            ],
+            "environment_version": "4"
+          }
+        }
+      ],
+      "format": "MULTI_TASK",
+      "health": {
+        "rules": [
+          {
+            "metric": "RUN_DURATION_SECONDS",
+            "op": "GREATER_THAN",
+            "value": 600
+          }
+        ]
+      },
+      "max_concurrent_runs": 1,
+      "name": "dev_weather-signal-ingest",
+      "performance_target": "STANDARD",
+      "queue": {
+        "enabled": false
+      },
+      "schedule": {
+        "pause_status": "UNPAUSED",
+        "quartz_cron_expression": "0 5 * * * ?",
+        "timezone_id": "UTC"
+      },
+      "tags": {
+        "project": "weather-signal"
+      },
+      "timeout_seconds": 0
+    }
+  },
+  {
+    "created_time": 1795550034766,
+    "creator_user_name": "jaxonrepp@gmail.com",
+    "job_id": 1069450001054031,
+    "settings": {
+      "deployment": {
+        "kind": "BUNDLE",
+        "metadata_file_path": "/Workspace/Users/jaxonrepp@gmail.com/.bundle/weather-signal/dev/state/metadata.json"
+      },
+      "edit_mode": "UI_LOCKED",
+      "email_notifications": {
+        "on_failure": [
+          "jaxonrepp@gmail.com"
+        ]
+      },
+      "environments": [
+        {
+          "environment_key": "default",
+          "spec": {
+            "dependencies": [
+              "/Workspace/Users/jaxonrepp@gmail.com/.bundle/weather-signal/dev/artifacts/manual/.internal/weather_signal-0.1.0-py3-none-any.whl"
+            ],
+            "environment_version": "4"
+          }
+        }
+      ],
+      "format": "MULTI_TASK",
+      "health": {
+        "rules": [
+          {
+            "metric": "RUN_DURATION_SECONDS",
+            "op": "GREATER_THAN",
+            "value": 1200
+          }
+        ]
+      },
+      "max_concurrent_runs": 1,
+      "name": "dev_weather-signal-train",
+      "performance_target": "STANDARD",
+      "queue": {
+        "enabled": false
+      },
+      "schedule": {
+        "pause_status": "UNPAUSED",
+        "quartz_cron_expression": "0 45 23 2-9 1 ?",
+        "timezone_id": "UTC"
+      },
+      "tags": {
+        "project": "weather-signal"
+      },
+      "timeout_seconds": 0
+    }
+  }
+]

@@ -1,0 +1,81 @@
+{
+  "active_deployment": {
+    "command": [
+      "python",
+      "-m",
+      "ws_ui"
+    ],
+    "create_time": "2026-11-29T20:43:15Z",
+    "creator": "jaxonrepp@gmail.com",
+    "deployment_artifacts": {
+      "source_code_path": "/Workspace/Users/4288ae66-d31e-4929-8c59-9829d75a272f/src/01f1ec3580531c59958105efe2af0b21"
+    },
+    "deployment_id": "01f1ec3580531c59958105efe2af0b21",
+    "env_vars": [
+      {
+        "name": "WS_UI_CATALOG"
+      },
+      {
+        "name": "WS_UI_SCHEMA"
+      },
+      {
+        "name": "WS_UI_SNAPSHOT"
+      },
+      {
+        "name": "WS_UI_WAREHOUSE_ID"
+      }
+    ],
+    "mode": "SNAPSHOT",
+    "source_code_path": "/Workspace/Users/jaxonrepp@gmail.com/.bundle/weather-signal/dev/files/app",
+    "status": {
+      "message": "App started successfully",
+      "state": "SUCCEEDED"
+    },
+    "update_time": "2026-11-29T20:43:25Z"
+  },
+  "app_status": {
+    "message": "App has status: App is running",
+    "state": "RUNNING"
+  },
+  "compute_size": "MEDIUM",
+  "compute_status": {
+    "message": "App compute is running.",
+    "state": "ACTIVE"
+  },
+  "create_time": "2026-11-24T19:53:56Z",
+  "creator": "jaxonrepp@gmail.com",
+  "default_source_code_path": "/Workspace/Users/jaxonrepp@gmail.com/.bundle/weather-signal/dev/files/app",
+  "description": "weather-signal, read-only. Personal demo, not investment advice.",
+  "effective_user_api_scopes": [
+    "iam.access-control:read",
+    "iam.current-user:read"
+  ],
+  "id": "4288ae66-d31e-4929-8c59-9829d75a272f",
+  "name": "dev-weather-signal-ui",
+  "oauth2_app_client_id": "19db3679-5b3d-4b2b-975b-c3b1ea06a77c",
+  "oauth2_app_integration_id": "19db3679-5b3d-4b2b-975b-c3b1ea06a77c",
+  "resources": [
+    {
+      "name": "sql-warehouse",
+      "sql_warehouse": {
+        "id": "5614ef5d495acf76",
+        "permission": "CAN_USE"
+      }
+    },
+    {
+      "name": "ui-volume",
+      "uc_securable": {
+        "permission": "READ_VOLUME",
+        "securable_full_name": "workspace.dev_signals.ui",
+        "securable_type": "VOLUME"
+      }
+    }
+  ],
+  "service_principal_client_id": "4288ae66-d31e-4929-8c59-9829d75a272f",
+  "service_principal_id": 73173927014502,
+  "service_principal_name": "app-3zry5h dev-weather-signal-ui",
+  "thumbnail_url": "",
+  "update_time": "2026-11-29T20:43:15Z",
+  "updater": "jaxonrepp@gmail.com",
+  "url": "https://dev-weather-signal-ui-7474649871717555.aws.databricksapps.com"
+}

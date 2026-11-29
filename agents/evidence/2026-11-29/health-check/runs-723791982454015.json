@@ -1,0 +1,68 @@
+[
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "1b895fd1-ff55-476c-80dc-d420fa2f3fd4",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795627191295,
+    "execution_duration": 0,
+    "job_id": 723791982454015,
+    "job_run_id": 449780035106987,
+    "number_in_job": 449780035106987,
+    "original_attempt_run_id": 449780035106987,
+    "run_duration": 355677,
+    "run_id": 449780035106987,
+    "run_name": "dev_weather-signal-backtest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/723791982454015/run/449780035106987",
+    "run_type": "JOB_RUN",
+    "setup_duration": 0,
+    "start_time": 1795626835618,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "ONE_TIME"
+  },
+  {
+    "cleanup_duration": 0,
+    "creator_user_name": "1b895fd1-ff55-476c-80dc-d420fa2f3fd4",
+    "effective_performance_target": "STANDARD",
+    "end_time": 1795563450062,
+    "execution_duration": 0,
+    "job_id": 723791982454015,
+    "job_run_id": 759826396316502,
+    "number_in_job": 759826396316502,
+    "original_attempt_run_id": 759826396316502,
+    "run_duration": 318351,
+    "run_id": 759826396316502,
+    "run_name": "dev_weather-signal-backtest",
+    "run_page_url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/?o=7474649871717555#job/723791982454015/run/759826396316502",
+    "run_type": "JOB_RUN",
+    "setup_duration": 0,
+    "start_time": 1795563131711,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS",
+      "state_message": "",
+      "user_cancelled_or_timedout": false
+    },
+    "status": {
+      "state": "TERMINATED",
+      "termination_details": {
+        "code": "SUCCESS",
+        "message": "",
+        "type": "SUCCESS"
+      }
+    },
+    "trigger": "ONE_TIME"
+  }
+]

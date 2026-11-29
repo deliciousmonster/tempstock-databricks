@@ -1,0 +1,36 @@
+== dev_signals
+  agent_runs MANAGED
+  forecast_index MATERIALIZED_VIEW
+  normals MATERIALIZED_VIEW
+  recommendations MANAGED
+  recommendations_eval MANAGED
+  signal MANAGED
+  signal_backtest MANAGED
+  temp_index_daily MATERIALIZED_VIEW
+  v_guard_hold VIEW
+  v_recommendation_audit VIEW
+== dev_app
+  v_ui_agent_runs VIEW
+  v_ui_backtest VIEW
+  v_ui_calls VIEW
+  v_ui_index VIEW
+  v_ui_intraday VIEW
+  v_ui_outlook VIEW
+  v_ui_sources VIEW
+  v_ui_status VIEW
+== dev_raw
+  raw_envelopes STREAMING_TABLE
+== dev_daily
+  era5_first_seen MATERIALIZED_VIEW
+  forecast_daily MATERIALIZED_VIEW
+  forecast_fill_check MATERIALIZED_VIEW
+  forecast_fill_quarantine MATERIALIZED_VIEW
+  forecast_fill_summary MATERIALIZED_VIEW
+  forecast_hourly STREAMING_TABLE
+  forecast_quarantined_days MATERIALIZED_VIEW
+  metros MATERIALIZED_VIEW
+  prices_daily MATERIALIZED_VIEW
+  prices_intraday MATERIALIZED_VIEW
+  prices_raw STREAMING_TABLE
+  sessions MATERIALIZED_VIEW
+  weather_observed_daily STREAMING_TABLE

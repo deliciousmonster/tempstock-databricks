@@ -1,0 +1,18 @@
+2026-11-29T22:40:10.646Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T22:46:43.950Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T22:46:45.533Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T22:46:53.634Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T22:46:58.734Z INFO weather_signal.agent.route env window opens; threads=['Dummy-2', 'Dummy-30', 'Dummy-39', 'MainThread', 'OtelBatchSpanRecordProcessor', 'ThreadPoolExecutor-0_0']
+2026-11-29T22:46:58.788Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T22:47:03.076Z INFO claude_agent_sdk._internal.transport.subprocess_cli Using bundled Claude Code CLI: /Users/jrepp/Developer/tempstock/databricks/.venv-connect/lib/python3.12/site-packages/claude_agent_sdk/_bundled/claude
+2026-11-29T22:47:05.673Z INFO weather_signal.agent.route connected route=databricks-gateway
+2026-11-29T22:47:22.205Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T22:47:23.362Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T22:47:26.545Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T22:47:30.214Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T22:47:31.475Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T22:47:32.633Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T22:47:59.168Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T22:48:00.635Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T22:48:09.287Z INFO databricks.sdk loading weather-signal-agent profile from ~/.databrickscfg: host, client_id, client_secret
+2026-11-29T22:48:13.680Z INFO weather_signal.agent app check: dev-weather-signal-ui compute ACTIVE, deployed

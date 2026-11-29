@@ -1,0 +1,13 @@
+col_name	data_type	comment
+source	string	
+request	struct<endpoint:string,params:map<string,string>>	
+slot	string	
+host	string	
+fetched_at	timestamp	
+http_status	int	
+ratelimit_cost	double	
+body_sha256	string	
+body_text	string	
+path	string	
+sha_ok	boolean	
+body	variant	
