@@ -1,0 +1,12 @@
+{
+  "privilege_assignments": [
+    {
+      "principal": "_workspace_users_workspace_7474649871717555",
+      "privileges": [
+        {
+          "privilege": "USE_SCHEMA"
+        }
+      ]
+    }
+  ]
+}

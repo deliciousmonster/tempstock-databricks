@@ -1,0 +1,12 @@
+src/weather_signal/research/r3_cpc.py:30: error: Need type annotation for "out" (hint: "out: list[<type>] = ...")  [var-annotated]
+src/weather_signal/research/r1_walk.py:135: error: Need type annotation for "draw" (hint: "draw: dict[<type>, <type>] = ...")  [var-annotated]
+src/weather_signal/research/r3_study.py:127: error: Need type annotation for "info"  [var-annotated]
+src/weather_signal/research/r3_study.py:133: error: "Collection[Any]" has no attribute "append"  [attr-defined]
+src/weather_signal/research/r3_study.py:136: error: "Collection[Any]" has no attribute "append"  [attr-defined]
+src/weather_signal/research/r3_study.py:142: error: "Collection[Any]" has no attribute "append"  [attr-defined]
+src/weather_signal/research/r3_study.py:145: error: "Collection[Any]" has no attribute "append"  [attr-defined]
+src/weather_signal/research/r3_study.py:155: error: Incompatible types in assignment (expression has type "int", target has type "Collection[Any]")  [assignment]
+src/weather_signal/research/r3_study.py:166: error: Argument 1 to "int" has incompatible type "str | bytes | date | timedelta | datetime64[Any] | <7 more items>"; expected "str | Buffer | SupportsInt | SupportsIndex | SupportsTrunc"  [arg-type]
+src/weather_signal/deploy/phases.py:210: error: Incompatible types in assignment (expression has type "list[Entry]", variable has type "list[str]")  [assignment]
+src/weather_signal/deploy/phases.py:211: error: Argument 2 to "upload" has incompatible type "list[str]"; expected "Iterable[Entry]"  [arg-type]
+Found 11 errors in 4 files (checked 128 source files)

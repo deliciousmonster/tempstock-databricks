@@ -1,0 +1,2 @@
+{"statement": "CREATE TABLE workspace.default.reader_probe (x int)", "state": "FAILED", "error_code": "BAD_REQUEST", "message": "PERMISSION_DENIED: Principal 'weather-signal-reader' does not have CREATE TABLE on Schema 'workspace.default'."}
+rc=1

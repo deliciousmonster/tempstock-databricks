@@ -1,0 +1,27 @@
+{
+  "privilege_assignments": [
+    {
+      "principal": "_workspace_users_workspace_7474649871717555",
+      "privileges": [
+        {
+          "privilege": "CREATE_FUNCTION"
+        },
+        {
+          "privilege": "CREATE_MATERIALIZED_VIEW"
+        },
+        {
+          "privilege": "CREATE_MODEL"
+        },
+        {
+          "privilege": "CREATE_TABLE"
+        },
+        {
+          "privilege": "CREATE_VOLUME"
+        },
+        {
+          "privilege": "USE_SCHEMA"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+B905 `zip()` without an explicit `strict=` parameter
+  --> tests/fixtures/synthetic_prices.py:32:32
+   |
+30 |     ts = doc["Time Series (Daily)"]
+31 |     days = sorted(ts)  # oldest first
+32 |     for d, (o, h, lo, c, v) in zip(days, walk(len(days), start, seed)):
+   |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+33 |         ts[d] = {
+34 |             "1. open": f"{o:.4f}",
+   |
+help: Add explicit value for parameter `strict=`
+   |
+31 |     days = sorted(ts)  # oldest first
+   -     for d, (o, h, lo, c, v) in zip(days, walk(len(days), start, seed)):
+32 +     for d, (o, h, lo, c, v) in zip(days, walk(len(days), start, seed), strict=False):
+33 |         ts[d] = {
+   |
+note: This is an unsafe fix and may change runtime behavior
+
+B905 `zip()` without an explicit `strict=` parameter
+  --> tests/fixtures/synthetic_prices.py:87:32
+   |
+85 |     cuts = [0] + [i for i in range(1, len(ts)) if ts[i] - ts[i - 1] > 30 * 86400] + [len(ts)]
+86 |     rows = []
+87 |     for k, (a, b) in enumerate(zip(cuts, cuts[1:])):
+   |                                ^^^^^^^^^^^^^^^^^^^
+88 |         rows += walk(b - a, (3.0, 20.0, 60.0)[k], 3 + k)
+89 |     r = yahoo_series(doc, rows)
+   |
+help: Add explicit value for parameter `strict=`
+   |
+86 |     rows = []
+   -     for k, (a, b) in enumerate(zip(cuts, cuts[1:])):
+87 +     for k, (a, b) in enumerate(zip(cuts, cuts[1:], strict=False)):
+88 |         rows += walk(b - a, (3.0, 20.0, 60.0)[k], 3 + k)
+   |
+note: This is an unsafe fix and may change runtime behavior
+
+F811 Redefinition of unused `p` from line 444
+   --> tests/unit/deploy/conftest.py:256:39
+    |
+254 |         direct = self.uc_grants.get(key, {}).get(who, set())
+255 |         inherited = self.uc_inherited.get(key, {}).get(who, set())
+256 |         privs = [{"privilege": p} for p in sorted(direct)]
+    |                                       ^ `p` redefined here
+257 |         privs += [{"privilege": p, "inherited_from_type": "CATALOG"} for p in sorted(inherited)]
+258 |         rows = [{"principal": who, "privileges": privs}] if privs else []
+    |
+   ::: tests/unit/deploy/conftest.py:444:43
+    |
+444 | from tests.unit.deploy.proof_world import p  # noqa: E402, F401  (the proof's fixture)
+    |                                           - previous definition of `p` here
+help: Remove definition: `p`
+
+F811 Redefinition of unused `p` from line 444
+   --> tests/unit/deploy/conftest.py:257:74
+    |
+255 |         inherited = self.uc_inherited.get(key, {}).get(who, set())
+256 |         privs = [{"privilege": p} for p in sorted(direct)]
+257 |         privs += [{"privilege": p, "inherited_from_type": "CATALOG"} for p in sorted(inherited)]
+    |                                                                          ^ `p` redefined here
+258 |         rows = [{"principal": who, "privileges": privs}] if privs else []
+259 |         return ok({"privilege_assignments": rows})
+    |
+   ::: tests/unit/deploy/conftest.py:444:43
+    |
+444 | from tests.unit.deploy.proof_world import p  # noqa: E402, F401  (the proof's fixture)
+    |                                           - previous definition of `p` here
+help: Remove definition: `p`
+
+Found 4 errors.
+2 unsafe fixes available with `--fix --unsafe-fixes`.

@@ -1,0 +1,2 @@
+{"statement": "SELECT count(*) FROM workspace.dev_app.v_ui_outlook", "state": "SUCCEEDED", "error_code": null, "message": null}
+rc=0

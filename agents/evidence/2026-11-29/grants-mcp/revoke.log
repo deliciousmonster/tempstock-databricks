@@ -1,0 +1,13 @@
+2026-11-29 13:15:39 MST
+databricks -p weather-signal grants update schema workspace.default --json '{"changes":[{"principal":"_workspace_users_workspace_7474649871717555","remove":["CREATE_FUNCTION","CREATE_MATERIALIZED_VIEW","CREATE_MODEL","CREATE_TABLE","CREATE_VOLUME"]}]}'
+{
+  "privilege_assignments": [
+    {
+      "principal": "_workspace_users_workspace_7474649871717555",
+      "privileges": [
+        "USE_SCHEMA"
+      ]
+    }
+  ]
+}
+rc=0

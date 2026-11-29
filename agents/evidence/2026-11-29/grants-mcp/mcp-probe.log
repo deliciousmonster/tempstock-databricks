@@ -1,0 +1,14 @@
+headersHelper rc=0 stderr=''
+headersHelper keys=['Authorization'] scheme='Bearer' token_len=991
+initialize: HTTP 200
+  server: {"name": "dbsql", "version": "1.0.0"}
+tools/list: HTTP 200
+  tools: ['execute_sql', 'poll_sql_result']
+  tool: execute_sql args: ['query']
+tools/call: HTTP 200
+  'SELECT count(*) AS n FROM workspace.dev_app.v_ui_outlook': isError=False error=None text='{"statement_id":"01f1ec31-d69e-1c1b-ad49-cfb6ee52a0b3","status":{"state":"SUCCEEDED"},"manifest":{"format":"PROTOBUF_ARRAY","schema":{"column_count":1,"columns":[{"name":"n","type_text":"BIGINT","type_name":"LONG","position":0}]},"total_chunk_count":1,"chunks":[{"chunk_index":0,"row_offset":0,"row_count":1,"byte_count":320}],"total_row_count":1,"total_byte_count":320,"truncated":false},"result":{"'
+tools/call: HTTP 200
+  'CREATE TABLE workspace.dev_app.reader_mcp_probe AS SELECT 1 AS x': isError=False error=None text='{"statement_id":"01f1ec31-d7ff-13c3-8a76-a66645bf883a","status":{"state":"FAILED","error":{"error_code":"BAD_REQUEST","message":"PERMISSION_DENIED: Principal \'weather-signal-reader\' does not have CREATE TABLE on Schema \'workspace.dev_app\'."},"sql_state":"42501"}}'
+tools/call: HTTP 200
+  'CREATE TABLE workspace.default.reader_mcp_probe (x int)': isError=False error=None text='{"statement_id":"01f1ec31-d8c0-1258-9854-a0771d1ba971","status":{"state":"FAILED","error":{"error_code":"BAD_REQUEST","message":"PERMISSION_DENIED: Principal \'weather-signal-reader\' does not have CREATE TABLE on Schema \'workspace.default\'."},"sql_state":"42501"}}'
+rc=0
