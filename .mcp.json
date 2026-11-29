@@ -1,0 +1,5 @@
+{"mcpServers": {"databricks-sql": {
+  "type": "http",
+  "url": "https://dbc-7e43cec9-2c0f.cloud.databricks.com/ai-gateway/mcp-services/system.ai.dbsql",
+  "headersHelper": "/Users/jrepp/Developer/tempstock/databricks/.venv/bin/python -m weather_signal.deploy.reader headers"
+}}}
