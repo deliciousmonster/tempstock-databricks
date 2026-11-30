@@ -29,7 +29,7 @@ def _state(**extra):
         "resources.schemas.raw.grants": {"state": {}},
         "resources.jobs.score": {"state": {"name": "dev_weather-signal-score"}},
         "resources.apps.ui_app": {"state": {"name": "dev-weather-signal-ui"}},
-        "resources.dashboards.ui_dashboard": {"state": {"display_name": "dev_weather-signal"}},
+        "resources.dashboards.ui_dashboard": {"state": {"display_name": "TempStock"}},
         "resources.volumes.raw_files": {
             "state": {"name": "raw", "catalog_name": "workspace", "schema_name": "dev_raw"}
         },
@@ -163,7 +163,7 @@ def _outlook(ws):
         {"target_date": t, "lead_days": k + 2} for t, k in TARGETS[:6]
     ]
     ws.rows["workspace.dev_signals.normals"] = [{"period": "1961-1990", "days": 366, "valued": 366}]
-    ws.dashboards = [{"dashboard_id": "d-1", "display_name": "dev_weather-signal"}]
+    ws.dashboards = [{"dashboard_id": "d-1", "display_name": "TempStock"}]
     ws.http = {"https://dev-app.example/api/outlook": (200, api_body(rows))}
 
 

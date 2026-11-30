@@ -13,7 +13,7 @@ from typing import Any
 
 from weather_signal.deploy.scope import Scope
 
-# The field naming each deployed resource, and what that name must start with on dev.
+# The field naming each deployed resource, and what that name must start with (or equal) on dev.
 OWN = {
     "schemas": "name",
     "jobs": "name",
@@ -60,6 +60,8 @@ def _wants(typ: str, s: Scope) -> tuple[str, bool]:
     """(the required value, whether it is exact) for one resource type."""
     if typ == "secret_scopes":
         return DEV_SECRET_SCOPE, True
+    if typ == "dashboards":
+        return s.dashboard_name, True
     return (s.app_prefix if typ == "apps" else s.prefix), False
 
 

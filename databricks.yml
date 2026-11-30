@@ -38,6 +38,9 @@ variables:
   dev_holds:
     description: dev's prevent_destroy holds; only the proof's destroy passes false, after its archive.
     default: true
+  dashboard_name:
+    # No default, like schema_prefix; each target names it and Scope.dashboard_name must agree.
+    description: The AI/BI dashboard's title; `TempStock` on dev, prefixed in scratch, `TempStock (prod)` in prod.
   wheel_tag:
     description: Names the wheel's upload folder; bootstrap passes a digest of the wheel's sources.
     default: manual
@@ -90,6 +93,7 @@ targets:
       # dev runs live, so a later deploy keeps its schedules running.
       schedule_pause: UNPAUSED
       app_prefix: "dev-"
+      dashboard_name: TempStock
       secret_scope: weather-signal-dev
       reader:
         lookup: {service_principal: weather-signal-reader}
@@ -122,6 +126,7 @@ targets:
       pipelines_development: true
     variables:
       secret_scope: weather-signal-${var.schema_prefix}
+      dashboard_name: ${var.schema_prefix}TempStock
     permissions:
       - user_name: ${var.owner}
         level: CAN_MANAGE
@@ -130,7 +135,7 @@ targets:
 
   prod:
     mode: production
-    variables: {schema_prefix: "", app_prefix: ""}
+    variables: {schema_prefix: "", app_prefix: "", dashboard_name: "TempStock (prod)"}
     workspace:
       root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/prod
     permissions:

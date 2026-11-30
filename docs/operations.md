@@ -365,7 +365,8 @@ Exit codes: 0 exported, 1 a read failed or a volume is absent, 2 refused before 
 `setup` also creates the `app.v_ui_*` views and `app.fn_ui_*` functions every UI surface reads
 (`src/weather_signal/serving/views.py`). `resources/catalog.yml` holds the `ui` volume and `resources/weather_signal.dashboard.yml` the AI/BI
 dashboard `ui_dashboard` (`aibi/weather_signal.lvdash.json`), whose datasets read only `v_ui_*`, unqualified, with catalog and schema from the
-target.
+target. Its title is the target's `dashboard_name`: `TempStock` on dev, `TempStock (prod)` in prod
+and `tN_TempStock` in scratch; `Scope.dashboard_name` holds the same titles for the proof.
 
 The `ui_snapshot` job writes `/Volumes/<catalog>/<prefix>signals/ui/snapshot.json` at :15 each hour
 (paused until bootstrap's `live` phase); the App in `app/` serves it. The App is declared in the main bundle

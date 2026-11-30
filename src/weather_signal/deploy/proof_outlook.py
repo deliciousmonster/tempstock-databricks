@@ -195,7 +195,7 @@ def _dashboard(p: Proof) -> Check:
     found = [
         d
         for d in p.ctx.cli("lakeview", "list") or []
-        if d.get("display_name") == f"{s.prefix}weather-signal"
+        if d.get("display_name") == s.dashboard_name
     ]
     published: bool | None = None
     if len(found) == 1:
