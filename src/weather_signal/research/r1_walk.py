@@ -132,7 +132,7 @@ def month_orders(
     by_month = {m: sorted(y for y, mm in set(keys) if mm == m) for m in range(1, 13)}
     rng, out = random.Random(seed), []
     for _ in range(shuffles):
-        draw = {}
+        draw: dict[tuple[int, int], tuple[int, int]] = {}
         for m, ys in by_month.items():
             order = list(range(len(ys)))
             rng.shuffle(order)

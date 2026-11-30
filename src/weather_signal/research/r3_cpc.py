@@ -27,7 +27,8 @@ class Polygon:
 
 def read_shp(body: bytes) -> list[list[np.ndarray]]:
     """Every record's rings from a polygon .shp; a null shape has none."""
-    out, at = [], 100
+    out: list[list[np.ndarray]] = []
+    at = 100
     while at + 8 <= len(body):
         words = struct.unpack(">i", body[at + 4 : at + 8])[0]
         rec = body[at + 8 : at + 8 + 2 * words]

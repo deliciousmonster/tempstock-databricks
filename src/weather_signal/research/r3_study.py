@@ -19,7 +19,7 @@ import logging
 import re
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -124,7 +124,7 @@ def build_tilt(data: Path) -> tuple[pd.DataFrame, dict[str, Any]]:
     lon, lat, w = (m[k].to_numpy(float) for k in ("longitude", "latitude", "weight"))
     times = listing_times(data / "raw" / "listings" / "flat.txt")
     wanted = (data / "raw" / "cpc_files.txt").read_text(encoding="utf-8").split()
-    rows, info = [], {"late": [], "unreadable": [], "absent": [], "date_mismatch": [], "ec": {}}
+    rows, info = [], dict[str, Any](late=[], unreadable=[], absent=[], date_mismatch=[], ec={})
     ec_n = {lead: [0, 0] for lead in LEADS}
     for name in wanted:
         lead, issue = int(name[:3]), name[8:16]
@@ -163,7 +163,8 @@ def load(d: Path) -> tuple[dict[int, pd.Series], pd.Series, pd.Series]:
     ung = pd.read_csv(data / "ung_closes.csv", parse_dates=["date"]).set_index("date")["close"]
     px = pd.read_csv(data / "s7_prices_extract.csv.gz", parse_dates=["trade_date"])
     spy = px[px["ticker"] == "SPY"].set_index("trade_date")["close"].astype(float).sort_index()
-    return {int(k): v for k, v in tilts.items()}, ung.astype(float).sort_index(), spy
+    # pandas-stubs types a groupby key as any Scalar; "lead" is an integer column.
+    return {int(cast(int, k)): v for k, v in tilts.items()}, ung.astype(float).sort_index(), spy
 
 
 def run_search(d: Path) -> dict[str, Any]:

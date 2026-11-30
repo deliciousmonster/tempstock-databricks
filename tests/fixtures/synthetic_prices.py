@@ -6,6 +6,7 @@ from a fixed seed, so no fixture holds a real price row. Run: python tests/fixtu
 
 import json
 import random
+from itertools import pairwise
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -29,7 +30,7 @@ def av(name, start, seed):
     doc = json.loads(p.read_text())
     ts = doc["Time Series (Daily)"]
     days = sorted(ts)  # oldest first
-    for d, (o, h, lo, c, v) in zip(days, walk(len(days), start, seed)):
+    for d, (o, h, lo, c, v) in zip(days, walk(len(days), start, seed), strict=True):
         ts[d] = {
             "1. open": f"{o:.4f}",
             "2. high": f"{h:.4f}",
@@ -84,7 +85,7 @@ def main():
     ts = doc["chart"]["result"][0]["timestamp"]
     cuts = [0] + [i for i in range(1, len(ts)) if ts[i] - ts[i - 1] > 30 * 86400] + [len(ts)]
     rows = []
-    for k, (a, b) in enumerate(zip(cuts, cuts[1:])):
+    for k, (a, b) in enumerate(pairwise(cuts)):
         rows += walk(b - a, (3.0, 20.0, 60.0)[k], 3 + k)
     r = yahoo_series(doc, rows)
     r["meta"].pop("longName", None)

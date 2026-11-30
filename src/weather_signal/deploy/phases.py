@@ -207,8 +207,8 @@ def seed_run(ctx: Ctx) -> None:
         ctx.say(f"seed: restored {n} ledger files from {ctx.ledger_from}, before any ingest claims")
     if ctx.seed_from is None:
         return
-    todo = _raw_todo(ctx, ctx.seed_from)
-    n = seed.upload(ctx.seed_from, todo, ctx.store, ctx.scope.raw_volume)
+    raw_todo = _raw_todo(ctx, ctx.seed_from)
+    n = seed.upload(ctx.seed_from, raw_todo, ctx.store, ctx.scope.raw_volume)
     ledger = (
         "the ledger volume starts empty (the archive holds raw files only)"
         if ctx.ledger_from is None

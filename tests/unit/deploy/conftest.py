@@ -257,8 +257,10 @@ class Workspace:
         key, who = (a[3], a[4]), a[a.index("--principal") + 1]
         direct = self.uc_grants.get(key, {}).get(who, set())
         inherited = self.uc_inherited.get(key, {}).get(who, set())
-        privs = [{"privilege": p} for p in sorted(direct)]
-        privs += [{"privilege": p, "inherited_from_type": "CATALOG"} for p in sorted(inherited)]
+        privs = [{"privilege": priv} for priv in sorted(direct)]
+        privs += [
+            {"privilege": priv, "inherited_from_type": "CATALOG"} for priv in sorted(inherited)
+        ]
         rows = [{"principal": who, "privileges": privs}] if privs else []
         return ok({"privilege_assignments": rows})
 
