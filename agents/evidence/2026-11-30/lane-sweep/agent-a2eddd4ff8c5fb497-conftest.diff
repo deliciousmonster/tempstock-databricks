@@ -1,0 +1,74 @@
+diff --git a/tests/spark/conftest.py b/tests/spark/conftest.py
+index 65273c7..270aeb3 100644
+--- a/tests/spark/conftest.py
++++ b/tests/spark/conftest.py
+@@ -1,9 +1,14 @@
+ from __future__ import annotations
+ 
++import fcntl
+ import json
+ import os
++import sys
++import tempfile
+ import time
+ from datetime import datetime
++from pathlib import Path
++from typing import IO
+ 
+ import pytest
+ 
+@@ -13,6 +18,31 @@ time.tzset()
+ 
+ pyspark = pytest.importorskip("pyspark")
+ 
++# Each suite starts a JVM; more than two at once exhausted a 16 GB Mac.
++SPARK_SLOTS = 2
++
++
++def take_slot(lock_dir: Path | None = None, *, slots: int = SPARK_SLOTS, poll: float = 2.0) -> IO:
++    """Hold one of `slots` machine-wide flock slots, waiting while all are held."""
++    lock_dir = lock_dir or Path(tempfile.gettempdir())
++    announced = False
++    while True:
++        for i in range(slots):
++            f = open(lock_dir / f"weather-signal-spark-slot-{i}.lock", "a")
++            try:
++                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
++                return f
++            except BlockingIOError:
++                f.close()
++        if not announced:
++            print(
++                f"waiting for a Spark slot in {lock_dir} ({slots} suites running)",
++                file=sys.__stderr__,
++                flush=True,
++            )
++            announced = True
++        time.sleep(poll)
++
+ 
+ @pytest.fixture(scope="session")
+ def spark(tmp_path_factory):
+@@ -21,6 +51,7 @@ def spark(tmp_path_factory):
+     # Keep Spark's default warehouse and metastore out of the checkout.
+     scratch = tmp_path_factory.mktemp("spark")
+ 
++    slot = take_slot()
+     s = (
+         SparkSession.builder.master("local[2]")
+         .appName("weather-signal-tests")
+@@ -28,11 +59,13 @@ def spark(tmp_path_factory):
+         .config("spark.ui.enabled", "false")
+         .config("spark.sql.session.timeZone", "UTC")
+         .config("spark.sql.warehouse.dir", str(scratch / "warehouse"))
+-        .config("spark.driver.extraJavaOptions", f"-Dderby.system.home={scratch}")
++        .config("spark.driver.memory", "1g")
++        .config("spark.driver.extraJavaOptions", f"-Dderby.system.home={scratch} -Xss512k")
+         .getOrCreate()
+     )
+     yield s
+     s.stop()
++    slot.close()  # closing the descriptor releases the flock
+ 
+ 
+ @pytest.fixture(scope="session")

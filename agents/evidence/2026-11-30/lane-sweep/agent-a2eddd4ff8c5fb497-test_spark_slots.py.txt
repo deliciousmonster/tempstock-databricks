@@ -1,0 +1,22 @@
+from __future__ import annotations
+
+import threading
+
+from tests.spark.conftest import take_slot
+
+
+def test_third_taker_waits_until_a_slot_frees(tmp_path):
+    a = take_slot(tmp_path, slots=2)
+    b = take_slot(tmp_path, slots=2)
+    got = threading.Event()
+
+    def third():
+        take_slot(tmp_path, slots=2, poll=0.05).close()
+        got.set()
+
+    t = threading.Thread(target=third, daemon=True)
+    t.start()
+    assert not got.wait(0.3)
+    a.close()
+    assert got.wait(2)
+    b.close()
