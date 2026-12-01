@@ -4,10 +4,10 @@
 resources:
   experiments:
     agent_experiment:
-      name: ${workspace.root_path}/agent-experiment
+      name: ${workspace.root_path}/TempStock agent
       tags:
         - {key: weather_signal_experiment, value: "${var.schema_prefix}agent"}
-        - {key: project, value: weather-signal}
+        - {key: project, value: TempStock}
         - {key: owner_role, value: agent-engineer}
         - key: mlflow.note.content
           value: "The hourly agent's MLflow traces, one span per run; recommendations.trace_id and agent_runs.trace_id name them. Earlier traces stay in /Shared/weather-signal-agent."
@@ -16,10 +16,10 @@ resources:
         - service_principal_name: ${var.agent}
           level: CAN_EDIT
     train_experiment:
-      name: ${workspace.root_path}/train-experiment
+      name: ${workspace.root_path}/TempStock train
       tags:
         - {key: weather_signal_experiment, value: "${var.schema_prefix}train"}
-        - {key: project, value: weather-signal}
+        - {key: project, value: TempStock}
         - {key: owner_role, value: quant-analyst}
         - key: mlflow.note.content
           value: "The train job's runs: the walk's latest refit logged as a pyfunc model and registered as signals.stock_signal. Earlier dev runs stay in /Shared/weather-signal-dev_train."

@@ -3,7 +3,7 @@
 resources:
   pipelines:
     weather_signal:
-      name: ${var.schema_prefix}weather-signal
+      name: ${var.schema_prefix}TempStock pipeline
       # The pipelines API has no description field; the header line above is its description.
       tags: {owner_role: data-engineer}
       catalog: ${var.catalog}

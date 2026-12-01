@@ -262,7 +262,7 @@ def test_no_volume_or_setting_names_a_seed_the_pipeline_never_reads(bundle):
 
 
 def test_every_job_and_pipeline_is_tagged_with_the_project(bundle):
-    assert bundle["presets"]["tags"] == {"project": "weather-signal"}
+    assert bundle["presets"]["tags"] == {"project": "TempStock"}
 
 
 def test_the_ingest_job_takes_catch_up_as_a_job_parameter_off_by_default(bundle):

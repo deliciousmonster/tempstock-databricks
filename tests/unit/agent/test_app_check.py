@@ -222,12 +222,12 @@ def test_permission_denied_logs_one_line_and_returns(caplog):
     fake = FakeApps([app("STOPPED", deployed=False)])
 
     def denied(*_a):
-        raise PermissionDenied("User does not have CAN_MANAGE on app dev-weather-signal-ui")
+        raise PermissionDenied("User does not have CAN_MANAGE on app dev-tempstock")
 
     fake.start = denied
     with caplog.at_level(logging.INFO, logger="weather_signal.agent"):
         line = run("dev_", "weather-signal-agent", 10.0, make_client=lambda _p: ws(fake))
-    assert line.startswith("app check failed for dev-weather-signal-ui: PermissionDenied")
+    assert line.startswith("app check failed for dev-tempstock: PermissionDenied")
     assert [r.message for r in caplog.records] == [line]
 
 

@@ -11,7 +11,7 @@ from weather_signal.deploy.cli import Stop, Unknown
 from weather_signal.deploy.context import Ctx
 
 PAUSE_VAR = "pause_status: ${var.schedule_pause}"
-JOB_NAME = re.compile(r"^\s+name: \$\{var\.schema_prefix\}([\w-]+)\s*$", re.MULTILINE)
+JOB_NAME = re.compile(r"^[ \t]+name: \$\{var\.schema_prefix\}(\w[\w -]*?)[ \t]*$", re.MULTILINE)
 SECTION = re.compile(r"^  \w+:\s*$")
 Deployed = Literal["live", "paused", "absent"]
 

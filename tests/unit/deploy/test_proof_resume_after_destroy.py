@@ -13,7 +13,7 @@ def _residue_once(ws):
     real = ws._answer
     ws.stuck = True
     ws._answer = lambda v, a: (
-        ok([{"name": "dev-weather-signal-ui"}]) if v == "apps list" and ws.stuck else real(v, a)
+        ok([{"name": "dev-tempstock"}]) if v == "apps list" and ws.stuck else real(v, a)
     )
 
 
@@ -140,10 +140,10 @@ def test_a_stop_after_the_destroy_names_the_resume_command(p, ws):
 def test_the_live_phase_unpauses_schedules_paused_by_hand_that_the_plan_does_not_show(ctx, ws):
     ws.jobs = dict.fromkeys(
         [
-            "dev_weather-signal-ingest",
-            "dev_weather-signal-score",
-            "dev_weather-signal-train",
-            "dev_weather-signal-ui-snapshot",
+            "dev_TempStock ingest",
+            "dev_TempStock score",
+            "dev_TempStock train",
+            "dev_TempStock UI snapshot",
         ],
         "PAUSED",
     )  # the plan's fake shows no change: the default answer is {"action": "skip"}

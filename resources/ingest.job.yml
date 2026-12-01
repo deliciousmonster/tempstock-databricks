@@ -4,7 +4,7 @@
 resources:
   jobs:
     ingest:
-      name: ${var.schema_prefix}weather-signal-ingest
+      name: ${var.schema_prefix}TempStock ingest
       description: "Hourly at :05 UTC: fetch Open-Meteo forecasts and ERA5, Alpha Vantage and Yahoo prices, validate each response and land it once in the raw volume; intraday WMT bars beside it."
       tags: {owner_role: data-engineer}
       max_concurrent_runs: 1

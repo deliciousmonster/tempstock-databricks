@@ -49,7 +49,7 @@ FOLDER = {
 # dev's space as get-space returns it: the repo's serialized space, key for key (measured).
 SPACE = {
     "space_id": "g-1",
-    "title": "dev_weather-signal",
+    "title": "TempStock",
     "description": genie.DESCRIPTION,
     "serialized_space": genie.serialized(REPO, "workspace.dev_app"),
 }
@@ -102,7 +102,7 @@ class Workspace:
             for s in ("raw", "daily", "signals")
         }
         self.app: dict[str, Any] | None = {
-            "name": "dev-weather-signal-ui",
+            "name": "dev-tempstock",
             "service_principal_client_id": "app-1",
             "active_deployment": {"status": {"state": "SUCCEEDED"}},
         }

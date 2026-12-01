@@ -7,7 +7,7 @@ from weather_signal.deploy import scope
 
 def test_dev_is_dev_prefixed():
     s = scope.build("p", "dev", None, "workspace")
-    assert (s.prefix, s.app_prefix, s.app_name) == ("dev_", "dev-", "dev-weather-signal-ui")
+    assert (s.prefix, s.app_prefix, s.app_name) == ("dev_", "dev-", "dev-tempstock")
     assert s.raw_volume == "/Volumes/workspace/dev_raw/raw"
 
 
@@ -37,7 +37,7 @@ def test_refused_scopes(profile, target, prefix, catalog):
 
 def test_prod_is_unprefixed_and_its_deploy_args_carry_the_pause_status():
     s = scope.build("p", "prod", None, "workspace")
-    assert (s.prefix, s.app_name) == ("", "weather-signal-ui")
+    assert (s.prefix, s.app_name) == ("", "tempstock")
     args = s.bundle_args("wh-1")
     assert args[args.index("-t") + 1] == "prod" and "schedule_pause=PAUSED" in args
     assert "schedule_pause=UNPAUSED" in s.bundle_args("wh-1", "UNPAUSED")

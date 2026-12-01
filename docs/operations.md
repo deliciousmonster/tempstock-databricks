@@ -54,6 +54,13 @@ which exists once the year's first session has its close and its 21:30 decision;
 the first week catch it whichever day that session falls on. A run after it registers a new
 version when the gate's figures have moved.
 
+The workspace shows the product as TempStock. Jobs are `<prefix>TempStock <task>` (`dev_TempStock
+score`), the pipeline `<prefix>TempStock pipeline`, the App `<app_prefix>tempstock` (an App name
+takes no capital or space, and it is the App's URL), the experiments `TempStock agent` and
+`TempStock train` under the target's root, and the `project` tag `TempStock`. The dashboard and the
+Genie space share `dashboard_name`. The bundle, the package, the schemas, the secret scopes and the
+service principals keep `weather-signal`: each of those names is a lookup key or a path.
+
 ## Commands
 
     uv sync --locked                             # CI's install; add --extra agent (crewkit, public on GitHub) for the agent's layers
@@ -261,7 +268,7 @@ then the same command with `run --yes` in place of `plan`, and after the next :4
   read before `bundle destroy`. (4) destroy:
   refused unless every deployed resource is a `dev_` object (schemas, jobs, pipeline and dashboard
   `dev_`, the App `dev-`, volumes and the model in a `dev_` schema, the scope `weather-signal-dev`,
-  catalog `workspace`); then `bundle destroy -t dev --var dev_holds=false`, the Genie space `dev_weather-signal` trashed,
+  catalog `workspace`); then `bundle destroy -t dev --var dev_holds=false`, the Genie space `TempStock` trashed,
   and a wait of up to 15 minutes until no `dev_` schema, job, pipeline, App or space is left, then
   the old App principal's `/Users/<client id>` once no principal has that id. The
   principals, their secrets and `[weather-signal-agent]` stay. dev's raw schema and its `raw` and
@@ -391,7 +398,7 @@ in `databricks.yml` lists the runner alone. On dev, `app_grants` also lists the 
 `v_ui_*` views is granted by `setup`, since the views do not exist at a fresh land's first deploy.
 The Genie space is not a bundle resource: Genie refuses a space over views that do not exist,
 and the first deploy comes before them. Bootstrap's `genie` phase creates it from
-`aibi/weather_signal.genie.json` after `setup`, titled `<prefix>weather-signal`, and `--destroy` trashes it.
+`aibi/weather_signal.genie.json` after `setup`, titled as the dashboard is (`TempStock` on dev), and `--destroy` trashes it.
 
 The Intraday page (`#/intraday`, `/api/intraday`) and the dashboard's Intraday page read
 `app.v_ui_intraday` over `daily.prices_intraday`, filled by the ingest job's `intraday` task during

@@ -78,7 +78,7 @@ State what I'd do for a client next: their data in place of WMT, the agent hoste
 
 Databricks stopped the dev App's compute on its own on 2026-11-19, with the message "stopped due to workspace or account status"; the restart came up with no deployment. The jobs and the agent kept running (`docs/known-issues.md`).
 
-1. `databricks apps start dev-weather-signal-ui --profile weather-signal`.
+1. `databricks apps start dev-tempstock --profile weather-signal`.
 2. If it reports nothing deployed, run `databricks apps deploy` for that app from the bundle's `files/app` workspace path. Look the path up and rehearse the exact command once beforehand; it isn't recorded in the repository.
 3. The first sign-in after a restart can show a one-off "Login error" 403; navigate again (seen once, 2026-11-19, `agents/evidence/2026-11-19/app-check/report.md`).
 4. If it won't start, show the three pages from `agents/evidence/2026-11-21/app-check/*.jpg`, taken on the proof-4 dev at 2026-11-22 17:30 UTC, then go on to the dashboard, which doesn't depend on the App. `outlook.jpg` holds all seven days (`no_champion`, and no forecast for h6); `history.jpg` shows the backtest, 50.0% against 50.2% always-buy; `intraday.jpg` has no bars, since they land only during XNYS sessions and this was a Sunday.

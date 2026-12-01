@@ -31,7 +31,7 @@ def deletes(ws) -> list[str]:
 
 def scratch(ctx, ws, held):
     ctx.scope = scope.build("p", "scratch", "t1_", "workspace")
-    ws.app = {**ws.app, "name": "t1-weather-signal-ui", "service_principal_client_id": CID}
+    ws.app = {**ws.app, "name": "t1-tempstock", "service_principal_client_id": CID}
     ws.artifacts = held
     return destroy.destroy(ctx)
 

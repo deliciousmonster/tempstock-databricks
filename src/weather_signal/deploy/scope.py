@@ -13,8 +13,12 @@ SCRATCH_PREFIX = re.compile(r"t[0-9]{1,3}_")
 CATALOG = re.compile(r"[a-z_][a-z0-9_]{0,254}")
 # The raw volume's schema; the rename commit changes this one name with the rest.
 RAW_SCHEMA = "raw"
-# The dashboard's title per target, as databricks.yml sets it; scratch prefixes it.
-DASHBOARD = {"dev": "TempStock", "prod": "TempStock (prod)"}
+# The product's name in the workspace: jobs and the pipeline are `<prefix>TempStock <what>`.
+PRODUCT = "TempStock"
+# App names take lowercase, digits and `-` only, so the App is `<app_prefix>tempstock`.
+APP = "tempstock"
+# The dashboard's and Genie space's title per target, as databricks.yml sets it; scratch prefixes it.
+DASHBOARD = {"dev": PRODUCT, "prod": f"{PRODUCT} (prod)"}
 
 
 class ScopeError(ValueError):
@@ -38,11 +42,15 @@ class Scope:
 
     @property
     def app_name(self) -> str:
-        return f"{self.app_prefix}weather-signal-ui"
+        return f"{self.app_prefix}{APP}"
 
     @property
     def dashboard_name(self) -> str:
-        return DASHBOARD.get(self.target, f"{self.prefix}TempStock")
+        return DASHBOARD.get(self.target, f"{self.prefix}{PRODUCT}")
+
+    def job_name(self, what: str) -> str:
+        """A job's name as resources/ sets it, `dev_TempStock score` for `score` on dev."""
+        return f"{self.prefix}{PRODUCT} {what}"
 
     @property
     def raw_volume(self) -> str:

@@ -129,7 +129,7 @@ def verify(p: Proof, wait_s: float = 75 * 60) -> int:
     )
     checks += [*_app(p), _agent_profile(p), _launch_agent(p)]
     ended = datetime.fromisoformat(rec["ended"])
-    score = jobs.get(f"{p.ctx.scope.prefix}weather-signal-score", [])
+    score = jobs.get(p.ctx.scope.job_name("score"), [])
     checks += pc.guarded("first scheduled score run", lambda: [_score_run(p, score, ended, wait_s)])
     checks += pc.table_checks(_counts(p, {("signals", pc.SCORED)}))
     checks += proof_outlook.checks(p, datetime.fromisoformat(rec["began"]), wait_s)

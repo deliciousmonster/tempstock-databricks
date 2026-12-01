@@ -4,7 +4,7 @@
 resources:
   jobs:
     train:
-      name: ${var.schema_prefix}weather-signal-train
+      name: ${var.schema_prefix}TempStock train
       description: "23:45 UTC on 2 to 9 January: register the walk's latest yearly refit as stock_signal with its gate, and set @champion only if the gate passes."
       tags: {owner_role: quant-analyst}
       max_concurrent_runs: 1

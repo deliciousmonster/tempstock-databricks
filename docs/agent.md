@@ -84,7 +84,7 @@ access-key act the owner names:
    bundle's agent experiment, found by its `weather_signal_experiment` tag (`docs/design.md`).
 8. On an hourly run (not `--as-of`, not `--dry-run`) with the `dev_` prefix, the dev App's restart
    check (`app_check.py`), as the profile in `WEATHER_SIGNAL_PROFILE`. It reads
-   `dev-weather-signal-ui` through the SDK; compute `STOPPED` gets `apps.start`, then up to 300 s of
+   `dev-tempstock` through the SDK; compute `STOPPED` gets `apps.start`, then up to 300 s of
    reads every 10 s for `ACTIVE`. The start redeploys the last deployment from the bundle's
    `files/app` as `weather-signal-agent`, which bootstrap's `appread` phase lets read that one
    folder, so the auto-start can now redeploy. An `ACTIVE` App counts as deployed only when its active

@@ -3,7 +3,7 @@
 resources:
   jobs:
     ui_snapshot:
-      name: ${var.schema_prefix}weather-signal-ui-snapshot
+      name: ${var.schema_prefix}TempStock UI snapshot
       description: "Hourly at :15 UTC: write snapshot.json to the ui volume from the v_ui_* views, for the App."
       tags: {owner_role: app-engineer}
       max_concurrent_runs: 1

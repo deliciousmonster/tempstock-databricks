@@ -112,7 +112,7 @@ def test_every_table_and_view_has_a_tier_project_and_owner_tag():
     for schema, name in docs.TABLES:
         t = docs.tags(schema, name)
         assert t[docs.TIER_TAG] == docs.TIERS[schema], (schema, name)
-        assert t[docs.PROJECT_TAG] == "weather-signal"
+        assert t[docs.PROJECT_TAG] == "TempStock"
         assert t[docs.OWNER_TAG].endswith(("-engineer", "-analyst"))
     for schema in docs.SCHEMAS:
         assert docs.schema_tags_sql(N, schema).startswith(f"ALTER SCHEMA workspace.dev_{schema} ")
@@ -224,7 +224,7 @@ def test_the_experiments_are_bundle_resources_and_no_code_names_shared():
     for key, e in exps.items():
         use = key.removesuffix("_experiment")
         # At the root itself: create fails on a missing parent folder (dev, 2026-12-01).
-        assert e["name"] == f"${{workspace.root_path}}/{use}-experiment"
+        assert e["name"] == f"${{workspace.root_path}}/TempStock {use}"
         tags = {t["key"]: t["value"] for t in e["tags"]}
         assert tags["weather_signal_experiment"] == f"${{var.schema_prefix}}{use}"
         assert tags["mlflow.note.content"]

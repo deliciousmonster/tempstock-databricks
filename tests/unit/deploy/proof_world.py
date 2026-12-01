@@ -27,8 +27,8 @@ def _state(**extra):
     st = {
         "resources.schemas.raw": {"state": {"name": "dev_raw", "catalog_name": "workspace"}},
         "resources.schemas.raw.grants": {"state": {}},
-        "resources.jobs.score": {"state": {"name": "dev_weather-signal-score"}},
-        "resources.apps.ui_app": {"state": {"name": "dev-weather-signal-ui"}},
+        "resources.jobs.score": {"state": {"name": "dev_TempStock score"}},
+        "resources.apps.ui_app": {"state": {"name": "dev-tempstock"}},
         "resources.dashboards.ui_dashboard": {"state": {"display_name": "TempStock"}},
         "resources.volumes.raw_files": {
             "state": {"name": "raw", "catalog_name": "workspace", "schema_name": "dev_raw"}
@@ -50,7 +50,7 @@ APP_LOG = """\
 2026-11-19T22:48:04Z [HTTP] 192.0.2.1 - - "GET / HTTP/1.1" 302 489 "-" "Mozilla/5.0"
 """
 
-UNSCHEDULED = ("dev_weather-signal-backtest",)
+UNSCHEDULED = ("dev_TempStock backtest",)
 DEV = scope.build("p", "dev", None, "workspace")
 
 
@@ -121,10 +121,10 @@ def p(ctx, ws, tmp_path):
     _outlook(ws)
     ws.jobs = dict.fromkeys(
         [
-            "dev_weather-signal-ingest",
-            "dev_weather-signal-score",
-            "dev_weather-signal-train",
-            "dev_weather-signal-ui-snapshot",
+            "dev_TempStock ingest",
+            "dev_TempStock score",
+            "dev_TempStock train",
+            "dev_TempStock UI snapshot",
         ],
         "UNPAUSED",
     )

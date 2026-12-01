@@ -55,7 +55,7 @@
       {
         "id": "cdf1e220d89c2dcd2e000c3d105bf93e",
         "content": [
-          "weather-signal: hourly buy, sell or hold calls on WMT from a US temperature index. Personal demo, not investment advice. Weather data by Open-Meteo.com (CC BY 4.0).\n",
+          "TempStock: hourly buy, sell or hold calls on WMT from a US temperature index. Personal demo, not investment advice. Weather data by Open-Meteo.com (CC BY 4.0).\n",
           "* A call is shown_action, the agent's action. signal_action is the model signal, not a call; never present it as one.\n",
           "* A row with shown_action null has no agent call; say so instead of using signal_action.\n",
           "* Integrity (verified, held, flagged) is not in these views; never say a call is verified. v_ui_status has the guard inputs and read_at.\n",

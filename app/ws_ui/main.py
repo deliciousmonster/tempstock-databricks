@@ -26,7 +26,7 @@ BACKTEST_TTL_S = 900
 SNAPSHOT_HORIZONS = (0, 6)  # snapshot.py keeps these in `history`
 AS_OF = r"^\d{4}-\d{2}-\d{2}T\d{2}:30:00Z$"
 
-app = FastAPI(title="weather-signal", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="TempStock", docs_url=None, redoc_url=None, openapi_url=None)
 source = Source()
 # Off only for a local run; the front door sets x-forwarded-email on every request it lets through.
 REQUIRE_USER = os.environ.get("WS_UI_LOCAL") != "1"

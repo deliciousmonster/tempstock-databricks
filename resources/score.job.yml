@@ -3,7 +3,7 @@
 resources:
   jobs:
     score:
-      name: ${var.schema_prefix}weather-signal-score
+      name: ${var.schema_prefix}TempStock score
       description: "Hourly at :30 UTC: guard the job-owned tables, refresh the pipeline, score each target date with stock_signal@champion (hold without one), then check what was written."
       tags: {owner_role: agent-engineer}
       max_concurrent_runs: 1

@@ -101,7 +101,7 @@ def test_a_bootstrap_that_exits_0_frees_the_next_fresh_run(p, ws, tmp_path):
 def test_resume_refuses_a_resource_the_destroy_was_not_planned_for(p, ws):
     _partial_destroy(p, ws)
     proof.main([*RUN, str(p.out)], make=lambda a: p)
-    ws.state = _state(**{"resources.jobs.extra": {"state": {"name": "dev_weather-signal-extra"}}})
+    ws.state = _state(**{"resources.jobs.extra": {"state": {"name": "dev_TempStock extra"}}})
     with pytest.raises(proof.Stop, match="resources.jobs.extra: deployed, not in the destroy"):
         proof.run(p, resume=True)
     assert len(_destroys(ws)) == 1

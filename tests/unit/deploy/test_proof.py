@@ -32,8 +32,8 @@ def test_the_dev_state_as_deployed_passes_the_guard():
     ("key", "state"),
     [
         ("resources.schemas.daily", {"name": "daily", "catalog_name": "workspace"}),
-        ("resources.jobs.score2", {"name": "weather-signal-score"}),
-        ("resources.apps.prod", {"name": "weather-signal-ui"}),
+        ("resources.jobs.score2", {"name": "TempStock score"}),
+        ("resources.apps.prod", {"name": "tempstock"}),
         (
             "resources.volumes.x",
             {"name": "raw", "catalog_name": "workspace", "schema_name": "t9_raw"},
@@ -107,7 +107,7 @@ def test_run_without_yes_makes_nothing():
 
 
 def test_a_non_dev_resource_stops_the_run_before_the_archive_and_the_destroy(p, ws):
-    ws.state = _state(**{"resources.jobs.x": {"state": {"name": "weather-signal-score"}}})
+    ws.state = _state(**{"resources.jobs.x": {"state": {"name": "TempStock score"}}})
     with pytest.raises(proof.Stop, match="non-dev_"):
         proof.run(p)
     assert ws.writes() == [] and not (p.out / "archive").exists()
@@ -163,7 +163,7 @@ def test_an_archive_size_mismatch_stops_before_the_destroy(p, ws):
 
 def test_residue_that_never_clears_stops_before_bootstrap(p, ws):
     real = ws._answer
-    ws._answer = lambda v, a: (ok([{"name": "dev-weather-signal-ui"}]) if v == "apps list"
+    ws._answer = lambda v, a: (ok([{"name": "dev-tempstock"}]) if v == "apps list"
                                else real(v, a))  # fmt: skip
     with pytest.raises(proof.Stop, match="residue"):
         proof.run(p)
@@ -177,7 +177,7 @@ def test_verify_passes_a_finished_dev(p, ws):
     rc, checks = _verify(p, ws)
     assert rc == 0 and all(c["ok"] for c in checks.values())
     assert "table workspace.dev_daily.prices_daily" in checks
-    assert "job dev_weather-signal-train" in checks
+    assert "job dev_TempStock train" in checks
 
 
 def test_a_stopped_phase_fails_verify(p, ws):
@@ -187,10 +187,8 @@ def test_a_stopped_phase_fails_verify(p, ws):
 
 
 def test_a_paused_schedule_fails_verify(p, ws):
-    rc, checks = _verify(
-        p, ws, after=lambda: ws.jobs.update({"dev_weather-signal-score": "PAUSED"})
-    )
-    assert rc == 1 and not checks["job dev_weather-signal-score"]["ok"]
+    rc, checks = _verify(p, ws, after=lambda: ws.jobs.update({"dev_TempStock score": "PAUSED"}))
+    assert rc == 1 and not checks["job dev_TempStock score"]["ok"]
 
 
 def test_a_launch_agent_on_a_worktree_fails_verify(p, ws):

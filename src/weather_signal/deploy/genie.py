@@ -19,11 +19,12 @@ from weather_signal.deploy.context import Ctx
 SPACE = "aibi/weather_signal.genie.json"
 LIST_WAIT_S, LIST_EVERY_S = 60.0, 3.0  # a new space lists some seconds after its create
 RECORD_TRUST_S = 900.0  # a recorded create counts only this long; after it the list decides
-DESCRIPTION = "Ask the weather-signal views in plain words. Personal demo, not investment advice."
+DESCRIPTION = "Ask the TempStock views in plain words. Personal demo, not investment advice."
 
 
 def title(ctx: Ctx) -> str:
-    return f"{ctx.scope.prefix}weather-signal"
+    """The dashboard's title: `TempStock` on dev, `TempStock (prod)`, `tN_TempStock` in scratch."""
+    return ctx.scope.dashboard_name
 
 
 def serialized(repo: Path, app_schema: str) -> str:

@@ -41,8 +41,8 @@
               }
             ]
           },
-          "description": "weather-signal, read-only. Personal demo, not investment advice.",
-          "name": "t9-weather-signal-ui",
+          "description": "TempStock, read-only. Personal demo, not investment advice.",
+          "name": "t9-tempstock",
           "resources": [
             {
               "name": "sql-warehouse",
@@ -103,7 +103,7 @@
         "value": {
           "dataset_catalog": "workspace",
           "dataset_schema": "t9_app",
-          "display_name": "t9_weather-signal",
+          "display_name": "t9_TempStock",
           "embed_credentials": false,
           "parent_path": "/Workspace/Users/owner@example.com/.bundle/weather-signal/scratch-t9_/resources",
           "published": true,
@@ -175,7 +175,7 @@
             ]
           },
           "max_concurrent_runs": 1,
-          "name": "t9_weather-signal-backtest",
+          "name": "t9_TempStock backtest",
           "performance_target": "STANDARD",
           "queue": {
             "enabled": false
@@ -263,7 +263,7 @@
             ]
           },
           "max_concurrent_runs": 1,
-          "name": "t9_weather-signal-ingest",
+          "name": "t9_TempStock ingest",
           "parameters": [
             {
               "default": "false",
@@ -374,7 +374,7 @@
             ]
           },
           "max_concurrent_runs": 1,
-          "name": "t9_weather-signal-score",
+          "name": "t9_TempStock score",
           "performance_target": "STANDARD",
           "queue": {
             "enabled": false
@@ -532,7 +532,7 @@
             ]
           },
           "max_concurrent_runs": 1,
-          "name": "t9_weather-signal-train",
+          "name": "t9_TempStock train",
           "performance_target": "STANDARD",
           "queue": {
             "enabled": false
@@ -620,7 +620,7 @@
             ]
           },
           "max_concurrent_runs": 1,
-          "name": "t9_weather-signal-ui-snapshot",
+          "name": "t9_TempStock UI snapshot",
           "performance_target": "STANDARD",
           "queue": {
             "enabled": false
@@ -727,7 +727,7 @@
               }
             }
           ],
-          "name": "t9_weather-signal",
+          "name": "t9_TempStock pipeline",
           "notifications": [
             {
               "alerts": [

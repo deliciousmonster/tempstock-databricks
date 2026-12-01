@@ -13,7 +13,8 @@ from dataclasses import dataclass, field
 from weather_signal.catalog.glossary import COLUMNS
 from weather_signal.config import Names
 
-PROJECT = "weather-signal"
+# The `project` tag, as databricks.yml's presets put it on every job and the pipeline.
+PROJECT = "TempStock"
 TIERS = {"raw": "bronze", "daily": "silver", "signals": "gold", "app": "gold", "ops": "platform"}
 # The crew role that owns each schema's code (crew/roles/); a table may name another.
 SCHEMA_OWNERS = {

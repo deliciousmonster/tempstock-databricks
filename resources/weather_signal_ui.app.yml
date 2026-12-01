@@ -20,8 +20,8 @@ targets:
     resources: &app
       apps:
         ui_app:
-          name: ${var.app_prefix}weather-signal-ui
-          description: weather-signal, read-only. Personal demo, not investment advice.
+          name: ${var.app_prefix}tempstock
+          description: TempStock, read-only. Personal demo, not investment advice.
           source_code_path: ../app
           config:
             command: [python, -m, ws_ui]

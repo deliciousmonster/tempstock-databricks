@@ -12,11 +12,12 @@ from typing import Any
 from weather_signal.agent.budget import HARD_S
 from weather_signal.agent.route import error_text
 from weather_signal.agent.tracing import bounded
+from weather_signal.deploy.scope import Scope
 
 log = logging.getLogger("weather_signal.agent")
 
 DEV_PREFIX = "dev_"
-DEV_APP = "dev-weather-signal-ui"
+DEV_APP = Scope("", "dev", DEV_PREFIX).app_name
 WAIT_S = 300.0  # a start took 2 to 3 min on 2026-11-22 and 2026-11-23
 POLL_S = 10.0
 MARGIN_S = 60.0  # left between the check's bound and the hard deadline

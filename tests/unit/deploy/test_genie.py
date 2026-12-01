@@ -26,7 +26,7 @@ def test_a_workspace_without_the_space_gets_one_over_the_app_views(ctx, ws):
     assert phases.drive(ctx, only("genie")) == 0
     assert len(ws.created) == 1
     body = ws.created[0]
-    assert body["title"] == "dev_weather-signal" and body["warehouse_id"] == "wh-1"
+    assert body["title"] == "TempStock" and body["warehouse_id"] == "wh-1"
     tables = [
         t["identifier"] for t in json.loads(body["serialized_space"])["data_sources"]["tables"]
     ]
@@ -56,7 +56,7 @@ def test_a_refused_create_names_the_cli_error(ctx, ws):
 def test_destroy_trashes_the_scratch_space_it_made(ctx, ws):
     ctx.scope = scope.build("p", "scratch", "t9_", "workspace")
     ws.spaces = [
-        {"space_id": "g-9", "title": "t9_weather-signal", "description": genie.DESCRIPTION},
+        {"space_id": "g-9", "title": "t9_TempStock", "description": genie.DESCRIPTION},
         {"space_id": "g-1", "title": "x"},
     ]
     ws.rc["genie trash-space"] = Result(0, "", "")
@@ -69,11 +69,11 @@ def test_destroy_never_trashes_a_same_titled_space_bootstrap_did_not_make(ctx, w
     """The title alone took another owner's space; trash now needs DESCRIPTION too."""
     ctx.scope = scope.build("p", "scratch", "t9_", "workspace")
     ws.spaces = [
-        {"space_id": "g-8", "title": "t9_weather-signal", "description": genie.DESCRIPTION},
-        {"space_id": "g-9", "title": "t9_weather-signal", "description": "someone else's"},
+        {"space_id": "g-8", "title": "t9_TempStock", "description": genie.DESCRIPTION},
+        {"space_id": "g-9", "title": "t9_TempStock", "description": "someone else's"},
     ]
     ws.rc["genie trash-space"] = Result(0, "", "")
-    with pytest.raises(Stop, match="g-9 titled t9_weather-signal but bootstrap did not make it"):
+    with pytest.raises(Stop, match="g-9 titled t9_TempStock but bootstrap did not make it"):
         destroy.destroy(ctx)
     assert [a for a in ws.writes() if a[1:3] == ["genie", "trash-space"]] == []
 
