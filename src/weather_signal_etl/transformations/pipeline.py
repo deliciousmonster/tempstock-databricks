@@ -25,19 +25,6 @@ def fq(schema: str, name: str) -> str:
     return f"{CATALOG}.{PREFIX}{schema}.{name}"
 
 
-def described(df, schema: str, name: str):
-    """Each column with its comment from `docs`, carried in the column's metadata.
-
-    Each dataset's comment is `docs.comment` beside its `name=fq(...)`, which bootstrap reads.
-    Setup adds the tags."""
-
-    def col(c: str):
-        text = docs.column_comment(schema, name, c)
-        return F.col(f"`{c}`").alias(c, metadata={"comment": text}) if text else F.col(f"`{c}`")
-
-    return df.select(*[col(c) for c in df.columns])
-
-
 def _seed(name: str) -> pd.DataFrame:
     with resources.files("weather_signal").joinpath(f"seed/{name}").open() as f:
         return pd.read_csv(f, dtype={"cbsa_code": str})
@@ -55,7 +42,7 @@ def raw_envelopes():
         .schema(transforms.ENVELOPE_SCHEMA)
         .load(RAW)
     )
-    return described(transforms.raw(df, F.col("_metadata.file_path")), "raw", "raw_envelopes")
+    return transforms.raw(df, F.col("_metadata.file_path"))
 
 
 def _envelopes(stream: bool, source: str):
@@ -73,12 +60,11 @@ def _envelopes(stream: bool, source: str):
 )
 def metros_check():
     m = spark.createDataFrame(_seed("metros.csv"))
-    checked = (
+    return (
         m.crossJoin(m.agg(F.count("*").alias("n"), F.sum("weight").alias("w")))
         .withColumn("lat_ok", F.col("latitude").between(24, 50))
         .withColumn("lon_ok", F.col("longitude").between(-125, -66))
     )
-    return described(checked, "daily", "metros")
 
 
 def metros():
@@ -88,7 +74,7 @@ def metros():
 @dlt.table(name=fq("daily", "sessions"), comment=docs.comment("daily", "sessions"))
 def sessions():
     s = _seed("sessions.csv")
-    return described(transforms.sessions(spark.createDataFrame(s)), "daily", "sessions")
+    return transforms.sessions(spark.createDataFrame(s))
 
 
 # forecast -------------------------------------------------------------------------------------
@@ -100,10 +86,8 @@ def sessions():
 )
 def forecast_landed():
     pts = transforms.forecast_points(_envelopes(True, "open-meteo-previous-runs"), metros())
-    landed = transforms.landed_forecast(pts, P_HOURS)
-    # AUTO CDC builds forecast_hourly's schema from this view, comments included.
-    return described(
-        landed.withColumn("seq", transforms.first_sighting_sequence()), "daily", "forecast_hourly"
+    return transforms.landed_forecast(pts, P_HOURS).withColumn(
+        "seq", transforms.first_sighting_sequence()
     )
 
 
@@ -126,8 +110,7 @@ dlt.create_auto_cdc_flow(
 )
 def v_forecast_fill_runs():
     pts = transforms.forecast_points(_envelopes(False, "open-meteo-previous-runs"), metros())
-    runs = transforms.fill_runs(transforms.landed_forecast(pts, P_HOURS))
-    return described(runs, "daily", "forecast_fill_check")
+    return transforms.fill_runs(transforms.landed_forecast(pts, P_HOURS))
 
 
 @dlt.table(
@@ -145,8 +128,7 @@ def forecast_fill_check():
 )
 def forecast_fill_quarantine():
     pts = transforms.forecast_points(_envelopes(False, "open-meteo-previous-runs"), metros())
-    q = transforms.fill_quarantine(transforms.landed_forecast(pts, P_HOURS))
-    return described(q, "daily", "forecast_fill_quarantine")
+    return transforms.fill_quarantine(transforms.landed_forecast(pts, P_HOURS))
 
 
 @dlt.table(
@@ -155,8 +137,7 @@ def forecast_fill_quarantine():
 )
 @dlt.expect("fill_one_metro", f"n_metros < {checks.FILL_ALERT_METROS}")
 def forecast_fill_summary():
-    s = transforms.fill_summary(spark.read.table(fq("daily", "forecast_fill_quarantine")))
-    return described(s, "daily", "forecast_fill_summary")
+    return transforms.fill_summary(spark.read.table(fq("daily", "forecast_fill_quarantine")))
 
 
 @dlt.table(
@@ -166,15 +147,14 @@ def forecast_fill_summary():
 def forecast_quarantined_days():
     hourly = spark.read.table(fq("daily", "forecast_hourly"))
     q = spark.read.table(fq("daily", "forecast_fill_quarantine"))
-    return described(transforms.quarantined_days(hourly, q), "daily", "forecast_quarantined_days")
+    return transforms.quarantined_days(hourly, q)
 
 
 @dlt.table(name=fq("daily", "forecast_daily"), comment=docs.comment("daily", "forecast_daily"))
 def forecast_daily():
     hourly = spark.read.table(fq("daily", "forecast_hourly"))
     q = spark.read.table(fq("daily", "forecast_fill_quarantine"))
-    out = transforms.forecast_daily(transforms.drop_quarantined(hourly, q))
-    return described(out, "daily", "forecast_daily")
+    return transforms.forecast_daily(transforms.drop_quarantined(hourly, q))
 
 
 # ERA5 -----------------------------------------------------------------------------------------
@@ -183,7 +163,7 @@ def forecast_daily():
 @dlt.table(name=fq("daily", "era5_first_seen"), comment=docs.comment("daily", "era5_first_seen"))
 def era5_first_seen():
     days = transforms.era5_days(_envelopes(False, "open-meteo-era5"), metros())
-    return described(transforms.era5_first_seen(days), "daily", "era5_first_seen")
+    return transforms.era5_first_seen(days)
 
 
 @dlt.view(
@@ -191,8 +171,7 @@ def era5_first_seen():
 )
 def era5_landed():
     days = transforms.era5_days(_envelopes(True, "open-meteo-era5"), metros())
-    landed = days.where("t_mean IS NOT NULL").drop("slot")
-    return described(landed, "daily", "weather_observed_daily")
+    return days.where("t_mean IS NOT NULL").drop("slot")
 
 
 dlt.create_streaming_table(
@@ -244,7 +223,7 @@ def prices_raw():
         "fetched_at",
         F.explode(_bars("source", "request.endpoint", "request.params", "body_text")).alias("b"),
     )
-    return described(b.select("source", "b.*", "fetched_at"), "daily", "prices_raw")
+    return b.select("source", "b.*", "fetched_at")
 
 
 @dlt.table(name=fq("daily", "prices_daily"), comment=docs.comment("daily", "prices_daily"))
@@ -255,8 +234,7 @@ def prices_raw():
 @dlt.expect_or_fail("in_calendar", "close_utc IS NOT NULL")
 def prices_daily():
     raw = spark.read.table(fq("daily", "prices_raw"))
-    out = transforms.prices_daily(raw, spark.read.table(fq("daily", "sessions")))
-    return described(out, "daily", "prices_daily")
+    return transforms.prices_daily(raw, spark.read.table(fq("daily", "sessions")))
 
 
 # intraday (display only: no model input reads it) -------------------------------------------
@@ -283,7 +261,10 @@ def _intraday_bars(body_text, fetched_s):
     return intraday.udf_rows(body_text, fetched_s, load_calendar())
 
 
-@dlt.table(name=fq("daily", "prices_intraday"), comment=docs.comment("daily", "prices_intraday"))
+@dlt.table(
+    name=fq("daily", "prices_intraday"),
+    comment=docs.comment("daily", "prices_intraday"),
+)
 @dlt.expect_all_or_drop({"intraday_close_positive": "close > 0"})
 def prices_intraday():
     env = _envelopes(False, intraday.SOURCE)
@@ -305,9 +286,7 @@ def prices_intraday():
         "b.volume",
         "b.final",
     )
-    return described(
-        transforms.prices_intraday(bars, intraday.TABLE_SOURCE), "daily", "prices_intraday"
-    )
+    return transforms.prices_intraday(bars, intraday.TABLE_SOURCE)
 
 
 # signals -----------------------------------------------------------------------------------------
@@ -318,14 +297,13 @@ def prices_intraday():
 )
 def temp_index_daily():
     obs = spark.read.table(fq("daily", "weather_observed_daily"))
-    return described(transforms.temp_index_daily(obs, metros()), "signals", "temp_index_daily")
+    return transforms.temp_index_daily(obs, metros())
 
 
 @dlt.table(name=fq("signals", "normals"), comment=docs.comment("signals", "normals"))
 def normals():
     closes = spark.read.table(fq("daily", "prices_daily")).where(F.col("ticker") == config.PRIMARY)
-    out = transforms.normals(spark.read.table(fq("signals", "temp_index_daily")), closes)
-    return described(out, "signals", "normals")
+    return transforms.normals(spark.read.table(fq("signals", "temp_index_daily")), closes)
 
 
 @dlt.table(name=fq("signals", "forecast_index"), comment=docs.comment("signals", "forecast_index"))
@@ -333,5 +311,4 @@ def forecast_index():
     daily = spark.read.table(fq("daily", "forecast_daily"))
     norms = spark.read.table(fq("signals", "normals"))
     q = spark.read.table(fq("daily", "forecast_quarantined_days"))
-    out = transforms.forecast_index(daily, metros(), norms, q)
-    return described(out, "signals", "forecast_index")
+    return transforms.forecast_index(daily, metros(), norms, q)

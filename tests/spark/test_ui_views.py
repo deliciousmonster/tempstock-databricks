@@ -301,3 +301,13 @@ def test_calls_and_outlook_carry_the_estimate_columns(world):
     for view in ("v_ui_calls", "v_ui_outlook"):
         (row,) = _rows(world, view)
         assert {"est_price", "est_reason", "est_basis"} <= set(row.asDict())
+
+
+def test_every_column_of_every_app_view_has_a_comment(world):
+    """setup comments each view column from `docs`; dev's v_ui_outlook had six without (2026-12-01)."""
+    from weather_signal.catalog import docs
+
+    _build(world)
+    for view in views.selects(N):
+        cols = world.table(f"app__{view}").columns
+        assert [c for c in cols if not docs.column_comment("app", view, c)] == [], view

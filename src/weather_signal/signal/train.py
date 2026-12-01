@@ -63,7 +63,7 @@ def description(tags: Mapping[str, str]) -> str:
     )
     gate = (
         f"Gate net {_num(tags, 'gate_total')} against shuffle p95 {_num(tags, 'gate_p95')} "
-        f"({t('gate_n', '?')} shuffles, {t('gate_trades', '?')} position days)"
+        f"({t('gate_n', '?')} walk days, {t('gate_trades', '?')} position days)"
     )
     if t("gate_pass") == "true":
         return f"{fit} {gate}: passed, so train set @champion on it."

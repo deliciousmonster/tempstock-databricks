@@ -48,9 +48,12 @@ Each schema states its tier in its comment and its `medallion_tier` property (`r
 `catalog/docs.py` holds the comment of every table, view and column, and the Unity Catalog tags
 `setup` sets on each schema, table and view: `medallion_tier` (the tier above, `platform` for
 `ops`), `project=weather-signal`, as on the jobs and the pipeline, and `owner_role`, the crew role
-that owns its code. The pipeline takes its dataset and column comments from the same module; the
+that owns its code. The pipeline takes each dataset's comment from the same module, but a pipeline
+table keeps no column comment from its dataset, so `setup` comments those columns where they
+differ; they survive a pipeline update (dev, 2026-12-01; a full refresh was not tried). The
 job-owned tables get theirs in their `CREATE`, and an older guarded table once, as a guard act.
-A view loses its tags at each `CREATE OR REPLACE`, so `setup` sets them on every run. The catalog
+A view loses its tags and column comments at each `CREATE OR REPLACE`, so `setup` sets them on
+every run. The catalog
 itself (`workspace`, Free Edition's) and the SQL warehouse are not the bundle's and carry nothing.
 
 The MLflow experiments are bundle resources under each target's root (`resources/experiments.yml`).

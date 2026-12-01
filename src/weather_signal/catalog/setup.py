@@ -184,14 +184,19 @@ def tag(cat: Catalog, n: Names) -> None:
     for schema in docs.SCHEMAS:
         cat.execute(docs.schema_tags_sql(n, schema))
     for schema, name in docs.TABLES:
-        if (schema, name) in docs.VIEW_KINDS:
-            cols = cat.columns(n.table(schema, name))
-            for q in docs.view_comment_sql(n, schema, name, cols):
-                cat.execute(q)
+        fq = n.table(schema, name)
         try:
+            if (schema, name) in docs.VIEW_KINDS:
+                have: dict[str, str | None] = dict.fromkeys(cat.columns(fq))
+            elif (schema, name) in docs.PIPELINE:
+                have = cat.comments(fq)[1]
+            else:
+                have = {}
+            for q in docs.column_comment_sql(n, schema, name, have):
+                cat.execute(q)
             cat.execute(docs.table_tags_sql(n, schema, name))
         except NotFound:
-            log.info("%s not found; not tagged", n.table(schema, name))
+            log.info("%s not found; not tagged", fq)
 
 
 def run(cat: Catalog, n: Names) -> dict[str, str]:

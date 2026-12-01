@@ -8,6 +8,7 @@ import pytest
 
 from tests.unit.test_signal_backtest import _walk_world
 from weather_signal import asof, config
+from weather_signal.catalog import docs
 from weather_signal.sessions import Calendar, Session
 from weather_signal.signal import backtest, gate, train
 from weather_signal.signal.model import ThresholdModel
@@ -183,6 +184,14 @@ def test_a_failed_gate_s_description_says_it_holds_and_is_not_the_champion(world
     assert "not @champion" in text and "no_champion" in text
     assert tags["fit_as_of"] in text and "passed" not in text
     assert "passed, so train set @champion" in train.description({**tags, "gate_pass": "true"})
+
+
+def test_the_description_counts_gate_n_as_walk_days_not_shuffles():
+    """gate_n is the walk's day count (gate.verdict); dev's v1 read "9032 shuffles" (2026-12-01)."""
+    tags = {"gate_n": "9032", "gate_trades": "4188", "gate_pass": "false"}
+    text = train.description(tags)
+    assert "9032 walk days, 4188 position days" in text and "shuffles," not in text
+    assert "walk" in docs.column_comment("signals", "signal_backtest", "gate_n")
 
 
 def test_an_older_version_without_gate_tags_is_still_described():

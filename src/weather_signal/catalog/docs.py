@@ -36,6 +36,19 @@ class Doc:
 _INTRADAY = "Display only: no model input reads it."
 _BT_RET = "WMT return from close t+1 to close t+2 after target_date."
 
+_CALLS = {
+    "signal_confidence": "The signal's confidence.",
+    "forecast_anomaly_c": "Forecast anomaly the signal used, degrees C.",
+    "forecast_known_at": "known_at of that forecast (UTC).",
+    "last_close": "Latest WMT close known at as_of, USD.",
+    "ret_5d": "WMT five-session return known at as_of.",
+    "agent_action": "The agent's action; null when no agent call.",
+    "shown_action": "What the UI shows: the agent's action, never the signal's.",
+    "audit_problem": "Audit problems for the key, comma-separated.",
+    "run_outcome": "Outcome of the agent run for the as_of.",
+    "source": "agent, or signal_only when no agent call exists.",
+}
+
 TABLES: dict[tuple[str, str], Doc] = {
     # raw, written by the pipeline from the raw volume
     ("raw", "raw_envelopes"): Doc(
@@ -229,20 +242,11 @@ TABLES: dict[tuple[str, str], Doc] = {
     # app: the v_ui_* views
     ("app", "v_ui_calls"): Doc(
         "Every call: the signal joined to the agent's recommendation, audit problem and run outcome.",
-        columns={
-            "signal_confidence": "The signal's confidence.",
-            "forecast_anomaly_c": "Forecast anomaly the signal used, degrees C.",
-            "forecast_known_at": "known_at of that forecast (UTC).",
-            "last_close": "Latest WMT close known at as_of, USD.",
-            "ret_5d": "WMT five-session return known at as_of.",
-            "agent_action": "The agent's action; null when no agent call.",
-            "shown_action": "What the UI shows: the agent's action, never the signal's.",
-            "audit_problem": "Audit problems for the key, comma-separated.",
-            "run_outcome": "Outcome of the agent run for the as_of.",
-            "source": "agent, or signal_only when no agent call exists.",
-        },
+        columns=_CALLS,
     ),
-    ("app", "v_ui_outlook"): Doc("v_ui_calls for the newest as_of: one row per target date."),
+    ("app", "v_ui_outlook"): Doc(
+        "v_ui_calls for the newest as_of: one row per target date.", columns=_CALLS
+    ),
     ("app", "v_ui_status"): Doc(
         "One row: newest signal and agent as_of, guard inputs, last run, and the newest "
         "backtest's champion gate.",
@@ -358,6 +362,29 @@ TABLES: dict[tuple[str, str], Doc] = {
 
 SCHEMAS = tuple(TIERS)
 VIEW_KINDS = {k for k in TABLES if k[1].startswith("v_")}
+# What the pipeline publishes; tests tie it to pipeline.py.
+PIPELINE = frozenset(
+    {("raw", "raw_envelopes"), ("signals", "temp_index_daily"), ("signals", "normals")}
+    | {("signals", "forecast_index")}
+    | {
+        ("daily", t)
+        for t in (
+            "metros",
+            "sessions",
+            "forecast_hourly",
+            "forecast_fill_check",
+            "forecast_fill_quarantine",
+            "forecast_fill_summary",
+            "forecast_quarantined_days",
+            "forecast_daily",
+            "era5_first_seen",
+            "weather_observed_daily",
+            "prices_raw",
+            "prices_daily",
+            "prices_intraday",
+        )  # fmt: skip
+    }
+)
 
 
 def comment(schema: str, table: str) -> str:
@@ -399,13 +426,16 @@ def table_tags_sql(n: Names, schema: str, table: str) -> str:
     return f"ALTER {kind} {n.table(schema, table)} SET TAGS ({_tag_list(tags(schema, table))})"
 
 
-def view_comment_sql(n: Names, schema: str, view: str, columns: list[str]) -> list[str]:
-    """COMMENT ON COLUMN for each documented column; a view has no Delta log, so no guard act."""
-    name = n.table(schema, view)
-    return [
-        f"COMMENT ON COLUMN {name}.`{c}` IS {lit(v)}"
-        for c, v in column_comments(schema, view, columns).items()
-    ]
+def column_comment_sql(
+    n: Names, schema: str, table: str, have: Mapping[str, str | None]
+) -> list[str]:
+    """COMMENT ON COLUMN where `have` differs from `docs`, for a view or a pipeline table.
+
+    Neither is guarded. A pipeline table drops the column metadata a dataset carries (dev, 12-01).
+    """
+    name = n.table(schema, table)
+    want = column_comments(schema, table, list(have))
+    return [f"COMMENT ON COLUMN {name}.`{c}` IS {lit(v)}" for c, v in want.items() if have[c] != v]
 
 
 def tables_in(schema: str) -> list[str]:

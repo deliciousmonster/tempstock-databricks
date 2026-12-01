@@ -71,7 +71,7 @@ COLUMNS: dict[str, str] = {
     "gate_total": "Champion gate: the walk's total net P&L.",
     "gate_p95": "Champion gate: 95th percentile of 200 year-block shuffles' net P&L.",
     "gate_pass": "Champion gate: gate_total above gate_p95 and above 0.",
-    "gate_n": "Champion gate: shuffles run.",
+    "gate_n": "Champion gate: days in the walk.",
     "gate_trades": "Champion gate: position days in the walk.",
     # guard
     "table_name": "Guarded table, fully qualified.",

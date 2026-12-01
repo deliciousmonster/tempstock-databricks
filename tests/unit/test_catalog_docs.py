@@ -79,6 +79,28 @@ def test_every_pipeline_view_declares_a_comment():
         assert about and isinstance(about[0], ast.Constant) and about[0].value, ast.dump(c)
 
 
+def test_docs_names_what_the_pipeline_publishes():
+    keys, _, _ = _pipeline()
+    assert docs.PIPELINE == keys
+
+
+def test_setup_comments_a_pipeline_table_s_columns_once():
+    """dev's pipeline tables took no column metadata from their datasets (2026-12-01)."""
+    from tests.unit.fake_catalog import FakeCatalog
+
+    cat = FakeCatalog()
+    metros = N.table("daily", "metros")
+    cat.create(metros)
+    cat.tables[metros].columns = ["rank", "cbsa_code", "lat_ok"]
+    cat.tables[metros].column_comments = {"cbsa_code": docs.COLUMNS["cbsa_code"]}
+    setup.tag(cat, N)
+    said = [q for q in cat.log if q.startswith(f"COMMENT ON COLUMN {metros}.")]
+    assert [q.split("`")[1] for q in said] == ["rank", "lat_ok"]
+    assert cat.latest_version(metros) == 0
+    setup.tag(cat, N)
+    assert [q for q in cat.log if q.startswith("COMMENT ON COLUMN " + metros)] == said
+
+
 def test_docs_covers_exactly_what_the_pipeline_and_setup_make():
     keys, _, _ = _pipeline()
     made = keys | _setup_objects()

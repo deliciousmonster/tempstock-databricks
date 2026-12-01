@@ -192,6 +192,10 @@ class FakeCatalog:
             self.tables[m.group(1)].comment = said[0]
             props = json.dumps({"comment": said[0]}, separators=(",", ":"))
             self.commit(m.group(1), "SET TBLPROPERTIES", {"properties": props})
+        elif (m := re.match(r"COMMENT ON COLUMN (\S+)\.`(\w+)` IS ", sql)) and m[1] in self.tables:
+            self.tables[m.group(1)].column_comments[m.group(2)] = said[
+                0
+            ]  # unguarded: no commit kept
         elif m := re.match(r"ALTER TABLE (\S+) ALTER COLUMN `(\w+)` COMMENT ", sql):
             self.tables[m.group(1)].column_comments[m.group(2)] = said[0]
             self.commit(m.group(1), "CHANGE COLUMN", {"column": m.group(2)})
