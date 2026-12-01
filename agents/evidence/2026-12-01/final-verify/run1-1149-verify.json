@@ -1,0 +1,199 @@
+{
+ "verdict": "FAIL",
+ "notes": [
+  "bootstrap ended 2026-11-24T23:42:50.762499+00:00",
+  "verified 2026-12-01T18:55:41.921493+00:00"
+ ],
+ "checks": [
+  {
+   "name": "bootstrap phases",
+   "ok": true,
+   "detail": "exit 0; reader, readercheck added after this bootstrap began"
+  },
+  {
+   "name": "table workspace.dev_daily.era5_first_seen",
+   "ok": true,
+   "detail": "24069 rows"
+  },
+  {
+   "name": "table workspace.dev_daily.forecast_daily",
+   "ok": true,
+   "detail": "718386 rows"
+  },
+  {
+   "name": "table workspace.dev_daily.forecast_fill_check",
+   "ok": true,
+   "detail": "93100 rows"
+  },
+  {
+   "name": "table workspace.dev_daily.forecast_fill_quarantine",
+   "ok": true,
+   "detail": "318 rows"
+  },
+  {
+   "name": "table workspace.dev_daily.forecast_fill_summary",
+   "ok": true,
+   "detail": "49 rows"
+  },
+  {
+   "name": "table workspace.dev_daily.forecast_hourly",
+   "ok": true,
+   "detail": "17247350 rows"
+  },
+  {
+   "name": "table workspace.dev_daily.forecast_quarantined_days",
+   "ok": true,
+   "detail": "14 rows"
+  },
+  {
+   "name": "table workspace.dev_daily.metros",
+   "ok": true,
+   "detail": "50 rows"
+  },
+  {
+   "name": "table workspace.dev_daily.prices_daily",
+   "ok": true,
+   "detail": "24587 rows"
+  },
+  {
+   "name": "table workspace.dev_daily.prices_intraday",
+   "ok": true,
+   "detail": "28 rows"
+  },
+  {
+   "name": "table workspace.dev_daily.prices_raw",
+   "ok": true,
+   "detail": "41659 rows"
+  },
+  {
+   "name": "table workspace.dev_daily.sessions",
+   "ok": true,
+   "detail": "11577 rows"
+  },
+  {
+   "name": "table workspace.dev_daily.weather_observed_daily",
+   "ok": true,
+   "detail": "1203500 rows"
+  },
+  {
+   "name": "table workspace.dev_raw.raw_envelopes",
+   "ok": true,
+   "detail": "515 rows"
+  },
+  {
+   "name": "table workspace.dev_signals.agent_runs",
+   "ok": true,
+   "detail": "124 rows"
+  },
+  {
+   "name": "table workspace.dev_signals.forecast_index",
+   "ok": true,
+   "detail": "14368 rows"
+  },
+  {
+   "name": "table workspace.dev_signals.normals",
+   "ok": true,
+   "detail": "366 rows"
+  },
+  {
+   "name": "table workspace.dev_signals.recommendations",
+   "ok": true,
+   "detail": "802 rows"
+  },
+  {
+   "name": "table workspace.dev_signals.signal_backtest",
+   "ok": true,
+   "detail": "9034 rows"
+  },
+  {
+   "name": "table workspace.dev_signals.temp_index_daily",
+   "ok": true,
+   "detail": "24070 rows"
+  },
+  {
+   "name": "normals period",
+   "ok": true,
+   "detail": "1961-1990 366 of 366 days with a normal; want 1961-1990, 366 days with a normal"
+  },
+  {
+   "name": "job dev_TempStock UI snapshot",
+   "ok": true,
+   "detail": "schedule UNPAUSED"
+  },
+  {
+   "name": "job dev_TempStock backtest",
+   "ok": true,
+   "detail": "schedule none"
+  },
+  {
+   "name": "job dev_TempStock ingest",
+   "ok": true,
+   "detail": "schedule UNPAUSED"
+  },
+  {
+   "name": "job dev_TempStock score",
+   "ok": true,
+   "detail": "schedule UNPAUSED"
+  },
+  {
+   "name": "job dev_TempStock train",
+   "ok": true,
+   "detail": "schedule UNPAUSED"
+  },
+  {
+   "name": "app running",
+   "ok": true,
+   "detail": "app RUNNING, compute ACTIVE, deployment SUCCEEDED"
+  },
+  {
+   "name": "app serving",
+   "ok": true,
+   "detail": "app log: deployment 01f1edafeeac1ca8b98041bf93143375 startup complete (2026-12-01T17:52:22Z)"
+  },
+  {
+   "name": "agent secret profile",
+   "ok": true,
+   "detail": "current-user me exit 0, is the agent: True"
+  },
+  {
+   "name": "launch agent",
+   "ok": true,
+   "detail": "python /Users/jrepp/Developer/tempstock/databricks/.venv-connect/bin/python, prefix 'dev_', profile 'weather-signal-agent'; want /Users/jrepp/Developer/tempstock/databricks/.venv-connect/bin/, 'dev_', 'weather-signal-agent'; loaded True"
+  },
+  {
+   "name": "first scheduled score run",
+   "ok": true,
+   "detail": "run 466666692811304: TERMINATED SUCCESS"
+  },
+  {
+   "name": "table workspace.dev_signals.signal",
+   "ok": true,
+   "detail": "936 rows"
+  },
+  {
+   "name": "dashboard",
+   "ok": true,
+   "detail": "published; 14 of 14 datasets ran"
+  },
+  {
+   "name": "forecast for the current targets",
+   "ok": true,
+   "detail": "newest forecast envelope fetched 2026-12-01T18:08:52+00:00 (bootstrap began 2026-11-24T22:55:57+00:00); index rows for 6 of 6 targets"
+  },
+  {
+   "name": "calls for today's targets",
+   "ok": true,
+   "detail": "as_of 2026-12-01T18:30:00+00:00: 7 of 7 targets"
+  },
+  {
+   "name": "each call carries its reason",
+   "ok": true,
+   "detail": "7 holds (horizon_unavailable 1, no_champion 6)"
+  },
+  {
+   "name": "App serves the outlook",
+   "ok": false,
+   "detail": "HTTP 200, 7 calls; v_ui_outlook 7; differ on 2026-12-01 hold, 2026-12-01 hold, 2026-12-02 hold, 2026-12-02 hold, 2026-12-03 hold, 2026-12-03 hold, 2026-12-04 hold, 2026-12-04 hold, 2026-12-05 hold, 2026-12-05 hold, 2026-12-06 hold, 2026-12-06 hold, 2026-12-07 hold, 2026-12-07 hold"
+  }
+ ]
+}
