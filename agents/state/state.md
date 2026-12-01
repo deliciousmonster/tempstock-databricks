@@ -40,7 +40,7 @@ Agent runtime: Claude Agent SDK on the Mac under launchd at :40, on the Claude s
   2024-01 gap was never fetched; the first hourly ingest fetched tails only.
 - Sourcing rule (owner, 2026-11-24): history only from data/, new data fetched only in the app.
   Holds on Databricks (fixes a11c4d8, ced5ff2; `evidence/2026-11-24/sourcing-audit/`).
-- App: https://dev-weather-signal-ui-7474649871717555.aws.databricksapps.com, RUNNING; four jobs
+- App: https://dev-tempstock-7474649871717555.aws.databricksapps.com (renamed from dev-weather-signal-ui 2026-12-01), RUNNING; four jobs
   UNPAUSED; Mac agent loaded. Databricks has stopped the App's compute several times; the agent's
   app check restarts it.
 - Free Edition's daily limit resets at 00:00 UTC (5 pm MST). `prod` has never been deployed.
