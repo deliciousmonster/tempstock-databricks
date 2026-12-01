@@ -1,0 +1,4 @@
+I1201 09:50:36.776932 16879269 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+I1201 09:50:50.197497 16879269 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+I1201 09:50:55.679903 16879269 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+proof: verify: FAIL, report agents/evidence/2026-12-01/workspace-polish/verify/verify.md
