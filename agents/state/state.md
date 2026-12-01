@@ -58,6 +58,14 @@ Should-fixes remain in `state/findings.md`. The deck is
 https://claude.ai/artifact/7gf16gsfT9FYdPM7843Hwy (v15, the second build unnamed); the walkthrough
 recording was waived (CR-001).
 
+## Now
+
+Workspace cleanup, owner's choices of 2026-12-01 (state/decisions.md):
+- Removals: orphan SP folders, old wheels, empty bundle roots incl. prod, Bakehouse Genie, probes, trash purge, plus destroy sweeps (ws-data-engineer lane).
+- Polish: comments, tags, descriptions, experiments into the bundle (ws-data-engineer lane, deploys dev).
+- Then: rename everything to TempStock (changes the App's URL); last: sync the workspace Git folder to the final main.
+Standing loop: CronCreate wake check every 15 minutes while lanes run.
+
 ## Tasks
 
 Work is tracked by TASK id in `development.md`; this file carries no status table.
