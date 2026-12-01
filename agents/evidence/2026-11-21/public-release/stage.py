@@ -47,7 +47,7 @@ PATH = re.compile(r"`?agents/[A-Za-z0-9_./*<>-]+`?")
 for name in ("deck.md", "claims.md", "architecture.md", "demo-script.md"):
     p = OUT / "presentation" / name
     s = p.read_text()
-    s = s.replace("- Jaxon, for the Lovelytics forward-deployed engineer role", "- A walkthrough of the method for a technical audience")
+    s = s.replace("- Jaxon, for the [redacted] role", "- A walkthrough of the method for a technical audience")
     s = s.replace("The framing comes from PLAN.md.", "The framing comes from the project plan (private).")
     s = s.replace("warehouse `5614ef5d495acf76`", "the dev SQL warehouse").replace("5614ef5d495acf76", "the dev SQL warehouse")
     s = PATH.sub("the private run record", s)

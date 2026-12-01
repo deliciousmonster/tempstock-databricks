@@ -42,13 +42,13 @@ includes saying when the model has no edge.
 On the Databricks side the owner started the crew with a bare `/developer` in an empty folder,
 answered four setup questions, then gave the goal in one message, quoted here as written:
 
-> this is a job for which I have applied: https://job-boards.greenhouse.io/lovelytics/jobs/4362198009.
+> [link redacted 2026-12-01]
 > The work required of the position indicates a consultative role where we connect multiple data
 > sources, normalize it via ingestion to databricks, then set up the AI application to deliver a
 > specific outcome. I would like to generate an enterprise-grade demo showing how I use databricks
 > to create a demo that shows that I can do this. For the demo, I would like to generate an AI
 > agentic application that makes investment decisions based on the weather. Specifically, I propose
-> that the stock price of CDW (who just bought Lovelytics) rises and falls with the temperature
+> that the stock price of CDW [aside redacted 2026-12-01] rises and falls with the temperature
 > around the united states. The nature of the relationship is currently unknown, but we can dial in
 > the investment thesis once we analyze historical data. I would like to use this source for
 > historical and forecast weather data: https://open-meteo.com/en/docs, and this for historical stock

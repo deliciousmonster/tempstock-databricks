@@ -2,7 +2,7 @@
 
 | Question | Answer | Source |
 |---|---|---|
-| Role | "Head of Anthropic Forward Deployed Engineering (FDE)", Lovelytics; Canada, United States | job-boards.greenhouse.io/lovelytics/jobs/4362198009, read 2026-11-17 |
+| Role | [redacted 2026-12-01] | [redacted 2026-12-01] |
 | Named tech | Claude, MCP, Databricks, LangGraph, LangChain, LlamaIndex, RAG, agents, tool calling, Cowork and Code, Python | same |
 | Weather history | Open-Meteo archive API; multi-coordinate requests; daily and hourly `temperature_2m` | probed 2026-11-17, `evidence/2026-11-17/archive-sample.json` |
 | Weather forecast | Open-Meteo forecast API; 10 days hourly confirmed (240 rows); 16 days max per docs | probed 2026-11-17, `evidence/2026-11-17/forecast-sample.json` |

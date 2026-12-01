@@ -12,7 +12,7 @@ Masked quotes show the first and last letter only.
 | developercrew | 5 / 5 (clone-root layout) | 16 / 2 (`y***i`) + 22 / 20 (hard-coded crew path) | 0 | ~15 / 8 (account, `~/.config/developercrew`, `~/.claude/skills/developer`) | none |
 | employmentcrew | ~65 / 12 | 0 | ~330 / 20 (catalog 43 companies, `G*****y` 67, fixtures, flows) | ~200 / 25 (ATS and board mechanics, `salary`, `recruiter` as generic words) | none |
 
-No hit for tempstock, weather-signal, workato, lovelytics, mareas, oxide, or an email or home path (`/Users/`) in any tracked file. Stock tickers not found. `~/.config/crewkit/` does not exist yet.
+No hit for tempstock, weather-signal, workato, mareas, oxide, or an email or home path (`/Users/`) in any tracked file. Stock tickers not found. `~/.config/crewkit/` does not exist yet.
 
 ## crewkit
 

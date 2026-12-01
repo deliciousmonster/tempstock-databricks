@@ -1,6 +1,6 @@
 # weather-signal
 
-The owner's demo for the Lovelytics "Head of Anthropic Forward Deployed Engineering (FDE)" posting:
+The owner's demo:
 weather and CDW prices ingested into Databricks, an hourly Claude agent writing buy, sell or hold
 calls, an API and UI over them, and the Claude Code crew that delivers it. Product track, local.
 

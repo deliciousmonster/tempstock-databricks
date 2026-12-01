@@ -18,7 +18,7 @@ git ls-files | grep -v '^uv.lock$' | xargs grep -nIiE "dbc-[0-9a-f]{8}|7e43cec9|
 echo "== emails outside example/noreply"
 git ls-files | xargs grep -noIE "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}" | grep -vE "@(example\.(com|org)|users\.noreply)" | cut -c1-110
 echo "== names"
-git ls-files | xargs grep -nIiE "jaxon|jrepp|lovelytics|repp\b" | cut -c1-110
+git ls-files | xargs grep -nIiE "jaxon|jrepp|<employer>|repp\b" | cut -c1-110
 echo "== excluded paths present?"
 git ls-files | grep -E "^(agents|\.claude/(settings|agents|skills)|\.worktrees)/|\.env|\.pem|\.key$" || echo none
 echo "== credit"

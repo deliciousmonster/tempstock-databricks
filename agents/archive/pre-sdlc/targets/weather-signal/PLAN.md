@@ -1,4 +1,4 @@
-# Plan: weather-signal, a Databricks demo for the Lovelytics FDE role
+# Plan: weather-signal, a Databricks demo
 
 Written 2026-11-17 by the developer crew's Lead, and still a proposal until the owner answers the
 decisions in the last section. No code exists yet. By the crew's rule, product code starts on a
@@ -6,7 +6,7 @@ framing verdict of sound or the owner's recorded word.
 
 ## What the demo has to prove
 
-The posting is "Head of Anthropic Forward Deployed Engineering (FDE)" at Lovelytics (read
+[The source posting is redacted 2026-12-01] (read
 2026-11-17, `../../evidence/2026-11-17/` holds the probes; the page text is quoted in
 `INTAKE.md`). It asks for enterprise AI applications on Claude, MCP, Databricks, agents and tool
 calling, hands-on Claude Code and Cowork work, Python, secure integration with enterprise data
@@ -40,7 +40,7 @@ Run from this Mac on 2026-11-17; outputs in `../../evidence/2026-11-17/`.
 Read from the Open-Meteo pages, not measured: the forecast endpoint goes to 16 days; free use is
 non-commercial, CC-BY 4.0, at most 600 calls a minute, 5,000 an hour and 10,000 a day; a commercial
 key uses a `customer-` host. Open-Meteo's terms list "promotional activities" as commercial, and a
-job application demo could be read that way.
+demo could be read that way.
 
 Yahoo's chart endpoint is undocumented, and Yahoo's terms restrict automated access. It works today,
 which says nothing about next month.
@@ -68,7 +68,7 @@ enterprise client asks about.
 Two things in crewkit stand in the way of a public demo:
 
 - crewkit and the crews are private repositories (its README says `uv run` fails for anyone
-  without access). A Lovelytics reviewer who clones the demo could not install it. The fix
+  without access). A reviewer who clones the demo could not install it. The fix
   I'd propose: commit crewkit's rendered output (the agent files, skills and settings) so the repo
   works in plain Claude Code with no crewkit, and keep crewkit as a dev-only dependency that
   regenerates them. Making crewkit public also works; that's the owner's call.
