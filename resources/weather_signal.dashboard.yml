@@ -8,4 +8,12 @@ resources:
       warehouse_id: ${var.warehouse_id}
       dataset_catalog: ${var.catalog}
       dataset_schema: ${resources.schemas.app.name}
-      embed_credentials: false
+      # Viewers run its queries as the publisher, so a reader needs no grant on the views.
+      embed_credentials: true
+
+targets:
+  dev:
+    resources:
+      dashboards:
+        # Merged with the target's owner and runner grants; prod shares with no one until asked.
+        ui_dashboard: {permissions: [{group_name: users, level: CAN_READ}]}

@@ -230,6 +230,23 @@ def test_the_agent_manages_the_dev_app_and_nothing_else(bundle):
         assert not [p for p in top if p.get("service_principal_name") == "${var.agent}"], target
 
 
+def test_dev_shares_the_dashboard_with_workspace_users_as_its_publisher(bundle):
+    """Viewers read with the publisher's credentials; only dev grants `users`, and only CAN_READ."""
+    for target in ("dev", "scratch", "prod"):
+        assert _effective(bundle, target)["resources"]["dashboards"]["ui_dashboard"][
+            "embed_credentials"
+        ], target
+    dev = _effective(bundle, "dev")["resources"]["dashboards"]["ui_dashboard"]
+    assert dev["permissions"] == [{"group_name": "users", "level": "CAN_READ"}]
+    # The target's grants still reach the dashboard, so the owner and the runner keep theirs.
+    top = _effective(bundle, "dev")["permissions"]
+    assert {"user_name": "${var.owner}", "level": "CAN_MANAGE"} in top
+    assert {"service_principal_name": "${var.runner}", "level": "CAN_VIEW"} in top
+    for target in ("scratch", "prod"):
+        eff = _effective(bundle, target)["resources"]["dashboards"]["ui_dashboard"]
+        assert "permissions" not in eff, target
+
+
 def test_the_secret_scope_takes_its_grants_from_the_target():
     """The runner's CAN_VIEW becomes READ on the scope; an explicit READ is the duplicate validate
     warns of."""
