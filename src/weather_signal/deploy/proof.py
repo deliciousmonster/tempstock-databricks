@@ -28,6 +28,7 @@ from weather_signal.deploy import proof_record as record
 from weather_signal.deploy.cli import Stop, Unknown, not_found
 from weather_signal.deploy.context import Ctx
 from weather_signal.deploy.lock import Busy
+from weather_signal.deploy.sweep import app_home, app_principal
 
 PROFILE_AGENT = launchd.PROFILES[0]
 # dev's prevent_destroy holds (databricks.yml) lifted for this destroy only; prod's are literals.
@@ -138,10 +139,11 @@ def teardown(
 ) -> list[str]:
     """`bundle destroy` of the dev state the guard passed (only with `destroy_state`), its Genie
     space, then no dev_ residue. `last_check` runs after every other read, right before the destroy."""
-    ctx, lines = p.ctx, []
+    ctx, lines, client_id = p.ctx, [], ""
     state = _guard_state(p) if destroy_state else None
     if state is not None:
         ctx.warehouse_id = preflight._warehouse(ctx)
+        client_id = app_principal(ctx)
         lines += last_check() if last_check else []
         record.destroy_began(p, resource_keys(state))
         p.destroying = True
@@ -159,7 +161,8 @@ def teardown(
             raise Stop(1, f"dev residue after {RESIDUE_WAIT_S:.0f} s: {', '.join(left)}")
         ctx.sleep(RESIDUE_EVERY_S)
         waited += RESIDUE_EVERY_S
-    return [*lines, "residue: none"]
+    # The App's principal goes with the App; its home folder does not.
+    return [*lines, "residue: none", *app_home(ctx, client_id)]
 
 
 def _destroy_failed(

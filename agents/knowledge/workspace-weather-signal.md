@@ -9,4 +9,4 @@ metadata:
 - Catalogs: `workspace`, `system`, `samples`. One SQL warehouse, "Serverless Starter Warehouse", 2X-Small, stopped. No apps.
 - Serving endpoints: 11 open-weight foundation models (GPT-OSS, Qwen, Llama, Gemma, embeddings); no `databricks-claude-*` endpoint. Measured 2026-11-17, `evidence/2026-11-17/databricks/serving-endpoints.json`.
 - Outbound from a serverless job: Open-Meteo forecast and archive 200, Yahoo chart 200, api.anthropic.com 401 (reachable). Measured 2026-11-17, `evidence/2026-11-17/databricks/egress-output.txt`; the personal-email trial's network restriction did not block these hosts.
-- Probe script lives at `/Workspace/Users/<me>/weather-signal/probes/egress_probe.py`.
+- Probe script: `evidence/2026-12-01/workspace-cleanup/egress_probe.py`, copied from `/Workspace/Users/<me>/weather-signal/probes/egress_probe.py`; the workspace copy was removed 2026-12-01.

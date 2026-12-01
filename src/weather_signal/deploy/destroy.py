@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from weather_signal.deploy import genie
+from weather_signal.deploy import genie, sweep
 from weather_signal.deploy.cli import Stop
 from weather_signal.deploy.context import Ctx
 from weather_signal.deploy.scope import SCRATCH_PREFIX
@@ -46,6 +46,7 @@ def residue(ctx: Ctx, tidy: bool = True) -> list[str]:
 
 def destroy(ctx: Ctx) -> int:
     refuse_unless_scratch(ctx.scope.target, ctx.scope.prefix, yes=True)
+    client_id = sweep.app_principal(ctx)
     r = ctx.run([*ctx.bundle("destroy"), "--auto-approve"])
     if r.rc != 0:
         raise Stop(1, f"bundle destroy failed (exit {r.rc}):\n{r.tail()}")
@@ -54,5 +55,10 @@ def destroy(ctx: Ctx) -> int:
     left = residue(ctx)
     for x in left:
         ctx.say(f"destroy: still present: {x}")
-    ctx.say("destroy: nothing left" if not left else "destroy: residue above; nothing else deleted")
-    return 1 if left else 0
+    if left:
+        ctx.say("destroy: residue above; nothing else deleted")
+        return 1
+    for line in [*sweep.bundle_root(ctx), *sweep.app_home(ctx, client_id)]:
+        ctx.say(f"destroy: {line}")
+    ctx.say("destroy: nothing left")
+    return 0

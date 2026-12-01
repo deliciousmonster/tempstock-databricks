@@ -3,53 +3,84 @@ folders go, and nothing outside that path does (bootstrap-resume review r1)."""
 
 import pytest
 
+from tests.unit.deploy.conftest import ok
 from weather_signal.deploy import phases, scope
 from weather_signal.deploy.cli import Result
 
 USER = "/Workspace/Users/owner@example.com/.bundle/weather-signal"
 NOW_TAG, OLD, OLDER = "0123456789ab", "ba9876543210", "aaaaaaaaaaaa"
-# modified_at (ms): OLDER is the newest other folder, though its name sorts first.
-AGES = {NOW_TAG: 400, OLDER: 300, OLD: 200, "manual": 100, ".internal": 50, "notes": 50}
+WHL = ".internal/weather_signal-0.1.0-py3-none-any.whl"
+# Each wheel's modified_at (ms): OLDER's is the newest other, though its name sorts first.
+AGES = {NOW_TAG: 400, OLDER: 300, OLD: 200, "manual": 100}
 
 
-def world(root: str, *, api_prefix: str = "/Workspace") -> dict[str, str]:
+def world(root: str, *, api_prefix: str = "/Workspace", ages=AGES) -> dict[str, dict]:
+    """The listing rows as measured 2026-12-01: a folder's row has no modified_at; its wheel's has."""
     base = api_prefix + root.removeprefix("/Workspace")
-    return {
-        f"{base}/{NOW_TAG}": "DIRECTORY",
-        f"{base}/{NOW_TAG}/.internal": "DIRECTORY",
-        f"{base}/{OLD}": "DIRECTORY",
-        f"{base}/{OLD}/.internal": "DIRECTORY",
-        f"{base}/{OLDER}": "DIRECTORY",
-        f"{base}/manual": "DIRECTORY",
-        f"{base}/.internal": "DIRECTORY",  # the untagged upload before tags; not a tag folder
-        f"{base}/cafecafecafe": "FILE",
-        f"{base}/notes": "DIRECTORY",
+    held: dict[str, dict] = {
+        f"{base}/.internal": {"object_type": "DIRECTORY"},  # the untagged upload; not a tag folder
+        f"{base}/cafecafecafe": {"object_type": "FILE", "modified_at": 50},
+        f"{base}/notes": {"object_type": "DIRECTORY"},
     }
+    for tag in (NOW_TAG, OLD, OLDER, "manual"):
+        held[f"{base}/{tag}"] = {"object_type": "DIRECTORY"}
+        held[f"{base}/{tag}/.internal"] = {"object_type": "DIRECTORY"}
+        wheel = {"object_type": "FILE"} | ({"modified_at": ages[tag]} if tag in ages else {})
+        held[f"{base}/{tag}/{WHL}"] = wheel
+    return held
 
 
-def rows(held, ages=AGES):
-    """The fake world's listing rows: each path's object_type, and its modified_at by name."""
-    name = lambda k: k.rsplit("/", 1)[1]  # noqa: E731
-    return {k: {"object_type": t} | ({"modified_at": ages[name(k)]} if name(k) in ages else {})
-            for k, t in held.items()}  # fmt: skip
-
-
-def deployed(ctx, ws, held, ages=AGES):
+def deployed(ctx, ws, held):
     ctx.wheel_tag = NOW_TAG
-    ws.artifacts = rows(held, ages)
+    ws.artifacts = held
     phases.bundle_run(ctx)
     return [c[3] for c in ws.writes() if c[1:3] == ["workspace", "delete"]]
 
 
+def uses(root: str, tag: str) -> dict:
+    """A job's environment as `jobs list` prints it (measured 2026-12-01)."""
+    return {"environments": [{"spec": {"dependencies": [f"{root}/{tag}/{WHL}"]}}]}
+
+
 def test_a_deploy_removes_the_older_tag_folders_under_its_own_artifacts_path(ctx, ws):
     root = f"{USER}/dev/artifacts"
-    prod = {f"{USER}/prod/artifacts/{OLD}": "DIRECTORY"}
+    prod = {f"{USER}/prod/artifacts/{OLD}": {"object_type": "DIRECTORY"}}
     deleted = deployed(ctx, ws, {**world(root), **prod})
     assert deleted == [f"{root}/{OLD}", f"{root}/manual"]
-    left = set(ws.artifacts)
-    assert {f"{root}/{NOW_TAG}", f"{root}/{NOW_TAG}/.internal", f"{root}/.internal",
-            f"{root}/{OLDER}", f"{root}/cafecafecafe", f"{root}/notes", *prod} == left  # fmt: skip
+    kept = {k.removeprefix(root + "/").split("/")[0] for k in ws.artifacts if k.startswith(root)}
+    assert kept == {NOW_TAG, OLDER, ".internal", "cafecafecafe", "notes"}
+    assert f"{USER}/prod/artifacts/{OLD}" in ws.artifacts
     assert f"artifacts: removed {root}/{OLD}" in ctx.lines
+
+
+def test_folder_rows_without_an_age_still_prune_by_their_wheels_age(ctx, ws):
+    """Live folders carry no modified_at, so the age check refused every prune and four old wheel
+    folders piled up on dev (workspace cleanup, 2026-12-01)."""
+    root = f"{USER}/dev/artifacts"
+    held = world(root)
+    assert all("modified_at" not in v for k, v in held.items() if v["object_type"] == "DIRECTORY")
+    assert deployed(ctx, ws, held) == [f"{root}/{OLD}", f"{root}/manual"]
+    assert not any("old upload folders left" in x for x in ctx.lines)
+
+
+def test_a_folder_a_job_still_names_is_kept(ctx, ws):
+    root = f"{USER}/dev/artifacts"
+    ws.rc["jobs list"] = ok([{"job_id": 1, "settings": {"name": "x", **uses(root, OLD)}}])
+    assert deployed(ctx, ws, world(root)) == [f"{root}/manual"]
+
+
+def test_a_folder_a_pipeline_still_names_is_kept(ctx, ws):
+    root = f"{USER}/dev/artifacts"
+    ws.rc["pipelines list-pipelines"] = ok([{"pipeline_id": "pl-1", "name": "x"}])
+    ws.rc["pipelines get"] = ok({"spec": {"environment": {
+        "dependencies": [f"{root.removeprefix('/Workspace')}/manual/{WHL}"]}}})  # fmt: skip
+    assert deployed(ctx, ws, world(root)) == [f"{root}/{OLD}"]
+
+
+def test_a_tag_folder_without_a_wheel_goes_and_is_not_the_one_kept(ctx, ws):
+    root = f"{USER}/dev/artifacts"
+    held = {k: v for k, v in world(root).items() if not k.startswith(f"{root}/{OLDER}/")}
+    assert deployed(ctx, ws, held) == [f"{root}/{OLDER}", f"{root}/manual"]
 
 
 def test_a_listing_without_the_workspace_prefix_names_the_same_folders(ctx, ws):
@@ -80,17 +111,25 @@ def test_a_listing_that_does_not_answer_removes_nothing(ctx, ws, answer):
     assert any("old upload folders left" in x for x in ctx.lines)
 
 
+@pytest.mark.parametrize("verb", ["jobs list", "pipelines list-pipelines"])
+def test_a_reference_read_that_does_not_answer_removes_nothing(ctx, ws, verb):
+    ws.broken.add(verb)
+    assert deployed(ctx, ws, world(f"{USER}/dev/artifacts")) == []
+    assert any("old upload folders left" in x for x in ctx.lines)
+
+
 def test_the_newest_other_tag_folder_is_kept_for_a_run_started_before_the_deploy(ctx, ws):
     root = f"{USER}/dev/artifacts"
-    held = {f"{root}/{NOW_TAG}": "DIRECTORY", f"{root}/{OLD}": "DIRECTORY"}
+    full = world(root)
+    two = {k: v for k, v in full.items() if f"/{OLDER}" not in k and "/manual" not in k}
+    assert deployed(ctx, ws, two) == []
+    three = {k: v for k, v in full.items() if "/manual" not in k}
+    assert deployed(ctx, ws, three) == [f"{root}/{OLD}"]
+
+
+def test_a_wheel_without_an_age_removes_nothing(ctx, ws):
+    held = world(f"{USER}/dev/artifacts", ages={NOW_TAG: 400, OLDER: 300, "manual": 100})
     assert deployed(ctx, ws, held) == []
-    held[f"{root}/{OLDER}"] = "DIRECTORY"
-    assert deployed(ctx, ws, held) == [f"{root}/{OLD}"]
-
-
-def test_a_tag_folder_without_an_age_removes_nothing(ctx, ws):
-    ages = {NOW_TAG: 400, OLDER: 300, "manual": 100}
-    assert deployed(ctx, ws, world(f"{USER}/dev/artifacts"), ages) == []
     assert any("has no modified_at" in x for x in ctx.lines)
 
 
@@ -101,7 +140,7 @@ def test_prod_is_never_pruned(ctx, ws):
 
 
 def test_a_hand_tag_removes_nothing(ctx, ws):
-    ws.artifacts = rows(world(f"{USER}/dev/artifacts"))
+    ws.artifacts = world(f"{USER}/dev/artifacts")
     ctx.wheel_tag = "manual"
     phases.bundle_run(ctx)
     assert [c for c in ws.writes() if c[1:3] == ["workspace", "delete"]] == []

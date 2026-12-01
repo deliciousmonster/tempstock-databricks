@@ -112,6 +112,8 @@ library path in the bundle plan and the `bundle` phase redeploys it; a plain
 `databricks bundle deploy` uses the tag `manual`. The `app` phase redeploys the App when `app/`
 differs from the digest in `~/.local/state/weather-signal/app-<target>-<prefix>.digest`, which
 it writes after each good `bundle run ui_app`; a machine without that file redeploys once.
+After a `dev` or scratch deploy the `bundle` phase removes the target's older `artifacts/<tag>`
+folders but for the newest other one (by its wheel's upload time) and any a job or pipeline names.
 The `bundle` phase also runs `ui_app` when the App is still in the plan after its deploy.
 On `dev`, the `appread` phase after `app` adds `CAN_READ` for `weather-signal-agent` to the ACL of
 the bundle's `files/app` folder and nothing else, so the agent's hourly App start can redeploy;
@@ -193,7 +195,9 @@ ticker's Yahoo history stops preflight; one with a gap inside its span seeds wha
 phase asks the workspace whether it is done first and prints one line; rerunning it on a finished workspace writes
 nothing but the catch-up run and `setup`'s grants. Without `--seed-from` it refuses: the history
 comes from the folder, never from bootstrap. `--target scratch --schema-prefix tN_`
-builds a throwaway copy, and `--destroy --yes` removes one. Run it as the provisioning section
+builds a throwaway copy, and `--destroy --yes` removes one; with no residue left it also
+removes that copy's bundle root once it holds only folders, and `/Users/<client id>` of the App
+principal it removed once no principal has that id. Run it as the provisioning section
 shows: `setup` and `refresh` open a Spark session, and preflight stops with exit 2 and that one
 command when `databricks.connect` is missing. `--write-baseline <file> --cutoff
 <date>` and `--compare <file>` record and check row counts and digests. Exit codes: 0 done, 1 a
@@ -258,7 +262,8 @@ then the same command with `run --yes` in place of `plan`, and after the next :4
   refused unless every deployed resource is a `dev_` object (schemas, jobs, pipeline and dashboard
   `dev_`, the App `dev-`, volumes and the model in a `dev_` schema, the scope `weather-signal-dev`,
   catalog `workspace`); then `bundle destroy -t dev --var dev_holds=false`, the Genie space `dev_weather-signal` trashed,
-  and a wait of up to 15 minutes until no `dev_` schema, job, pipeline, App or space is left. The
+  and a wait of up to 15 minutes until no `dev_` schema, job, pipeline, App or space is left, then
+  the old App principal's `/Users/<client id>` once no principal has that id. The
   principals, their secrets and `[weather-signal-agent]` stay. dev's raw schema and its `raw` and
   `ledger` volumes carry `prevent_destroy: ${var.dev_holds}` (default `true`), so a plain `bundle
   destroy -t dev` or a deploy that would delete them is refused; only this step passes `false`,
