@@ -1,10 +1,10 @@
-# The MLflow experiments, under each target's bundle root. The hourly agent finds its own by the
-# weather_signal_experiment tag; the train job is passed its id. Earlier history stays in /Shared.
+# The MLflow experiments, at the target's bundle root, since MLflow makes no parent folder. The
+# agent finds its own by tag; train is passed its id. Earlier history stays in /Shared.
 
 resources:
   experiments:
     agent_experiment:
-      name: ${workspace.root_path}/experiments/agent
+      name: ${workspace.root_path}/agent-experiment
       tags:
         - {key: weather_signal_experiment, value: "${var.schema_prefix}agent"}
         - {key: project, value: weather-signal}
@@ -16,7 +16,7 @@ resources:
         - service_principal_name: ${var.agent}
           level: CAN_EDIT
     train_experiment:
-      name: ${workspace.root_path}/experiments/train
+      name: ${workspace.root_path}/train-experiment
       tags:
         - {key: weather_signal_experiment, value: "${var.schema_prefix}train"}
         - {key: project, value: weather-signal}

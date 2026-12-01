@@ -198,7 +198,8 @@ def test_the_experiments_are_bundle_resources_and_no_code_names_shared():
     assert set(exps) == {"agent_experiment", "train_experiment"}
     for key, e in exps.items():
         use = key.removesuffix("_experiment")
-        assert e["name"] == f"${{workspace.root_path}}/experiments/{use}"
+        # At the root itself: create fails on a missing parent folder (dev, 2026-12-01).
+        assert e["name"] == f"${{workspace.root_path}}/{use}-experiment"
         tags = {t["key"]: t["value"] for t in e["tags"]}
         assert tags["weather_signal_experiment"] == f"${{var.schema_prefix}}{use}"
         assert tags["mlflow.note.content"]
