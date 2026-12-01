@@ -42,7 +42,22 @@ The schema names say what each layer holds, and the tier is the Databricks conve
 | Bronze | `raw` | raw API responses as received (`raw_envelopes`), plus the volumes, the ledger among them |
 | Silver | `daily` | observed weather, forecasts, prices, sessions and metros |
 | Gold | `signals`, `app` | normals, index, signal, backtest, recommendations and agent runs, plus the `v_ui_*` views and `fn_ui_*` functions the App, dashboard and Genie read |
-| Platform | `ops` | the pipeline's event log and the fill alerts; not a tier |
+| Platform | `ops` | the pipeline's event log, the guard's tables and the fill alerts; outside the medallion |
+
+Each schema states its tier in its comment and its `medallion_tier` property (`resources/catalog.yml`).
+`catalog/docs.py` holds the comment of every table, view and column, and the Unity Catalog tags
+`setup` sets on each schema, table and view: `medallion_tier` (the tier above, `platform` for
+`ops`), `project=weather-signal`, as on the jobs and the pipeline, and `owner_role`, the crew role
+that owns its code. The pipeline takes its dataset and column comments from the same module; the
+job-owned tables get theirs in their `CREATE`, and an older guarded table once, as a guard act.
+A view loses its tags at each `CREATE OR REPLACE`, so `setup` sets them on every run. The catalog
+itself (`workspace`, Free Edition's) and the SQL warehouse are not the bundle's and carry nothing.
+
+The MLflow experiments are bundle resources under each target's root (`resources/experiments.yml`).
+The train job is passed its experiment's id; the hourly agent finds its own by the tag
+`weather_signal_experiment=<prefix>agent` and traces nothing rather than make one. Earlier runs
+and traces stay where they were written, `/Shared/weather-signal-dev_train` and
+`/Shared/weather-signal-agent`; nothing moves or deletes them.
 
 ## Invariant
 

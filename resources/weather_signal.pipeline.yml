@@ -4,6 +4,8 @@ resources:
   pipelines:
     weather_signal:
       name: ${var.schema_prefix}weather-signal
+      # The pipelines API has no description field; the header line above is its description.
+      tags: {owner_role: data-engineer}
       catalog: ${var.catalog}
       schema: ${resources.schemas.daily.name}
       serverless: true

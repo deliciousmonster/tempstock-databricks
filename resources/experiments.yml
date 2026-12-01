@@ -1,0 +1,33 @@
+# The MLflow experiments, under each target's bundle root. The hourly agent finds its own by the
+# weather_signal_experiment tag; the train job is passed its id. Earlier history stays in /Shared.
+
+resources:
+  experiments:
+    agent_experiment:
+      name: ${workspace.root_path}/experiments/agent
+      tags:
+        - {key: weather_signal_experiment, value: "${var.schema_prefix}agent"}
+        - {key: project, value: weather-signal}
+        - {key: owner_role, value: agent-engineer}
+        - key: mlflow.note.content
+          value: "The hourly agent's MLflow traces, one span per run; recommendations.trace_id and agent_runs.trace_id name them. Earlier traces stay in /Shared/weather-signal-agent."
+      permissions:
+        # The agent signs in as its own principal and writes its traces here.
+        - service_principal_name: ${var.agent}
+          level: CAN_EDIT
+    train_experiment:
+      name: ${workspace.root_path}/experiments/train
+      tags:
+        - {key: weather_signal_experiment, value: "${var.schema_prefix}train"}
+        - {key: project, value: weather-signal}
+        - {key: owner_role, value: quant-analyst}
+        - key: mlflow.note.content
+          value: "The train job's runs: the walk's latest refit logged as a pyfunc model and registered as signals.stock_signal. Earlier dev runs stay in /Shared/weather-signal-dev_train."
+
+targets:
+  dev:
+    resources:
+      # The traces and runs are not rebuilt by a redeploy; only the proof's destroy passes false.
+      experiments:
+        agent_experiment: {lifecycle: {prevent_destroy: "${var.dev_holds}"}}
+        train_experiment: {lifecycle: {prevent_destroy: "${var.dev_holds}"}}

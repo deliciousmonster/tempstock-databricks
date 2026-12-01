@@ -52,7 +52,7 @@ def test_everything_it_writes_sits_in_a_bundle_schema_or_volume_that_teardown_re
     assert landed.startswith("/Volumes/workspace/t1_raw/raw/")
     assert "t1_daily.prices_intraday" in views.intraday(n)
     statements = views.statements(n)
-    assert f"CREATE OR REPLACE VIEW workspace.t1_app.{views.INTRADAY_VIEW} AS " in "\n".join(
+    assert f"CREATE OR REPLACE VIEW workspace.t1_app.{views.INTRADAY_VIEW} " in "\n".join(
         statements
     )
     catalog = yaml.safe_load((REPO / "resources/catalog.yml").read_text(encoding="utf-8"))

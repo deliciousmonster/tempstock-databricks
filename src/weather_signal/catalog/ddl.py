@@ -7,6 +7,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
+from weather_signal.catalog import docs
 from weather_signal.config import Names
 
 RETENTION = "interval 30 days"
@@ -32,7 +33,61 @@ class TableSpec:
     def create_sql(self) -> str:
         props = ", ".join(f"'{k}' = '{v}'" for k, v in REQUIRED_PROPERTIES.items())
         cluster = f" CLUSTER BY ({', '.join(self.cluster_by)})" if self.cluster_by else ""
-        return f"CREATE TABLE IF NOT EXISTS {self.name} ({self.columns}){cluster} TBLPROPERTIES ({props})"
+        cols, about = documented(self.name, self.columns)
+        return f"CREATE TABLE IF NOT EXISTS {self.name} ({cols}){about}{cluster} TBLPROPERTIES ({props})"
+
+
+def doc_key(name: str) -> tuple[str, str] | None:
+    """The (schema, table) key in `docs.TABLES`, the schema without its target prefix."""
+    parts = name.split(".")
+    if len(parts) != 3:
+        return None
+    schema = next((s for s in docs.SCHEMAS if parts[1].endswith(s)), None)
+    key = (schema, parts[2]) if schema else None
+    return key if key in docs.TABLES else None
+
+
+def documented(name: str, columns: str) -> tuple[str, str]:
+    """The column list with each documented column's COMMENT, and the table's COMMENT clause."""
+    key = doc_key(name)
+    if key is None:
+        return columns, ""
+    out = []
+    for col in columns.split(", "):
+        text = docs.column_comment(*key, col.split()[0])
+        out.append(f"{col} COMMENT {docs.lit(text)}" if text else col)
+    return ", ".join(out), f" COMMENT {docs.lit(docs.comment(*key))}"
+
+
+def docs_plan(
+    name: str, have_comment: str | None, have_columns: dict[str, str | None]
+) -> list[Planned]:
+    """The commits that bring a table's comment and column comments to `docs`; Delta logs each."""
+    key = doc_key(name)
+    if key is None:
+        return []
+    plan = []
+    want = docs.comment(*key)
+    if (have_comment or "") != want:
+        props = json.dumps({"comment": want}, separators=(",", ":"))
+        plan.append(
+            Planned(
+                "SET TBLPROPERTIES",
+                {"properties": props},
+                f"COMMENT ON TABLE {name} IS {docs.lit(want)}",
+            )
+        )
+    for col, text in docs.column_comments(*key, list(have_columns)).items():
+        if (have_columns[col] or "") != text:
+            # The commit's parameter is the column's JSON; the act matches on operation and user.
+            plan.append(
+                Planned(
+                    "CHANGE COLUMN",
+                    {},
+                    f"ALTER TABLE {name} ALTER COLUMN `{col}` COMMENT {docs.lit(text)}",
+                )
+            )
+    return plan
 
 
 SCORED_COLUMNS = (
@@ -145,9 +200,13 @@ def recommendations_eval(n: Names) -> TableSpec:
 
 def signal_backtest(n: Names) -> str:
     """Rebuilt per run id by the `backtest` task, so neither append-only nor guarded."""
-    return (
-        f"CREATE TABLE IF NOT EXISTS {n.table('signals', 'signal_backtest')} ({BACKTEST_COLUMNS})"
-    )
+    return plain_create(n.table("signals", "signal_backtest"), BACKTEST_COLUMNS)
+
+
+def plain_create(name: str, columns: str) -> str:
+    """CREATE for a table with no required properties, its comments from `docs`."""
+    cols, about = documented(name, columns)
+    return f"CREATE TABLE IF NOT EXISTS {name} ({cols}){about}"
 
 
 BACKTEST_VIEW = "v_ui_backtest"

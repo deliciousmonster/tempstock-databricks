@@ -75,6 +75,21 @@ class SparkCatalog:
     def columns(self, table: str) -> list[str]:
         return [str(r["col_name"]) for r in self._sql(f"SHOW COLUMNS IN {table}")]
 
+    def comments(self, table: str) -> tuple[str | None, dict[str, str | None]]:
+        """The table's comment and each column's, from DESCRIBE; information_schema lags."""
+        rows = self._sql(f"DESCRIBE TABLE EXTENDED {table}")
+        cols: dict[str, str | None] = {}
+        about, in_cols = None, True
+        for r in rows:
+            name = str(r["col_name"] or "")
+            if in_cols and (not name or name.startswith("#")):
+                in_cols = False
+            if in_cols:
+                cols[name] = r["comment"] or None
+            elif name == "Comment":
+                about = r["data_type"] or None
+        return about, cols
+
     def filters_and_masks(self, table: str) -> int:
         cat, schema, name = table.split(".")
         where = f"table_schema = {_lit(schema)} AND table_name = {_lit(name)}"

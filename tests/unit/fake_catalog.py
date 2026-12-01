@@ -14,6 +14,13 @@ from weather_signal.guard.catalog import GuardRow, Incident, NotFound, RestoreFa
 from weather_signal.guard.rules import Act, Commit
 
 Row = dict[str, Any]
+COMMENT = re.compile(r" (?:COMMENT|IS) '((?:[^'\\]|\\.)*)'")
+
+
+def _unquote(s: str) -> str:
+    return re.sub(r"\\(.)", r"\1", s)
+
+
 CREATE = re.compile(
     r"CREATE TABLE IF NOT EXISTS (\S+) \((.*?)\)(?: CLUSTER BY \(.*?\))?(?: TBLPROPERTIES \((.*)\))?$"
 )
@@ -40,6 +47,8 @@ class Table:
     versions: list[Version] = field(default_factory=list)
     filters: int = 0
     columns: list[str] = field(default_factory=list)
+    comment: str | None = None
+    column_comments: dict[str, str] = field(default_factory=dict)
 
     @property
     def rows(self) -> list[Row]:
@@ -66,6 +75,7 @@ class FakeCatalog:
         self.unreadable: set[str] = set()
         self.missing: set[str] = set()
         self.restore_fails = False
+        self.views: dict[str, list[str]] = {}
 
     # helpers for tests ------------------------------------------------------------------------
     def commit(
@@ -116,7 +126,13 @@ class FakeCatalog:
         return dict(self._t(table).props)
 
     def columns(self, table: str) -> list[str]:
+        if table in self.views:
+            return list(self.views[table])
         return list(self._t(table).columns)
+
+    def comments(self, table: str) -> tuple[str | None, dict[str, str | None]]:
+        t = self._t(table)
+        return t.comment, {c: t.column_comments.get(c) for c in t.columns}
 
     def filters_and_masks(self, table: str) -> int:
         return self._t(table).filters
@@ -155,15 +171,39 @@ class FakeCatalog:
             (kept if all(CHECKS[n](r) for n in spec.constraints) else dropped).append(r)
         return kept, dropped
 
-    def execute(self, sql: str) -> None:
-        self.log.append(sql)
-        if m := CREATE.match(sql):
+    def _commented(self, sql: str) -> bool:
+        """CREATE, CREATE VIEW and the COMMENT statements; False for anything else."""
+        said = [_unquote(s) for s in COMMENT.findall(sql)]
+        if m := CREATE.match(COMMENT.sub("", sql)):
             if m.group(1) not in self.tables:
                 self.create(
                     m.group(1), dict(re.findall(r"'([^']+)' = '([^']+)'", m.group(3) or ""))
                 )
-                self.tables[m.group(1)].columns = [c.split()[0] for c in m.group(2).split(", ")]
-        elif m := re.match(r"ALTER TABLE (\S+) ADD COLUMNS \((.*)\)$", sql):
+                t = self.tables[m.group(1)]
+                t.columns = [c.split()[0] for c in m.group(2).split(", ")]
+                # The table's comment follows its column list, so it is the last one said.
+                t.comment = said.pop() if said else None
+                parts = re.sub(r" COMMENT '(?:[^'\\]|\\.)*'", " COMMENT", sql).split("(", 1)[1]
+                tagged = [c.split()[0] for c in parts.split(", ") if " COMMENT" in c]
+                t.column_comments = dict(zip(tagged, said, strict=False))
+        elif m := re.match(r"CREATE OR REPLACE VIEW (\S+) ", sql):
+            self.views[m.group(1)] = []
+        elif m := re.match(r"COMMENT ON TABLE (\S+) IS ", sql):
+            self.tables[m.group(1)].comment = said[0]
+            props = json.dumps({"comment": said[0]}, separators=(",", ":"))
+            self.commit(m.group(1), "SET TBLPROPERTIES", {"properties": props})
+        elif m := re.match(r"ALTER TABLE (\S+) ALTER COLUMN `(\w+)` COMMENT ", sql):
+            self.tables[m.group(1)].column_comments[m.group(2)] = said[0]
+            self.commit(m.group(1), "CHANGE COLUMN", {"column": m.group(2)})
+        else:
+            return False
+        return True
+
+    def execute(self, sql: str) -> None:
+        self.log.append(sql)
+        if self._commented(sql):
+            return
+        if m := re.match(r"ALTER TABLE (\S+) ADD COLUMNS \((.*)\)$", sql):
             self.tables[m.group(1)].columns += [c.split()[0] for c in m.group(2).split(", ")]
             self.commit(m.group(1), "ADD COLUMNS", {"columns": m.group(2)})
         elif m := re.match(r"ALTER TABLE (\S+) ADD CONSTRAINT (\w+) CHECK \((.*)\)$", sql):

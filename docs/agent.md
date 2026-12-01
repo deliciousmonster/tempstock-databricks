@@ -80,7 +80,8 @@ access-key act the owner names:
 5. One turn bounded by `min(cap, 1200 - E - pre - 75)`, `None` under 30 s of the hour left.
 6. One `MERGE` per date sourced from `signals.signal`; Python binds `downgrade`, the reason, the
    rationale and metadata, never an action.
-7. The run row to `runs.jsonl`, then `agent_runs`; the trace flushed in a bounded thread.
+7. The run row to `runs.jsonl`, then `agent_runs`; the trace flushed in a bounded thread, into the
+   bundle's agent experiment, found by its `weather_signal_experiment` tag (`docs/design.md`).
 8. On an hourly run (not `--as-of`, not `--dry-run`) with the `dev_` prefix, the dev App's restart
    check (`app_check.py`), as the profile in `WEATHER_SIGNAL_PROFILE`. It reads
    `dev-weather-signal-ui` through the SDK; compute `STOPPED` gets `apps.start`, then up to 300 s of

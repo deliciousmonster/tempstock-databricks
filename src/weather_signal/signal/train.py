@@ -43,6 +43,31 @@ class Registry(Protocol):
     def predict(self, name: str, version: str, values: Sequence[float]) -> list[str]: ...
     def set_alias(self, name: str, version: str) -> None: ...
     def drop_alias(self, name: str) -> None: ...
+    def describe_all(self, name: str) -> int: ...
+
+
+def _num(tags: Mapping[str, str], key: str) -> str:
+    try:
+        return f"{float(tags[key]):.2f}"
+    except (KeyError, ValueError):
+        return "?"
+
+
+def description(tags: Mapping[str, str]) -> str:
+    """A version's description from its tags; an older version's missing tags read as `?`."""
+    t = tags.get
+    fit = (
+        f"{t('fit', 'threshold refit')} at {t('fit_as_of', '?')}: coef {t('coef', '?')}, "
+        f"threshold {t('threshold', '?')} C on the forecast anomaly, {t('n_train', '?')} "
+        f"labels, through {t('period_through', '?')}."
+    )
+    gate = (
+        f"Gate net {_num(tags, 'gate_total')} against shuffle p95 {_num(tags, 'gate_p95')} "
+        f"({t('gate_n', '?')} shuffles, {t('gate_trades', '?')} position days)"
+    )
+    if t("gate_pass") == "true":
+        return f"{fit} {gate}: passed, so train set @champion on it."
+    return f"{fit} {gate}: failed, so not @champion; score holds every call no_champion."
 
 
 def require_complete(prices: Any, cal: Calendar, as_of: datetime) -> None:
@@ -86,6 +111,7 @@ def train(inp: backtest.Inputs, cal: Calendar, reg: Registry, name: str, now: da
         version = have[0]
     else:
         version = reg.register(name, m, want)
+    reg.describe_all(name)
     if want["gate_pass"] != "true":
         reg.drop_alias(name)
         return f"{version}, no champion: the gate failed"
@@ -98,15 +124,31 @@ def train(inp: backtest.Inputs, cal: Calendar, reg: Registry, name: str, now: da
     return f"{version}, champion"
 
 
+def describe_versions(client: Any, name: str) -> int:
+    """Each version's description from its tags, written where it differs; the count written."""
+    n = 0
+    for mv in client.search_model_versions(f"name='{name}'"):
+        full = client.get_model_version(name, mv.version)  # search may leave tags out
+        text = description(dict(full.tags))
+        if (full.description or "") != text:
+            client.update_model_version(name, mv.version, description=text)
+            n += 1
+    return n
+
+
 class MlflowRegistry:
     """Unity Catalog through MLflow, from the job's own workspace identity."""
 
-    def __init__(self, experiment: str) -> None:
+    def __init__(self, experiment_id: str) -> None:
         import mlflow
 
         mlflow.set_tracking_uri("databricks")
         mlflow.set_registry_uri("databricks-uc")
-        self.mlflow, self.client, self.experiment = mlflow, mlflow.MlflowClient(), experiment
+        self.mlflow, self.client, self.experiment_id = mlflow, mlflow.MlflowClient(), experiment_id
+
+    def describe_all(self, name: str) -> int:
+        """Set each version's description from its tags where it differs; the count set."""
+        return describe_versions(self.client, name)
 
     def latest(self, name: str) -> tuple[str, Mapping[str, str]] | None:
         return self.newest(self.client, name)
@@ -132,7 +174,8 @@ class MlflowRegistry:
 
         x = pd.DataFrame({FORECAST_FEATURE: [-3.0, 0.0, 3.0]})
         py = Pyfunc(model.coef, model.threshold)
-        self.mlflow.set_experiment(self.experiment)
+        # By id: a name that does not resolve would make a new experiment outside the bundle.
+        self.mlflow.set_experiment(experiment_id=self.experiment_id)
         with self.mlflow.start_run() as run:
             self.mlflow.log_params({"coef": model.coef, "threshold": model.threshold, "fit": FIT})
             info = self.mlflow.pyfunc.log_model(

@@ -4,6 +4,8 @@ resources:
   jobs:
     backtest:
       name: ${var.schema_prefix}weather-signal-backtest
+      description: "Unscheduled: walk-forward backtest from 1991, a threshold model refit each January, written to signals.signal_backtest with its P&L and the champion gate."
+      tags: {owner_role: quant-analyst}
       max_concurrent_runs: 1
       queue: {enabled: false}
       performance_target: STANDARD

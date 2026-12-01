@@ -64,6 +64,9 @@ class Hour:
         }
 
 
+LOCAL_EXPERIMENT = "weather-signal-agent"
+
+
 def profile() -> str:
     p = os.environ.get("WEATHER_SIGNAL_PROFILE", "")
     if not p:
@@ -192,7 +195,12 @@ def _explain_and_write(
 
     session = Session(inputs=inputs, prices=store.prices(), as_of=h.as_of)
     version = agent_version()
-    tracer = Tracer(h.seams.tracking_uri or tracking_uri(profile()))
+    local = h.seams.tracking_uri  # a test's file store, which has no bundle experiment
+    tracer = Tracer(
+        local or tracking_uri(profile()),
+        prefix=Names.from_env().prefix,
+        experiment=LOCAL_EXPERIMENT if local else None,
+    )
     meta_tags = {
         "as_of": h.as_of.isoformat(),
         "run_id": h.run_id,

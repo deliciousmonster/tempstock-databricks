@@ -32,7 +32,8 @@ resources:
     ops:
       catalog_name: ${var.catalog}
       name: ${var.schema_prefix}ops
-      comment: "Operations: the pipeline event log, the table guard's state and incidents, and fill alerts; no tier."
+      comment: "Platform: the pipeline event log, the table guard's state, acts and incidents, and fill alerts; outside the medallion."
+      properties: {medallion_tier: platform}
       grants:
         - principal: ${var.runner}
           privileges: [USE_SCHEMA, CREATE_TABLE, SELECT, MODIFY]
@@ -43,6 +44,7 @@ resources:
       catalog_name: ${var.catalog}
       schema_name: ${resources.schemas.raw.name}
       name: raw
+      comment: "Raw API responses as fetched, one gzipped JSON envelope per file under <source>/<yyyy/mm/dd/hh>/; seeded from the data folder, then landed hourly by ingest. Never rewritten."
       grants:
         - principal: ${var.runner}
           privileges: [READ_VOLUME, WRITE_VOLUME]
@@ -50,6 +52,7 @@ resources:
       catalog_name: ${var.catalog}
       schema_name: ${resources.schemas.raw.name}
       name: ledger
+      comment: "Ingest's ledgers: Alpha Vantage calls per day (alphavantage/) and the catch-up's history floor (catchup/floor). Not refetchable."
       grants:
         - principal: ${var.runner}
           privileges: [READ_VOLUME, WRITE_VOLUME]
@@ -65,7 +68,7 @@ resources:
       catalog_name: ${var.catalog}
       schema_name: ${resources.schemas.signals.name}
       name: stock_signal
-      comment: Deterministic signal model for the traded stock (WMT); alias `champion` is what `score` loads.
+      comment: "Threshold signal model for WMT on the forecast temperature anomaly, a yearly walk-forward refit registered by train. score loads @champion, which train sets only when the champion gate passes; with no @champion every call holds (no_champion)."
       grants:
         - principal: ${var.runner}
           privileges: [EXECUTE]

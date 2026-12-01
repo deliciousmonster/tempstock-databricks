@@ -35,7 +35,7 @@ class FakeSpan:
             self._end()
 
 
-def fake_mlflow(monkeypatch, *, span=None, start_raises=None, start_sleep=0.0):
+def fake_mlflow(monkeypatch, *, span=None, start_raises=None, start_sleep=0.0, tagged=("42",)):
     m = types.ModuleType("mlflow")
     seen = {}
 
@@ -47,7 +47,16 @@ def fake_mlflow(monkeypatch, *, span=None, start_raises=None, start_sleep=0.0):
         return span or FakeSpan()
 
     m.set_tracking_uri = lambda uri: seen.setdefault("uri", uri)
-    m.set_experiment = lambda _e: None
+
+    def set_experiment(name=None, experiment_id=None):
+        seen["experiment"] = name or experiment_id
+
+    def search_experiments(filter_string):
+        seen["filter"] = filter_string
+        return [types.SimpleNamespace(experiment_id=e) for e in tagged]
+
+    m.set_experiment = set_experiment
+    m.search_experiments = search_experiments
     m.anthropic = types.SimpleNamespace(autolog=lambda silent=True: None)
     m.start_span_no_context = start_span_no_context
     m.flush_trace_async_logging = lambda: None
@@ -68,6 +77,20 @@ def test_trace_id_not_span_id_on_success(monkeypatch):
     assert got == TRACE_ID and TRACE.match(got)
     assert seen["uri"] == "databricks://weather-signal-agent"
     t.finish({}, {})
+
+
+def test_the_experiment_is_the_bundle_s_found_by_its_tag(monkeypatch):
+    seen = fake_mlflow(monkeypatch)
+    assert Tracer("databricks://p", prefix="dev_", join_s=2).start("r", {}) == TRACE_ID
+    assert seen["filter"] == "tags.weather_signal_experiment = 'dev_agent'"
+    assert seen["experiment"] == "42"
+
+
+@pytest.mark.parametrize("tagged", [(), ("1", "2")])
+def test_no_single_tagged_experiment_gives_untraced_and_makes_none(monkeypatch, tagged):
+    seen = fake_mlflow(monkeypatch, tagged=tagged)
+    assert Tracer("databricks://p", prefix="dev_", join_s=2).start("r", {}) == "untraced:r"
+    assert "experiment" not in seen and "span" not in seen
 
 
 def test_span_raising_gives_untraced(monkeypatch):

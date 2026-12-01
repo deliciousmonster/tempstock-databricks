@@ -51,7 +51,7 @@ def test_the_calls_view_reads_the_anomaly_of_a_stale_prices_hold(world):  # noqa
 
 def _declared(fn: str) -> list[str]:
     """The column names `RETURNS TABLE (...)` declares, in order."""
-    cols = re.search(r"RETURNS TABLE \((.*?)\) RETURN", fn, re.S).group(1)
+    cols = re.search(r"RETURNS TABLE \((.*?)\)(?: COMMENT '[^']*')? RETURN", fn, re.S).group(1)
     return [c.split()[0] for c in cols.split(", ")]
 
 

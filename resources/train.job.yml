@@ -5,6 +5,8 @@ resources:
   jobs:
     train:
       name: ${var.schema_prefix}weather-signal-train
+      description: "23:45 UTC on 2 to 9 January: register the walk's latest yearly refit as stock_signal with its gate, and set @champion only if the gate passes."
+      tags: {owner_role: quant-analyst}
       max_concurrent_runs: 1
       queue: {enabled: false}
       performance_target: STANDARD
@@ -33,4 +35,5 @@ resources:
           python_wheel_task:
             package_name: weather_signal
             entry_point: weather-signal-train
-            parameters: [--catalog, "${var.catalog}", --schema-prefix, "${var.schema_prefix}"]
+            parameters: [--catalog, "${var.catalog}", --schema-prefix, "${var.schema_prefix}",
+                         --experiment-id, "${resources.experiments.train_experiment.id}"]

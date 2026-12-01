@@ -36,7 +36,7 @@ The pipeline builds bronze through the index; jobs write `signal` and what follo
 | Bronze | `raw` | raw API responses as received (`raw_envelopes`), plus the volumes, the ledger among them |
 | Silver | `daily` | observed weather, forecasts, prices, sessions and metros |
 | Gold | `signals`, `app` | normals, index, signal, backtest, recommendations and agent runs, plus the `v_ui_*` views and `fn_ui_*` functions the App, dashboard and Genie read |
-| Platform | `ops` | the pipeline's event log and the fill alerts; not a tier |
+| Platform | `ops` | the pipeline's event log, the guard's tables and the fill alerts; outside the medallion |
 
 - Sources: Open-Meteo for weather. Alpha Vantage, the official keyed API, is polled hourly for
   the live daily bars. Yahoo's history comes from the data folder and the catch-up fetches each

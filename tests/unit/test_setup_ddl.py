@@ -238,6 +238,6 @@ def test_a_current_table_gets_no_alter():
 
 def test_setup_creates_the_backtest_view_after_its_table():
     cat = world()
-    log = [q.split(" (")[0].split(" AS ")[0] for q in cat.log]
+    log = [q.split(" (")[0].split(" AS ")[0].split(" COMMENT ")[0] for q in cat.log]
     table = log.index(f"CREATE TABLE IF NOT EXISTS {N.table('signals', 'signal_backtest')}")
     assert log.index(f"CREATE OR REPLACE VIEW {N.schema('app')}.v_ui_backtest") > table

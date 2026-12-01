@@ -42,6 +42,10 @@ class Reg:
     def drop_alias(self, name):
         self.dropped += 1
 
+    def describe_all(self, name):
+        self.described = getattr(self, "described", 0) + 1
+        return 0
+
 
 @pytest.fixture
 def world(cal):
@@ -165,3 +169,50 @@ def test_the_pyfunc_applies_the_same_rule():
     py = train.Pyfunc(0.5, 0.1)
     x = pd.DataFrame({"forecast_anomaly_c": [-3.0, 0.0, 3.0]})
     assert py.predict(None, x) == train.actions(ThresholdModel(0.5, 0.1), [-3.0, 0.0, 3.0])
+
+
+def test_every_train_run_describes_the_versions(world, cal):
+    reg = Reg()
+    train.train(world, cal, reg, "n", NOW)
+    assert reg.described == 1
+
+
+def test_a_failed_gate_s_description_says_it_holds_and_is_not_the_champion(world, cal):
+    _, tags = train.deployed(world, cal, NOW)
+    text = train.description({**tags, "gate_pass": "false"})
+    assert "not @champion" in text and "no_champion" in text
+    assert tags["fit_as_of"] in text and "passed" not in text
+    assert "passed, so train set @champion" in train.description({**tags, "gate_pass": "true"})
+
+
+def test_an_older_version_without_gate_tags_is_still_described():
+    text = train.description({"params": "{}"})
+    assert "?" in text and "not @champion" in text
+
+
+class _Version:
+    def __init__(self, version, tags, description=""):
+        self.version, self.tags, self.description = version, tags, description
+
+
+class _Client:
+    def __init__(self, versions):
+        self.versions, self.updated = {v.version: v for v in versions}, []
+
+    def search_model_versions(self, _filter):
+        return [_Version(v, {}) for v in self.versions]  # search leaves tags out
+
+    def get_model_version(self, _name, version):
+        return self.versions[version]
+
+    def update_model_version(self, _name, version, description):
+        self.updated.append(version)
+        self.versions[version].description = description
+
+
+def test_describe_versions_writes_only_where_the_text_differs():
+    tags = {"gate_pass": "false", "fit_as_of": "2026-01-02T21:30:00Z"}
+    done = _Version("2", tags, train.description(tags))
+    client = _Client([_Version("1", tags), done])
+    assert train.describe_versions(client, "m") == 1 and client.updated == ["1"]
+    assert train.describe_versions(client, "m") == 0

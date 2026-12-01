@@ -6,6 +6,7 @@ is what `setup` runs. JSON fields are read with `get_json_object`, which local S
 
 from __future__ import annotations
 
+from weather_signal.catalog import docs
 from weather_signal.catalog.ddl import BACKTEST_VIEW as BACKTEST_VIEW
 from weather_signal.catalog.ddl import backtest_view
 from weather_signal.config import PRIMARY, Names
@@ -231,8 +232,12 @@ def functions(n: Names) -> list[str]:
     ]
 
 
+def _create(n: Names, view: str, body: str) -> str:
+    about = docs.lit(docs.comment("app", view))
+    return f"CREATE OR REPLACE VIEW {n.schema('app')}.{view} COMMENT {about} AS {body.strip()}"
+
+
 def statements(n: Names) -> list[str]:
-    app = n.schema("app")
-    views = [f"CREATE OR REPLACE VIEW {app}.{k} AS {v.strip()}" for k, v in selects(n).items()]
-    views.append(f"CREATE OR REPLACE VIEW {app}.{INTRADAY_VIEW} AS {intraday(n)}")
+    views = [_create(n, k, v) for k, v in selects(n).items()]
+    views.append(_create(n, INTRADAY_VIEW, intraday(n)))
     return views + functions(n)
