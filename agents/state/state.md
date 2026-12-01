@@ -60,8 +60,7 @@ recording was waived (CR-001).
 
 ## Now
 
-- Waiting on the owner: `databricks auth login --profile weather-signal`; then sync the workspace Git folder (4378943080997590) to public main.
-Cleanup of 2026-12-01 otherwise done (state/decisions.md). Standing loop: CronCreate wake check every 15 minutes.
+Nothing in flight. The 2026-12-01 cleanup and the review-readiness pass are done: docs refreshed to TempStock (31f13de), the posting redacted from the record (5484b7b), the workspace Git folder re-cloned at public main (id 1136600997518700).
 
 ## Tasks
 
