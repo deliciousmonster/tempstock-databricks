@@ -60,11 +60,8 @@ recording was waived (CR-001).
 
 ## Now
 
-Workspace cleanup, owner's choices of 2026-12-01 (state/decisions.md):
-- Removals: orphan SP folders, old wheels, empty bundle roots incl. prod, Bakehouse Genie, probes, trash purge, plus destroy sweeps (ws-data-engineer lane).
-- Polish: comments, tags, descriptions, experiments into the bundle (ws-data-engineer lane, deploys dev).
-- Then: rename everything to TempStock (changes the App's URL); last: sync the workspace Git folder to the final main.
-Standing loop: CronCreate wake check every 15 minutes while lanes run.
+- Waiting on the owner: `databricks auth login --profile weather-signal`; then sync the workspace Git folder (4378943080997590) to public main.
+Cleanup of 2026-12-01 otherwise done (state/decisions.md). Standing loop: CronCreate wake check every 15 minutes.
 
 ## Tasks
 
