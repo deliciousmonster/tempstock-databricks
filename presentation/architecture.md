@@ -1,6 +1,6 @@
-# weather-signal architecture
+# TempStock architecture
 
-weather-signal reads US temperature and WMT prices, makes one deterministic buy, sell or hold call per hour, and has Claude explain each call and soften it to hold when an input looks wrong. Everything the signal reads lives in Unity Catalog on Databricks Free Edition; the one piece that runs off the workspace is the agent, which runs on a Mac.
+TempStock reads US temperature and WMT prices, makes one deterministic buy, sell or hold call per hour, and has Claude explain each call and soften it to hold when an input looks wrong. Everything the signal reads lives in Unity Catalog on Databricks Free Edition; the one piece that runs off the workspace is the agent, which runs on a Mac.
 
 ```mermaid
 flowchart LR
@@ -59,7 +59,7 @@ flowchart LR
 
 **Surfaces.** The `app` schema holds `v_ui_*` views and `fn_ui_*` functions, which are all the App snapshot, the dashboard and the Genie space read (the App also reads a backtest view that Genie can't see). A job writes the App's snapshot at :15, and the App refuses one older than 75 minutes.
 
-**Operating it.** One Databricks Asset Bundle declares jobs, pipeline, schemas, volumes, App, dashboard and grants. `bootstrap` creates what a bundle can't: principals, the secret, the seed, catch-up, the trained model, the Genie space and the LaunchAgent. A proof run destroys every `dev_` schema, job, App and Genie space and rebuilds them with one bootstrap from the repository and the local data folder. The latest, proof-4 on 2026-11-21, took about 40 minutes with no resumes and `verify` passed 38 of 38 (claims row 42c); proof-3 passed 37 of 38. CI runs lint, types and the offline tests with no secret and no workspace, and installs without the `agent` extra, so the agent's layers skip; that began when `crewkit` was private and is now a choice.
+**Operating it.** One Databricks Asset Bundle declares jobs, pipeline, schemas, volumes, App, dashboard and grants. `bootstrap` creates what a bundle can't: principals, the secret, the seed, catch-up, the trained model, the Genie space and the LaunchAgent. A proof run destroys every `dev_` schema, job, App and Genie space and rebuilds them with one bootstrap from the repository and the local data folder. The latest, proof-5 on 2026-11-24, rebuilt dev from data/ with an empty ledger and `verify` passed 38 of 38 (claims row 42d); proof-4 took about 40 minutes with no resumes and passed 38 of 38 (row 42c). CI runs lint, types and the offline tests with no secret and no workspace, and installs without the `agent` extra, so the agent's layers skip; that is a choice.
 
 ## Not shown
 

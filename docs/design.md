@@ -1,4 +1,4 @@
-# Design note: weather-signal foundation
+# Design note: TempStock foundation
 
 This note records the foundation design as built: where the build departs from the plan, what it
 measured, and what it leaves open. The plan and its reviews are summarised in

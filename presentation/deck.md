@@ -1,4 +1,4 @@
-# weather-signal deck content
+# TempStock deck content
 
 Eleven slides. Each has a headline written as a claim, up to five bullets and speaker notes. The visual deck is built from this file; claims.md sources every number. If the deck and the demo share one slot, use slides 1, 5, 6 and 10 and go straight to the demo.
 
@@ -6,9 +6,9 @@ Eleven slides. Each has a headline written as a claim, up to five bullets and sp
 
 **Headline: Hourly calls on WMT from the weather, built to show whether they're worth anything**
 
-- weather-signal: buy, sell or hold on WMT from US temperature, on Databricks Free Edition
+- TempStock: buy, sell or hold on WMT from US temperature, on Databricks Free Edition
 - Personal, non-commercial demo; not investment advice
-- One of two builds of the same mission, each on its own platform; this one is on Databricks
+- A demo of Databricks and of crewkit, the agent-crew harness that built it, and an exercise in evaluating real-time data against historical patterns
 
 Speaker notes: Open with the result, as measured: the champion gate fails. After a 0.001 cost on every position day, the walk's calls from 1991 lose 2.44 on a unit stake (gross +1.75), below the 95th percentile of 200 shuffles of its own positions (-1.41; 69 of the 200 do at least as well). Buying every day makes +5.11 gross and -3.92 net (row 6i). The whole run's hit rate, 51.1% against 50.2% always-buy, is above its shuffled band (share 0.015), and I name it a fragile fit, not an edge: 27 of 36 yearly refits changed on a mean anomaly change of 0.08 °C (row 6j, an offline estimate), and after costs the walk loses. The 2007-on slice and the real forecasts do not beat always buying on hit rate (rows 5, 6a). So no model is promoted and every call holds. Everything after is how that was found and why the method can be trusted.
 
@@ -17,11 +17,11 @@ Speaker notes: Open with the result, as measured: the champion gate fails. After
 **Headline: The useful question is whether the signal exists, so the build had to be able to say no**
 
 - A weather thesis for a retail stock is easy to believe and easy to overfit
-- A client's risk team will ask who decides, who explains, and what happens when inputs go stale
+- A reviewer will ask who decides, who explains, and what happens when inputs go stale
 - The design splits those: a model decides, Claude explains, a guard checks, the database writes
 - The plan committed in advance to shipping a model whose test says "no edge", with an agent that holds
 
-Speaker notes: The framing comes from PLAN.md. For a client conversation, a consultant who says "nothing here" before the P&L does saves the client the loss.
+Speaker notes: The framing comes from PLAN.md. A result that says "nothing here" before the P&L is the useful one.
 
 ## 3. Architecture
 
@@ -87,13 +87,13 @@ Speaker notes: A visible, named hold beats a quiet wrong number. The agent waits
 
 **Headline: Dev was destroyed and rebuilt by one command, and verified**
 
-- `weather-signal bootstrap` builds principals, bundle, secret, seed, catch-up, model, App, Genie space and the LaunchAgent
-- The latest proof (proof-4, 2026-11-21) destroyed dev at 6:44 pm MST and rebuilt it from empty in one bootstrap pass of about 40 minutes with no resumes; `verify` passed 38 of 38 at 8:19 pm
-- It served 6 calls on the App, ran 14 of 14 dashboard datasets and holds 366 days of normals; the 2026-11-19 proof passed `verify` and `verify-agent` too
+- `weather-signal bootstrap` (the CLI keeps its name) builds principals, bundle, secret, seed, catch-up, model, App, Genie space and the LaunchAgent
+- The latest proof (proof-5, 2026-11-24) destroyed dev at 12:52 pm MST and rebuilt it from data/ with an empty ledger; `verify` passed 38 of 38 (row 42d)
+- Proof-4 (2026-11-21) rebuilt dev in one pass of about 40 minutes with no resumes; the App served 6 calls, 14 of 14 dashboard datasets ran and 366 days of normals held (row 42c); the 2026-11-19 proof passed `verify` and `verify-agent`
 - The first proof run stopped at destroy on the bundle's `prevent_destroy`; the second run's verify mis-graded two checks; both were fixed and the checks rerun
 - CI on GitHub runs lint, types and the offline suite with no secret; the latest main run is green
 
-Speaker notes: The proof is what a client cares about: the system can be handed over. The principals were reused, not recreated. Proof-3 (2026-11-20) rebuilt dev with the complete ERA5 history and passed 37 of 38; its one fail read the first attempt's record instead of the resumes', and proof-4 reran from empty with no resumes and passed 38 of 38 (row 42c). Name the limits: CI installs without the `agent` extra, so the agent's layers skip there; that began when `crewkit` was private, it is public now, and the skip is a choice not yet lifted. `tests/ui` needs the Mac's Chrome.
+Speaker notes: The proof is what lets someone else run the system. Proof-5's first bootstrap stopped at catch-up on HTTP 429s from Open-Meteo; `proof finish` completed it in 47 minutes and the job's own retry landed the catch-up. The principals were reused, not recreated. Proof-3 (2026-11-20) rebuilt dev with the complete ERA5 history and passed 37 of 38; its one fail read the first attempt's record instead of the resumes', and proof-4 reran from empty with no resumes and passed 38 of 38 (row 42c). Name the limits: CI installs without the `agent` extra, so the agent's layers skip there; `crewkit` is public now and the skip is a choice. `tests/ui` needs the Mac's Chrome.
 
 ## 9. What is not finished
 
@@ -105,14 +105,14 @@ Speaker notes: The proof is what a client cares about: the system can be handed 
 
 Speaker notes: Everything here is also in the repository.
 
-## 10. What I would do for a client next
+## 10. What I would do next
 
 **Headline: Keep the controls, swap the subject, and host the agent in the workspace**
 
-- Replace the weather and the stock with the client's data and decision; keep `known_at`, the guard and the append-only tables
+- Replace the weather and the stock with other data and another decision; keep `known_at`, the guard and the append-only tables
 - Move the agent to a workspace job on its own service principal, with scheduler, retries and audit
 - Fix the question before the build: what result would count as no, and where it will be shown
-- Run the destroy-and-rebuild proof in the client's workspace before handover
+- Run the destroy-and-rebuild proof in the new workspace before handover
 
 Speaker notes: These are proposals, expected rather than measured. The hosted agent costs per token against the Mac's subscription. Bootstrap already creates the agent principal's OAuth secret.
 
@@ -121,7 +121,7 @@ Speaker notes: These are proposals, expected rather than measured. The hosted ag
 **Headline: The method is the part to trust, and the repository shows it**
 
 - Result first: after costs the calls lose 2.44, below the 95th percentile of their own shuffles (-1.41), so the gate held every call; the higher hit rate is a fragile fit, not an edge
-- A decision split a risk team can audit
+- A decision split a reviewer can audit
 - A deployment that rebuilds from the repository and a data folder
 
 Speaker notes: Stop here and take questions. Offer the demo: App, dashboard, Genie, then the proof report.
