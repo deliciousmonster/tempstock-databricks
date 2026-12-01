@@ -171,25 +171,28 @@ def test_an_uncommented_guarded_table_is_commented_inside_an_act_the_guard_accep
     assert out[SIG].kind == "pass", out[SIG].detail
 
 
+def _resource_kinds() -> list[tuple[str, dict]]:
+    """(kind, items) from each resources/*.yml, unmerged."""
+    out = []
+    for p in sorted((ROOT / "resources").glob("*.yml")):
+        res = yaml.safe_load(p.read_text(encoding="utf-8")).get("resources") or {}
+        out += list(res.items())
+    return out
+
+
 def _resources() -> dict:
     out: dict = {}
-    for p in sorted((ROOT / "resources").glob("*.yml")):
-        for kind, items in (
-            yaml.safe_load(p.read_text(encoding="utf-8")).get("resources") or {}
-        ).items():
-            out.setdefault(kind, {}).update(items)
+    for kind, items in _resource_kinds():
+        out.setdefault(kind, {}).update(items)
     return out
 
 
 def test_no_two_resources_share_a_key():
     """The bundle refuses a key used by two resource kinds (validate, 2026-12-01)."""
     keys: dict[str, set[str]] = {}
-    for p in sorted((ROOT / "resources").glob("*.yml")):
-        for kind, items in (
-            yaml.safe_load(p.read_text(encoding="utf-8")).get("resources") or {}
-        ).items():
-            for k in items:
-                keys.setdefault(k, set()).add(kind)
+    for kind, items in _resource_kinds():
+        for k in items:
+            keys.setdefault(k, set()).add(kind)
     assert {k: v for k, v in keys.items() if len(v) > 1} == {}
 
 
