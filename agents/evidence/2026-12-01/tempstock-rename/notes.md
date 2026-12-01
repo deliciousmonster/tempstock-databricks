@@ -158,3 +158,21 @@ Other loose ends:
   prose; the owner's answer named the workspace objects and links, so they were left.
 - The bundle `name` stays `weather-signal`; changing it moves the bundle root and recreates every
   resource, including dev's held raw volumes, so it is not part of this rename.
+
+## The private repo deleted (owner's go-ahead, 2026-12-01 about 2:20 pm MST)
+
+Owner: "examine everything and ensure nothing points at it. when you are sure, you have the
+go-ahead to delete the private repo and resume all work on the public repo". Measured first:
+
+- The private repo (archived by the Lead at 2:00 pm) held `main` 58c2b43 and the tag
+  `old-dev-destroy-base` e3cbd47. Public `deliciousmonster/tempstock-databricks` holds the same tag
+  and `main` 152bba1, three commits past 58c2b43 (`merge-base --is-ancestor`), so the public repo
+  holds all of the private repo's git history. No other branch, no issue, PR, release, hook, deploy key, Actions
+  secret, variable, environment or fork. Its 154 Actions run logs went with it.
+- `origin` is the public repo; no `.git/config` under `~/Developer` names the private one; main's
+  tree names it only in the journal, evidence and decisions history. The workspace Git folder
+  tracks `config.GIT_FOLDER_URL`, the public repo (read; not re-measured, since the `weather-signal`
+  profile's login has expired and the agent principal can't view the folder).
+  `~/.claude.json` keeps a path-cache entry for it, which Claude Code maintains.
+- `gh repo delete deliciousmonster/tempstock-databricks-private --yes`; GET then answered 404 and
+  `gh repo list` shows `tempstock-databricks` (public) alone for this product.
