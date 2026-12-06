@@ -1,6 +1,6 @@
 # Written by the crew's `workspace rebuild`: the crew and release this folder was last built by, and the
 # functions that regenerate its derived files. Regenerated, never edited.
 crew: developercrew
-version: 0.7.1
+version: 0.11.0
 generate:
 - map

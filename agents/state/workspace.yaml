@@ -13,12 +13,14 @@ account:
 # kind is found at bootstrap: git, drive (a cloud-synced folder, kept by the sync alone) or none.
 vcs:
   kind: git
-  commit: local
-  push: origin  # github.com/deliciousmonster/tempstock-databricks, PUBLIC since 2026-12-01 (full history and agents/); the private repo was deleted 2026-12-01; standing: the Lead commits and pushes agents/ changes without asking (owner 2026-11-18)
+  commit: yes
+  push: yes  # standing: the Lead commits and pushes agents/ changes without asking (owner 2026-11-18)
+  # origin: PUBLIC since 2026-12-01 (full history and agents/); the private repo was deleted 2026-12-01
+  remote: https://github.com/deliciousmonster/tempstock-databricks (public)
   # The ref a lane branches from and diffs against, written <base> in the crew's commands; left
   # empty, upstream's default branch.
   base:
-  decided: "2026-11-17: owner chose 'git init, commit locally' (no remote, no push); 2026-11-18: owner 'push this to github as tempstock-databricks, private, deliciousmonster'; 2026-11-18: owner 'you are also allowed to commit and push going forward'; 2026-12-01: owner 'Publish everything' and retire the private repo: origin is the public repo'"
+  decided: "2026-11-17: owner chose 'git init, commit locally' (no remote, no push); 2026-11-18: owner 'push this to github as tempstock-databricks, private, deliciousmonster'; 2026-11-18: owner 'you are also allowed to commit and push going forward'; 2026-12-01: owner 'Publish everything' and retire the private repo: origin is the public repo'; 2026-12-06: owner: commit yes, push yes, in crewkit's fixed shape (was commit local, push origin)"
 
 # Where a repository named by org/repo is cloned, as <clone_root>/<org>/<repo>. Left empty,
 # $DEVELOPERCREW_CLONE_ROOT, else ~/src.
