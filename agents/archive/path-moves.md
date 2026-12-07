@@ -23,3 +23,9 @@
 | `requirements.md` | `sdlc/requirements.md` |
 | `design/` | `sdlc/design/` |
 | `development.md` | `sdlc/development.md` |
+
+## Top-level files placed, 2026-12-06
+
+| Old path | New path |
+|---|---|
+| `history.md` | `knowledge/history.md` |

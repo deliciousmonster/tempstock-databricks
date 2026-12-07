@@ -4,7 +4,7 @@ One round per review date. Each entry summarizes one slug's final review and lin
 files stay where they are, under `agents/targets/weather-signal/products/<slug>/` or the lane's
 evidence folder. Earlier rounds, the framing reviews and the reproductions were curated out on
 2026-11-20 and sit in `~/Developer/tempstock/archive/databricks-agents/` with the same relative
-paths (`agents/history.md`). No must-fix bound until a second Reviewer reproduced it.
+paths (`agents/knowledge/history.md`). No must-fix bound until a second Reviewer reproduced it.
 
 ## Round 1 (2026-11-17 to 2026-11-18)
 

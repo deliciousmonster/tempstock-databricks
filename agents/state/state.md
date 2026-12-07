@@ -2,7 +2,7 @@
 
 Current truth as of 2026-11-29 3:25 pm MST, under 8 KB. Earlier status lines are in
 `journal/2026-11-20.md` and `journal/2026-11-21.md`; the owner's rulings and each merge are in
-`state/decisions.md`; what the crew did, stage by stage, is in `history.md`.
+`state/decisions.md`; what the crew did, stage by stage, is in `knowledge/history.md`.
 
 Workspace set up 2026-11-17; account deliciousmonster; local git, `main` is the only branch (lanes
 are worktrees under `.claude/worktrees/`, from and into `main`).

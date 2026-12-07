@@ -26,23 +26,23 @@ then a build, then break reviews in rounds until one reproduced no must-fix. Rou
 review files as they stood before curation.
 
 1. **Foundation** (2026-11-17). Ingest, the as-of rule, the signal and the guard, on Databricks.
-   Plan: [plan.md](targets/weather-signal/products/foundation/plan.md) after 6 design rounds; 10 build
+   Plan: [plan.md](../targets/weather-signal/products/foundation/plan.md) after 6 design rounds; 10 build
    review rounds; last review
-   [review-build-r10.md](targets/weather-signal/products/foundation/review-build-r10.md). The first
+   [review-build-r10.md](../targets/weather-signal/products/foundation/review-build-r10.md). The first
    backtest found no edge (hit rate 51.1% against always-buy 53.3%, on the first stock tried).
 2. **Agent** (2026-11-17 to 18). The hourly Claude agent that explains and checks, never flips a call.
-   [plan.md](targets/weather-signal/products/agent/plan.md); 6 design and 3 break rounds; last
-   [review-break-r3.md](targets/weather-signal/products/agent/review-break-r3.md).
+   [plan.md](../targets/weather-signal/products/agent/plan.md); 6 design and 3 break rounds; last
+   [review-break-r3.md](../targets/weather-signal/products/agent/review-break-r3.md).
 3. **UI** (2026-11-17 to 18). The App, the dashboard and the Genie space.
-   [plan.md](targets/weather-signal/products/ui/plan.md); 4 design and 4 build rounds; last
-   [review-build-r4.md](targets/weather-signal/products/ui/review-build-r4.md).
+   [plan.md](../targets/weather-signal/products/ui/plan.md); 4 design and 4 build rounds; last
+   [review-build-r4.md](../targets/weather-signal/products/ui/review-build-r4.md).
 4. **WMT switch** (2026-11-18). The owner moved the demo to Walmart, with SPY and XLP, and renamed the
-   schemas. [plan.md](targets/weather-signal/products/wmt-switch/plan.md); 5 design rounds; last
-   [review-break-r2.md](targets/weather-signal/products/wmt-switch/wmt-fetch/review-break-r2.md).
+   schemas. [plan.md](../targets/weather-signal/products/wmt-switch/plan.md); 5 design rounds; last
+   [review-break-r2.md](../targets/weather-signal/products/wmt-switch/wmt-fetch/review-break-r2.md).
 5. **Bootstrap** (2026-11-18 to 19). One command that rebuilds the project from the repository and the
-   local data folder. [spec.md](targets/weather-signal/products/bootstrap/spec.md); 5 design rounds
+   local data folder. [spec.md](../targets/weather-signal/products/bootstrap/spec.md); 5 design rounds
    (9 must-fix in the first, all reproduced), 4 break rounds; last
-   [review-break-r4.md](targets/weather-signal/products/bootstrap/review-break-r4.md).
+   [review-break-r4.md](../targets/weather-signal/products/bootstrap/review-break-r4.md).
 6. **Deploy readiness and hardening** (2026-11-19). `deploy-ready`, `deploy-hardening` (5 break rounds),
    `agent-hardening` (4), `ui-data-fixes` (4), `forecast-stale`, `agent-timing`, `agent-guard-tz`,
    `deadline-flake`, `local-fetch`. Each has one design and one final review under
