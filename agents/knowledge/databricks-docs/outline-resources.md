@@ -1,0 +1,135 @@
+---
+name: outline-resources
+description: 'Index of databricks-docs, resources: 13 pages (Databricks Geos: Data residency; Databricks Designated Services; Features with limited regional availability; Databricks technical terminology glossary, and more), each with its sections, linked to the original; read to find where the source covers a topic'
+metadata:
+  type: reference
+generated: knowledge outline
+sources:
+  - {source: "databricks-docs", path: "resources/databricks-geos.md"}
+  - {source: "databricks-docs", path: "resources/designated-services.md"}
+  - {source: "databricks-docs", path: "resources/feature-region-support.md"}
+  - {source: "databricks-docs", path: "resources/glossary.md"}
+  - {source: "databricks-docs", path: "resources/ideas.md"}
+  - {source: "databricks-docs", path: "resources/ip-domain-region.md"}
+  - {source: "databricks-docs", path: "resources/limits.md"}
+  - {source: "databricks-docs", path: "resources/manage-resource-quotas.md"}
+  - {source: "databricks-docs", path: "resources/status.md"}
+  - {source: "databricks-docs", path: "resources/submit-support-case-in-product.md"}
+  - {source: "databricks-docs", path: "resources/support.md"}
+  - {source: "databricks-docs", path: "resources/supported-browsers.md"}
+  - {source: "databricks-docs", path: "resources/supported-regions.md"}
+---
+
+# databricks-docs: resources
+
+Written by `knowledge outline` from every page of this folder; never edit it. Each entry links to the original, and each section to its place on the page. The notes beside this one carry the detail on key points.
+
+- [Databricks Geos: Data residency](https://docs.databricks.com/aws/en/resources/databricks-geos)
+  - [How does Databricks manage data residency when processing customer content?](https://docs.databricks.com/aws/en/resources/databricks-geos#how-does-databricks-manage-data-residency-when-processing-customer-content)
+  - [What is a Databricks Geo?](https://docs.databricks.com/aws/en/resources/databricks-geos#what-is-a-databricks-geo)
+  - [Designated Services offered on a Geo basis](https://docs.databricks.com/aws/en/resources/databricks-geos#designated-services-offered-on-a-geo-basis)
+  - [Will my data be sent out of a Geo?](https://docs.databricks.com/aws/en/resources/databricks-geos#will-my-data-be-sent-out-of-a-geo)
+  - [Enable cross-Geo processing](https://docs.databricks.com/aws/en/resources/databricks-geos#enable-cross-geo-processing)
+  - [Will my existing compute planes be moved to a different region in the same Geo?](https://docs.databricks.com/aws/en/resources/databricks-geos#will-my-existing-compute-planes-be-moved-to-a-different-region-in-the-same-geo)
+  - [How do Geos affect Preview features?](https://docs.databricks.com/aws/en/resources/databricks-geos#how-do-geos-affect-preview-features)
+  - [Additional resources](https://docs.databricks.com/aws/en/resources/databricks-geos#additional-resources)
+- [Databricks Designated Services](https://docs.databricks.com/aws/en/resources/designated-services)
+  - [Availability of Designated Services in each Geo](https://docs.databricks.com/aws/en/resources/designated-services#availability-of-designated-services-in-each-geo)
+    - [Country-specific processing for AI assistive features](https://docs.databricks.com/aws/en/resources/designated-services#country-specific-processing-for-ai-assistive-features)
+- [Features with limited regional availability](https://docs.databricks.com/aws/en/resources/feature-region-support)
+  - [Security features availability](https://docs.databricks.com/aws/en/resources/feature-region-support#security-features-availability)
+    - [Availability zone restrictions for performance-intensive services](https://docs.databricks.com/aws/en/resources/feature-region-support#availability-zone-restrictions-for-performance-intensive-services)
+  - [Compliance standards with serverless and standard compute availability](https://docs.databricks.com/aws/en/resources/feature-region-support#-compliance-standards-with-serverless-and-standard-compute-availability)
+  - [Resilience availability](https://docs.databricks.com/aws/en/resources/feature-region-support#resilience-availability)
+  - [Serverless availability](https://docs.databricks.com/aws/en/resources/feature-region-support#serverless-availability)
+  - [Ingestion availability](https://docs.databricks.com/aws/en/resources/feature-region-support#ingestion-availability)
+  - [AI and machine learning features availability](https://docs.databricks.com/aws/en/resources/feature-region-support#ai-and-machine-learning-features-availability)
+    - [Agent features availability](https://docs.databricks.com/aws/en/resources/feature-region-support#agent-features-availability)
+    - [AI function availability](https://docs.databricks.com/aws/en/resources/feature-region-support#ai-function-availability)
+    - [Model serving features availability](https://docs.databricks.com/aws/en/resources/feature-region-support#model-serving-features-availability)
+    - [MCP and Unity Catalog HTTP connection availability](https://docs.databricks.com/aws/en/resources/feature-region-support#mcp-and-unity-catalog-http-connection-availability)
+- [Databricks technical terminology glossary](https://docs.databricks.com/aws/en/resources/glossary)
+  - [A](https://docs.databricks.com/aws/en/resources/glossary#a)
+  - [B](https://docs.databricks.com/aws/en/resources/glossary#b)
+  - [C](https://docs.databricks.com/aws/en/resources/glossary#c)
+  - [D](https://docs.databricks.com/aws/en/resources/glossary#d)
+  - [E](https://docs.databricks.com/aws/en/resources/glossary#e)
+  - [F](https://docs.databricks.com/aws/en/resources/glossary#f)
+  - [G](https://docs.databricks.com/aws/en/resources/glossary#g)
+  - [I](https://docs.databricks.com/aws/en/resources/glossary#i)
+  - [J](https://docs.databricks.com/aws/en/resources/glossary#j)
+  - [L](https://docs.databricks.com/aws/en/resources/glossary#l)
+  - [M](https://docs.databricks.com/aws/en/resources/glossary#m)
+  - [N](https://docs.databricks.com/aws/en/resources/glossary#n)
+  - [O](https://docs.databricks.com/aws/en/resources/glossary#o)
+  - [P](https://docs.databricks.com/aws/en/resources/glossary#p)
+  - [R](https://docs.databricks.com/aws/en/resources/glossary#r)
+  - [S](https://docs.databricks.com/aws/en/resources/glossary#s)
+  - [T](https://docs.databricks.com/aws/en/resources/glossary#t)
+  - [U](https://docs.databricks.com/aws/en/resources/glossary#u)
+  - [V](https://docs.databricks.com/aws/en/resources/glossary#v)
+  - [W](https://docs.databricks.com/aws/en/resources/glossary#w)
+  - [Z](https://docs.databricks.com/aws/en/resources/glossary#z)
+- [Submit product feedback](https://docs.databricks.com/aws/en/resources/ideas)
+  - [Submit feedback from the workspace](https://docs.databricks.com/aws/en/resources/ideas#submit-feedback-from-the-workspace)
+- [IP addresses and domains for Databricks services and assets](https://docs.databricks.com/aws/en/resources/ip-domain-region)
+  - [IP addresses](https://docs.databricks.com/aws/en/resources/ip-domain-region#ip-addresses)
+    - [Inbound IP addresses](https://docs.databricks.com/aws/en/resources/ip-domain-region#inbound-ip-addresses)
+    - [Outbound IP addresses for serverless compute](https://docs.databricks.com/aws/en/resources/ip-domain-region#outbound-ip-addresses-for-serverless-compute)
+    - [Reserved IP ranges](https://docs.databricks.com/aws/en/resources/ip-domain-region#reserved-ip-ranges)
+  - [Control plane identifiers](https://docs.databricks.com/aws/en/resources/ip-domain-region#control-plane-identifiers)
+    - [VPC IDs](https://docs.databricks.com/aws/en/resources/ip-domain-region#vpc-ids)
+    - [Domain names (FQDNs)](https://docs.databricks.com/aws/en/resources/ip-domain-region#domain-names-fqdns)
+    - [Control plane outbound IP addresses](https://docs.databricks.com/aws/en/resources/ip-domain-region#control-plane-outbound-ip-addresses)
+  - [Addresses for artifact storage, log storage, system tables, and shared datasets buckets](https://docs.databricks.com/aws/en/resources/ip-domain-region#addresses-for-artifact-storage-log-storage-system-tables-and-shared-datasets-buckets)
+  - [S3 addresses](https://docs.databricks.com/aws/en/resources/ip-domain-region#s3-addresses)
+  - [STS addresses](https://docs.databricks.com/aws/en/resources/ip-domain-region#sts-addresses)
+  - [Kinesis addresses](https://docs.databricks.com/aws/en/resources/ip-domain-region#kinesis-addresses)
+  - [RDS addresses for legacy Hive metastore](https://docs.databricks.com/aws/en/resources/ip-domain-region#rds-addresses-for-legacy-hive-metastore)
+  - [PrivateLink VPC endpoint services](https://docs.databricks.com/aws/en/resources/ip-domain-region#privatelink-vpc-endpoint-services)
+- [Resource limits](https://docs.databricks.com/aws/en/resources/limits)
+  - [Resource limits](https://docs.databricks.com/aws/en/resources/limits#resource-limits-1)
+  - [API rate limits](https://docs.databricks.com/aws/en/resources/limits#api-rate-limits)
+- [Monitor your usage of Unity Catalog resource quotas](https://docs.databricks.com/aws/en/resources/manage-resource-quotas)
+  - [What are Unity Catalog resource quotas?](https://docs.databricks.com/aws/en/resources/manage-resource-quotas#what-are-unity-catalog-resource-quotas)
+  - [Query your usage against resource quotas](https://docs.databricks.com/aws/en/resources/manage-resource-quotas#query-your-usage-against-resource-quotas)
+    - [API authorization and authentication](https://docs.databricks.com/aws/en/resources/manage-resource-quotas#api-authorization-and-authentication)
+    - [Use the GetQuota API to get quota usage values for a specific quota type](https://docs.databricks.com/aws/en/resources/manage-resource-quotas#use-the-getquota-api-to-get-quota-usage-values-for-a-specific-quota-type)
+    - [Use the ListQuotas API to get usage data for all quota types in a metastore](https://docs.databricks.com/aws/en/resources/manage-resource-quotas#use-the-listquotas-api-to-get-usage-data-for-all-quota-types-in-a-metastore)
+- [Status Page](https://docs.databricks.com/aws/en/resources/status)
+  - [Service icons](https://docs.databricks.com/aws/en/resources/status#service-icons)
+  - [Incident page](https://docs.databricks.com/aws/en/resources/status#incident-page)
+  - [Subscribe](https://docs.databricks.com/aws/en/resources/status#subscribe)
+  - [Public Status API](https://docs.databricks.com/aws/en/resources/status#public-status-api)
+    - [Response codes](https://docs.databricks.com/aws/en/resources/status#response-codes)
+- [Submit a Databricks support case from your workspace](https://docs.databricks.com/aws/en/resources/submit-support-case-in-product)
+  - [Prerequisites](https://docs.databricks.com/aws/en/resources/submit-support-case-in-product#prerequisites)
+  - [Open the Get support form](https://docs.databricks.com/aws/en/resources/submit-support-case-in-product#open-the-get-support-form)
+  - [What the form fills in automatically](https://docs.databricks.com/aws/en/resources/submit-support-case-in-product#what-the-form-fills-in-automatically)
+  - [Complete the form](https://docs.databricks.com/aws/en/resources/submit-support-case-in-product#complete-the-form)
+    - [Describe the issue](https://docs.databricks.com/aws/en/resources/submit-support-case-in-product#describe-the-issue)
+    - [Gather diagnostics](https://docs.databricks.com/aws/en/resources/submit-support-case-in-product#gather-diagnostics)
+    - [Review the suggested solution](https://docs.databricks.com/aws/en/resources/submit-support-case-in-product#review-the-suggested-solution)
+    - [Review and submit](https://docs.databricks.com/aws/en/resources/submit-support-case-in-product#review-and-submit)
+  - [Track your support case](https://docs.databricks.com/aws/en/resources/submit-support-case-in-product#track-your-support-case)
+- [Databricks Support](https://docs.databricks.com/aws/en/resources/support)
+  - [Requirements for Databricks support](https://docs.databricks.com/aws/en/resources/support#requirements-for-databricks-support)
+  - [Create a Databricks support case](https://docs.databricks.com/aws/en/resources/support#create-a-databricks-support-case)
+    - [In the product](https://docs.databricks.com/aws/en/resources/support#in-the-product)
+    - [By email](https://docs.databricks.com/aws/en/resources/support#by-email)
+  - [How to login to the Help Center for case management](https://docs.databricks.com/aws/en/resources/support#how-to-login-to-the-help-center-for-case-management)
+  - [Manage an open support case](https://docs.databricks.com/aws/en/resources/support#manage-an-open-support-case)
+    - [Manage support cases opened by others](https://docs.databricks.com/aws/en/resources/support#manage-support-cases-opened-by-others)
+  - [Close a support case](https://docs.databricks.com/aws/en/resources/support#close-a-support-case)
+  - [Reopen a support case](https://docs.databricks.com/aws/en/resources/support#reopen-a-support-case)
+  - [Escalate a support case](https://docs.databricks.com/aws/en/resources/support#escalate-a-support-case)
+  - [Schedule a call](https://docs.databricks.com/aws/en/resources/support#schedule-a-call)
+  - [Update your profile](https://docs.databricks.com/aws/en/resources/support#update-your-profile)
+  - [Help Center admin tasks](https://docs.databricks.com/aws/en/resources/support#help-center-admin-tasks)
+  - [Create and activate contacts](https://docs.databricks.com/aws/en/resources/support#create-and-activate-contacts)
+  - [Set read and write access](https://docs.databricks.com/aws/en/resources/support#set-read-and-write-access)
+  - [Update your organization's preferred time zone](https://docs.databricks.com/aws/en/resources/support#update-your-organizations-preferred-time-zone)
+  - [Enable chat](https://docs.databricks.com/aws/en/resources/support#enable-chat)
+- [Supported browsers](https://docs.databricks.com/aws/en/resources/supported-browsers)
+- [Databricks clouds and regions](https://docs.databricks.com/aws/en/resources/supported-regions)
+  - [Supported regions list](https://docs.databricks.com/aws/en/resources/supported-regions#supported-regions-list)

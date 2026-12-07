@@ -1,0 +1,135 @@
+---
+name: outline-sql-user
+description: 'Index of databricks-docs, sql-user: 13 pages (Databricks SQL alerts; Access and manage saved queries; Query performance insights; Query history, and more), each with its sections, linked to the original; read to find where the source covers a topic'
+metadata:
+  type: reference
+generated: knowledge outline
+sources:
+  - {source: "databricks-docs", path: "sql/user/alerts.md"}
+  - {source: "databricks-docs", path: "sql/user/queries.md"}
+  - {source: "databricks-docs", path: "sql/user/queries/performance-insights.md"}
+  - {source: "databricks-docs", path: "sql/user/queries/query-history.md"}
+  - {source: "databricks-docs", path: "sql/user/queries/query-profile.md"}
+  - {source: "databricks-docs", path: "sql/user/queries/query-snippets.md"}
+  - {source: "databricks-docs", path: "sql/user/sql-editor.md"}
+  - {source: "databricks-docs", path: "sql/user/sql-editor/custom-format.md"}
+  - {source: "databricks-docs", path: "sql/user/sql-editor/keyboard-shortcuts.md"}
+  - {source: "databricks-docs", path: "sql/user/sql-editor/parameter-widgets.md"}
+  - {source: "databricks-docs", path: "sql/user/sql-editor/results.md"}
+  - {source: "databricks-docs", path: "sql/user/sql-editor/run-queries.md"}
+  - {source: "databricks-docs", path: "sql/user/sql-editor/write-queries.md"}
+---
+
+# databricks-docs: sql-user
+
+Written by `knowledge outline` from every page of this folder; never edit it. Each entry links to the original, and each section to its place on the page. The notes beside this one carry the detail on key points.
+
+- [Databricks SQL alerts](https://docs.databricks.com/aws/en/sql/user/alerts/)
+  - [What you can do with alerts](https://docs.databricks.com/aws/en/sql/user/alerts/#what-you-can-do-with-alerts)
+  - [Get started with alerts](https://docs.databricks.com/aws/en/sql/user/alerts/#get-started-with-alerts)
+  - [Differences from legacy alerts](https://docs.databricks.com/aws/en/sql/user/alerts/#differences-from-legacy-alerts)
+- [Access and manage saved queries](https://docs.databricks.com/aws/en/sql/user/queries/)
+  - [View queries](https://docs.databricks.com/aws/en/sql/user/queries/#view-queries)
+  - [Organize queries into folders in the workspace browser](https://docs.databricks.com/aws/en/sql/user/queries/#organize-queries-into-folders-in-the-workspace-browser)
+  - [Transfer ownership of a query](https://docs.databricks.com/aws/en/sql/user/queries/#transfer-ownership-of-a-query)
+  - [Configure query permissions](https://docs.databricks.com/aws/en/sql/user/queries/#configure-query-permissions)
+  - [Admin access to all queries](https://docs.databricks.com/aws/en/sql/user/queries/#admin-access-to-all-queries)
+  - [Creating queries in other environments](https://docs.databricks.com/aws/en/sql/user/queries/#creating-queries-in-other-environments)
+- [Query performance insights](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights)
+  - [Find insights and recommendations for your query](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights#find-insights-and-recommendations-for-your-query)
+  - [Optimize with Genie Code](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights#optimize-with-genie-code)
+  - [Query optimization insights](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights#query-optimization-insights)
+    - [COVERAGE_FILTER_KEYS_CLUSTERING](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights#coverage_filter_keys_clustering)
+    - [COVERAGE_FILTER_KEYS_PARTITIONING](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights#coverage_filter_keys_partitioning)
+    - [COVERAGE_PHOTON](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights#coverage_photon)
+    - [EXPLODING_JOIN](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights#exploding_join)
+    - [FLOW_FULL_RECOMPUTE](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights#flow_full_recompute)
+    - [REDUNDANT_AGGREGATION](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights#redundant_aggregation)
+    - [REDUNDANT_JOIN](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights#redundant_join)
+    - [SELECTIVE_JOIN](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights#selective_join)
+    - [WIDE_PROJECTION](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights#wide_projection)
+  - [Data layout insights](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights#data-layout-insights)
+    - [CONCURRENT_WRITE](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights#concurrent_write)
+    - [COVERAGE_STATS_DELTA](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights#coverage_stats_delta)
+    - [COVERAGE_STATS_OPTIMIZER](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights#coverage_stats_optimizer)
+    - [DATA_FILE_SIZE](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights#data_file_size)
+    - [DATA_SKEW](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights#data_skew)
+    - [MANUAL_DATA_LAYOUT](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights#manual_data_layout)
+  - [Compute and resource insights](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights#compute-and-resource-insights)
+    - [COMPUTE_SIZE](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights#compute_size)
+    - [DATA_SPILL](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights#data_spill)
+    - [EXCESSIVE_QUEUE_TIME](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights#excessive_queue_time)
+    - [IO_THROTTLING](https://docs.databricks.com/aws/en/sql/user/queries/performance-insights#io_throttling)
+- [Query history](https://docs.databricks.com/aws/en/sql/user/queries/query-history)
+  - [View query history](https://docs.databricks.com/aws/en/sql/user/queries/query-history#view-query-history)
+  - [View query details](https://docs.databricks.com/aws/en/sql/user/queries/query-history#view-query-details)
+  - [Terminate an executing query](https://docs.databricks.com/aws/en/sql/user/queries/query-history#terminate-an-executing-query)
+  - [Access the query history system table](https://docs.databricks.com/aws/en/sql/user/queries/query-history#access-the-query-history-system-table)
+- [Query profile](https://docs.databricks.com/aws/en/sql/user/queries/query-profile)
+  - [Requirements](https://docs.databricks.com/aws/en/sql/user/queries/query-profile#requirements)
+  - [View a query profile](https://docs.databricks.com/aws/en/sql/user/queries/query-profile#view-a-query-profile)
+  - [View query profile details](https://docs.databricks.com/aws/en/sql/user/queries/query-profile#view-query-profile-details)
+    - [Explore query metrics](https://docs.databricks.com/aws/en/sql/user/queries/query-profile#explore-query-metrics)
+    - [Explore the DAG](https://docs.databricks.com/aws/en/sql/user/queries/query-profile#explore-the-dag)
+    - [Common operations](https://docs.databricks.com/aws/en/sql/user/queries/query-profile#common-operations)
+  - [Performance insights](https://docs.databricks.com/aws/en/sql/user/queries/query-profile#performance-insights)
+    - [Optimize with Genie Code](https://docs.databricks.com/aws/en/sql/user/queries/query-profile#optimize-with-genie-code)
+  - [Share a query profile](https://docs.databricks.com/aws/en/sql/user/queries/query-profile#share-a-query-profile)
+  - [Import a query profile](https://docs.databricks.com/aws/en/sql/user/queries/query-profile#import-a-query-profile)
+  - [Access the query profile](https://docs.databricks.com/aws/en/sql/user/queries/query-profile#access-the-query-profile)
+  - [Next steps](https://docs.databricks.com/aws/en/sql/user/queries/query-profile#next-steps)
+- [Query snippets](https://docs.databricks.com/aws/en/sql/user/queries/query-snippets)
+  - [Create query snippets](https://docs.databricks.com/aws/en/sql/user/queries/query-snippets#-create-query-snippets)
+  - [Use a query snippet](https://docs.databricks.com/aws/en/sql/user/queries/query-snippets#use-a-query-snippet)
+  - [Working with insertion points in query snippets](https://docs.databricks.com/aws/en/sql/user/queries/query-snippets#working-with-insertion-points-in-query-snippets)
+- [Databricks SQL editor](https://docs.databricks.com/aws/en/sql/user/sql-editor/)
+  - [Open the SQL editor](https://docs.databricks.com/aws/en/sql/user/sql-editor/#open-the-sql-editor)
+  - [What you can do with the SQL editor](https://docs.databricks.com/aws/en/sql/user/sql-editor/#what-you-can-do-with-the-sql-editor)
+  - [Orientation](https://docs.databricks.com/aws/en/sql/user/sql-editor/#orientation)
+  - [Work with the SQL editor](https://docs.databricks.com/aws/en/sql/user/sql-editor/#work-with-the-sql-editor)
+  - [Copy the legacy query ID](https://docs.databricks.com/aws/en/sql/user/sql-editor/#copy-the-legacy-query-id)
+- [Custom format SQL statements](https://docs.databricks.com/aws/en/sql/user/sql-editor/custom-format)
+  - [Overview](https://docs.databricks.com/aws/en/sql/user/sql-editor/custom-format#overview)
+  - [How to configure SQL formatting settings](https://docs.databricks.com/aws/en/sql/user/sql-editor/custom-format#how-to-configure-sql-formatting-settings)
+  - [Example configuration file](https://docs.databricks.com/aws/en/sql/user/sql-editor/custom-format#example-configuration-file)
+  - [Formatter options](https://docs.databricks.com/aws/en/sql/user/sql-editor/custom-format#-formatter-options)
+- [Keyboard shortcuts in the new SQL editor](https://docs.databricks.com/aws/en/sql/user/sql-editor/keyboard-shortcuts)
+- [Work with parameter widgets](https://docs.databricks.com/aws/en/sql/user/sql-editor/parameter-widgets)
+  - [Parameter syntax in the new SQL editor](https://docs.databricks.com/aws/en/sql/user/sql-editor/parameter-widgets#-parameter-syntax-in-the-new-sql-editor)
+  - [Configure a parameter widget](https://docs.databricks.com/aws/en/sql/user/sql-editor/parameter-widgets#configure-a-parameter-widget)
+  - [Edit, remove, and reorder widgets](https://docs.databricks.com/aws/en/sql/user/sql-editor/parameter-widgets#edit-remove-and-reorder-widgets)
+  - [Widget types](https://docs.databricks.com/aws/en/sql/user/sql-editor/parameter-widgets#widget-types)
+    - [Text input](https://docs.databricks.com/aws/en/sql/user/sql-editor/parameter-widgets#text-input)
+    - [Dropdown](https://docs.databricks.com/aws/en/sql/user/sql-editor/parameter-widgets#dropdown)
+    - [Combobox](https://docs.databricks.com/aws/en/sql/user/sql-editor/parameter-widgets#combobox)
+    - [Multiselect](https://docs.databricks.com/aws/en/sql/user/sql-editor/parameter-widgets#multiselect)
+    - [Dynamic dropdown](https://docs.databricks.com/aws/en/sql/user/sql-editor/parameter-widgets#dynamic-dropdown)
+    - [Date and Timestamp range](https://docs.databricks.com/aws/en/sql/user/sql-editor/parameter-widgets#date-and-timestamp-range)
+- [View query results in the new SQL editor](https://docs.databricks.com/aws/en/sql/user/sql-editor/results)
+  - [View query results](https://docs.databricks.com/aws/en/sql/user/sql-editor/results#-view-query-results)
+  - [Visualizations](https://docs.databricks.com/aws/en/sql/user/sql-editor/results#visualizations)
+  - [Preview files in FILE columns](https://docs.databricks.com/aws/en/sql/user/sql-editor/results#-preview-files-in-file-columns)
+  - [Download and copy results](https://docs.databricks.com/aws/en/sql/user/sql-editor/results#download-and-copy-results)
+  - [Filters](https://docs.databricks.com/aws/en/sql/user/sql-editor/results#filters)
+  - [Supported filter types](https://docs.databricks.com/aws/en/sql/user/sql-editor/results#-supported-filter-types)
+- [Run and share queries in the new SQL editor](https://docs.databricks.com/aws/en/sql/user/sql-editor/run-queries)
+  - [Run a single query or multi-statement queries](https://docs.databricks.com/aws/en/sql/user/sql-editor/run-queries#-run-a-single-query-or-multi-statement-queries)
+  - [Terminate a query](https://docs.databricks.com/aws/en/sql/user/sql-editor/run-queries#terminate-a-query)
+  - [Copy the legacy query ID](https://docs.databricks.com/aws/en/sql/user/sql-editor/run-queries#copy-the-legacy-query-id)
+  - [Open a query from its legacy query ID](https://docs.databricks.com/aws/en/sql/user/sql-editor/run-queries#open-a-query-from-its-legacy-query-id)
+  - [Share a query](https://docs.databricks.com/aws/en/sql/user/sql-editor/run-queries#-share-a-query)
+  - [Collaborate on queries in real time](https://docs.databricks.com/aws/en/sql/user/sql-editor/run-queries#-collaborate-on-queries-in-real-time)
+- [Write queries in the new SQL editor](https://docs.databricks.com/aws/en/sql/user/sql-editor/write-queries)
+  - [Connect to compute](https://docs.databricks.com/aws/en/sql/user/sql-editor/write-queries#connect-to-compute)
+  - [Browse assets and get help](https://docs.databricks.com/aws/en/sql/user/sql-editor/write-queries#-browse-assets-and-get-help)
+    - [Browse workspace files](https://docs.databricks.com/aws/en/sql/user/sql-editor/write-queries#-browse-workspace-files)
+    - [Browse data objects](https://docs.databricks.com/aws/en/sql/user/sql-editor/write-queries#-browse-data-objects)
+    - [Get help from Genie Code](https://docs.databricks.com/aws/en/sql/user/sql-editor/write-queries#-get-help-from-genie-code)
+  - [Create a query](https://docs.databricks.com/aws/en/sql/user/sql-editor/write-queries#-create-a-query)
+    - [Query data sources](https://docs.databricks.com/aws/en/sql/user/sql-editor/write-queries#query-data-sources)
+    - [Query a standard table or view](https://docs.databricks.com/aws/en/sql/user/sql-editor/write-queries#-query-a-standard-table-or-view)
+    - [Query a metric view](https://docs.databricks.com/aws/en/sql/user/sql-editor/write-queries#-query-a-metric-view)
+    - [Optimize a query with Genie Code](https://docs.databricks.com/aws/en/sql/user/sql-editor/write-queries#optimize-a-query-with-genie-code)
+  - [Edit multiple query tabs](https://docs.databricks.com/aws/en/sql/user/sql-editor/write-queries#edit-multiple-query-tabs)
+  - [Save a query](https://docs.databricks.com/aws/en/sql/user/sql-editor/write-queries#save-a-query)
+  - [Source control a query](https://docs.databricks.com/aws/en/sql/user/sql-editor/write-queries#-source-control-a-query)
