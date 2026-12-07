@@ -12,7 +12,7 @@ copied in. Each folder below carries a README saying what goes in it.
 - `state/decisions.md`: The owner's dated rulings for this folder, under Owner decisions of <date> headings.
 - `state/findings.md`: Defects found here, filed or not, with their evidence paths.
 - `journal/`: The dated history, appended and never rewritten.
-- `knowledge/`: Durable facts about this folder, one file each.
+- `knowledge/`: Durable facts about this folder, one file each. `sources.yaml` declares the project's knowledge sources (its docs, a vendor's site) and `sources.md` lists the notes drawn from them, each source's under `knowledge/<source>/`.
 - `evidence/<date>/`: Raw output, logs and pages read, one folder a day.
 - `tools/`: Scripts the crew wrote for this folder's work and keeps using.
 - `targets/<target>/AGENTS.md`: Another repository's current state, its folders, where its code is, and its journal.
