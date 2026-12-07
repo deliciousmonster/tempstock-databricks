@@ -12,8 +12,8 @@ are worktrees under `.claude/worktrees/`, from and into `main`).
 A Databricks demo making hourly buy/sell/hold calls on WMT (Walmart) from a population-weighted US
 temperature index, against SPY and XLP, with the crew's record, an API, a UI and a presentation. It
 is a platform comparison beside the Workato build of the same mission (REQ-046), not a job
-application. Product track. The brief is `brief.md`, the requirements `requirements.md` (46 REQs,
-adopted G1), the design `design/index.md` (approved G2).
+application. Product track. The brief is `sdlc/brief.md`, the requirements `sdlc/requirements.md` (46 REQs,
+adopted G1), the design `sdlc/design/index.md` (approved G2).
 
 The owner's objective, 2026-11-20: provisioning from scratch, with only raw data, backfilling, then
 generating the model, fetching the forecast, generating the calls, and showing the UI.
@@ -64,7 +64,7 @@ Nothing in flight. The 2026-12-01 cleanup and the review-readiness pass are done
 
 ## Tasks
 
-Work is tracked by TASK id in `development.md`; this file carries no status table.
+Work is tracked by TASK id in `sdlc/development.md`; this file carries no status table.
 
 ## SDLC
 

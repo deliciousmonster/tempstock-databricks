@@ -13,3 +13,13 @@
 |---|---|
 | `targets/weather-signal/PLAN.md` | `archive/pre-sdlc/targets/weather-signal/PLAN.md` |
 | `brief.md` | `archive/pre-sdlc/brief.md` |
+
+## The SDLC deliverables into sdlc/, crewkit 0.44, 2026-12-06
+
+| Old path | New path |
+|---|---|
+| `brief.md` | `sdlc/brief.md` |
+| `interview.md` | `sdlc/interview.md` |
+| `requirements.md` | `sdlc/requirements.md` |
+| `design/` | `sdlc/design/` |
+| `development.md` | `sdlc/development.md` |

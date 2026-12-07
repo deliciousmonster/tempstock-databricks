@@ -1,7 +1,7 @@
 ---
 status: ready
 profile: full
-shared_with: ~/Developer/tempstock/workato/agents/brief.md
+shared_with: ~/Developer/tempstock/workato/agents/sdlc/brief.md
 ---
 # Brief: tempstock weather-signal
 

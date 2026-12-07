@@ -1,7 +1,7 @@
 ---
 status: draft
 requirements_rev: 1
-shared_with: ~/Developer/tempstock/workato/agents/design/contracts.md
+shared_with: ~/Developer/tempstock/workato/agents/sdlc/design/contracts.md
 ---
 # The shared data contract
 
