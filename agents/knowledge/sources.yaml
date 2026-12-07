@@ -1,0 +1,10 @@
+# This folder's knowledge sources (crewkit.knowledge; docs/knowledge.md in crewkit). `knowledge add` declares one,
+# `knowledge sync` fetches it and writes `commit` or `fetched`; the notes drawn from them sit beside this file.
+sources:
+- name: databricks-docs
+  kind: web
+  url: https://docs.databricks.com/aws/en/
+  scope: https://docs.databricks.com/aws/en/
+  limit: 2000
+  refresh: 30d
+  fetched: '2026-12-07'
